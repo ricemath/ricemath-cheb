@@ -1,0 +1,30 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: from_fn
+module: construct
+status: planned
+row: FIXED-LENGTH-CONSTRUCTION-FROM-A-CLOSURE
+functions: [from_fn]
+signatures: |
+  pub fn from_fn<T: Float, F: FnMut(T) -> T>(f: F, interval: Interval<T>, coeffs: &mut [T], work: &mut [T]) -> Result<(), Error>
+summary: "the n = coeffs.len() coefficients of the interpolant of f at the n second-kind points mapped to the interval"
+fixture: coeffs.tsv all
+formula: "work[j] = f(interval.from_unit(x_j)) for the second-kind points x_j, then values_to_coeffs(work[..n], coeffs); f is called exactly n times, in rising order of j"
+range_note: "coeffs: 1 <= n <= MAX_LEN (EmptySlice / TooLarge coeffs); work.len() >= n (SliceTooShort work); a value of f that is not finite: InvalidInput f; fixtures: the second-kind rows of coeffs.tsv"
+citations:
+  - source: "Trefethen, L. N. (2013, 2019), Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+  - source: "chebfun (BSD-3-Clause, MATLAB) and chebpy (BSD-3-Clause, Python): behaviour references only; not installed, source not read"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits, coeffs.tsv (second kind) and its _f32 twin, |y - c| <= k_f eps (vscale + dscale) sqrt(n)"
+    test: tests/construct.rs
+  - route: X
+    what: "numpy chebfit at the same points (float64, coarse, in the generator); route S as spec transform"
+    test: tests/construct.rs
+  - route: P
+    what: "a polynomial of degree d < n gives zero coefficients above d within the bound (row test)"
+    test: tests/construct.rs
+types: [f32, f64]

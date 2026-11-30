@@ -1,0 +1,36 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: barycentric
+module: barycentric
+status: planned
+row: BARYCENTRIC-INTERPOLATION
+functions: [barycentric_weights_second, barycentric_weights_first, barycentric_eval, barycentric_eval_first]
+signatures: |
+  pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error>
+  pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error>
+  pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error>
+  pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error>
+summary: "the closed-form barycentric weights of the Chebyshev points, and the interpolant of values at the points (n = values.len()) evaluated at x"
+fixture: interp.tsv all
+formula: "weights: second kind w_j = (-1)^j, halved at j = 0 and j = n-1 (n = 1: w_0 = 1); first kind w_j = (-1)^j sin(pi (2j+1) / (2n)). Value: if x equals a point x_j (the points of crate::points) the result is f_j exactly; else p(x) = sum_j (w_j f_j / (x - x_j)) / sum_j (w_j / (x - x_j)), points and weights computed on the fly (no allocation)"
+range_note: "values: 1 <= n <= MAX_LEN, finite (EmptySlice / TooLarge / InvalidInput values); x finite (InvalidInput x); out of the weights as the points routines (EmptySlice / TooLarge out); accuracy stated for x in [-1, 1]; fixtures: n in {1, 2, 5, 6, 9, 16, 17, 65}"
+citations:
+  - source: "Berrut, J.-P. and Trefethen, L. N. (2004), Barycentric Lagrange interpolation, SIAM Review 46(3)"
+    locator: "missing"
+    read: none
+  - source: "Higham, N. J. (2004), The numerical stability of barycentric Lagrange interpolation, IMA J. Numer. Anal. 24"
+    locator: "missing"
+    read: none
+  - source: "Trefethen, L. N. (2013, 2019), Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath Lagrange form at 60 digits, interp.tsv and its _f32 twin, |y - o| <= k eps lam; weights: points.tsv column w, |y - w| <= k eps"
+    test: tests/barycentric.rs
+  - route: X
+    what: "no package routine: route S of the generator (the barycentric form at 60 digits with the closed-form weights) is the second calculation"
+    test: tests/barycentric.rs
+  - route: P
+    what: "at each point x_j the result is values[j] exactly; the signs of the weights alternate (helpers of tests/common/planned.rs)"
+    test: tests/barycentric.rs
+types: [f32, f64]

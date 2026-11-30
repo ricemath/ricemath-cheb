@@ -1,0 +1,33 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: roots
+module: roots
+status: planned
+row: COLLEAGUE-MATRIX-ROOTS
+functions: [roots]
+signatures: |
+  pub fn roots<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T], work: &mut [T]) -> Result<usize, Error>
+summary: "the real roots in [a, b] of the series, rising order, by the eigenvalues of the colleague matrix; returns their number"
+fixture: roots.tsv all
+formula: "d = the largest k with |c_k| > eps max |c| (the trim rule); d = 0: no root; d = 1: x = -c_0 / c_1; else the d x d upper Hessenberg colleague matrix H (row major in work[..d d]): H[1][0] = 1, H[k-1][k] = H[k+1][k] = 1/2 for 1 <= k <= d-2, H[d-2][d-1] = 1/2, and H[j][d-1] -= c_j / (2 c_d) for every j; eigenvalues by crate::eigen::hessenberg_eigenvalues into work[d d..d d + 2 d]; keep x with |im| <= tau and -1 - tau <= re <= 1 + tau, tau = 8 sqrt(eps), clamp to [-1, 1], sort, map by interval.from_unit; an optional Newton step on the series may polish each root"
+range_note: "coeffs: 1 <= N <= MAX_LEN, finite, not all 0 (EmptySlice / TooLarge / InvalidInput coeffs); d <= MAX_ORDER (TooLarge coeffs); out.len() >= d (SliceTooShort out); work.len() >= d d + 2 d (SliceTooShort work); no promise for a double root (the count can differ); fixtures: degrees 0 to 20, close roots 2^-10 apart, a root outside, a complex pair, the series of exp(t) - 2 on [0, 1]"
+citations:
+  - source: "Good, I. J. (1961), The colleague matrix, a Chebyshev analogue of the companion matrix, Quart. J. Math. 12"
+    locator: "missing"
+    read: none
+  - source: "Trefethen, L. N. (2013, 2019), Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+  - source: "numpy.polynomial.chebyshev chebroots (BSD-3-Clause), numpy 2.3.5"
+    locator: "route X values only; source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.polyroots of the power form at 60 digits, roots.tsv and its _f32 twin; count exact, |y - r| <= k unit"
+    test: tests/roots.rs
+  - route: X
+    what: "the colleague matrix with numpy eigvals in the type sets k; numpy chebroots (float64) checks the count (generator)"
+    test: tests/roots.rs
+  - route: P
+    what: "rising order; the constructed roots and the T_n roots cos((2j+1) pi / 2n) (route S in the generator)"
+    test: tests/roots.rs
+types: [f32, f64]

@@ -1,0 +1,33 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: hessenberg_eigenvalues
+module: eigen
+status: planned
+row: HESSENBERG-QR-EIGENVALUES
+functions: [hessenberg_eigenvalues]
+signatures: |
+  pub fn hessenberg_eigenvalues<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Result<(), Error>
+summary: "all eigenvalues of a real n x n upper Hessenberg matrix (row major, overwritten), sorted by real part, then imaginary part"
+fixture: eigen.tsv all
+formula: "Francis double-shift QR iteration on the active block with deflation when |h_{i,i-1}| <= eps (|h_{i-1,i-1}| + |h_{i,i}|); 1 x 1 and 2 x 2 blocks give the eigenvalues (a 2 x 2 block by its characteristic polynomial, complex pairs with im of both signs); an exceptional shift after 10 and 20 iterations without deflation; at most 30 n iterations in total, else NoConvergence. Entries below the first subdiagonal are not read"
+range_note: "1 <= n <= MAX_ORDER = 256 (EmptySlice h, TooLarge n); h.len() = n n (LengthMismatch h), re.len() = im.len() = n (LengthMismatch re, im); every entry finite (InvalidInput h); fixtures: n in 1..32, random dyadic matrices, a split matrix, a triangular matrix and the colleague matrices of roots.tsv"
+citations:
+  - source: "Golub, G. H. and Van Loan, C. F., Matrix Computations (4th ed. 2013), the Francis QR step"
+    locator: "missing"
+    read: none
+  - source: "Francis, J. G. F. (1961, 1962), The QR transformation, parts I and II, Comput. J. 4"
+    locator: "missing"
+    read: none
+  - source: "(numpy.linalg.eigvals, LAPACK geev) (BSD-3-Clause), numpy 2.3.5"
+    locator: "route X values only; source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.eig at 60 digits, eigen.tsv and its _f32 twin, |y - lambda| <= k eps |h|_F cond"
+    test: tests/eigen.rs
+  - route: X
+    what: "numpy.linalg.eigvals in the type sets k (generator); route S: sum = trace and product = determinant (generator)"
+    test: tests/eigen.rs
+  - route: P
+    what: "sorted output; each eigenvalue matched to the nearest unused oracle value (helper)"
+    test: tests/eigen.rs
+types: [f32, f64]

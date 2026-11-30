@@ -1,0 +1,32 @@
+[package]
+name = "ricemath-cheb"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Chebyshev technology for f32 and f64: Chebyshev points, values to coefficients and back, Clenshaw evaluation, barycentric interpolation, fixed and adaptive construction from a function, derivative, integrals, sum and product, real roots by the colleague matrix; no_std, no allocation, bit-identical on every platform through libm."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["chebyshev", "approximation", "interpolation", "numerics", "no-std"]
+categories = ["science", "mathematics", "no-std"]
+repository = "https://github.com/ricemath/ricemath-cheb-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[lib]
+name = "ricemath_cheb"
+
+[features]
+default = ["std"]
+std = []
+
+# The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
+# results are bit-identical on every platform). No dev-dependency.
+[dependencies]
+libm = "0.2"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

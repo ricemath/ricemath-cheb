@@ -1,0 +1,21 @@
+# sha256 of each fixture file and of the generator sources; rows = data rows (0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by tools/check_fixtures.py.
+a3c38962eeee72f6f9f188194d063f5cb229f3f7800c1e451c70c9e81176986a  13004  tests/fixtures/points.tsv
+5b5786b39a44d1a00363755aec40334dbdf6b539db332624f22fe2aa58dcd1d9  64  tests/fixtures/coeffs.tsv
+333ccc6faca6559220a61ff42aa4ac9c2daf2e8e51d06b844fa6b4842fc851c0  728  tests/fixtures/eval.tsv
+e9c6fdc53d115b488293f36b02d44429be2fabf1c64c4233f2cd054845d557d1  200  tests/fixtures/interp.tsv
+6b15121904d8dfce2ac8b2bfca3e5ecc45ef295176f5adaf9cc458bb422c5a7e  22  tests/fixtures/adaptive.tsv
+186c520093ebcb0095761bcf5da81fe8234837048950a05565e7e47224107624  108  tests/fixtures/calculus.tsv
+af5c3fb75461f83bd6495a22a694db51f043ede17eabe21227dc2bef60a03f37  28  tests/fixtures/algebra.tsv
+f4fc67bf712721805e4fffb4d82347db94f6723ce700347c80fd3de27e40b840  15  tests/fixtures/roots.tsv
+4e33134b7766371050f4abe7b4f96a4adba6cbb8bd4ef22afc6fb87aa21c411b  18  tests/fixtures/eigen.tsv
+bde295b28efad826d94371e6f8009100d6a49409bfef478d262c0a7682555728  13004  tests/fixtures/points_f32.tsv
+b53d76e863003585cc958b6ce28e753943b2ab3ceb7887d148143fd856944543  64  tests/fixtures/coeffs_f32.tsv
+2757836daab1a576bb49b236c672ee29013047b3fad0d48e6d42a96275ae2af4  728  tests/fixtures/eval_f32.tsv
+2ff03a1daf03da1df62796956068151a4e23060cfbf7397d978d6a291fdd160d  200  tests/fixtures/interp_f32.tsv
+1ce58593592fced7509833f3e613e835d997c0a09176abaf37c772fe0b46ee32  19  tests/fixtures/adaptive_f32.tsv
+bf687f186274a6526d60d180e8671e670d74d456f88afebf074e0596b5aa5418  108  tests/fixtures/calculus_f32.tsv
+f3e49101f9cdacf86ae07a549adf608757507ad79c4bdf792b72852192bcda4e  28  tests/fixtures/algebra_f32.tsv
+9c05ab662a608f87aabcec87fe254dbe7ac92bf11c35d6ee35141044ed6db543  15  tests/fixtures/roots_f32.tsv
+c9316b630c91908c78dd31a9e174fa0a551a3e0c4fb1b41fbe096ed9669c2dc8  18  tests/fixtures/eigen_f32.tsv
+18a3c54754b6af4168bbc708a3637e64b51590c4d4371ec22c872fa0f212305d  0  tools/oracle/funcs.py
+dfcfa12516bc6ef51c30ac9b588b7c400a03510aed6f7ada6d9a18b92e4667f4  0  tools/oracle/gen_fixtures.py

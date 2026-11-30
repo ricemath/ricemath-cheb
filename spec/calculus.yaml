@@ -1,0 +1,32 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: calculus
+module: calculus
+status: planned
+row: DERIVATIVE-AND-INTEGRALS-OF-A-SERIES
+functions: [derivative, integral, definite_integral]
+signatures: |
+  pub fn derivative<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error>
+summary: "the series of dp/dt, the series of the integral of p from a to t, and the integral of p over [a, b]"
+fixture: calculus.tsv derivative
+formula: "derivative (out.len() = N): d_N = d_{N+1} = 0, d_{k-1} = d_{k+1} + 2 k c_k (k = N-1..1), d_0 halved, all divided by half; out[N-1] = 0. integral (out.len() = N + 1): C_k = (c_{k-1} - c_{k+1}) / (2k) for k >= 1 with c_{k} = 0 for k >= N and the k = 1 term (2 c_0 - c_2) / 2, C_0 = -sum_{k>=1} (-1)^k C_k (so F(a) = 0), all times half. definite: half sum_{k even} c_k 2 / (1 - k^2)"
+range_note: "coeffs: 1 <= N <= MAX_LEN, finite (EmptySlice / TooLarge / InvalidInput coeffs); out length N or N + 1 (LengthMismatch out); fixtures: N in {1, 2, 3, 5, 7, 16, 30, 50}, intervals [-1, 1], [0, 4], [1000, 1001]"
+citations:
+  - source: "Mason, J. C. and Handscomb, D. C. (2003), Chebyshev Polynomials, Chapman and Hall/CRC"
+    locator: "missing"
+    read: none
+  - source: "numpy.polynomial.chebyshev chebder, chebint (BSD-3-Clause), numpy 2.3.5"
+    locator: "route X values only; source not read"
+    read: none
+validation:
+  - route: O
+    what: "exact rational recurrences, calculus.tsv and its _f32 twin, |y - o| <= k unit"
+    test: tests/calculus.rs
+  - route: X
+    what: "numpy chebder (float64, coarse, in the generator); route S: sympy in the power basis agrees exactly"
+    test: tests/calculus.rs
+  - route: P
+    what: "the derivative of the integral gives the series back; definite_integral equals the integral series at b (row test)"
+    test: tests/calculus.rs
+types: [f32, f64]

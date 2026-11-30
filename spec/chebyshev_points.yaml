@@ -1,0 +1,31 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: chebyshev_points
+module: points
+status: implemented
+row: seed
+functions: [chebyshev_points_first, chebyshev_points_second]
+signatures: |
+  pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error>
+  pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error>
+summary: "the n = out.len() Chebyshev points of the first kind (zeros of T_n) or of the second kind (extrema of T_{n-1}), rising order"
+fixture: points.tsv all
+formula: "first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); second: x_j = sin(pi (2j-m) / (2m)) = -cos(pi j / m), m = n - 1; n = 1: x_0 = 0. Ends -1, 1 and the middle 0 are set exactly; the sine of |2j-m| is computed and the sign set, so the set is symmetric to the last bit"
+range_note: "1 <= n <= MAX_LEN (EmptySlice out, TooLarge out); fixtures: n in {1, 2, 3, 4, 5, 8, 9, 16, 17, 33, 64, 65, 129, 1024, 1025, 4097}"
+citations:
+  - source: "Mason, J. C. and Handscomb, D. C. (2003), Chebyshev Polynomials, Chapman and Hall/CRC"
+    locator: "missing"
+    read: none
+  - source: "Trefethen, L. N. (2013, 2019), Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath at 60 digits (sine form), points.tsv and its _f32 twin, |y - x| <= k eps"
+    test: tests/points.rs
+  - route: X
+    what: "no package routine is used: the cosine form at 60 digits is the second formula, checked by the generator (route S); numpy chebpts1/chebpts2 not used"
+    test: tests/points.rs
+  - route: P
+    what: "symmetry to the last bit, exact ends and middle, rising order, nested second-kind sets (tests/points.rs)"
+    test: tests/points.rs
+types: [f32, f64]

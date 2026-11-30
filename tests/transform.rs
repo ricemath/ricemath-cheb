@@ -1,0 +1,92 @@
+//! The four transforms against every row of `tests/fixtures/coeffs.tsv` and its `_f32` twin
+//! (route O; route S is checked by the generator; see `tests/common/seed.rs`), and the round
+//! trip (route P).
+
+mod common;
+
+use ricemath_cheb::transform::{
+    coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs,
+};
+
+#[test]
+fn values_to_coeffs_replays_the_fixtures() {
+    assert_eq!(
+        common::seed::replay_values_to_coeffs::<f64, _>("second", values_to_coeffs),
+        32
+    );
+    assert_eq!(
+        common::seed::replay_values_to_coeffs::<f32, _>("second", values_to_coeffs),
+        32
+    );
+}
+
+#[test]
+fn values_first_to_coeffs_replays_the_fixtures() {
+    assert_eq!(
+        common::seed::replay_values_to_coeffs::<f64, _>("first", values_first_to_coeffs),
+        32
+    );
+    assert_eq!(
+        common::seed::replay_values_to_coeffs::<f32, _>("first", values_first_to_coeffs),
+        32
+    );
+}
+
+#[test]
+fn coeffs_to_values_replays_the_fixtures() {
+    assert_eq!(
+        common::seed::replay_coeffs_to_values::<f64, _>("second", coeffs_to_values),
+        32
+    );
+    assert_eq!(
+        common::seed::replay_coeffs_to_values::<f32, _>("second", coeffs_to_values),
+        32
+    );
+}
+
+#[test]
+fn coeffs_to_values_first_replays_the_fixtures() {
+    assert_eq!(
+        common::seed::replay_coeffs_to_values::<f64, _>("first", coeffs_to_values_first),
+        32
+    );
+    assert_eq!(
+        common::seed::replay_coeffs_to_values::<f32, _>("first", coeffs_to_values_first),
+        32
+    );
+}
+
+/// Route P: values to coefficients and back gives the values again, within
+/// `8 * n * eps * max |v|`, for both kinds.
+#[test]
+fn round_trip_gives_the_values_back() {
+    for n in [1_usize, 2, 3, 16, 17, 100, 257] {
+        let v: Vec<f64> = (0..n)
+            .map(|j| ((j * 37) % 17) as f64 / 16.0 - 0.5)
+            .collect();
+        let vmax = v.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+        let tol = 8.0 * n as f64 * f64::EPSILON * vmax.max(f64::MIN_POSITIVE);
+        let mut c = vec![0.0; n];
+        let mut w = vec![0.0; n];
+        values_to_coeffs(&v, &mut c).unwrap();
+        coeffs_to_values(&c, &mut w).unwrap();
+        for j in 0..n {
+            assert!(
+                (w[j] - v[j]).abs() <= tol,
+                "second n = {n} j = {j}: {} vs {}",
+                w[j],
+                v[j]
+            );
+        }
+        values_first_to_coeffs(&v, &mut c).unwrap();
+        coeffs_to_values_first(&c, &mut w).unwrap();
+        for j in 0..n {
+            assert!(
+                (w[j] - v[j]).abs() <= tol,
+                "first n = {n} j = {j}: {} vs {}",
+                w[j],
+                v[j]
+            );
+        }
+    }
+}

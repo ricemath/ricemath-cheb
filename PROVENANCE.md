@@ -1,0 +1,23 @@
+# Provenance
+
+Sources an agent may read for this repository. Add a row here first, after a licence check.
+
+| Source | Version | Licence | May read | Use |
+|---|---|---|---|---|
+| The definitions of the Chebyshev polynomials (`T_k(cos s) = cos(k s)`, the three-term recurrence) | textbook mathematics | not code | - | every formula of the seed, derived in the specs |
+| mpmath | 1.3.0 | BSD-3-Clause | documentation | the oracle (route O), imported by `tools/oracle/gen_fixtures.py` |
+| sympy | 1.14.0 | BSD-3-Clause | documentation | exact rational coefficients (route S) in the generator |
+| numpy (`numpy.polynomial.chebyshev`, `numpy.linalg.eigvals`) | 2.3.5 | BSD-3-Clause | documentation | route X values (float64, coarse) and the straight float implementations that set the tolerance factors; source not read |
+| chebfun (MATLAB), chebpy (Python) | not installed | BSD-3-Clause | text and code allowed by licence | behaviour references named in the plan; not read for the seed (`read: none`) |
+| Trefethen, Approximation Theory and Approximation Practice; Mason and Handscomb, Chebyshev Polynomials; Clenshaw 1955; Berrut and Trefethen 2004; Higham 2004; Good 1961; Francis 1961-62; Golub and Van Loan; Aurentz and Trefethen 2017 | as published | not code | text | the methods of the rows; none of them was read for the seed (`read: none`) |
+
+The Rust code is written new from the mathematical definitions. No upstream code is ported. Code that
+was not read and not copied: chebfun, chebpy, numpy (its Chebyshev module and its LAPACK bindings),
+LAPACK and EISPACK.
+
+Do not read (owner rule, see `AGENTS.md`): Numerical Recipes (any edition, also its code), GSL and any
+other GPL or LGPL code, ACM TOMS code, EISPACK and LAPACK source. Their existence may be named; their text
+and code may not be read or copied.
+
+Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
+Numerical Recipes, of chebfun or chebpy, or of LAPACK while writing this repository.

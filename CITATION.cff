@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ricemath-cheb"
+version: 0.0.0
+license: "MIT OR Apache-2.0"
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+abstract: "Chebyshev technology for f32 and f64: Chebyshev points, transforms, Clenshaw and barycentric evaluation, fixed and adaptive construction from a function, calculus and algebra of series, real roots by the colleague matrix."

@@ -1,0 +1,640 @@
+//! Replay helpers of the routines that the rows write. Each helper names its fixture file, its
+//! checks and the errors that it probes. The tolerance rules are in the fixture headers.
+//!
+//! - [`replay_weights`]: `points.tsv` column `w`, `|y - w| <= k * eps`; route P: the sign of
+//!   `w_j` is `(-1)^j`, second kind `|w_0| = |w_{n-1}| = 1/2` (`n >= 2`).
+//! - [`replay_barycentric`]: `interp.tsv`, `|y - o| <= k * eps * lam`; route P: at each point
+//!   `x_j` of the kind (from the seed points routines) the result is `values[j]` exactly.
+//! - [`replay_from_fn`]: `coeffs.tsv` (second kind), the function sampled by the routine:
+//!   `|y_k - c_k| <= k_f * eps * (vscale + dscale) * sqrt(n)`.
+//! - [`replay_adaptive`]: `adaptive.tsv`: the length `L` in `[l_lo, l_hi]`, the entries after
+//!   `L` are 0, the number of calls of `f` is at least `n_final` and at most the sum of the
+//!   sizes up to `n_final`, and `|S(t) - f(t)| <= bound` at the check points (`S` evaluated by
+//!   the seed routine `eval_series_on`); error rows.
+//! - [`replay_derivative`], [`replay_integral`], [`replay_definite`]: `calculus.tsv`,
+//!   `|y_i - o_i| <= k * unit`.
+//! - [`replay_add`], [`replay_multiply`]: `algebra.tsv`, `|y_i - o_i| <= k * unit`.
+//! - [`replay_eigen`]: `eigen.tsv`: sorted output; each oracle eigenvalue matched to the nearest
+//!   unused computed one, `|y - lambda_i| <= k * unit_i`.
+//! - [`replay_roots`]: `roots.tsv`: the count exactly, rising order, `|y_i - r_i| <= k *
+//!   unit_i`; error rows.
+
+use ricemath_cheb::{
+    Error, Float, Interval, MAX_LEN, MAX_ORDER, chebyshev_points_first, chebyshev_points_second,
+    eval_series_on,
+};
+
+use super::seed::{coeff_rows, compare_list, point_sets};
+use super::{Table, eps, expect_error, finish, func, list, list_t, nan, num, within};
+
+/// Replays the weights of every set of `kind` through `f(out)` (`barycentric_weights_first` or
+/// `barycentric_weights_second`); errors: empty (`EmptySlice` "out"), too long (`TooLarge`
+/// "out"). Returns the sets.
+pub fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str, f: F) -> usize {
+    let (file, sets) = point_sets::<T>(kind);
+    let e = eps::<T>();
+    let mut fails = Vec::new();
+    for s in &sets {
+        let at = format!("{file} {kind} weights n={}", s.n);
+        let mut y = vec![T::ZERO; s.n];
+        if let Err(err) = f(&mut y) {
+            fails.push(format!("{at}: error {err:?}"));
+            continue;
+        }
+        for j in 0..s.n {
+            let v = y[j].to_f64();
+            if !within((v - s.w[j]).abs(), s.k * e) {
+                fails.push(format!("{at} j={j}: {v} vs {}", s.w[j]));
+            }
+            if (v < 0.0) != (j % 2 == 1) {
+                fails.push(format!("{at} j={j}: wrong sign"));
+            }
+        }
+        if kind == "second"
+            && s.n > 1
+            && (y[0].abs().to_f64() != 0.5 || y[s.n - 1].abs().to_f64() != 0.5)
+        {
+            fails.push(format!("{at}: end weights are not 1/2"));
+        }
+    }
+    expect_error(&file, f(&mut []), "out", &mut fails);
+    expect_error(&file, f(&mut [T::ZERO; MAX_LEN + 1]), "out", &mut fails);
+    finish(&file, &fails);
+    sets.len()
+}
+
+/// Replays every row of `kind` of `interp.tsv` through `f(values, x)` (`barycentric_eval` for
+/// `second`, `barycentric_eval_first` for `first`), and route P at the points; errors: empty
+/// values (`EmptySlice` "values"), a NaN value (`InvalidInput` "values"), a NaN `x`
+/// (`InvalidInput` "x"), too long (`TooLarge` "values"). Returns the rows.
+pub fn replay_barycentric<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(kind: &str, f: F) -> usize {
+    let t = Table::read::<T>("interp");
+    let ix = t.index();
+    let e = eps::<T>();
+    let mut fails = Vec::new();
+    let mut count = 0;
+    let mut last = String::new();
+    for r in t.rows.iter().filter(|r| r[ix["kind"]] == kind) {
+        count += 1;
+        let v: Vec<T> = list_t(&r[ix["values"]]);
+        let x = T::from_f64(num(&r[ix["x"]]));
+        let (o, lam, k) = (num(&r[ix["o"]]), num(&r[ix["lam"]]), num(&r[ix["k"]]));
+        let at = format!(
+            "{} {kind} {} n={} x={x}",
+            t.name,
+            r[ix["function"]],
+            v.len()
+        );
+        match f(&v, x) {
+            Ok(y) if within((y.to_f64() - o).abs(), k * e * lam) => {}
+            other => fails.push(format!("{at}: {other:?} vs {o}")),
+        }
+        let key = format!("{} {}", r[ix["function"]], v.len());
+        if key != last {
+            last = key;
+            let mut xs = vec![T::ZERO; v.len()];
+            if kind == "second" {
+                chebyshev_points_second(&mut xs).unwrap();
+            } else {
+                chebyshev_points_first(&mut xs).unwrap();
+            }
+            for (j, &xj) in xs.iter().enumerate() {
+                if f(&v, xj) != Ok(v[j]) {
+                    fails.push(format!(
+                        "{at}: at the point {j} the result is not values[{j}]"
+                    ));
+                }
+            }
+        }
+    }
+    let one = T::ONE;
+    expect_error(&t.name, f(&[], T::ZERO), "values", &mut fails);
+    expect_error(
+        &t.name,
+        f(&[one, nan::<T>()], T::ZERO),
+        "values",
+        &mut fails,
+    );
+    expect_error(&t.name, f(&[one, one], nan::<T>()), "x", &mut fails);
+    expect_error(
+        &t.name,
+        f(&[one; MAX_LEN + 1], T::ZERO),
+        "values",
+        &mut fails,
+    );
+    finish(&t.name, &fails);
+    count
+}
+
+/// Replays the second-kind rows of `coeffs.tsv` through `g(function name, interval, coeffs,
+/// work)` (a closure that calls `from_fn` with `common::func::<T>(name)`); `coeffs` and `work`
+/// have length `n`. Errors: empty coeffs (`EmptySlice` "coeffs"), too long (`TooLarge`
+/// "coeffs"), `work` shorter than `coeffs` (`SliceTooShort` "work"), a function value NaN
+/// (`InvalidInput` "f", name `"nan"`). Returns the rows.
+pub fn replay_from_fn<
+    T: Float,
+    G: Fn(&str, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>,
+>(
+    g: G,
+) -> usize {
+    let (file, rows) = coeff_rows::<T>("second");
+    let e = eps::<T>();
+    let mut fails = Vec::new();
+    for r in &rows {
+        let mut c = vec![T::ZERO; r.n];
+        let mut w = vec![T::ZERO; r.n];
+        match g(&r.function, r.interval::<T>(), &mut c, &mut w) {
+            Ok(()) => {
+                let bound = r.k_f * e * (r.vscale + r.dscale) * (r.n as f64).sqrt();
+                compare_list(&r.label(), &c, &r.coeffs, bound, &mut fails);
+            }
+            Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
+        }
+    }
+    let iv = Interval::<T>::unit();
+    let z = T::ZERO;
+    expect_error(&file, g("exp", iv, &mut [], &mut []), "coeffs", &mut fails);
+    let mut big = vec![z; MAX_LEN + 1];
+    let mut bigw = vec![z; MAX_LEN + 1];
+    expect_error(
+        &file,
+        g("exp", iv, &mut big, &mut bigw),
+        "coeffs",
+        &mut fails,
+    );
+    expect_error(
+        &file,
+        g("exp", iv, &mut [z; 4], &mut [z; 3]),
+        "work",
+        &mut fails,
+    );
+    expect_error(
+        &file,
+        g("nan", iv, &mut [z; 4], &mut [z; 4]),
+        "f",
+        &mut fails,
+    );
+    finish(&file, &fails);
+    rows.len()
+}
+
+/// The sizes of the adaptive rule up to `cap`: 17, 33, 65, ... `<= min(cap, MAX_LEN)`.
+pub fn adaptive_sizes(cap: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut n = 17;
+    while n <= cap.min(MAX_LEN) {
+        out.push(n);
+        n = 2 * n - 1;
+    }
+    out
+}
+
+/// A closure type for [`replay_adaptive`]: `g(f, interval, tol, coeffs, work)` calls
+/// `from_fn_adaptive(f, interval, tol, coeffs, work)`.
+pub type AdaptiveCall<'a, T> =
+    &'a dyn Fn(&mut dyn FnMut(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
+
+/// Replays every row of `adaptive.tsv` through `g` with the checks of the module doc. A row
+/// with error `NoConvergence` must give `Error::NoConvergence`; a row with an input name
+/// (`tol`, `coeffs`, `work`) must give an error that names it (column `cap` is `c/w`: the
+/// lengths of `coeffs` and `work`). Returns the rows.
+pub fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
+    let t = Table::read::<T>("adaptive");
+    let ix = t.index();
+    let mut fails = Vec::new();
+    for r in &t.rows {
+        let name = r[ix["function"]].as_str();
+        let (a, b) = (num(&r[ix["a"]]), num(&r[ix["b"]]));
+        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
+        let tol = T::from_f64(num(&r[ix["tol"]]));
+        let cap = &r[ix["cap"]];
+        let (nc, nw) = match cap.split_once('/') {
+            Some((c, w)) => (c.parse::<usize>().unwrap(), w.parse::<usize>().unwrap()),
+            None => (cap.parse().unwrap(), cap.parse().unwrap()),
+        };
+        let at = format!(
+            "{} {name} [{a}, {b}] tol={} cap={cap}",
+            t.name, r[ix["tol"]]
+        );
+        let f = func::<T>(name);
+        let mut calls = 0_usize;
+        let mut counted = |x: T| {
+            calls += 1;
+            f(x)
+        };
+        let mut c = vec![T::ZERO; nc];
+        let mut w = vec![T::ZERO; nw];
+        let res = g(&mut counted, iv, tol, &mut c, &mut w);
+        let err = r[ix["error"]].as_str();
+        if err == "NoConvergence" {
+            if !matches!(res, Err(Error::NoConvergence { .. })) {
+                fails.push(format!("{at}: expected NoConvergence, got {res:?}"));
+            }
+            continue;
+        }
+        if err != "-" {
+            expect_error(&at, res, err, &mut fails);
+            continue;
+        }
+        let n_final: usize = r[ix["n_final"]].parse().unwrap();
+        let (lo, hi): (usize, usize) = (
+            r[ix["l_lo"]].parse().unwrap(),
+            r[ix["l_hi"]].parse().unwrap(),
+        );
+        let len = match res {
+            Ok(len) => len,
+            Err(e) => {
+                fails.push(format!("{at}: error {e:?}"));
+                continue;
+            }
+        };
+        if len < lo || len > hi {
+            fails.push(format!("{at}: length {len} not in [{lo}, {hi}]"));
+            continue;
+        }
+        if c[len..].iter().any(|v| *v != T::ZERO) {
+            fails.push(format!("{at}: entries after the length are not 0"));
+        }
+        let most: usize = adaptive_sizes(nc)
+            .into_iter()
+            .filter(|&s| s <= n_final)
+            .sum();
+        if calls < n_final || calls > most {
+            fails.push(format!(
+                "{at}: {calls} calls of f, expected {n_final} to {most}"
+            ));
+        }
+        let bound = num(&r[ix["bound"]]);
+        for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
+            match eval_series_on(iv, &c[..len], T::from_f64(tp)) {
+                Ok(y) if within((y.to_f64() - ft).abs(), bound) => {}
+                other => fails.push(format!(
+                    "{at} t={tp}: {other:?} vs {ft} (bound {bound:.3e})"
+                )),
+            }
+        }
+    }
+    finish(&t.name, &fails);
+    t.rows.len()
+}
+
+/// One row of `calculus.tsv` or `algebra.tsv` (the fields as text).
+fn rows_of<T: Float>(
+    base: &str,
+    op: &str,
+) -> (
+    String,
+    Vec<Vec<String>>,
+    std::collections::HashMap<String, usize>,
+) {
+    let t = Table::read::<T>(base);
+    let ix = t.index();
+    let rows = t
+        .rows
+        .iter()
+        .filter(|r| r[ix["op"]] == op)
+        .cloned()
+        .collect();
+    (t.name, rows, ix)
+}
+
+/// Replays the `op` rows of `calculus.tsv` through `f(interval, coeffs, out)` with `out` of
+/// length `out_len(n)`; errors: empty coeffs (`EmptySlice` "coeffs"), a NaN coefficient
+/// (`InvalidInput` "coeffs"), a wrong `out` length (`LengthMismatch` "out").
+fn replay_calc<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
+    op: &str,
+    out_len: fn(usize) -> usize,
+    f: F,
+) -> usize {
+    let (file, rows, ix) = rows_of::<T>("calculus", op);
+    let mut fails = Vec::new();
+    for r in &rows {
+        let iv =
+            Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
+        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
+        let mut y = vec![T::ZERO; out_len(c.len())];
+        let at = format!(
+            "{file} {op} {} [{}, {}]",
+            r[ix["set"]], r[ix["a"]], r[ix["b"]]
+        );
+        match f(iv, &c, &mut y) {
+            Ok(()) => {
+                let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
+                compare_list(&at, &y, &list(&r[ix["o"]]), bound, &mut fails);
+            }
+            Err(e) => fails.push(format!("{at}: error {e:?}")),
+        }
+    }
+    let iv = Interval::<T>::unit();
+    let one = T::ONE;
+    expect_error(&file, f(iv, &[], &mut [T::ZERO; 1]), "coeffs", &mut fails);
+    let mut out = vec![T::ZERO; out_len(2)];
+    expect_error(
+        &file,
+        f(iv, &[one, nan::<T>()], &mut out),
+        "coeffs",
+        &mut fails,
+    );
+    let mut out = vec![T::ZERO; out_len(3) + 1];
+    expect_error(&file, f(iv, &[one, one, one], &mut out), "out", &mut fails);
+    finish(&file, &fails);
+    rows.len()
+}
+
+/// `derivative` rows: `out` has the length of `coeffs`. Returns the rows.
+pub fn replay_derivative<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
+    f: F,
+) -> usize {
+    replay_calc("derivative", |n| n, f)
+}
+
+/// `integral` rows: `out` has the length of `coeffs` plus 1. Returns the rows.
+pub fn replay_integral<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
+    f: F,
+) -> usize {
+    replay_calc("integral", |n| n + 1, f)
+}
+
+/// `definite_integral` rows through `f(interval, coeffs)`; errors: empty coeffs
+/// (`EmptySlice` "coeffs"), a NaN coefficient (`InvalidInput` "coeffs"). Returns the rows.
+pub fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Error>>(f: F) -> usize {
+    let (file, rows, ix) = rows_of::<T>("calculus", "definite_integral");
+    let mut fails = Vec::new();
+    for r in &rows {
+        let iv =
+            Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
+        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
+        let o = list(&r[ix["o"]])[0];
+        let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
+        match f(iv, &c) {
+            Ok(y) if within((y.to_f64() - o).abs(), bound) => {}
+            other => fails.push(format!(
+                "{file} {} [{}, {}]: {other:?} vs {o}",
+                r[ix["set"]], r[ix["a"]], r[ix["b"]]
+            )),
+        }
+    }
+    let iv = Interval::<T>::unit();
+    expect_error(&file, f(iv, &[]), "coeffs", &mut fails);
+    expect_error(&file, f(iv, &[T::ONE, nan::<T>()]), "coeffs", &mut fails);
+    finish(&file, &fails);
+    rows.len()
+}
+
+fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
+    op: &str,
+    f: &F,
+) -> (String, usize, Vec<String>) {
+    let (file, rows, ix) = rows_of::<T>("algebra", op);
+    let mut fails = Vec::new();
+    for r in &rows {
+        let a: Vec<T> = list_t(&r[ix["a"]]);
+        let b: Vec<T> = list_t(&r[ix["b"]]);
+        let mut y = vec![T::ZERO; r[ix["out_len"]].parse().unwrap()];
+        let at = format!("{file} {op} {} out_len={}", r[ix["set"]], y.len());
+        match f(&a, &b, &mut y) {
+            Ok(()) => {
+                let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
+                compare_list(&at, &y, &list(&r[ix["o"]]), bound, &mut fails);
+            }
+            Err(e) => fails.push(format!("{at}: error {e:?}")),
+        }
+    }
+    let one = T::ONE;
+    expect_error(&file, f(&[], &[one], &mut [T::ZERO; 1]), "a", &mut fails);
+    expect_error(&file, f(&[one], &[], &mut [T::ZERO; 1]), "b", &mut fails);
+    expect_error(
+        &file,
+        f(&[nan::<T>()], &[one], &mut [T::ZERO; 1]),
+        "a",
+        &mut fails,
+    );
+    expect_error(
+        &file,
+        f(&[one], &[one, nan::<T>()], &mut [T::ZERO; 2]),
+        "b",
+        &mut fails,
+    );
+    (file, rows.len(), fails)
+}
+
+/// `add` rows of `algebra.tsv` through `f(a, b, out)`; errors: empty or NaN `a`, `b`
+/// (`EmptySlice` / `InvalidInput` "a", "b"), `out.len() != max(a.len(), b.len())`
+/// (`LengthMismatch` "out"). Returns the rows.
+pub fn replay_add<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f: F) -> usize {
+    let (file, n, mut fails) = replay_alg("add", &f);
+    let one = T::ONE;
+    expect_error(
+        &file,
+        f(&[one, one], &[one], &mut [T::ZERO; 1]),
+        "out",
+        &mut fails,
+    );
+    finish(&file, &fails);
+    n
+}
+
+/// `multiply` rows of `algebra.tsv` through `f(a, b, out)`; errors as [`replay_add`] for `a`,
+/// `b`, and an empty `out` (`EmptySlice` "out"), too long (`TooLarge` "out"). Returns the rows.
+pub fn replay_multiply<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f: F) -> usize {
+    let (file, n, mut fails) = replay_alg("multiply", &f);
+    let one = T::ONE;
+    expect_error(&file, f(&[one], &[one], &mut []), "out", &mut fails);
+    expect_error(
+        &file,
+        f(&[one], &[one], &mut [T::ZERO; MAX_LEN + 1]),
+        "out",
+        &mut fails,
+    );
+    finish(&file, &fails);
+    n
+}
+
+/// Replays every matrix of `eigen.tsv` through `f(h, n, re, im)` (`hessenberg_eigenvalues`)
+/// with the checks of the module doc; errors: `n = 0` (`EmptySlice` "h"), `n > MAX_ORDER`
+/// (`TooLarge` "n"), `h.len() != n * n` (`LengthMismatch` "h"), `re.len() != n` (`LengthMismatch`
+/// "re"), `im.len() != n` (`LengthMismatch` "im"), a NaN entry (`InvalidInput` "h"). Returns
+/// the matrices.
+pub fn replay_eigen<T: Float, F: Fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>>(
+    f: F,
+) -> usize {
+    let t = Table::read::<T>("eigen");
+    let ix = t.index();
+    let mut fails = Vec::new();
+    for r in &t.rows {
+        let n: usize = r[ix["n"]].parse().unwrap();
+        let mut h: Vec<T> = list_t(&r[ix["h"]]);
+        let (ore, oim, units) = (
+            list(&r[ix["re"]]),
+            list(&r[ix["im"]]),
+            list(&r[ix["units"]]),
+        );
+        let k = num(&r[ix["k"]]);
+        let mut re = vec![T::ZERO; n];
+        let mut im = vec![T::ZERO; n];
+        let at = format!("{} {} n={n}", t.name, r[ix["matrix"]]);
+        if let Err(e) = f(&mut h, n, &mut re, &mut im) {
+            fails.push(format!("{at}: error {e:?}"));
+            continue;
+        }
+        let got: Vec<(f64, f64)> = re
+            .iter()
+            .zip(&im)
+            .map(|(a, b)| (a.to_f64(), b.to_f64()))
+            .collect();
+        for i in 1..n {
+            if got[i].0 < got[i - 1].0 || (got[i].0 == got[i - 1].0 && got[i].1 < got[i - 1].1) {
+                fails.push(format!("{at}: output not sorted at {i}"));
+            }
+        }
+        let mut used = vec![false; n];
+        for i in 0..n {
+            let best = (0..n)
+                .filter(|&j| !used[j])
+                .min_by(|&p, &q| {
+                    let dp = (got[p].0 - ore[i]).hypot(got[p].1 - oim[i]);
+                    let dq = (got[q].0 - ore[i]).hypot(got[q].1 - oim[i]);
+                    dp.total_cmp(&dq)
+                })
+                .unwrap();
+            used[best] = true;
+            let d = (got[best].0 - ore[i]).hypot(got[best].1 - oim[i]);
+            if !within(d, k * units[i]) {
+                fails.push(format!(
+                    "{at}: eigenvalue {i} ({}, {}) off by {d:.3e} (bound {:.3e})",
+                    ore[i],
+                    oim[i],
+                    k * units[i]
+                ));
+            }
+        }
+    }
+    let z = T::ZERO;
+    expect_error(&t.name, f(&mut [], 0, &mut [], &mut []), "h", &mut fails);
+    let m = MAX_ORDER + 1;
+    expect_error(
+        &t.name,
+        f(&mut vec![z; m * m], m, &mut vec![z; m], &mut vec![z; m]),
+        "n",
+        &mut fails,
+    );
+    expect_error(
+        &t.name,
+        f(&mut [z; 3], 2, &mut [z; 2], &mut [z; 2]),
+        "h",
+        &mut fails,
+    );
+    expect_error(
+        &t.name,
+        f(&mut [z; 4], 2, &mut [z; 1], &mut [z; 2]),
+        "re",
+        &mut fails,
+    );
+    expect_error(
+        &t.name,
+        f(&mut [z; 4], 2, &mut [z; 2], &mut [z; 3]),
+        "im",
+        &mut fails,
+    );
+    let mut h = [z, nan::<T>(), T::ONE, z];
+    expect_error(
+        &t.name,
+        f(&mut h, 2, &mut [z; 2], &mut [z; 2]),
+        "h",
+        &mut fails,
+    );
+    finish(&t.name, &fails);
+    t.rows.len()
+}
+
+/// The work length of `roots` for a series of degree `d`: `d * d + 2 * d`.
+pub fn roots_work_len(d: usize) -> usize {
+    d * d + 2 * d
+}
+
+/// Replays every row of `roots.tsv` through `f(interval, coeffs, out, work)` (`roots`), with
+/// `out` of length `deg` and `work` of length `deg^2 + 2 deg`; error rows (the zero series:
+/// `InvalidInput` "coeffs"); and the errors: empty coeffs (`EmptySlice` "coeffs"), a NaN
+/// coefficient (`InvalidInput` "coeffs"), a degree above `MAX_ORDER` (`TooLarge` "coeffs"),
+/// `out` shorter than the degree (`SliceTooShort` "out"), `work` too short (`SliceTooShort`
+/// "work"). Returns the rows.
+pub fn replay_roots<
+    T: Float,
+    F: Fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error>,
+>(
+    f: F,
+) -> usize {
+    let t = Table::read::<T>("roots");
+    let ix = t.index();
+    let mut fails = Vec::new();
+    for r in &t.rows {
+        let iv =
+            Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
+        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
+        let d: usize = r[ix["deg"]].parse().unwrap();
+        let mut out = vec![T::ZERO; d];
+        let mut work = vec![T::ZERO; roots_work_len(d)];
+        let at = format!(
+            "{} {} [{}, {}]",
+            t.name, r[ix["set"]], r[ix["a"]], r[ix["b"]]
+        );
+        let res = f(iv, &c, &mut out, &mut work);
+        let err = r[ix["error"]].as_str();
+        if err != "-" {
+            expect_error(&at, res, err, &mut fails);
+            continue;
+        }
+        let count: usize = r[ix["count"]].parse().unwrap();
+        match res {
+            Ok(m) if m == count => {
+                let (want, units) = (list(&r[ix["roots"]]), list(&r[ix["units"]]));
+                let k = num(&r[ix["k"]]);
+                for i in 0..m {
+                    if i > 0 && out[i] < out[i - 1] {
+                        fails.push(format!("{at}: roots not rising at {i}"));
+                    }
+                    let y = out[i].to_f64();
+                    if !within((y - want[i]).abs(), k * units[i]) {
+                        fails.push(format!(
+                            "{at}: root {i} {y} vs {} (bound {:.3e})",
+                            want[i],
+                            k * units[i]
+                        ));
+                    }
+                }
+                if d >= 1 {
+                    let mut short = vec![T::ZERO; roots_work_len(d) - 1];
+                    expect_error(&at, f(iv, &c, &mut out, &mut short), "work", &mut fails);
+                    let mut o2 = vec![T::ZERO; d - 1];
+                    expect_error(&at, f(iv, &c, &mut o2, &mut work), "out", &mut fails);
+                }
+            }
+            other => fails.push(format!("{at}: {other:?}, expected {count} roots")),
+        }
+    }
+    let iv = Interval::<T>::unit();
+    let one = T::ONE;
+    expect_error(&t.name, f(iv, &[], &mut [], &mut []), "coeffs", &mut fails);
+    expect_error(
+        &t.name,
+        f(iv, &[one, nan::<T>()], &mut [T::ZERO; 1], &mut [T::ZERO; 3]),
+        "coeffs",
+        &mut fails,
+    );
+    let mut big = vec![T::ZERO; MAX_ORDER + 2];
+    big[MAX_ORDER + 1] = one;
+    let d = MAX_ORDER + 1;
+    expect_error(
+        &t.name,
+        f(
+            iv,
+            &big,
+            &mut vec![T::ZERO; d],
+            &mut vec![T::ZERO; roots_work_len(d)],
+        ),
+        "coeffs",
+        &mut fails,
+    );
+    finish(&t.name, &fails);
+    t.rows.len()
+}

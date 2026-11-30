@@ -1,0 +1,33 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: from_fn_adaptive
+module: adaptive
+status: planned
+row: ADAPTIVE-CONSTRUCTION-WITH-CHOPPING-RULE
+functions: [from_fn_adaptive]
+signatures: |
+  pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(f: F, interval: Interval<T>, tol: T, coeffs: &mut [T], work: &mut [T]) -> Result<usize, Error>
+summary: "a chopped Chebyshev series of f on the interval: sizes 17, 33, 65, ... until two sizes in a row are resolved; returns the length L"
+fixture: adaptive.tsv all
+formula: "sizes n_i = 2^(4+i) + 1 <= min(coeffs.len(), MAX_LEN); at each size: the second-kind samples (into work), their coefficients (into coeffs[..n]), vscale = max |sample|, th = vscale max(tol, 8 sqrt(n) eps); resolved: |c_k| <= th for every k >= n / 2 (integer division); stop at the first size that is resolved and whose previous size was resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none); coeffs[L..] set to 0; f is sampled again at each size (at most the sum of the sizes calls)"
+range_note: "tol finite, 0 < tol < 1 (InvalidInput tol); coeffs.len() >= 33 (SliceTooShort coeffs); work.len() >= the largest size (SliceTooShort work); a value of f that is not finite: InvalidInput f; no stop within the largest size: NoConvergence (coeffs then hold the last size); fixtures: const3, line, poly5 (stop early), exp, osc, nearpole (pole 1.0625, slow decay), runge, abs (NoConvergence)"
+citations:
+  - source: "Trefethen, L. N. (2013, 2019), Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+  - source: "chebfun (BSD-3-Clause, MATLAB) and chebpy (BSD-3-Clause, Python): behaviour references only; not installed, source not read"
+    locator: "missing"
+    read: none
+  - source: "Aurentz, J. L. and Trefethen, L. N. (2017), Chopping a Chebyshev series, ACM Trans. Math. Softw. 43(4)"
+    locator: "missing; the rule of this crate is its own simpler rule (PLAN.md C8), not the rule of this paper"
+    read: none
+validation:
+  - route: O
+    what: "the rule run in mpmath at 60 digits gives n_final, the range [l_lo, l_hi] and the oracle f at the check points; adaptive.tsv and its _f32 twin"
+    test: tests/adaptive.rs
+  - route: X
+    what: "a straight float run of the rule (numpy, in the type) must give the same n_final and an L in range (generator); a case near the threshold is not in the file"
+    test: tests/adaptive.rs
+  - route: P
+    what: "the entries after L are 0, the call count is in range, a polynomial stops at the smallest sizes with its exact degree (helper)"
+    test: tests/adaptive.rs
+types: [f32, f64]

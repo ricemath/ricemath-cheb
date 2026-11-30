@@ -1,0 +1,34 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: eval_series
+module: clenshaw
+status: implemented
+row: seed
+functions: [eval_series, eval_series_on]
+signatures: |
+  pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error>
+  pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error>
+summary: "sum_{k < N} c_k T_k(x) by the Clenshaw recurrence; on [a, b] with x = interval.to_unit(t)"
+fixture: eval.tsv all
+formula: "b_N = b_{N+1} = 0, b_k = c_k + 2 x b_{k+1} - b_{k+2} (k = N-1..1), p = c_0 + x b_1 - b_2"
+range_note: "coeffs not empty, at most MAX_LEN, every coefficient finite (EmptySlice / TooLarge / InvalidInput coeffs); x, t finite (InvalidInput x, t); accuracy stated for x in [-1, 1]; fixtures: N in {1, 2, 5, 8, 16, 41, 50}, intervals [-1, 1], [0, 4], [-3, -2.5], [1000, 1001]"
+citations:
+  - source: "Clenshaw, C. W. (1955), A note on the summation of Chebyshev series, Math. Tables Aids Comput. 9"
+    locator: "missing"
+    read: none
+  - source: "Mason, J. C. and Handscomb, D. C. (2003), Chebyshev Polynomials, Chapman and Hall/CRC"
+    locator: "missing"
+    read: none
+  - source: "numpy.polynomial.chebyshev chebval (BSD-3-Clause), numpy 2.3.5"
+    locator: "route X values only; source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.chebyt at 60 digits, eval.tsv and its _f32 twin; |y - o| <= k eps (csum + dterm)"
+    test: tests/clenshaw.rs
+  - route: X
+    what: "the generator checks cos(k acos x) at 60 digits against route O (route S); numpy chebval is not used for the fixture"
+    test: tests/clenshaw.rs
+  - route: P
+    what: "T_n(cos s) = cos(n s) for unit series (tests/clenshaw.rs)"
+    test: tests/clenshaw.rs
+types: [f32, f64]

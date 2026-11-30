@@ -1,0 +1,36 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: transform
+module: transform
+status: implemented
+row: seed
+functions: [values_to_coeffs, coeffs_to_values, values_first_to_coeffs, coeffs_to_values_first]
+signatures: |
+  pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
+  pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
+  pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
+  pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
+summary: "values at the n Chebyshev points (second or first kind, rising order) to the n coefficients of their interpolant, and back"
+fixture: coeffs.tsv all
+formula: "second kind, m = n - 1: c_k = (2/m) (-1)^k sum''_j f_j cos(pi r / m), r = (j k) mod 2m, sum'' halves j = 0 and j = m, then c_0 and c_m halved; first kind: c_k = (2/n) (-1)^k sum_j f_j cos(pi r / (2n)), r = k (2j+1) mod 4n, c_0 halved; back: the Clenshaw sum at each point. Direct O(n^2) sums, no FFT"
+range_note: "1 <= n <= MAX_LEN = 4097 (EmptySlice / TooLarge values or coeffs); every input finite (InvalidInput); output length = input length (LengthMismatch coeffs or values); fixtures: n up to 1025, functions const3, line, poly5, exp, runge, nearpole, abs, osc on [-1, 1], [0, 4], [0, 2], [1000, 1001]"
+citations:
+  - source: "Mason, J. C. and Handscomb, D. C. (2003), Chebyshev Polynomials, Chapman and Hall/CRC"
+    locator: "missing"
+    read: none
+  - source: "Trefethen, L. N. (2013, 2019), Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+  - source: "numpy.polynomial.chebyshev chebfit (BSD-3-Clause), numpy 2.3.5"
+    locator: "route X values only; source not read"
+    read: none
+validation:
+  - route: O
+    what: "mpmath cosine sums at 60 digits, coeffs.tsv and its _f32 twin; bounds k_vc eps vscale sqrt(n) and k_cv eps csum sqrt(n)"
+    test: tests/transform.rs
+  - route: X
+    what: "numpy chebfit at the same points (float64, coarse, in the generator; a difference is a header note); route S: sympy for the polynomials, the 2 I_k closed form for exp"
+    test: tests/transform.rs
+  - route: P
+    what: "the round trip values -> coefficients -> values (tests/transform.rs)"
+    test: tests/transform.rs
+types: [f32, f64]

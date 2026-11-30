@@ -1,0 +1,31 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: algebra
+module: algebra
+status: planned
+row: SUM-AND-PRODUCT-OF-SERIES
+functions: [series_add, series_multiply]
+signatures: |
+  pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "the sum of two series, and the first out.len() coefficients of their product"
+fixture: algebra.tsv all
+formula: "add: out_k = a_k + b_k, the shorter padded with 0, out.len() = max(len a, len b). multiply: out = 0, then for every i, j: p = a_i b_j / 2 added to out[i + j] and to out[|i - j|] when the index is below out.len() (T_i T_j = (T_{i+j} + T_{|i-j|}) / 2); the full product has len a + len b - 1 coefficients, a shorter out truncates, a longer out is padded with 0"
+range_note: "a, b: 1 <= len <= MAX_LEN, finite (EmptySlice / TooLarge / InvalidInput a, b); add: LengthMismatch out; multiply: 1 <= out.len() <= MAX_LEN (EmptySlice / TooLarge out); fixtures: lengths 1 to 50, out_len 1, half, full, full + 3"
+citations:
+  - source: "Mason, J. C. and Handscomb, D. C. (2003), Chebyshev Polynomials, Chapman and Hall/CRC"
+    locator: "missing"
+    read: none
+  - source: "numpy.polynomial.chebyshev chebadd, chebmul (BSD-3-Clause), numpy 2.3.5"
+    locator: "route X values only; source not read"
+    read: none
+validation:
+  - route: O
+    what: "exact rational products, algebra.tsv and its _f32 twin, |y - o| <= k unit"
+    test: tests/algebra.rs
+  - route: X
+    what: "numpy chebmul (float64, coarse, in the generator); route S: sympy product in the power basis agrees exactly"
+    test: tests/algebra.rs
+  - route: P
+    what: "the product evaluated at points equals the product of the values (row test with the seed eval_series)"
+    test: tests/algebra.rs
+types: [f32, f64]

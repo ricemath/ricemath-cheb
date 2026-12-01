@@ -6,8 +6,7 @@ the evaluation coordinate on `[-1, 1]` is dimensionless.
 
 ## Interpolate samples of both point kinds
 
-The example prints the interpolation of dimensionless `f(x) = x` between nodes.
-Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>`.
+The example prints dimensionless `f(x) = x` between nodes. Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>`.
 
 ```rust
 use ricemath_cheb::{barycentric_eval, barycentric_eval_first, chebyshev_points_first};
@@ -42,11 +41,11 @@ Ok(())
 Correct nonfinite inputs and resize slices for length errors. Propagate errors with `?`.
 Use `barycentric_eval` for second-kind points and `barycentric_eval_first` for first-kind points.
 Both require samples in rising point order. They compute weights internally.
-Use `barycentric_weights_second` or `barycentric_weights_first` only if you need the weights themselves.
-Map a physical coordinate with `Interval::to_unit` before evaluation.
+Use `barycentric_weights_second` or `barycentric_weights_first` to get weights.
+Map physical coordinates with `Interval::to_unit` before evaluation.
 At an exact point the result is the stored sample exactly, including the single-point case.
-The routines do not detect the wrong point kind or sample order.
-Extrapolation has no accuracy promise and can give nonfinite results without an error.
+The routines do not detect the wrong point kind or sample order. Extrapolation has no
+accuracy promise and can give nonfinite results without an error.
 
 ## Check accuracy and precision
 

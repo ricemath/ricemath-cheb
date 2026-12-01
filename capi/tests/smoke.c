@@ -50,7 +50,6 @@ static void JOIN(numeric, S)(void) \
     Interval unit = {-1, 1}; \
     Interval on = {0, 2}; \
     Interval wide = {0, 4}; \
-    Interval invalid = {2, 1}; \
     T p[5] = {0}; \
     T a[4] = {0}; \
     T c[3] = {1, 2, 3}; \
@@ -115,7 +114,19 @@ static void JOIN(numeric, S)(void) \
     CHECK(API(from_fn_adaptive, S)(JOIN(square, S), NULL, unit, (T)(TOL), OUT(coeffs, 33), OUT(work, 33), &len) == RM_CHEB_OK); \
     CHECK(len == 3); \
     JOIN(finite_array, S)(coeffs, 33, label); \
-    y = 99; \
+} \
+static void JOIN(numeric_errors, S)(void) \
+{ \
+    const char *label = "numeric errors" #S; \
+    typedef API(slice, S) Slice; \
+    typedef API(slice_mut, S) Mut; \
+    typedef API(interval, S) Interval; \
+    Interval on = {0, 2}; \
+    Interval invalid = {2, 1}; \
+    T c[3] = {1, 2, 3}; \
+    T coeffs[2] = {0}; \
+    T work[2] = {0}; \
+    T y = 99; \
     CHECK(API(eval_series, S)(IN(NULL, 0), 0, &y) == RM_CHEB_EMPTY_SLICE); \
     CHECK(y == 99); error_is(RM_CHEB_EMPTY_SLICE, "coeffs"); \
     CHECK(API(eval_series, S)(IN(NULL, 3), 0, &y) == RM_CHEB_NULL_POINTER); \
@@ -135,9 +146,6 @@ NUMERIC_TESTS(float, _f32, 1e-6)
 int main(void)
 {
     const char *label = "layout and metadata";
-    const char *names[] = {"ok", "invalid_input", "too_large", "length_mismatch",
-        "slice_too_short", "empty_slice", "no_convergence", "null_pointer",
-        "panic", "unknown_error"};
     CHECK(sizeof(rm_cheb_error) == 128);
     CHECK(offsetof(rm_cheb_error, found) == 8);
     CHECK(offsetof(rm_cheb_error, status) == 16);
@@ -148,8 +156,13 @@ int main(void)
     CHECK(offsetof(rm_cheb_slice, len) == sizeof(void *));
     /* Stop before ABI calls if the error record has the wrong layout. */
     if (!failed) {
+        const char *names[] = {"ok", "invalid_input", "too_large", "length_mismatch",
+            "slice_too_short", "empty_slice", "no_convergence", "null_pointer",
+            "panic", "unknown_error"};
         numeric();
         numeric_f32();
+        numeric_errors();
+        numeric_errors_f32();
         for (int32_t i = 0; i < 10; ++i) {
             CHECK(strcmp(rm_cheb_status_name(i), names[i]) == 0);
         }

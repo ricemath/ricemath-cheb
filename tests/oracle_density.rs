@@ -1,4 +1,8 @@
 //! Fast checks for the oracle command. No oracle packages are needed.
+#![expect(
+    clippy::too_many_lines,
+    reason = "test code from the base predates lint standard v1; recorded in the baseline"
+)]
 use std::process::Command;
 
 #[test]

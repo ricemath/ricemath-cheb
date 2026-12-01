@@ -160,7 +160,8 @@ pub(crate) fn replay_from_fn<
     let (file, rows) = coeff_rows::<T>("second");
     let e = eps::<T>();
     let mut fails = Vec::new();
-    for r in &rows {
+    let mut replayed = 0_usize;
+    for r in rows.iter().inspect(|_| replayed += 1) {
         let mut c = vec![T::ZERO; r.n];
         let mut w = vec![T::ZERO; r.n];
         match g(&r.function, r.interval::<T>(), &mut c, &mut w) {
@@ -195,7 +196,7 @@ pub(crate) fn replay_from_fn<
         &mut fails,
     );
     finish(&file, &fails);
-    rows.len()
+    replayed
 }
 
 /// The sizes of the adaptive rule up to `cap`: 17, 33, 65, ... `<= min(cap, MAX_LEN)`.
@@ -222,7 +223,8 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
     let t = Table::read::<T>("adaptive");
     let ix = t.index();
     let mut fails = Vec::new();
-    for r in &t.rows {
+    let mut replayed = 0_usize;
+    for r in t.rows.iter().inspect(|_| replayed += 1) {
         let name = r[ix["function"]].as_str();
         let (a, b) = (num(&r[ix["a"]]), num(&r[ix["b"]]));
         let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
@@ -295,7 +297,7 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
         }
     }
     finish(&t.name, &fails);
-    t.rows.len()
+    replayed
 }
 
 /// One row of `calculus.tsv` or `algebra.tsv` (the fields as text).
@@ -328,7 +330,8 @@ fn replay_calc<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>
 ) -> usize {
     let (file, rows, ix) = rows_of::<T>("calculus", op);
     let mut fails = Vec::new();
-    for r in &rows {
+    let mut replayed = 0_usize;
+    for r in rows.iter().inspect(|_| replayed += 1) {
         let iv =
             Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
         let c: Vec<T> = list_t(&r[ix["coeffs"]]);
@@ -358,7 +361,7 @@ fn replay_calc<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>
     let mut out = vec![T::ZERO; out_len(3) + 1];
     expect_error(&file, f(iv, &[one, one, one], &mut out), "out", &mut fails);
     finish(&file, &fails);
-    rows.len()
+    replayed
 }
 
 /// `derivative` rows: `out` has the length of `coeffs`. Returns the rows.
@@ -385,7 +388,8 @@ pub(crate) fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Er
 ) -> usize {
     let (file, rows, ix) = rows_of::<T>("calculus", "definite_integral");
     let mut fails = Vec::new();
-    for r in &rows {
+    let mut replayed = 0_usize;
+    for r in rows.iter().inspect(|_| replayed += 1) {
         let iv =
             Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
         let c: Vec<T> = list_t(&r[ix["coeffs"]]);
@@ -403,7 +407,7 @@ pub(crate) fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Er
     expect_error(&file, f(iv, &[]), "coeffs", &mut fails);
     expect_error(&file, f(iv, &[T::ONE, nan::<T>()]), "coeffs", &mut fails);
     finish(&file, &fails);
-    rows.len()
+    replayed
 }
 
 fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
@@ -412,7 +416,8 @@ fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
 ) -> (String, usize, Vec<String>) {
     let (file, rows, ix) = rows_of::<T>("algebra", op);
     let mut fails = Vec::new();
-    for r in &rows {
+    let mut replayed = 0_usize;
+    for r in rows.iter().inspect(|_| replayed += 1) {
         let a: Vec<T> = list_t(&r[ix["a"]]);
         let b: Vec<T> = list_t(&r[ix["b"]]);
         let mut y = vec![T::ZERO; r[ix["out_len"]].parse().unwrap()];
@@ -440,7 +445,7 @@ fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
         "b",
         &mut fails,
     );
-    (file, rows.len(), fails)
+    (file, replayed, fails)
 }
 
 /// `add` rows of `algebra.tsv` through `f(a, b, out)`; errors: empty or NaN `a`, `b`
@@ -493,7 +498,8 @@ pub(crate) fn replay_eigen<
     let t = Table::read::<T>("eigen");
     let ix = t.index();
     let mut fails = Vec::new();
-    for r in &t.rows {
+    let mut replayed = 0_usize;
+    for r in t.rows.iter().inspect(|_| replayed += 1) {
         let n: usize = r[ix["n"]].parse().unwrap();
         let mut h: Vec<T> = list_t(&r[ix["h"]]);
         let (ore, oim, units) = (
@@ -576,7 +582,7 @@ pub(crate) fn replay_eigen<
         &mut fails,
     );
     finish(&t.name, &fails);
-    t.rows.len()
+    replayed
 }
 
 /// The work length of `roots` for a series of degree `d`: `d * d + 2 * d`.
@@ -599,7 +605,8 @@ pub(crate) fn replay_roots<
     let t = Table::read::<T>("roots");
     let ix = t.index();
     let mut fails = Vec::new();
-    for r in &t.rows {
+    let mut replayed = 0_usize;
+    for r in t.rows.iter().inspect(|_| replayed += 1) {
         let iv =
             Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
         let c: Vec<T> = list_t(&r[ix["coeffs"]]);
@@ -668,5 +675,5 @@ pub(crate) fn replay_roots<
         &mut fails,
     );
     finish(&t.name, &fails);
-    t.rows.len()
+    replayed
 }

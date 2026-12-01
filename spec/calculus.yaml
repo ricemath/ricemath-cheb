@@ -1,7 +1,7 @@
 # Spec of public routines; checked by tools/check_specs.py.
 name: calculus
 module: calculus
-status: planned
+status: implemented
 row: DERIVATIVE-AND-INTEGRALS-OF-A-SERIES
 functions: [derivative, integral, definite_integral]
 signatures: |

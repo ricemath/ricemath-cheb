@@ -222,7 +222,7 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
     let t = Table::read::<T>("adaptive");
     let ix = t.index();
     let mut fails = Vec::new();
-    for r in &t.rows {
+    for r in t.rows.iter().skip(1) {
         let name = r[ix["function"]].as_str();
         let (a, b) = (num(&r[ix["a"]]), num(&r[ix["b"]]));
         let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();

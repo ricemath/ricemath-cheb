@@ -431,8 +431,62 @@ fn selected_rows(table: &common::Table, filters: &[(&str, &str)]) -> usize {
     count
 }
 
+macro_rules! raw_fixture {
+    ($file:literal) => {
+        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/", $file))
+    };
+}
+
+/// The raw text of a fixture file, embedded at build time.
+fn raw_text<T: Float>(base: &str) -> &'static str {
+    let f64_file = T::MANTISSA_DIGITS == 53;
+    match (base, f64_file) {
+        ("points", true) => raw_fixture!("points.tsv"),
+        ("points", false) => raw_fixture!("points_f32.tsv"),
+        ("interp", true) => raw_fixture!("interp.tsv"),
+        ("interp", false) => raw_fixture!("interp_f32.tsv"),
+        ("coeffs", true) => raw_fixture!("coeffs.tsv"),
+        ("coeffs", false) => raw_fixture!("coeffs_f32.tsv"),
+        ("adaptive", true) => raw_fixture!("adaptive.tsv"),
+        ("adaptive", false) => raw_fixture!("adaptive_f32.tsv"),
+        ("calculus", true) => raw_fixture!("calculus.tsv"),
+        ("calculus", false) => raw_fixture!("calculus_f32.tsv"),
+        ("algebra", true) => raw_fixture!("algebra.tsv"),
+        ("algebra", false) => raw_fixture!("algebra_f32.tsv"),
+        ("eigen", true) => raw_fixture!("eigen.tsv"),
+        ("eigen", false) => raw_fixture!("eigen_f32.tsv"),
+        ("roots", true) => raw_fixture!("roots.tsv"),
+        ("roots", false) => raw_fixture!("roots_f32.tsv"),
+        _ => panic!("no raw fixture text for {base}"),
+    }
+}
+
+/// Counts the data rows of raw fixture text that match the filters. It skips comment lines
+/// and the column line, and does not use the parser of `tests/common/`.
+fn raw_rows(text: &str, filters: &[(&str, &str)]) -> usize {
+    let mut lines = text.lines().filter(|l| !l.starts_with('#'));
+    let header: Vec<&str> = lines.next().expect("raw fixture: no column line").split('\t').collect();
+    let wanted: Vec<(usize, &str)> = filters
+        .iter()
+        .map(|&(c, v)| (header.iter().position(|h| *h == c).expect("raw fixture: no column"), v))
+        .collect();
+    lines
+        .filter(|l| !l.is_empty())
+        .filter(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            wanted.iter().all(|&(i, v)| f[i] == v)
+        })
+        .count()
+}
+
+/// The number of rows a replay must visit: an independent count from the raw text, which must
+/// be more than 0 and equal to the count of the parsed table, so a skipped row fails the test.
 fn fixture_rows<T: Float>(base: &str, filters: &[(&str, &str)]) -> usize {
-    selected_rows(&common::Table::read::<T>(base), filters)
+    let parsed = selected_rows(&common::Table::read::<T>(base), filters);
+    let raw = raw_rows(raw_text::<T>(base), filters);
+    assert!(raw > 0, "{base}: raw count is 0");
+    assert_eq!(raw, parsed, "{base}: raw count differs from parsed count");
+    raw
 }
 
 #[test]

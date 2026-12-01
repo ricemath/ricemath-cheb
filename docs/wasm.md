@@ -168,4 +168,11 @@ The gate compares the output with this block:
 
 <!-- expected output of wasm/js/example.mjs -->
 ```text
+adaptive: 11
+value: 1.6487212707001278
+integral: 1.7182818284590451
+roots: -0.86602540378443871 0.86602540378443860
+points: -1.00000000 -0.707106769 0.00000000 0.707106769 1.00000000
+callback: 0 1
+error: 5 empty_slice coeffs
 ```

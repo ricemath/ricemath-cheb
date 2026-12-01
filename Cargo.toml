@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-cheb"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Chebyshev technology for f32 and f64: Chebyshev points, values to coefficients and back, Clenshaw evaluation, barycentric interpolation, fixed and adaptive construction from a function, derivative, integrals, sum and product, real roots by the colleague matrix; no_std, no allocation, bit-identical on every platform through libm."
@@ -26,6 +26,7 @@ libm = "0.2"
 
 [workspace]
 
+<<<<<<< HEAD
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
 missing_docs = "deny"
@@ -61,3 +62,11 @@ unwrap_used = "deny"
 
 [lints]
 workspace = true
+=======
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace]
+members = ["capi"]
+resolver = "3"
+>>>>>>> origin/dev-001

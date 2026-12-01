@@ -25,6 +25,7 @@ import sys
 import time
 import warnings
 from fractions import Fraction
+from functools import lru_cache
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -253,7 +254,15 @@ def clenshaw_t(c, x, dt):
         return (c[0] + x * b1 - b2).astype(dt)
 
 
+@lru_cache(maxsize=65536)
+def dense_chebyt(k, x, precision):
+    """Cache repeated dense samples; precision is part of the cache key."""
+    return mpmath.chebyt(k, x)
+
+
 def series_mp(c, x):
+    if DENSITY > 1:
+        return mpmath.fsum(mpf(c[k]) * dense_chebyt(k, x, mpmath.mp.dps) for k in range(len(c)))
     return mpmath.fsum(mpf(c[k]) * mpmath.chebyt(k, x) for k in range(len(c)))
 
 
@@ -1219,10 +1228,11 @@ def parse_args(argv=None):
         if os.path.commonpath([protected, destination]) == protected:
             ap.error("dense output must be outside tests/fixtures")
         if os.path.isdir(destination):
+            originals = [os.path.join(protected, name) for name in os.listdir(protected)]
             for name in os.listdir(protected):
                 path = os.path.join(destination, name)
                 if os.path.lexists(path) and (os.path.commonpath([protected, os.path.realpath(path)]) == protected
-                                             or os.path.exists(path) and os.path.samefile(path, os.path.join(protected, name))):
+                                             or os.path.exists(path) and any(os.path.samefile(path, original) for original in originals)):
                     ap.error("dense output must not alias a fixture file")
     args.out = args.out or "tests/fixtures"
     return args

@@ -209,8 +209,13 @@ unsafe fn interpolate<T: Float>(
     x: T,
     out: *mut T,
 ) -> Boundary {
-    // SAFETY: the export caller guarantees valid input and scalar storage.
-    unsafe { scalar(out, || Ok(f(read(values, "values")?, x)?)) }
+    let value = || {
+        // SAFETY: the export caller guarantees valid input storage.
+        let values = unsafe { read(values, "values")? };
+        Ok(f(values, x)?)
+    };
+    // SAFETY: the export caller guarantees valid scalar storage.
+    unsafe { scalar(out, value) }
 }
 unsafe fn calculus<T: Float>(
     f: fn(Interval<T>, &[T], &mut [T]) -> Core,
@@ -218,8 +223,10 @@ unsafe fn calculus<T: Float>(
     coeffs: RmChebSlice<T>,
     out: RmChebSliceMut<T>,
 ) -> Boundary {
-    // SAFETY: the export caller guarantees valid disjoint slices.
-    let (c, o) = unsafe { (read(coeffs, "coeffs")?, write(out, "out")?) };
+    // SAFETY: the export caller guarantees valid input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the input.
+    let o = unsafe { write(out, "out")? };
     f(Interval::new(iv.a, iv.b)?, c, o).map_err(Into::into)
 }
 unsafe fn definite<T: Float>(
@@ -228,13 +235,13 @@ unsafe fn definite<T: Float>(
     coeffs: RmChebSlice<T>,
     out: *mut T,
 ) -> Boundary {
-    // SAFETY: the export caller guarantees valid input and scalar storage.
-    unsafe {
-        scalar(out, || {
-            let c = read(coeffs, "coeffs")?;
-            Ok(f(Interval::new(iv.a, iv.b)?, c)?)
-        })
-    }
+    let value = || {
+        // SAFETY: the export caller guarantees valid input storage.
+        let c = unsafe { read(coeffs, "coeffs")? };
+        Ok(f(Interval::new(iv.a, iv.b)?, c)?)
+    };
+    // SAFETY: the export caller guarantees valid scalar storage.
+    unsafe { scalar(out, value) }
 }
 unsafe fn algebra<T: Float>(
     f: fn(&[T], &[T], &mut [T]) -> Core,
@@ -242,8 +249,13 @@ unsafe fn algebra<T: Float>(
     b: RmChebSlice<T>,
     out: RmChebSliceMut<T>,
 ) -> Boundary {
-    // SAFETY: the export caller guarantees valid disjoint slices.
-    unsafe { f(read(a, "a")?, read(b, "b")?, write(out, "out")?).map_err(Into::into) }
+    // SAFETY: the export caller guarantees valid input storage.
+    let a = unsafe { read(a, "a")? };
+    // SAFETY: the export caller guarantees valid input storage.
+    let b = unsafe { read(b, "b")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the inputs.
+    let out = unsafe { write(out, "out")? };
+    f(a, b, out).map_err(Into::into)
 }
 unsafe fn eigen<T: Float>(
     f: fn(&mut [T], usize, &mut [T], &mut [T]) -> Core,
@@ -252,8 +264,13 @@ unsafe fn eigen<T: Float>(
     re: RmChebSliceMut<T>,
     im: RmChebSliceMut<T>,
 ) -> Boundary {
-    // SAFETY: the export caller guarantees valid disjoint slices.
-    unsafe { f(write(h, "h")?, n, write(re, "re")?, write(im, "im")?).map_err(Into::into) }
+    // SAFETY: the export caller guarantees writable storage that does not overlap.
+    let h = unsafe { write(h, "h")? };
+    // SAFETY: the export caller guarantees writable storage that does not overlap.
+    let re = unsafe { write(re, "re")? };
+    // SAFETY: the export caller guarantees writable storage that does not overlap.
+    let im = unsafe { write(im, "im")? };
+    f(h, n, re, im).map_err(Into::into)
 }
 type RootRoutine<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Core<usize>;
 unsafe fn roots<T: Float>(
@@ -267,14 +284,12 @@ unsafe fn roots<T: Float>(
     if count.is_null() {
         return Err(Failure::Null("count"));
     }
-    // SAFETY: the export caller guarantees valid disjoint slices.
-    let (c, o, w) = unsafe {
-        (
-            read(coeffs, "coeffs")?,
-            write(out, "out")?,
-            write(work, "work")?,
-        )
-    };
+    // SAFETY: the export caller guarantees valid input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the input.
+    let o = unsafe { write(out, "out")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the others.
+    let w = unsafe { write(work, "work")? };
     let n = f(Interval::new(iv.a, iv.b)?, c, o, w)?;
     // SAFETY: the export caller guarantees writable count storage.
     unsafe {
@@ -361,6 +376,7 @@ where
 {
     // SAFETY: the export caller guarantees writable slices that do not overlap.
     let coeffs = unsafe { write(coeffs, "coeffs")? };
+    // SAFETY: the export caller guarantees writable slices that do not overlap.
     let work = unsafe { write(work, "work")? };
     call(f, Interval::new(interval.a, interval.b)?, coeffs, work).map_err(Into::into)
 }

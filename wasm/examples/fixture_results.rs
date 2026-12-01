@@ -84,11 +84,7 @@ fn coeffs_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
         (if first { 7 } else { 5 }, row.list::<T>("coeffs")?),
     ];
     if !first {
-        let args = vec![
-            row.number::<T>("a")?,
-            row.number::<T>("b")?,
-            row.raw("n")?,
-        ];
+        let args = vec![row.number::<T>("a")?, row.number::<T>("b")?, row.raw("n")?];
         calls.push((19, args));
     }
     Ok(calls)

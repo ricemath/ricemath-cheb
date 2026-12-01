@@ -10,7 +10,6 @@ src/algebra.rs 1
 src/calculus.rs 1
 src/clenshaw.rs 1
 src/construct.rs 1
-src/eigen.rs 1
 src/float.rs 4
 src/points.rs 1
 src/roots.rs 1

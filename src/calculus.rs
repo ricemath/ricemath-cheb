@@ -28,9 +28,12 @@ use crate::interval::Interval;
 ///
 /// # Errors
 ///
-/// `coeffs` must be nonempty, finite, and have at most [`crate::MAX_LEN`]
-/// entries. These checks precede the output length check. A wrong output length
-/// gives [`Error::LengthMismatch`] with name `"out"`. Errors leave `out` unchanged.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"out"`): the output length is incorrect.
+///
+/// The checks run in this order. Errors leave `out` unchanged.
 ///
 /// # Examples
 ///
@@ -84,9 +87,12 @@ pub fn derivative<T: Float>(
 ///
 /// # Errors
 ///
-/// `coeffs` must be nonempty, finite, and have at most [`crate::MAX_LEN`]
-/// entries. These checks precede the output length check. A wrong output length
-/// gives [`Error::LengthMismatch`] with name `"out"`. Errors leave `out` unchanged.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"out"`): the output length is incorrect.
+///
+/// The checks run in this order. Errors leave `out` unchanged.
 /// An input of length `MAX_LEN` needs an output of length `MAX_LEN + 1`.
 ///
 /// # Examples
@@ -146,9 +152,9 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 ///
 /// # Errors
 ///
-/// `coeffs` must be nonempty, finite, and have at most [`crate::MAX_LEN`]
-/// entries. The checks return [`Error::EmptySlice`], [`Error::TooLarge`], or
-/// [`Error::InvalidInput`], respectively, with name `"coeffs"`.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
 ///
 /// # Examples
 ///

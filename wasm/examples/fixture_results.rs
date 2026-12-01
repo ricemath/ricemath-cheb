@@ -174,7 +174,7 @@ fn replay<T: Float>(suffix: &str, tables: &[(&str, &str)], failed: &mut bool) ->
                         raw("k_f") * eps * (raw("vscale") + raw("dscale")) * raw("n").sqrt();
                     assert_eq!(out.len(), expected.len());
                     for (i, (&y, &c)) in out.iter().zip(&expected).enumerate() {
-                        if !((y - c).abs() <= bound) {
+                        if !y.is_finite() || (y - c).abs() > bound {
                             eprintln!(
                                 "{kind} {at} from_fn coefficient {i}: {y} vs {c}, bound {bound}"
                             );

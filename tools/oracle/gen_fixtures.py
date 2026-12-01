@@ -46,7 +46,6 @@ KINDS = ("first", "second")
 X_UNIT = [-1.0, -0.96875, -0.875, -0.7, -0.375, -0.125, 0.0, 0.0625, 0.3, 0.5, 0.75, 0.9375, 0.999, 1.0]
 
 
-
 DENSITY = 1
 
 
@@ -641,7 +640,9 @@ def adaptive_t(name, a, b, tol, cap, kind_t):
 def adaptive_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows = []
-    for name, a, b, cap in ADAPT_CASES:
+    cases = [(name, a, b, cap) for name, a0, b0, cap in ADAPT_CASES
+             for a, b in dense_intervals([(a0, b0)])]
+    for name, a, b, cap in cases:
         for tol in dense_grid(tols(kind_t), DENSITY):
             nf, c, vs, th, ratios = adaptive_mp(name, a, b, tol, cap, eps)
             near = [r for r in ratios if 0.25 <= r <= 4]
@@ -1205,6 +1206,12 @@ def parse_args(argv=None):
         destination = os.path.realpath(args.out)
         if os.path.commonpath([protected, destination]) == protected:
             ap.error("dense output must be outside tests/fixtures")
+        if os.path.isdir(destination):
+            for name in os.listdir(protected):
+                path = os.path.join(destination, name)
+                if os.path.lexists(path) and (os.path.commonpath([protected, os.path.realpath(path)]) == protected
+                                             or os.path.exists(path) and os.path.samefile(path, os.path.join(protected, name))):
+                    ap.error("dense output must not alias a fixture file")
     args.out = args.out or "tests/fixtures"
     return args
 

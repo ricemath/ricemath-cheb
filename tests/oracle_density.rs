@@ -57,15 +57,26 @@ with tempfile.TemporaryDirectory() as tmp:
             raise AssertionError(extra)
     assert parse_args(["--date", "2026-11-30", "--density", "10", "--out", tmp]).density == 10
     for link in (os.symlink, os.link):
+        if link == os.link:
+            # A temporary repository keeps both hardlink ends on the same filesystem.
+            original_file = __file__
+            __file__ = str(Path(tmp) / "tools/oracle/gen_fixtures.py")
+            protected = Path(tmp) / "tests/fixtures"
+            protected.mkdir(parents=True)
+            (protected / "points.tsv").write_bytes(Path("tests/fixtures/points.tsv").read_bytes())
+        else:
+            protected = Path("tests/fixtures").resolve()
         output = Path(tmp) / link.__name__
         output.mkdir()
-        link(Path("tests/fixtures/points.tsv").resolve(), output / "points.tsv")
+        link(protected / "points.tsv", output / "points.tsv")
         try:
             parse_args(["--date", "2026-11-30", "--density", "10", "--out", str(output)])
         except SystemExit as error:
             assert error.code == 2
         else:
             raise AssertionError("fixture file alias accepted")
+        if link == os.link:
+            __file__ = original_file
     # Given each committed fixture, when density is 1, then writing preserves every byte.
     for fixture in Path("tests/fixtures").glob("*.tsv"):
         original = fixture.read_text()

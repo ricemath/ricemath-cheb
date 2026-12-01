@@ -573,81 +573,64 @@ mod tests {
                     }
                 };
                 let iv = RmChebInterval {
-                    a: 0.0 as $t,
+                    a: <$t>::from(0.0f32),
                     b: 4.0,
                 };
                 let ci = Interval::new(iv.a, iv.b).unwrap();
                 let unit = RmChebInterval {
-                    a: -1.0 as $t,
+                    a: <$t>::from(-1.0f32),
                     b: 1.0,
                 };
-                let c = [1.0 as $t, 4.0, 0.5];
-                let mut a = [19.0 as $t; 5];
+                let c = [<$t>::from(1.0f32), 4.0, 0.5];
+                let mut a = [<$t>::from(19.0f32); 5];
                 let mut b = a;
                 // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
                 unsafe {
-                    for (export, reference) in [
-                        (
-                            $w1 as unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32,
-                            core::barycentric_weights_first::<$t> as fn(&mut [$t]) -> _,
-                        ),
+                    let weights: [(unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32, fn(&mut [$t]) -> _); 2] = [
+                        ($w1, core::barycentric_weights_first::<$t>),
                         ($w2, core::barycentric_weights_second::<$t>),
-                    ] {
+                    ];
+                    for (export, reference) in weights {
                         assert_eq!(export(output(&mut a)), 0);
                         reference(&mut b).unwrap();
                         bits(&a, &b);
                     }
-                    let values = [2.0 as $t, 5.0, 7.0];
-                    let mut value = 19.0 as $t;
-                    for (export, reference) in [
-                        (
-                            $ev as unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32,
-                            core::barycentric_eval::<$t> as fn(&[$t], $t) -> _,
-                        ),
+                    let values = [<$t>::from(2.0f32), 5.0, 7.0];
+                    let mut value = <$t>::from(19.0f32);
+                    let evals: [(unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32, fn(&[$t], $t) -> _); 2] = [
+                        ($ev, core::barycentric_eval::<$t>),
                         ($ef, core::barycentric_eval_first::<$t>),
-                    ] {
+                    ];
+                    for (export, reference) in evals {
                         assert_eq!(export(input(&values), 0.25, &mut value), 0);
                         bits(&[value], &[reference(&values, 0.25).unwrap()]);
                     }
-                    for (export, reference, n) in [
-                        (
-                            $der as unsafe extern "C" fn(
-                                RmChebInterval<$t>,
-                                RmChebSlice<$t>,
-                                RmChebSliceMut<$t>,
-                            ) -> i32,
-                            core::derivative::<$t> as fn(Interval<$t>, &[$t], &mut [$t]) -> _,
-                            3,
-                        ),
+                    type Calc = unsafe extern "C" fn(RmChebInterval<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>) -> i32;
+                    let calculus: [(Calc, fn(Interval<$t>, &[$t], &mut [$t]) -> _, usize); 2] = [
+                        ($der, core::derivative::<$t>, 3),
                         ($int, core::integral::<$t>, 4),
-                    ] {
+                    ];
+                    for (export, reference, n) in calculus {
                         assert_eq!(export(iv, input(&c), output(&mut a[..n])), 0);
                         reference(ci, &c, &mut b[..n]).unwrap();
                         bits(&a[..n], &b[..n]);
                     }
                     assert_eq!($def(iv, input(&c), &mut value), 0);
                     bits(&[value], &[core::definite_integral(ci, &c).unwrap()]);
-                    for (export, reference, rhs, n) in [
-                        (
-                            $add as unsafe extern "C" fn(
-                                RmChebSlice<$t>,
-                                RmChebSlice<$t>,
-                                RmChebSliceMut<$t>,
-                            ) -> i32,
-                            core::series_add::<$t> as fn(&[$t], &[$t], &mut [$t]) -> _,
-                            &[3.0 as $t][..],
-                            2,
-                        ),
-                        ($mul, core::series_multiply::<$t>, &[3.0 as $t, 0.5][..], 3),
-                    ] {
-                        let lhs = [1.0 as $t, 2.0];
+                    type Alg = unsafe extern "C" fn(RmChebSlice<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>) -> i32;
+                    let algebra: [(Alg, fn(&[$t], &[$t], &mut [$t]) -> _, &[$t], usize); 2] = [
+                        ($add, core::series_add::<$t>, &[3.0], 2),
+                        ($mul, core::series_multiply::<$t>, &[3.0, 0.5], 3),
+                    ];
+                    for (export, reference, rhs, n) in algebra {
+                        let lhs = [<$t>::from(1.0f32), 2.0];
                         assert_eq!(export(input(&lhs), input(rhs), output(&mut a[..n])), 0);
                         reference(&lhs, rhs, &mut b[..n]).unwrap();
                         bits(&a[..n], &b[..n]);
                     }
-                    let mut h = [0.0 as $t, -1.0, 1.0, 0.0];
+                    let mut h = [<$t>::from(0.0f32), -1.0, 1.0, 0.0];
                     let mut hc = h;
-                    let mut re = [19.0 as $t; 2];
+                    let mut re = [<$t>::from(19.0f32); 2];
                     let mut im = re;
                     let mut rc = re;
                     let mut ic = re;
@@ -658,12 +641,11 @@ mod tests {
                     bits(&im, &ic);
                     assert_eq!(re, [0.0, 0.0]);
                     assert_eq!(im, [-1.0, 1.0]);
-                    let mut work = [19.0 as $t; 8];
+                    let mut work = [<$t>::from(19.0f32); 8];
                     let mut wc = work;
                     let mut count = 19;
-                    for (coeffs, expected) in
-                        [(&[0.25 as $t, 1.0][..], 1), (&[0.0 as $t, 0.0, 1.0][..], 2)]
-                    {
+                    let root_cases: [(&[$t], usize); 2] = [(&[0.25, 1.0], 1), (&[0.0, 0.0, 1.0], 2)];
+                    for (coeffs, expected) in root_cases {
                         assert_eq!(
                             $roots(
                                 unit,
@@ -695,7 +677,7 @@ mod tests {
                         "out"
                     );
                     assert_eq!((last().expected, last().found), (3, 2));
-                    let t2 = [0.0 as $t, 0.0, 1.0];
+                    let t2 = [<$t>::from(0.0f32), 0.0, 1.0];
                     error!(
                         $roots(
                             unit,
@@ -710,7 +692,7 @@ mod tests {
                     );
                     assert_eq!(last().expected, 8);
                     assert_eq!(count, 2);
-                    let zero = [0.0 as $t; 2];
+                    let zero = [<$t>::from(0.0f32); 2];
                     error!(
                         $roots(
                             unit,
@@ -780,7 +762,7 @@ mod tests {
                         1,
                         "x"
                     );
-                    assert_eq!(value.to_bits(), (19.0 as $t).to_bits());
+                    assert_eq!(value.to_bits(), (<$t>::from(19.0f32)).to_bits());
                 }
             }
         };
@@ -859,7 +841,7 @@ mod tests {
                 <$t>::NAN
             }
             unsafe extern "C" fn $re(t: $t, _ctx: *mut core::ffi::c_void) -> $t {
-                let mut y = 0.0 as $t;
+                let mut y = <$t>::from(0.0f32);
                 // SAFETY: y is writable. The empty input has a null pointer and length zero.
                 unsafe {
                     $eval(
@@ -890,11 +872,11 @@ mod tests {
                 let mut calls = 0_u32;
                 let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
                 let on = RmChebInterval {
-                    a: 0.0 as $t,
+                    a: <$t>::from(0.0f32),
                     b: 2.0,
                 };
                 let unit = RmChebInterval {
-                    a: -1.0 as $t,
+                    a: <$t>::from(-1.0f32),
                     b: 1.0,
                 };
                 let on_iv = ricemath_cheb::Interval::new(on.a, on.b).unwrap();
@@ -907,8 +889,8 @@ mod tests {
                 };
                 // SAFETY: every slice is live, aligned, and disjoint. ctx points at calls. len is writable.
                 unsafe {
-                    let mut coeffs = [19.0 as $t; 5];
-                    let mut work = [19.0 as $t; 5];
+                    let mut coeffs = [<$t>::from(19.0f32); 5];
+                    let mut work = [<$t>::from(19.0f32); 5];
                     let mut core_c = coeffs;
                     let mut core_w = work;
                     assert_eq!(
@@ -927,8 +909,8 @@ mod tests {
                     assert_eq!(last(), ZERO);
 
                     calls = 0;
-                    let mut coeffs = [19.0 as $t; 33];
-                    let mut work = [19.0 as $t; 33];
+                    let mut coeffs = [<$t>::from(19.0f32); 33];
+                    let mut work = [<$t>::from(19.0f32); 33];
                     let mut core_c = coeffs;
                     let mut core_w = work;
                     let mut len = 19_usize;
@@ -1017,9 +999,9 @@ mod tests {
                     assert_eq!(text(&last().name), b"f");
                     assert_eq!(calls, 0);
 
-                    let mut kept = [19.0 as $t, 18.0, 17.0, 16.0, 15.0];
+                    let mut kept = [<$t>::from(19.0f32), 18.0, 17.0, 16.0, 15.0];
                     let saved = kept;
-                    let mut short_w = [7.0 as $t; 5];
+                    let mut short_w = [<$t>::from(7.0f32); 5];
                     assert_eq!(
                         $from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w)),
                         1
@@ -1047,7 +1029,7 @@ mod tests {
 
                     calls = 0;
                     len = 19;
-                    let mut short = [19.0 as $t; 32];
+                    let mut short = [<$t>::from(19.0f32); 32];
                     assert_eq!(
                         $adaptive(
                             Some($square),
@@ -1083,7 +1065,7 @@ mod tests {
                     assert_eq!(calls, 0);
                     assert_eq!(len, 19);
                     calls = 0;
-                    let mut work17 = [19.0 as $t; 17];
+                    let mut work17 = [<$t>::from(19.0f32); 17];
                     assert_eq!(
                         $adaptive(
                             Some($square),
@@ -1102,8 +1084,8 @@ mod tests {
                     assert_eq!(calls, 0);
                     assert_eq!(len, 19);
 
-                    let mut series = [19.0 as $t; 5];
-                    let mut series_w = [19.0 as $t; 5];
+                    let mut series = [<$t>::from(19.0f32); 5];
+                    let mut series_w = [<$t>::from(19.0f32); 5];
                     assert_eq!(
                         $from(
                             Some($re),

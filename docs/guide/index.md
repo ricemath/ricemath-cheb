@@ -24,10 +24,8 @@ The groups below are the groups of the [README](../../README.md).
 
 | Question or synonym | Function | Page |
 |---|---|---|
-| Chebyshev nodes, Chebyshev-Gauss points, zeros of `T_n` | `chebyshev_points_first` | [Points](chebyshev-points.md) |
-| Chebyshev-Lobatto points, extrema points | `chebyshev_points_second` | [Points](chebyshev-points.md) |
-| Chebyshev transform, discrete cosine sums, fit coefficients to samples | `values_to_coeffs`, `values_first_to_coeffs` | [Coefficients](chebyshev-coefficients-from-values.md) |
-| Inverse transform, values from coefficients | `coeffs_to_values`, `coeffs_to_values_first` | [Coefficients](chebyshev-coefficients-from-values.md) |
+| Chebyshev nodes, Chebyshev-Gauss or Chebyshev-Lobatto points | `chebyshev_points_first`, `chebyshev_points_second` | [Points](chebyshev-points.md) |
+| Chebyshev transform and inverse, discrete cosine sums | `values_to_coeffs`, `values_first_to_coeffs`, `coeffs_to_values`, `coeffs_to_values_first` | [Coefficients](chebyshev-coefficients-from-values.md) |
 | Evaluate a Chebyshev polynomial expansion, Clenshaw recurrence | `eval_series`, `eval_series_on` | [Clenshaw](evaluate-chebyshev-series-clenshaw.md) |
 | Barycentric Lagrange interpolation, polynomial interpolation of samples | `barycentric_eval`, `barycentric_eval_first` | [Barycentric](barycentric-interpolation.md) |
 | Barycentric weights | `barycentric_weights_second`, `barycentric_weights_first` | [Barycentric](barycentric-interpolation.md) |
@@ -36,7 +34,6 @@ The groups below are the groups of the [README](../../README.md).
 | Differentiate, slope, rate of change | `derivative` | [Derivative and integral](derivative-and-integral-of-series.md) |
 | Antiderivative, indefinite integral, cumulative integral | `integral` | [Derivative and integral](derivative-and-integral-of-series.md) |
 | Definite integral, area under a curve, quadrature of a series | `definite_integral` | [Derivative and integral](derivative-and-integral-of-series.md) |
-| Sum of two series | `series_add` | [Add and multiply](add-and-multiply-series.md) |
-| Product of two series | `series_multiply` | [Add and multiply](add-and-multiply-series.md) |
+| Sum or product of two series | `series_add`, `series_multiply` | [Add and multiply](add-and-multiply-series.md) |
 | Zeros, roots, solve `f(t) = 0`, colleague matrix | `roots` | [Roots](real-roots-of-series.md) |
 | Eigenvalues of an upper Hessenberg matrix, Francis QR | `hessenberg_eigenvalues` | [Roots](real-roots-of-series.md) |

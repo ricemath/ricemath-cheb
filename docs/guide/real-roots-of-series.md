@@ -11,8 +11,6 @@ Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>
 
 ```rust
 use ricemath_cheb::{Interval, roots};
-use std::io::Write;
-// Dimensionless x^2 - 1/4 mapped to [0, 4]; the roots are t = 1 and t = 3.
 let interval = Interval::new(0.0_f64, 4.0)?;
 let coeffs = [0.25, 0.0, 0.5];
 let mut out = [0.0; 2];
@@ -23,7 +21,6 @@ assert_eq!(count, 2);
 for (root, expected) in found.iter().zip([1.0, 3.0]) {
     assert!((root - expected).abs() < 1e-12);
 }
-writeln!(std::io::stdout(), "roots = {found:?}")?;
 Ok(())
 ```
 
@@ -49,10 +46,9 @@ The eigenvalue iteration can return `NoConvergence`. Propagate errors with `?`.
 
 ## Compute eigenvalues of an upper Hessenberg matrix
 
-`hessenberg_eigenvalues` computes all eigenvalues of a real upper Hessenberg matrix of
-order `n` (at most 256) by the Francis QR step (Francis 1961). The matrix `h` is row major
-and is overwritten. `re` and `im` receive the real and imaginary parts. It does not accept
-a general dense matrix: entries below the first subdiagonal are set to zero.
+`hessenberg_eigenvalues` computes all eigenvalues of a real upper Hessenberg matrix of order
+at most 256 (Francis 1961) into `re` and `im`. The row-major matrix `h` is overwritten.
+Entries below the first subdiagonal are set to zero, so it is not for general dense matrices.
 
 ## Check accuracy and precision
 

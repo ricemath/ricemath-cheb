@@ -97,10 +97,7 @@ pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
             .get(n / 2..)
             .is_some_and(|tail| tail.iter().all(|c| c.abs() <= th));
         if resolved && previous_resolved {
-            let len = head
-                .iter()
-                .rposition(|c| c.abs() > th)
-                .map_or(1, |k| k + 1);
+            let len = head.iter().rposition(|c| c.abs() > th).map_or(1, |k| k + 1);
             if let Some(rest) = coeffs.get_mut(len..) {
                 rest.fill(T::ZERO);
             }

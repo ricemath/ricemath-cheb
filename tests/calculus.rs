@@ -1,4 +1,5 @@
 //! Replay and identity tests for calculus on a Chebyshev series.
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::calculus::{definite_integral, derivative, integral};

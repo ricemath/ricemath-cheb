@@ -1,5 +1,9 @@
 //! Adaptive construction of a Chebyshev series with the rule of `PLAN.md` C8.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, MAX_LEN, check_finite, check_min_len};
 use crate::float::Float;
 use crate::interval::Interval;

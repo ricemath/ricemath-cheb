@@ -272,6 +272,69 @@ mod tests {
     fn calculus_algebra_roots_f64() { calculus_algebra_roots::<f64>(); }
     #[test]
     fn calculus_algebra_roots_f32() { calculus_algebra_roots::<f32>(); }
+    fn construction<T: Float>(tol: f64) {
+        use ricemath_cheb::{adaptive, construct};
+        set_host_stand_in(Some(|_, t| t * t));
+        let square = |t: T| T::from_f64(t.to_f64() * t.to_f64());
+        let mut coeffs = [T::ZERO; 5];
+        let mut work = [T::ZERO; 5];
+        construct::from_fn(square, Interval::new(T::ZERO, T::TWO).unwrap(), &mut coeffs, &mut work).unwrap();
+        same::<T>(19, &[0.0, 0.0, 2.0, 5.0], &coeffs);
+        let mut coeffs = [T::ZERO; 33];
+        let mut work = coeffs;
+        let n = adaptive::from_fn_adaptive(square, Interval::unit(), T::from_f64(tol), &mut coeffs, &mut work).unwrap();
+        assert_eq!(n, 3);
+        same::<T>(20, &[0.0, -1.0, 1.0, tol, 33.0, 33.0], &coeffs[..n]);
+        let t = T::from_f64(0.3);
+        assert_eq!(test_function(3, t).to_f64().to_bits(), t.exp().to_f64().to_bits());
+        let t = T::from_f64(0.2);
+        assert_eq!(test_function(4, t).to_f64().to_bits(), (T::ONE / (T::ONE + T::from_f64(25.0) * t * t)).to_f64().to_bits());
+        for index in [8, 9] { assert!(test_function(index, t).to_f64().is_nan()); }
+        set_host_stand_in(Some(|_, t| test_function(8, t)));
+        for (number, args, status, name) in [
+            (19, &[0.0, 0.0, 2.0, 5.0][..], 1, "f"),
+            (20, &[0.0, -1.0, 1.0, tol, 32.0, 33.0], 4, "coeffs"),
+        ] {
+            args_ptr(args.len() as u32);
+            STATE.with(|s| s.borrow_mut().args.copy_from_slice(args));
+            assert_eq!(run::<T>(number), status);
+            STATE.with(|s| {
+                let s = s.borrow();
+                assert!(s.out.is_empty());
+                assert_eq!(&s.error.name[..name.len()], name.as_bytes().iter().map(|b| *b as c_char).collect::<Vec<_>>());
+            });
+        }
+        set_host_stand_in(None);
+        assert!(host_call(0, 1.0).is_nan());
+    }
+    #[test]
+    fn construction_f64() { construction::<f64>(1e-12); }
+    #[test]
+    fn construction_f32() { construction::<f32>(1e-6); }
+    #[test]
+    fn callback_reentry() {
+        set_host_stand_in(Some(|handle, t| {
+            assert_eq!(handle, u32::MAX);
+            assert_eq!(invoke(2, &[0.0, 7.0]).0, 0);
+            assert_eq!(rm_cheb_wasm_test_function(1, t), 2.0 * t - 1.0);
+            assert_eq!(rm_cheb_wasm_test_function_f32(1, t as f32), 2.0 * t as f32 - 1.0);
+            t * t
+        }));
+        assert_eq!(invoke(19, &[u32::MAX as f64, 0.0, 2.0, 5.0]).0, 0);
+        assert_eq!(rm_cheb_wasm_result_len(), 5);
+        set_host_stand_in(None);
+    }
+    #[test]
+    fn new_call_errors() {
+        for (number, args, status, name) in [
+            (17, &[3.0, 0.0, -1.0, 1.0, 0.0][..], 3, "h"),
+            (15, &[5.0, 1.0, 2.0], 100, ""),
+        ] {
+            let (actual, record) = invoke(number, args);
+            assert_eq!(actual, status);
+            assert_eq!(record.name[0], name.as_bytes().first().copied().unwrap_or(0) as c_char);
+        }
+    }
     #[test]
     fn seed_f64() {
         seed::<f64>();
@@ -301,7 +364,7 @@ mod tests {
         assert_eq!(invoke(0, &[4098.0]).0, 2);
         for (number, args) in [
             (21, &[][..]),
-            (12, &[]),
+            (22, &[]),
             (0, &[]),
             (0, &[1.5]),
             (0, &[-1.0]),

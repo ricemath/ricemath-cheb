@@ -23,35 +23,24 @@ codes! {
     RM_CHEB_UNKNOWN_ERROR = 9, "The core returned an unknown error.";
 }
 macro_rules! structure {
-    ($name:ident, $doc:literal, $($field:ident: $ty:ty => $help:literal),+) => {
+    ($name:ident $(<$t:ident>)?, $doc:literal, $($field:ident: $ty:ty => $help:literal),+) => {
         #[doc = $doc]
         #[repr(C)]
         #[derive(Clone, Copy, Debug, PartialEq)]
-        pub struct $name<T> { $(#[doc = $help] pub $field: $ty),+ }
+        pub struct $name $(<$t>)? { $(#[doc = $help] pub $field: $ty),+ }
     };
 }
-structure!(RmChebSlice, "An input array.", ptr: *const T => "The input pointer.", len: usize => "The number of elements.");
-structure!(RmChebSliceMut, "An output, work, or in-out array.", ptr: *mut T => "The writable pointer.", len: usize => "The number of elements.");
-structure!(RmChebInterval, "The ends of an interval.", a: T => "The left end.", b: T => "The right end.");
-/// An error record. Start with all zeros, then set `status`.
-/// InvalidInput sets name and reason; TooLarge sets name, expected=max, found=value;
-/// LengthMismatch sets name, expected, found; SliceTooShort sets name, expected=needed,
-/// found; EmptySlice sets name; NoConvergence sets reason.
-/// Text is cut at 27 or 79 bytes and ends with a zero byte.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmChebError {
-    /// The required size or limit.
-    pub expected: u64,
-    /// The supplied size.
-    pub found: u64,
-    /// The status code.
-    pub status: i32,
-    /// The argument name, terminated by zero.
-    pub name: [c_char; 28],
-    /// The reason, terminated by zero.
-    pub reason: [c_char; 80],
-}
+structure!(RmChebSlice<T>, "An input array.", ptr: *const T => "The input pointer.", len: usize => "The number of elements.");
+structure!(RmChebSliceMut<T>, "An output, work, or in-out array.", ptr: *mut T => "The writable pointer.", len: usize => "The number of elements.");
+structure!(RmChebInterval<T>, "The ends of an interval.", a: T => "The left end.", b: T => "The right end.");
+structure!(RmChebError, "An error record. Start with all zeros, then set status.
+InvalidInput sets name and reason; TooLarge sets name, expected=max, found=value;
+LengthMismatch sets name, expected, found; SliceTooShort sets name, expected=needed,
+found; EmptySlice sets name; NoConvergence sets reason.
+Text is cut at 27 or 79 bytes and ends with a zero byte.",
+    expected: u64 => "The required size or limit.", found: u64 => "The supplied size.",
+    status: i32 => "The status code.", name: [c_char; 28] => "The argument name, terminated by zero.",
+    reason: [c_char; 80] => "The reason, terminated by zero.");
 const ZERO: RmChebError = RmChebError {
     expected: 0,
     found: 0,
@@ -111,6 +100,8 @@ enum Failure {
     Null(&'static str),
 }
 type Boundary<T = ()> = Result<T, Failure>;
+type Core<T = ()> = Result<T, Error>;
+type EvalOn<T> = fn(Interval<T>, &[T], T) -> Core<T>;
 impl From<Error> for Failure {
     fn from(e: Error) -> Self {
         Self::Core(e)
@@ -165,15 +156,12 @@ fn run(f: impl FnOnce() -> Boundary) -> i32 {
     LAST.set(r);
     r.status
 }
-unsafe fn points<T: Float>(
-    f: fn(&mut [T]) -> Result<(), Error>,
-    out: RmChebSliceMut<T>,
-) -> Boundary {
+unsafe fn points<T: Float>(f: fn(&mut [T]) -> Core, out: RmChebSliceMut<T>) -> Boundary {
     // SAFETY: the export caller guarantees writable output storage.
     f(unsafe { write(out, "out")? }).map_err(Into::into)
 }
 unsafe fn transform<T: Float>(
-    f: fn(&[T], &mut [T]) -> Result<(), Error>,
+    f: fn(&[T], &mut [T]) -> Core,
     a: RmChebSlice<T>,
     b: RmChebSliceMut<T>,
     names: (&'static str, &'static str),
@@ -193,7 +181,7 @@ unsafe fn scalar<T: Float>(out: *mut T, f: impl FnOnce() -> Boundary<T>) -> Boun
     Ok(())
 }
 unsafe fn eval<T: Float>(
-    f: fn(&[T], T) -> Result<T, Error>,
+    f: fn(&[T], T) -> Core<T>,
     coeffs: RmChebSlice<T>,
     x: T,
     out: *mut T,
@@ -202,7 +190,7 @@ unsafe fn eval<T: Float>(
     unsafe { scalar(out, || Ok(f(read(coeffs, "coeffs")?, x)?)) }
 }
 unsafe fn eval_on<T: Float>(
-    f: fn(Interval<T>, &[T], T) -> Result<T, Error>,
+    f: EvalOn<T>,
     iv: RmChebInterval<T>,
     coeffs: RmChebSlice<T>,
     t: T,
@@ -298,18 +286,13 @@ mod tests {
         mem::{offset_of, size_of},
         ptr,
     };
-    fn input<T>(v: &[T]) -> RmChebSlice<T> {
-        RmChebSlice {
-            ptr: v.as_ptr(),
-            len: v.len(),
-        }
+    macro_rules! array {
+        ($name:ident, $ty:ident, $method:ident, $($mut:tt)?) => {
+            fn $name<T>(v: & $($mut)? [T]) -> $ty<T> { $ty { ptr: v.$method(), len: v.len() } }
+        };
     }
-    fn output<T>(v: &mut [T]) -> RmChebSliceMut<T> {
-        RmChebSliceMut {
-            ptr: v.as_mut_ptr(),
-            len: v.len(),
-        }
-    }
+    array!(input, RmChebSlice, as_ptr,);
+    array!(output, RmChebSliceMut, as_mut_ptr, mut);
     fn last() -> RmChebError {
         let mut e = ZERO;
         // SAFETY: e is writable for one record.

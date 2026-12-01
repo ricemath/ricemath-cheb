@@ -1,4 +1,14 @@
 //! Replay callback inputs through the core and the C boundary.
+#![expect(
+    clippy::borrow_as_ptr,
+    clippy::cast_possible_truncation,
+    clippy::panic,
+    clippy::std_instead_of_core,
+    clippy::too_many_lines,
+    trivial_casts,
+    trivial_numeric_casts,
+    reason = "test code from the base predates lint standard v1; recorded in the baseline"
+)]
 use ricemath_cheb::{Error, Float, Interval};
 use ricemath_cheb_capi::*;
 use std::ffi::{CStr, c_void};

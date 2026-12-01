@@ -415,6 +415,51 @@ fn eval_rejects_a_value_off_by_a_small_factor() {
     });
 }
 
+// Row totals change when the oracle grid grows. Keep exact coverage checks for the
+// selected rows without tying the guard to one generator density.
+fn selected_rows(table: &common::Table, filters: &[(&str, &str)]) -> usize {
+    let columns: Vec<_> = filters
+        .iter()
+        .map(|(column, value)| (table.col(column), *value))
+        .collect();
+    let count = table
+        .rows
+        .iter()
+        .filter(|row| columns.iter().all(|&(column, value)| row[column] == value))
+        .count();
+    assert!(count > 0, "{}: no selected fixture rows", table.name);
+    count
+}
+
+fn fixture_rows<T: Float>(base: &str, filters: &[(&str, &str)]) -> usize {
+    selected_rows(&common::Table::read::<T>(base), filters)
+}
+
+#[test]
+fn replay_row_count_tracks_added_oracle_rows() {
+    let mut table = common::Table::read::<f64>("interp");
+    let kind = table.col("kind");
+    let row = table
+        .rows
+        .iter()
+        .find(|row| row[kind] == "first")
+        .unwrap()
+        .clone();
+    let first = selected_rows(&table, &[("kind", "first")]);
+    let second = selected_rows(&table, &[("kind", "second")]);
+    let total = selected_rows(&table, &[]);
+    table.rows.push(row);
+    assert_eq!(selected_rows(&table, &[("kind", "first")]), first + 1);
+    assert_eq!(selected_rows(&table, &[("kind", "second")]), second);
+    assert_eq!(selected_rows(&table, &[]), total + 1);
+}
+
+#[test]
+#[should_panic(expected = "no selected fixture rows")]
+fn replay_row_count_rejects_an_empty_selection() {
+    fixture_rows::<f64>("interp", &[("kind", "missing")]);
+}
+
 // ------------------------------------------------------------------ planned helpers: accept
 
 #[test]
@@ -422,11 +467,11 @@ fn weights_accept_the_reference() {
     for kind in ["first", "second"] {
         assert_eq!(
             common::planned::replay_weights::<f64, _>(kind, |o: &mut [f64]| weights(kind, o)),
-            16
+            common::seed::point_sets::<f64>(kind).1.len()
         );
         assert_eq!(
             common::planned::replay_weights::<f32, _>(kind, |o: &mut [f32]| weights(kind, o)),
-            16
+            common::seed::point_sets::<f32>(kind).1.len()
         );
     }
 }
@@ -438,13 +483,13 @@ fn barycentric_accepts_the_reference() {
             common::planned::replay_barycentric::<f64, _>(kind, |v: &[f64], x| barycentric(
                 kind, v, x
             )),
-            100
+            fixture_rows::<f64>("interp", &[("kind", kind)])
         );
         assert_eq!(
             common::planned::replay_barycentric::<f32, _>(kind, |v: &[f32], x| barycentric(
                 kind, v, x
             )),
-            100
+            fixture_rows::<f32>("interp", &[("kind", kind)])
         );
     }
 }
@@ -454,53 +499,95 @@ fn from_fn_accepts_the_reference() {
     let r = common::planned::replay_from_fn::<f64, _>(|name, iv, c, w| {
         from_fn(&mut common::func::<f64>(name), iv, c, w)
     });
-    assert_eq!(r, 32);
+    assert_eq!(r, fixture_rows::<f64>("coeffs", &[("kind", "second")]));
     let r = common::planned::replay_from_fn::<f32, _>(|name, iv, c, w| {
         from_fn(&mut common::func::<f32>(name), iv, c, w)
     });
-    assert_eq!(r, 32);
+    assert_eq!(r, fixture_rows::<f32>("coeffs", &[("kind", "second")]));
 }
 
 #[test]
 fn adaptive_accepts_the_reference() {
     assert_eq!(
         common::planned::replay_adaptive::<f64>(&|f, iv, tol, c, w| adaptive(f, iv, tol, c, w)),
-        22
+        fixture_rows::<f64>("adaptive", &[])
     );
     assert_eq!(
         common::planned::replay_adaptive::<f32>(&|f, iv, tol, c, w| adaptive(f, iv, tol, c, w)),
-        19
+        fixture_rows::<f32>("adaptive", &[])
     );
 }
 
 #[test]
 fn calculus_accepts_the_reference() {
-    assert_eq!(common::planned::replay_derivative::<f64, _>(derivative), 36);
-    assert_eq!(common::planned::replay_derivative::<f32, _>(derivative), 36);
-    assert_eq!(common::planned::replay_integral::<f64, _>(integral), 36);
-    assert_eq!(common::planned::replay_integral::<f32, _>(integral), 36);
-    assert_eq!(common::planned::replay_definite::<f64, _>(definite), 36);
-    assert_eq!(common::planned::replay_definite::<f32, _>(definite), 36);
+    assert_eq!(
+        common::planned::replay_derivative::<f64, _>(derivative),
+        fixture_rows::<f64>("calculus", &[("op", "derivative")])
+    );
+    assert_eq!(
+        common::planned::replay_derivative::<f32, _>(derivative),
+        fixture_rows::<f32>("calculus", &[("op", "derivative")])
+    );
+    assert_eq!(
+        common::planned::replay_integral::<f64, _>(integral),
+        fixture_rows::<f64>("calculus", &[("op", "integral")])
+    );
+    assert_eq!(
+        common::planned::replay_integral::<f32, _>(integral),
+        fixture_rows::<f32>("calculus", &[("op", "integral")])
+    );
+    assert_eq!(
+        common::planned::replay_definite::<f64, _>(definite),
+        fixture_rows::<f64>("calculus", &[("op", "definite_integral")])
+    );
+    assert_eq!(
+        common::planned::replay_definite::<f32, _>(definite),
+        fixture_rows::<f32>("calculus", &[("op", "definite_integral")])
+    );
 }
 
 #[test]
 fn algebra_accepts_the_reference() {
-    assert_eq!(common::planned::replay_add::<f64, _>(add), 6);
-    assert_eq!(common::planned::replay_add::<f32, _>(add), 6);
-    assert_eq!(common::planned::replay_multiply::<f64, _>(multiply), 22);
-    assert_eq!(common::planned::replay_multiply::<f32, _>(multiply), 22);
+    assert_eq!(
+        common::planned::replay_add::<f64, _>(add),
+        fixture_rows::<f64>("algebra", &[("op", "add")])
+    );
+    assert_eq!(
+        common::planned::replay_add::<f32, _>(add),
+        fixture_rows::<f32>("algebra", &[("op", "add")])
+    );
+    assert_eq!(
+        common::planned::replay_multiply::<f64, _>(multiply),
+        fixture_rows::<f64>("algebra", &[("op", "multiply")])
+    );
+    assert_eq!(
+        common::planned::replay_multiply::<f32, _>(multiply),
+        fixture_rows::<f32>("algebra", &[("op", "multiply")])
+    );
 }
 
 #[test]
 fn eigen_accepts_the_oracle() {
-    assert_eq!(common::planned::replay_eigen::<f64, _>(eigen_oracle), 18);
-    assert_eq!(common::planned::replay_eigen::<f32, _>(eigen_oracle), 18);
+    assert_eq!(
+        common::planned::replay_eigen::<f64, _>(eigen_oracle),
+        fixture_rows::<f64>("eigen", &[])
+    );
+    assert_eq!(
+        common::planned::replay_eigen::<f32, _>(eigen_oracle),
+        fixture_rows::<f32>("eigen", &[])
+    );
 }
 
 #[test]
 fn roots_accept_the_oracle() {
-    assert_eq!(common::planned::replay_roots::<f64, _>(roots_oracle), 15);
-    assert_eq!(common::planned::replay_roots::<f32, _>(roots_oracle), 15);
+    assert_eq!(
+        common::planned::replay_roots::<f64, _>(roots_oracle),
+        fixture_rows::<f64>("roots", &[])
+    );
+    assert_eq!(
+        common::planned::replay_roots::<f32, _>(roots_oracle),
+        fixture_rows::<f32>("roots", &[])
+    );
 }
 
 // ------------------------------------------------------------------ planned helpers: reject

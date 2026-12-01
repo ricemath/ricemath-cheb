@@ -13,7 +13,7 @@
 //!
 //! Items here are used by some test files and not by others, so dead-code warnings are
 //! switched off for this module only.
-#![allow(dead_code)]
+
 
 pub(crate) mod planned;
 pub(crate) mod seed;

@@ -6,13 +6,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import tokenize
 import tomllib
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP = {"target", ".git", "node_modules", "__pycache__"}
@@ -34,10 +34,10 @@ TABLES = {
     + "".join(f'{x} = "deny"\n' for x in CLIPPY),
 }
 TEXTS = {
-    ".cargo/config.toml": '''[env]
+    ".cargo/config.toml": """[env]
 CLIPPY_CONF_DIR = { value = "tools/lint", relative = true }
-''',
-    "tools/lint/clippy.toml": '''cognitive-complexity-threshold = 20
+""",
+    "tools/lint/clippy.toml": """cognitive-complexity-threshold = 20
 too-many-lines-threshold = 80
 too-many-arguments-threshold = 8
 allow-unwrap-in-tests = true
@@ -45,22 +45,22 @@ allow-expect-in-tests = true
 allow-panic-in-tests = true
 allow-indexing-slicing-in-tests = true
 allow-print-in-tests = true
-''',
-    "tools/lint/ruff.toml": '''line-length = 100
+""",
+    "tools/lint/ruff.toml": """line-length = 100
 
 [lint]
 select = ["ALL"]
 ignore = ["D203", "D213", "COM812", "ISC001", "N802", "N803", "N806", "PLR2004", "CPY001", "INP001", "S101", "T201"]
-''',
-    "tools/lint/clang-tidy.yaml": '''Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
+""",
+    "tools/lint/clang-tidy.yaml": """Checks: '-*,bugprone-*,cert-*,clang-analyzer-*,performance-*,portability-*,readability-*,-bugprone-easily-swappable-parameters,-readability-identifier-length,-readability-magic-numbers,-readability-math-missing-parentheses,-readability-uppercase-literal-suffix,-cert-err33-c,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'
 WarningsAsErrors: '*'
 HeaderFilterRegex: 'capi/'
 CheckOptions:
   readability-function-cognitive-complexity.Threshold: 20
   readability-function-size.LineThreshold: 80
-''',
+""",
 }
-TSCONFIG = json.loads('''{"compilerOptions":{"strict":true,"allowJs":true,"checkJs":true,"noEmit":true,"noUnusedLocals":true,"noUnusedParameters":true,"noImplicitReturns":true,"noFallthroughCasesInSwitch":true,"exactOptionalPropertyTypes":true,"noImplicitOverride":true,"target":"es2022","lib":["es2022","dom"],"module":"nodenext","moduleResolution":"nodenext","types":[]},"include":["../../wasm/js/*.js","../../wasm/js/*.d.ts"]}''')
+TSCONFIG = json.loads("""{"compilerOptions":{"strict":true,"allowJs":true,"checkJs":true,"noEmit":true,"noUnusedLocals":true,"noUnusedParameters":true,"noImplicitReturns":true,"noFallthroughCasesInSwitch":true,"exactOptionalPropertyTypes":true,"noImplicitOverride":true,"target":"es2022","lib":["es2022","dom"],"module":"nodenext","moduleResolution":"nodenext","types":[]},"include":["../../wasm/js/*.js","../../wasm/js/*.d.ts"]}""")
 
 
 def lines(text: str) -> list[str]:
@@ -187,7 +187,7 @@ def check(root: Path) -> list[str]:
                 python_files.append(name)
             try:
                 with path.open("rb") as stream:
-                    if any(token.type == tokenize.COMMENT and re.search(r"#\s*noqa\b", token.string, re.I)
+                    if any(token.type == tokenize.COMMENT and re.search(r"#\s*noqa\b", token.string, re.IGNORECASE)
                            for token in tokenize.tokenize(stream.readline)):
                         fault(name, "noqa comment is forbidden")
             except (SyntaxError, tokenize.TokenError) as error:
@@ -243,7 +243,7 @@ def self_test() -> bool:
             print("\n".join(faults))
             return False
         cases = [
-            ("src/lib.rs", lambda text: text + '\n#[allow(dead_code)]\nfn lint_probe() {}\n'),
+            ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             ("Cargo.toml", lambda text: text.replace(f"pedantic = {GROUP}", 'pedantic = "warn"')),
             ("src/lib.rs", lambda text: text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'),
         ]

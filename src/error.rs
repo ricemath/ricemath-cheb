@@ -155,7 +155,7 @@ pub(crate) fn check_len(name: &'static str, found: usize, expected: usize) -> Re
 
 /// Checks that slice `name` has at least `needed` entries.
 // Used by the routines with a work slice that the rows write (design point C3 of `PLAN.md`).
-#[expect(dead_code)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 pub(crate) fn check_min_len(name: &'static str, found: usize, needed: usize) -> Result<(), Error> {
     if found >= needed {
         Ok(())

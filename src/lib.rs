@@ -8,10 +8,9 @@
 //! Every routine is generic over the sealed trait [`Float`] and returns an [`Error`] for a bad
 //! input.
 //!
-//! This crate is at its start: `PLAN.md` in the repository lists the rows that build it.
-//! Today the modules [`points`], [`clenshaw`] and [`transform`] are written. Each other module
-//! holds the description of the routines that a row writes; routines are called by their
-//! module path, for example `ricemath_cheb::transform::values_to_coeffs`.
+//! [`points`], [`clenshaw`], [`transform`], [`barycentric`], [`construct`], [`adaptive`],
+//! [`calculus`], [`algebra`], [`eigen`] and [`mod@roots`] are written. Each public routine of
+//! those modules is re-exported at the crate root.
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: a routine
 //! that makes an array writes it into a slice of the caller. All transcendental math goes
@@ -29,6 +28,16 @@
 //! values_to_coeffs(&values, &mut c).unwrap();
 //! let y = eval_series_on(iv, &c, 1.5).unwrap();
 //! assert!((y - 2.25).abs() < 1e-14);
+//! ```
+//!
+//! ```
+//! use ricemath_cheb::{
+//!     Interval, barycentric_eval, derivative, from_fn, from_fn_adaptive, hessenberg_eigenvalues,
+//!     integral, roots, series_multiply,
+//! };
+//! let mut coeffs = [0.0_f64; 2];
+//! from_fn(|t| t, Interval::unit(), &mut coeffs, &mut [0.0; 2]).unwrap();
+//! assert_eq!(coeffs, [0.0, 1.0]);
 //! ```
 #![cfg_attr(not(feature = "std"), no_std)]
 
@@ -51,10 +60,18 @@ pub use error::{Error, MAX_LEN, MAX_ORDER};
 pub use float::Float;
 pub use interval::Interval;
 
-// Root-level re-exports of the routines. A function row adds nothing here: the report row of
-// release 0.1 adds the re-exports of the routines that the other rows wrote.
+// Each public routine is also a name at the crate root (design point C13).
+pub use adaptive::from_fn_adaptive;
+pub use algebra::{series_add, series_multiply};
+pub use barycentric::{
+    barycentric_eval, barycentric_eval_first, barycentric_weights_first, barycentric_weights_second,
+};
+pub use calculus::{definite_integral, derivative, integral};
 pub use clenshaw::{eval_series, eval_series_on};
+pub use construct::from_fn;
+pub use eigen::hessenberg_eigenvalues;
 pub use points::{chebyshev_points_first, chebyshev_points_second};
+pub use roots::roots;
 pub use transform::{
     coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs,
 };

@@ -46,6 +46,58 @@ KINDS = ("first", "second")
 X_UNIT = [-1.0, -0.96875, -0.875, -0.7, -0.375, -0.125, 0.0, 0.0625, 0.3, 0.5, 0.75, 0.9375, 0.999, 1.0]
 
 
+
+DENSITY = 1
+
+
+def dense_grid(values, density):
+    """Keep the original points and split gaps until the grid is density times larger.
+
+    Integer grids stop when every integer in the original range is present.
+    A singleton has no gap and stays unchanged.
+    """
+    if density == 1 or len(values) < 2:
+        return list(values)
+    out = sorted(set(values))
+    integer = all(isinstance(v, int) for v in out)
+    target = density * len(out)
+    if integer:
+        target = min(target, out[-1] - out[0] + 1)
+    while len(out) < target:
+        i = max(range(len(out) - 1), key=lambda j: out[j + 1] - out[j])
+        a, b = out[i:i + 2]
+        mid = (a + b) // 2 if integer else a + (b - a) / 2
+        if mid == a or mid == b:
+            break
+        out.insert(i + 1, mid)
+    return out
+
+
+def dense_sets(cases):
+    """Refine the length grid separately for each coefficient pattern."""
+    if DENSITY == 1:
+        return cases
+    patterns = dict.fromkeys(pattern for pattern, _ in cases)
+    return [(pattern, n) for pattern in patterns
+            for n in dense_grid([n for p, n in cases if p == pattern], DENSITY)]
+
+
+def dense_pairs(na, nb):
+    """Sample distinct length pairs within the original pair's bounds."""
+    if DENSITY == 1:
+        return [(na, nb)]
+    indices = dense_grid([0, na * nb - 1], DENSITY) if na * nb > 1 else [0]
+    return [(i // nb + 1, i % nb + 1) for i in indices]
+
+
+def dense_intervals(intervals):
+    """Keep each interval and add intervals with the same left end and shorter widths."""
+    if DENSITY == 1:
+        return intervals
+    return [(a, a + (b - a) * width) for a, b in intervals
+            for width in dense_grid([0.5, 1.0], DENSITY)]
+
+
 # ---------------------------------------------------------------- number text
 
 
@@ -255,7 +307,7 @@ def points_rows(kind_t, notes):
     rows, worst = [], 0.0
     sizes = [1, 2, 3, 4, 5, 8, 9, 16, 17, 33, 64, 65, 129, 1024, 1025, MAX_POINTS]
     for kind in KINDS:
-        for n in sizes:
+        for n in dense_grid(sizes, DENSITY):
             xs = nodes_mp(kind, n)
             ws = bary_weights_mp(kind, n)
             xt = nodes_t(kind, n, dt)
@@ -340,7 +392,7 @@ def coeff_rows(kind_t, notes):
     for name in F.NAMES:
         for a, b in F.INTERVALS[name]:
             for kind in KINDS:
-                for n in COEFF_SIZES[name]:
+                for n in dense_grid(COEFF_SIZES[name], DENSITY):
                     xs = nodes_mp(kind, n)
                     ts = [map_mp(x, a, b) for x in xs]
                     vals = [f_mp(name, t) for t in ts]
@@ -420,13 +472,13 @@ EVAL_INTERVALS = [(-1.0, 1.0), (0.0, 4.0), (-3.0, -2.5), (1000.0, 1001.0)]
 def eval_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    for pattern, n in EVAL_SETS:
+    for pattern, n in dense_sets(EVAL_SETS):
         c = coeff_set(pattern, n)
         csum = sum(abs(v) for v in c)
         dsum = sum(k * k * abs(v) for k, v in enumerate(c))
         for a, b in EVAL_INTERVALS:
             s = 0.0 if (a, b) == (-1.0, 1.0) else (abs(a) + abs(b)) / (b - a)
-            for x0 in X_UNIT:
+            for x0 in dense_grid(X_UNIT, DENSITY):
                 t = float(map_mp(mpf(x0), a, b))
                 t = rnd(t, kind_t)
                 x = (mpf(t) - (mpf(a) / 2 + mpf(b) / 2)) / (mpf(b) / 2 - mpf(a) / 2)
@@ -483,12 +535,12 @@ def bary_t(kind, vals, x, dt):
 def interp_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], {k: 0.0 for k in KINDS}
-    for name, n in INTERP_CASES:
+    for name, n in dense_sets(INTERP_CASES):
         for kind in KINDS:
             xs = nodes_mp(kind, n)
             vals = [f_mp(name, x) for x in xs]
             vin = np.array([rnd(float(v), kind_t) for v in vals], dtype=dt)
-            for x0 in X_INTERP:
+            for x0 in dense_grid(X_INTERP, DENSITY):
                 x = mpf(rnd(x0, kind_t))
                 ell = []
                 for j in range(n):
@@ -590,14 +642,14 @@ def adaptive_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows = []
     for name, a, b, cap in ADAPT_CASES:
-        for tol in tols(kind_t):
+        for tol in dense_grid(tols(kind_t), DENSITY):
             nf, c, vs, th, ratios = adaptive_mp(name, a, b, tol, cap, eps)
             near = [r for r in ratios if 0.25 <= r <= 4]
             if near:
                 notes.append(f"{name} [{a}, {b}] tol={tol}: a size is within a factor 4 of the threshold "
                              f"(ratios {', '.join(f'{r:.2g}' for r in ratios)}); not in the file")
                 continue
-            ts = [float(map_mp(mpf(x), a, b)) for x in (-1.0, -0.6, -0.1, 0.0, 0.35, 0.8, 1.0)]
+            ts = [float(map_mp(mpf(x), a, b)) for x in dense_grid([-1.0, -0.6, -0.1, 0.0, 0.35, 0.8, 1.0], DENSITY)]
             ts = [rnd(t, kind_t) for t in ts]
             ft = [f_mp(name, mpf(t)) for t in ts]
             if nf is None:
@@ -696,7 +748,7 @@ def calc_t(op, c, half, dt):
 def calc_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], {"derivative": 0.0, "integral": 0.0, "definite_integral": 0.0}
-    for pattern, n in CALC_SETS:
+    for pattern, n in dense_sets(CALC_SETS):
         c = coeff_set(pattern, n)
         for a, b in CALC_INTERVALS:
             half = Fraction(b) / 2 - Fraction(a) / 2
@@ -771,7 +823,9 @@ def product_t(a, b, ln, dt):
 def alg_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    for (pa, na), (pb, nb) in ALG_PAIRS:
+    pairs = [((pa, na), (pb, nb)) for (pa, na0), (pb, nb0) in ALG_PAIRS
+             for na, nb in dense_pairs(na0, nb0)]
+    for (pa, na), (pb, nb) in dict.fromkeys(pairs):
         a, b = coeff_set(pa, na), coeff_set(pb, nb)
         ln = max(na, nb)
         add = [Fraction(a[k] if k < na else 0) + Fraction(b[k] if k < nb else 0) for k in range(ln)]
@@ -791,7 +845,7 @@ def alg_rows(kind_t, notes):
         if max(abs(float(xr[k]) - float(full[k])) for k in range(len(xr))) > 1e-9 * (1 + sum(abs(v) for v in a) * sum(abs(v) for v in b)):
             notes.append(f"product {pa}{na} {pb}{nb}: numpy chebmul differs")
         unit = eps * sum(abs(v) for v in a) * sum(abs(v) for v in b)
-        for out_len in sorted({len(full), max(1, len(full) // 2), len(full) + 3, 1}):
+        for out_len in dense_grid(sorted({len(full), max(1, len(full) // 2), len(full) + 3, 1}), DENSITY):
             o = [full[k] if k < len(full) else Fraction(0) for k in range(out_len)]
             y = product_t(a, b, out_len, dt)
             worst = max(worst, max(abs(float(y[k]) - float(o[k])) for k in range(out_len)) / unit)
@@ -938,7 +992,7 @@ def roots_rows(kind_t, notes, mats):
         worst = max(worst, wset)
         kset = str(kfac(wset, 64))
         xr = npc.chebroots(np.array(c, dtype=np.float64)) if d >= 1 else []
-        for a, b in intervals:
+        for a, b in dense_intervals(intervals):
             mid, half = mpf(a) / 2 + mpf(b) / 2, mpf(b) / 2 - mpf(a) / 2
             rt = [mid + half * r for r in rs]
             units = [eps * (float(half) * cd + abs(float(mid)) + float(half)) for cd in conds]
@@ -975,6 +1029,12 @@ def eigen_rows(kind_t, notes, mats):
              ("triangular5", [[float(i + 1) if i == j else (0.25 if j > i else 0.0) for j in range(5)]
                               for i in range(5)])]
     cases += [(name, h.tolist()) for name, h in mats]
+    if DENSITY > 1:
+        # Diagonal shifts preserve the Hessenberg form. Every new matrix runs all routes.
+        cases = [(name if shift == 0 else f"{name}_shift{shift}",
+                  [[v + (shift if i == j else 0) for j, v in enumerate(row)]
+                   for i, row in enumerate(h)])
+                 for name, h in cases for shift in dense_grid([0.0, 0.5], DENSITY)]
     rows = []
     for name, h in cases:
         n = len(h)
@@ -1021,6 +1081,8 @@ def write(path, versions, what, columns, rows, rules, notes):
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
         fh.write(f"# file: {what}; {len(rows)} rows\n")
+        if DENSITY > 1:
+            fh.write(f"# density: {DENSITY}\n")
         fh.write(f"# route O: mpmath at {DPS} digits (tools/oracle/funcs.py and gen_fixtures.py)\n")
         for r in rules:
             fh.write(f"# {r}\n")
@@ -1128,11 +1190,30 @@ def sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
-    ap.add_argument("--out", default="tests/fixtures")
-    args = ap.parse_args()
+    ap.add_argument("--out")
+    ap.add_argument("--density", type=int, default=1)
+    args = ap.parse_args(argv)
+    if args.density < 1:
+        ap.error("--density must be a positive integer")
+    if args.density > 1:
+        if args.out is None:
+            ap.error("--out is required when --density is greater than 1")
+        protected = os.path.realpath(os.path.join(os.path.dirname(__file__), "../../tests/fixtures"))
+        destination = os.path.realpath(args.out)
+        if os.path.commonpath([protected, destination]) == protected:
+            ap.error("dense output must be outside tests/fixtures")
+    args.out = args.out or "tests/fixtures"
+    return args
+
+
+def main():
+    global DENSITY
+    args = parse_args()
+    DENSITY = args.density
+    os.makedirs(args.out, exist_ok=True)
     warnings.simplefilter("ignore")
     mpmath.mp.dps = DPS
     t0 = time.time()

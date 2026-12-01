@@ -18,6 +18,13 @@ use crate::interval::Interval;
 /// Stores the samples in `work[..n]`, then calls [`crate::transform::values_to_coeffs`].
 /// Uses `O(n^2)` operations and allocates nothing. Entries of `work` after `n` are unchanged.
 ///
+/// # Usage
+///
+/// Use it when you know the length. If you do not, use [`from_fn_adaptive`](fn@crate::from_fn_adaptive).
+/// `coeffs.len()` is `n`, 1 to [`MAX_LEN`](crate::MAX_LEN); `work.len() >= n`. `f` takes `t` in the units of `interval`.
+/// `f` must return a finite value at every sample point, also at both ends.
+/// Common mistakes: write `f` for `x` on `[-1, 1]`; use an `n` too small for `f` (no error reports this).
+///
 /// # Errors
 ///
 /// Checks slice lengths before it calls `f`, in this order:
@@ -29,17 +36,23 @@ use crate::interval::Interval;
 /// Returns [`Error::InvalidInput`] (name `"f"`) at the first sample that is not finite.
 /// In that case, leaves `coeffs` unchanged and stops calls to `f`.
 ///
-/// # Example
+/// # Examples
 ///
 /// The series of `t` on `[0, 2]` has coefficients `[1, 1]`.
 ///
 /// ```
-/// use ricemath_cheb::{Interval, construct::from_fn};
+/// use ricemath_cheb::{Interval, from_fn};
 /// let mut coeffs = [0.0_f64; 2];
 /// let mut work = [0.0; 2];
 /// from_fn(|t| t, Interval::new(0.0, 2.0).unwrap(), &mut coeffs, &mut work).unwrap();
 /// assert_eq!(coeffs, [1.0, 1.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`from_fn_adaptive`](fn@crate::from_fn_adaptive): chooses the length
+/// - [`values_to_coeffs`](fn@crate::values_to_coeffs): for samples that you already have
+/// - [`eval_series_on`](fn@crate::eval_series_on): evaluates the result
 pub fn from_fn<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     interval: Interval<T>,

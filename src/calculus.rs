@@ -19,20 +19,35 @@ use crate::interval::Interval;
 /// Then `d_0` is halved and all terms are divided by the interval half width.
 /// The last output coefficient is zero, also for a constant series.
 ///
+/// # Usage
+///
+/// Use it for the series of `dp/dt`. For the opposite operation, use [`integral`](fn@crate::integral).
+/// `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN) finite coefficients on `interval`; `out.len() == coeffs.len()`.
+/// The result is in the units of `p` divided by the units of `t`.
+/// Common mistakes: give `out` the length `N - 1`; divide by the half width a second time.
+///
 /// # Errors
 ///
-/// `coeffs` must be nonempty, finite, and have at most [`crate::MAX_LEN`]
-/// entries. These checks precede the output length check. A wrong output length
-/// gives [`Error::LengthMismatch`] with name `"out"`. Errors leave `out` unchanged.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"out"`): the output length is incorrect.
 ///
-/// # Example
+/// The checks run in this order. Errors leave `out` unchanged.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::{Interval, calculus::derivative};
+/// use ricemath_cheb::{Interval, derivative};
 /// let mut out = [0.0; 2];
 /// derivative(Interval::new(0.0_f64, 4.0).unwrap(), &[1.0, 4.0], &mut out).unwrap();
 /// assert_eq!(out, [2.0, 0.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`integral`](fn@crate::integral): the inverse, up to a constant
+/// - [`eval_series_on`](fn@crate::eval_series_on): value of the derivative at a point
 pub fn derivative<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],
@@ -63,21 +78,37 @@ pub fn derivative<T: Float>(
 /// `C_0 = -sum_{k>=1} (-1)^k C_k`, so the integral is zero at the left end.
 /// All coefficients are multiplied by the interval half width.
 ///
+/// # Usage
+///
+/// Use it for the antiderivative that is 0 at `a`. For one number, use [`definite_integral`](fn@crate::definite_integral).
+/// `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN) finite coefficients on `interval`; `out.len() == coeffs.len() + 1`.
+/// The result is in the units of `p` times the units of `t`.
+/// Common mistakes: give `out` the length `N`; multiply by the half width a second time.
+///
 /// # Errors
 ///
-/// `coeffs` must be nonempty, finite, and have at most [`crate::MAX_LEN`]
-/// entries. These checks precede the output length check. A wrong output length
-/// gives [`Error::LengthMismatch`] with name `"out"`. Errors leave `out` unchanged.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"out"`): the output length is incorrect.
+///
+/// The checks run in this order. Errors leave `out` unchanged.
 /// An input of length `MAX_LEN` needs an output of length `MAX_LEN + 1`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::{Interval, calculus::integral};
+/// use ricemath_cheb::{Interval, integral};
 /// let mut out = [0.0; 2];
 /// integral(Interval::new(0.0_f64, 4.0).unwrap(), &[3.0], &mut out).unwrap();
 /// assert_eq!(out, [6.0, 6.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`derivative`](fn@crate::derivative): the inverse operation
+/// - [`definite_integral`](fn@crate::definite_integral): only the value over the whole interval
+/// - [`eval_series_on`](fn@crate::eval_series_on): evaluates the integral series at `t`
 pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     let n = coeffs.len();
@@ -112,19 +143,31 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 /// Odd Chebyshev terms integrate to zero. The result is
 /// `half * sum_{k even} 2 c_k / (1 - k^2)`, with `half` the interval half width.
 ///
+/// # Usage
+///
+/// Use it for the integral over the whole of `[a, b]`. For other limits, use [`integral`](fn@crate::integral).
+/// `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN) finite coefficients on `interval`.
+/// The result is in the units of `p` times the units of `t`. It needs no output slice.
+/// Common mistakes: pass samples of `f` instead of coefficients; use an interval that is not that of the series.
+///
 /// # Errors
 ///
-/// `coeffs` must be nonempty, finite, and have at most [`crate::MAX_LEN`]
-/// entries. The checks return [`Error::EmptySlice`], [`Error::TooLarge`], or
-/// [`Error::InvalidInput`], respectively, with name `"coeffs"`.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::{Interval, calculus::definite_integral};
+/// use ricemath_cheb::{Interval, definite_integral};
 /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
 /// assert_eq!(definite_integral(iv, &[3.0]).unwrap(), 12.0);
 /// ```
+///
+/// # See also
+///
+/// - [`integral`](fn@crate::integral): the series of the integral from `a` to `t`
+/// - [`from_fn_adaptive`](fn@crate::from_fn_adaptive): makes the coefficients from a function
 pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     let mut sum = T::ZERO;

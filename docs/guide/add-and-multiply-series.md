@@ -33,24 +33,15 @@ Ok(())
 
 ## Size the product and keep the same interval
 
-Both series must be on the same interval. The routines take no interval and cannot detect
-a difference. The full product has `a.len() + b.len() - 1` coefficients. A shorter `out`
-drops the higher coefficients without an error. A longer `out` has zeros at the end.
-`series_add` pads the shorter series with zeros. Errors are checked before any write.
-Propagate errors with `?`. Finite inputs do not guarantee a finite result after overflow.
+Both series must be on the same interval; the routines cannot detect a difference.
+The full product has `a.len() + b.len() - 1` coefficients. A shorter `out` drops the higher
+ones without an error. Errors leave `out` unchanged. Overflow can give a nonfinite result.
 
 ## Check accuracy and precision
 
-The [validation report](../validation-report.json) gives the largest error divided
-by each fixture bound (at most one passes). Zero means zero measured fixture error.
-
-| Routine | f64 | f32 |
-|---|---|---|
-| `series_add` | 0 | 0 |
-| `series_multiply` | 0 | 0 |
-
-These are measured fixture results, not guarantees for all inputs. Rounding can occur
-for other coefficients. The [spec](../../spec/algebra.yaml) covers lengths and ranges.
+The [validation report](../validation-report.json) shows zero measured fixture error for
+`series_add` and `series_multiply` in `f64` and `f32`. This is not a guarantee for all
+inputs; rounding can occur. The [spec](../../spec/algebra.yaml) covers lengths and ranges.
 
 ## Related
 

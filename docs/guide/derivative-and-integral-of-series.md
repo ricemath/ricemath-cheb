@@ -11,8 +11,6 @@ Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>
 
 ```rust
 use ricemath_cheb::{Interval, definite_integral, derivative, integral};
-use std::io::Write;
-// Dimensionless p(t) = t on [0, 4].
 let interval = Interval::new(0.0_f64, 4.0)?;
 let coeffs = [2.0, 2.0];
 let mut slope = [0.0; 2];
@@ -23,10 +21,6 @@ let area = definite_integral(interval, &coeffs)?;
 assert_eq!(slope, [1.0, 0.0]);
 assert_eq!(anti, [3.0, 4.0, 1.0]);
 assert_eq!(area, 8.0);
-writeln!(
-    std::io::stdout(),
-    "derivative = {slope:?}; integral = {anti:?}; area = {area}"
-)?;
 Ok(())
 ```
 
@@ -41,13 +35,10 @@ Ok(())
 
 ## Handle errors and use the correct interval
 
-Pass the interval that you used to construct the series. The interval half width scales
-the results. The last coefficient of the derivative is zero. The antiderivative from
-`integral` is zero at the left end `a`. Use `definite_integral` for the integral over all
-of `[a, b]`. For a part of the interval, evaluate the antiderivative at both limits and
-subtract. An antiderivative of 4097 coefficients has 4098, which is above the length limit
-of the other routines. Errors leave `out` unchanged. Propagate errors with `?`.
-Finite inputs do not guarantee a finite result after overflow.
+Pass the interval that you used to construct the series. The antiderivative from `integral`
+is zero at the left end `a`. For a part of `[a, b]`, subtract its values at both limits.
+An antiderivative of 4097 coefficients has 4098, above the length limit of other routines.
+Errors leave `out` unchanged. Overflow can give a nonfinite result.
 
 ## Check accuracy and precision
 

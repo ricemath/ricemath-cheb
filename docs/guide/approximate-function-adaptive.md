@@ -12,8 +12,6 @@ Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>
 
 ```rust
 use ricemath_cheb::{Interval, eval_series_on, from_fn, from_fn_adaptive};
-use std::io::Write;
-// Dimensionless f(t) = t^2 on [0, 2].
 let interval = Interval::new(0.0_f64, 2.0)?;
 let mut coeffs = [0.0; 33];
 let mut work = [0.0; 33];
@@ -25,7 +23,6 @@ assert!((y - 2.25).abs() < 1e-12);
 let mut fixed = [0.0; 3];
 from_fn(|t| t * t, interval, &mut fixed, &mut work)?;
 assert!((eval_series_on(interval, &fixed, 1.5)? - 2.25).abs() < 1e-12);
-writeln!(std::io::stdout(), "length = {len}; p(1.5) = {y}")?;
 Ok(())
 ```
 
@@ -51,8 +48,7 @@ not the rule of Aurentz and Trefethen (2017), "Chopping a Chebyshev series".
 
 `NoConvergence` means that no pair of sizes resolved within the capacity. Give a longer
 `coeffs` and `work`, use a larger `tol`, or split the interval where the function is not smooth.
-The function is sampled again at each size. A feature between the samples can be missed.
-Propagate errors with `?`. If you match `Error`, include a fallback arm.
+A feature between the samples can be missed. Propagate errors with `?`.
 
 ## Check accuracy and precision
 

@@ -55,7 +55,10 @@ pub fn roots<T: Float>(
         });
     }
     let threshold = T::EPSILON * scale;
-    let d = coeffs.iter().rposition(|c| c.abs() > threshold).unwrap_or(0);
+    let d = coeffs
+        .iter()
+        .rposition(|c| c.abs() > threshold)
+        .unwrap_or(0);
     if d > MAX_ORDER {
         return Err(Error::TooLarge {
             name: "coeffs",

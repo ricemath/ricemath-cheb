@@ -65,9 +65,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         0 | 1 | 8 | 9 => {
             let n = args[0];
             if !(0.0..=16777216.0).contains(&n) || n != (n as usize) as f64 {
-                return Err(Fault::BadCall(
-                    "length must be a whole number from 0 to 16777216",
-                ));
+                return Err(Fault::BadCall("length must be whole and in 0..=16777216"));
             }
             result.resize(n as usize, T::ZERO);
             match function {
@@ -124,14 +122,11 @@ fn run<T: Float>(function: u32) -> i32 {
     let mut out = Vec::new();
     let error = match call::<T>(function, &args, &mut out) {
         Ok(()) => ZERO,
-        Err(Fault::Core(e)) => {
-            out.clear();
-            let mut record = error_record(&e);
-            record.status = error_status(&e);
-            record
-        }
+        Err(Fault::Core(e)) => RmChebError {
+            status: error_status(&e),
+            ..error_record(&e)
+        },
         Err(Fault::BadCall(reason)) => {
-            out.clear();
             let mut record = RmChebError {
                 status: RM_CHEB_WASM_BAD_CALL,
                 ..ZERO
@@ -185,13 +180,10 @@ mod tests {
     fn same<T: Float>(number: u32, args: &[f64], expected: &[T]) {
         let mut out = vec![99.0];
         call::<T>(number, args, &mut out).unwrap();
-        assert_eq!(
-            out.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
-            expected
-                .iter()
-                .map(|v| v.to_f64().to_bits())
-                .collect::<Vec<_>>()
-        );
+        assert_eq!(out.len(), expected.len());
+        for (actual, expected) in out.iter().zip(expected) {
+            assert_eq!(actual.to_bits(), expected.to_f64().to_bits());
+        }
     }
     fn seed<T: Float>() {
         for (number, routine) in [

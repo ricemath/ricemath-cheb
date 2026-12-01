@@ -7,7 +7,8 @@ fn density_grids_and_output_guard() {
     let script = r#"
 import argparse, ast, os, tempfile
 from pathlib import Path
-source = Path("tools/oracle/gen_fixtures.py").read_text()
+__file__ = str(Path("tools/oracle/gen_fixtures.py").resolve())
+source = Path(__file__).read_text()
 tree = ast.parse(source)
 names = {"dense_grid", "parse_args"}
 selected = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
@@ -47,5 +48,9 @@ assert "--out" in Path("tools/oracle/README.md").read_text()
         .args(["-I", "-c", script])
         .output()
         .expect("python3 is required by the project gate");
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }

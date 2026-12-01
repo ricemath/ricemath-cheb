@@ -1,0 +1,59 @@
+# Derivative and integral of a Chebyshev series
+
+Differentiate a Chebyshev series, build its antiderivative (indefinite integral), or compute
+its definite integral (quadrature of the series) on `[a, b]`. The derivative has the unit of
+`p` per unit of `t`; an integral has the unit of `p` times the unit of `t`.
+
+## Differentiate and integrate on an interval
+
+The example uses the dimensionless `p(t) = t` on `[0, 4]`, with coefficients `[2, 2]`.
+Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>`.
+
+```rust
+use ricemath_cheb::{Interval, definite_integral, derivative, integral};
+let interval = Interval::new(0.0_f64, 4.0)?;
+let coeffs = [2.0, 2.0];
+let mut slope = [0.0; 2];
+let mut anti = [0.0; 3];
+derivative(interval, &coeffs, &mut slope)?;
+integral(interval, &coeffs, &mut anti)?;
+let area = definite_integral(interval, &coeffs)?;
+assert_eq!(slope, [1.0, 0.0]);
+assert_eq!(anti, [3.0, 4.0, 1.0]);
+assert_eq!(area, 8.0);
+Ok(())
+```
+
+## Set the inputs
+
+| Name | Unit | Valid range | Outside the range |
+|---|---|---|---|
+| `coeffs` | Unit of `p` | Finite, length `N` in `1..=4097` | `InvalidInput`, `EmptySlice`, or `TooLarge` |
+| `interval` | Coordinate unit of `t` | Finite, `a < b`, positive half width in the type | `Interval::new` gives `InvalidInput` |
+| `out` for `derivative` | Unit of `p` per unit of `t` | Length exactly `N` | `LengthMismatch` |
+| `out` for `integral` | Unit of `p` times unit of `t` | Length exactly `N + 1` | `LengthMismatch` |
+
+## Handle errors and use the correct interval
+
+Pass the interval that you used to construct the series. The antiderivative from `integral`
+is zero at the left end `a`. For a part of `[a, b]`, subtract its values at both limits.
+An antiderivative of 4097 coefficients has 4098, above the length limit of other routines.
+Errors leave `out` unchanged. Overflow can give a nonfinite result.
+
+## Check accuracy and precision
+
+The [validation report](../validation-report.json) gives the largest error divided
+by each fixture bound (at most one passes). Zero means zero measured fixture error.
+
+| Routine | f64 | f32 |
+|---|---|---|
+| `derivative` | 0 | 0.005388 |
+| `integral` | 0.01563 | 0.009594 |
+| `definite_integral` | 0.007576 | 0.02000 |
+
+These fixture results measure the arithmetic, not the error of your approximation,
+and are no guarantee. The [spec](../../spec/calculus.yaml) states recurrences and ranges.
+
+## Related
+
+[Approximate a function](approximate-function-adaptive.md) to get coefficients.

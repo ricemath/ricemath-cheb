@@ -1183,10 +1183,15 @@ def main():
         files.append(write(out("eigen"), versions, f"{kind} eigenvalues of upper Hessenberg matrices",
                            ["matrix", "n", "h", "re", "im", "units", "k"], rows, EIGEN_RULES, []))
         print(f"{kind}: {time.time() - t0:.1f} s")
+    write_manifest(files, args.out)
+
+
+def write_manifest(files, out_dir):
+    """Write the manifest of fixture files and generator sources."""
     here = os.path.dirname(os.path.abspath(__file__))
     tracked = files + [(os.path.join(here, "funcs.py"), 0), (os.path.abspath(__file__), 0)]
     root = os.path.abspath(os.path.join(here, "..", ".."))
-    with open(os.path.join(args.out, "MANIFEST"), "w", encoding="utf-8", newline="\n") as fh:
+    with open(os.path.join(out_dir, "MANIFEST"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write("# sha256 of each fixture file and of the generator sources; rows = data rows "
                  "(0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by "
                  "tools/check_fixtures.py.\n")

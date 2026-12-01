@@ -28,13 +28,13 @@ from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mpmath  # noqa: E402
-import numpy as np  # noqa: E402
-import numpy.polynomial.chebyshev as npc  # noqa: E402
-import sympy  # noqa: E402
-from mpmath import mpf  # noqa: E402
+import mpmath
+import numpy as np
+import numpy.polynomial.chebyshev as npc
+import sympy
+from mpmath import mpf
 
-import funcs as F  # noqa: E402
+import funcs as F
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
@@ -1141,7 +1141,7 @@ def main():
     files = []
     for kind in ("f64", "f32"):
         suf = "" if kind == "f64" else "_f32"
-        out = lambda name: os.path.join(args.out, f"{name}{suf}.tsv")  # noqa: E731
+        out = lambda name: os.path.join(args.out, f"{name}{suf}.tsv")
         notes = []
         rows = points_rows(kind, notes)
         files.append(write(out("points"), versions, f"{kind} Chebyshev points and barycentric weights",

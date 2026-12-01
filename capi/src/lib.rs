@@ -8,7 +8,7 @@ use std::{
 };
 
 macro_rules! codes {
-    ($($name:ident = $value:literal, $doc:literal, $text:literal $(, $pattern:pat)?;)*) => {
+    ($($name:ident = $value:literal, $doc:literal, $text:literal $(, [$pattern:pat])?;)*) => {
         $(#[doc = $doc] pub const $name: i32 = $value;)*
         /// The C status for a core error.
         pub fn error_status(e: &Error) -> i32 { match e { $($($pattern => $name,)?) * _ => RM_CHEB_UNKNOWN_ERROR } }
@@ -21,12 +21,12 @@ macro_rules! codes {
 }
 codes! {
     RM_CHEB_OK = 0, "The call succeeded.", c"ok";
-    RM_CHEB_INVALID_INPUT = 1, "An input is invalid.", c"invalid_input", Error::InvalidInput { .. };
-    RM_CHEB_TOO_LARGE = 2, "A size exceeds the core limit.", c"too_large", Error::TooLarge { .. };
-    RM_CHEB_LENGTH_MISMATCH = 3, "Slice lengths differ.", c"length_mismatch", Error::LengthMismatch { .. };
-    RM_CHEB_SLICE_TOO_SHORT = 4, "A slice is too short.", c"slice_too_short", Error::SliceTooShort { .. };
-    RM_CHEB_EMPTY_SLICE = 5, "A slice is empty.", c"empty_slice", Error::EmptySlice { .. };
-    RM_CHEB_NO_CONVERGENCE = 6, "An iteration did not converge.", c"no_convergence", Error::NoConvergence { .. };
+    RM_CHEB_INVALID_INPUT = 1, "An input is invalid.", c"invalid_input", [Error::InvalidInput { .. }];
+    RM_CHEB_TOO_LARGE = 2, "A size exceeds the core limit.", c"too_large", [Error::TooLarge { .. }];
+    RM_CHEB_LENGTH_MISMATCH = 3, "Slice lengths differ.", c"length_mismatch", [Error::LengthMismatch { .. }];
+    RM_CHEB_SLICE_TOO_SHORT = 4, "A slice is too short.", c"slice_too_short", [Error::SliceTooShort { .. }];
+    RM_CHEB_EMPTY_SLICE = 5, "A slice is empty.", c"empty_slice", [Error::EmptySlice { .. }];
+    RM_CHEB_NO_CONVERGENCE = 6, "An iteration did not converge.", c"no_convergence", [Error::NoConvergence { .. }];
     RM_CHEB_NULL_POINTER = 7, "A required pointer is null.", c"null_pointer";
     RM_CHEB_PANIC = 8, "The core call panicked.", c"panic";
     RM_CHEB_UNKNOWN_ERROR = 9, "The core returned an unknown error.", c"unknown_error";
@@ -98,7 +98,6 @@ enum Failure {
 }
 type Boundary<T = ()> = Result<T, Failure>;
 type Core<T = ()> = Result<T, Error>;
-type EvalOn<T> = fn(Interval<T>, &[T], T) -> Core<T>;
 impl From<Error> for Failure {
     fn from(e: Error) -> Self {
         Self::Core(e)
@@ -178,30 +177,17 @@ unsafe fn scalar<T: Float>(out: *mut T, f: impl FnOnce() -> Boundary<T>) -> Boun
     Ok(())
 }
 unsafe fn eval<T: Float>(
-    f: fn(&[T], T) -> Core<T>,
+    f: impl FnOnce(&[T]) -> Core<T>,
     coeffs: RmChebSlice<T>,
-    x: T,
     out: *mut T,
 ) -> Boundary {
     // SAFETY: the export caller guarantees valid input and scalar storage.
-    unsafe { scalar(out, || Ok(f(read(coeffs, "coeffs")?, x)?)) }
-}
-unsafe fn eval_on<T: Float>(
-    f: EvalOn<T>,
-    iv: RmChebInterval<T>,
-    coeffs: RmChebSlice<T>,
-    t: T,
-    out: *mut T,
-) -> Boundary {
-    // SAFETY: the export caller guarantees valid input and scalar storage.
-    unsafe {
-        scalar(out, || {
-            let c = read(coeffs, "coeffs")?;
-            Ok(f(Interval::new(iv.a, iv.b)?, c, t)?)
-        })
-    }
+    unsafe { scalar(out, || Ok(f(read(coeffs, "coeffs")?)?)) }
 }
 macro_rules! exports {
+    (@call eval, $core:ident, $c:ident, $x:ident, $out:ident) => { eval(|c| ricemath_cheb::$core(c, $x), $c, $out) };
+    (@call eval_on, $core:ident, $iv:ident, $c:ident, $x:ident, $out:ident) => { eval(|c| ricemath_cheb::$core(Interval::new($iv.a, $iv.b)?, c, $x), $c, $out) };
+    (@call $helper:ident, $core:ident, $($arg:expr),*) => { $helper(ricemath_cheb::$core, $($arg),*) };
     (@ty S, $t:ty) => { RmChebSlice<$t> }; (@ty M, $t:ty) => { RmChebSliceMut<$t> };
     (@ty I, $t:ty) => { RmChebInterval<$t> }; (@ty V, $t:ty) => { $t }; (@ty O, $t:ty) => { *mut $t };
     ($name:ident, $single:ident, $helper:ident, $core:ident, ($($arg:ident : $kind:ident),*) $(, $names:expr)?) => {
@@ -216,7 +202,7 @@ Nonempty arrays must be aligned, live, and valid for their lengths. Outputs must
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: exports!(@ty $kind, $t)),*) -> i32 {
             // SAFETY: the C caller guarantees the documented storage requirements.
-            run(|| unsafe { $helper(ricemath_cheb::$core, $($arg),* $(, $names)?) })
+            run(|| unsafe { exports!(@call $helper, $core, $($arg),* $(, $names)?) })
         }
     };
 }

@@ -29,6 +29,33 @@ fn record() -> RmChebError {
     assert_eq!(unsafe { rm_cheb_last_error(&raw mut e) }, 0);
     e
 }
+fn parse_list<T: std::str::FromStr>(field: &str) -> Vec<T>
+where
+    T::Err: std::fmt::Debug,
+{
+    if field == "-" {
+        Vec::new()
+    } else {
+        field.split(',').map(|v| v.parse().unwrap()).collect()
+    }
+}
+type Table<'a> = (Vec<&'a str>, Vec<(usize, &'a str)>);
+fn parse_table(text: &str) -> Table<'_> {
+    let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
+    let columns = lines.next().unwrap().1.split('\t').collect();
+    (columns, lines.collect())
+}
+fn same_bits<T: Copy>(a: &[T], b: &[T], bits: fn(T) -> u64) -> bool {
+    a.iter().map(|&v| bits(v)).eq(b.iter().map(|&v| bits(v)))
+}
+fn finish(name: &str, started: std::time::Instant, failures: &[String], coverage: &BTreeMap<&str, i32>, probes: usize) {
+    assert_eq!(coverage.len(), 19, "routine coverage: {coverage:?}");
+    assert!(coverage.values().all(|&n| n > 0));
+    assert_eq!(probes, 38);
+    println!("{name}: {:.3} seconds", started.elapsed().as_secs_f64());
+    assert!(started.elapsed().as_secs() < 60, "replay exceeded one minute");
+    assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
+}
 macro_rules! choose64 {
     ($a:ident, $b:ident) => {
         $a
@@ -106,10 +133,8 @@ macro_rules! replay {
             }
             for (base, text) in [table!("points"), table!("coeffs"), table!("eval"), table!("interp"), table!("calculus"), table!("algebra"), table!("eigen"), table!("roots")] {
                 let file = format!("{base}{}.tsv", $suffix);
-                let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
-                let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
+                let (columns, rows) = parse_table(text);
                 let (mut calls, mut errors, mut probe_calls, mut probe_errors) = (0, 0, 0, 0);
-                let rows: Vec<_> = lines.collect();
                 for probe in 0..3 {
                 let mut point_sets = BTreeSet::new();
                 for &(line, row) in &rows {
@@ -117,9 +142,7 @@ macro_rules! replay {
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
                     let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
                     let number = |name| get(name).parse::<$t>().unwrap();
-                    let list = |name| -> Vec<$t> {
-                        if get(name) == "-" { Vec::new() } else { get(name).split(',').map(|v| v.parse::<$t>().unwrap()).collect() }
-                    };
+                    let list = |name| parse_list::<$t>(get(name));
                     let kind = if columns.contains(&"kind") { get("kind") } else { "" };
                     if base == "points" && !point_sets.insert((kind, get("n"))) { continue; }
                     // After replay, reuse the first input row for each routine for probes.
@@ -155,8 +178,8 @@ macro_rules! replay {
                                 if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
                                 match expected {
                                     Ok(expected_count) => {
-                                        let bits = |s: &[$t]| s.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
-                                        let equal = bits(&y) == bits(&wanted.1) && bits(&z) == bits(&wanted.2) && bits(&w) == bits(&wanted.3) && bits(&u) == bits(&wanted.0);
+                                        let same = |a: &[$t], b: &[$t]| same_bits(a, b, |v| u64::from(v.to_bits()));
+                                        let equal = same(&y, &wanted.1) && same(&z, &wanted.2) && same(&w, &wanted.3) && same(&u, &wanted.0);
                                         let count_ok = stringify!($d ret) != "roots" || count == expected_count;
                                         if status != 0 || !equal || !count_ok || got_record.status != 0 { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
                                     }
@@ -190,12 +213,7 @@ macro_rules! replay {
                 println!("{file}: {calls} replay calls, {errors} errors; {probe_calls} probe calls, {probe_errors} errors");
             }
             }
-            assert_eq!(coverage.len(), 19, "routine coverage: {coverage:?}");
-            assert!(coverage.values().all(|&n| n > 0));
-            assert_eq!(probes.len(), 38);
-            println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
-            assert!(started.elapsed().as_secs() < 60, "replay exceeded one minute");
-            assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
+            finish(stringify!($test), started, &failures, &coverage, probes.len());
         }
     };
 }

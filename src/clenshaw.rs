@@ -6,10 +6,6 @@
 //! the form is derived from the recurrence). Written in the seed of the crate. Spec:
 //! `spec/eval_series.yaml`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_finite, check_values};
 use crate::float::Float;
 use crate::interval::Interval;

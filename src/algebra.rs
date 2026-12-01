@@ -8,10 +8,6 @@
 //! before the checks pass. It allocates nothing: every array is a slice of the caller.
 //! Spec: `spec/algebra.yaml`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_len, check_slice, check_values};
 use crate::float::Float;
 

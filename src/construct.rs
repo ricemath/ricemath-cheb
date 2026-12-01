@@ -3,10 +3,6 @@
 //! Sample at the mapped Chebyshev points of the second kind, then transform the samples
 //! to coefficients with the direct cosine sums. Spec: `spec/from_fn.yaml`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_finite, check_min_len, check_slice};
 use crate::float::Float;
 use crate::interval::Interval;

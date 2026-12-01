@@ -2,10 +2,6 @@
 //!
 //! The caller supplies all output and work space. No routine allocates memory.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::eigen::hessenberg_eigenvalues;
 use crate::error::{Error, MAX_ORDER, check_min_len, check_values};
 use crate::float::Float;

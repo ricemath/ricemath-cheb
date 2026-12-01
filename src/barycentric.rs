@@ -1,27 +1,150 @@
-//! Barycentric interpolation on Chebyshev points of the first and second kind (on `[-1, 1]`).
+//! Barycentric interpolation on Chebyshev points of both kinds on `[-1, 1]`.
 //!
-//! Status: planned. Row `BARYCENTRIC-INTERPOLATION` writes this module and its test file
-//! `tests/barycentric.rs`, and sets `status: implemented` in the spec file named below.
-//! Nothing else is in this file yet.
-//!
-//! Routines to write (keep each signature exactly; the spec file holds the formula, the
-//! method, the input rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error>
-//! pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error>
-//! pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error>
-//! pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error>
-//! ```
-//!
-//! | Spec | Routines | Fixture |
-//! |---|---|---|
-//! | `spec/barycentric.yaml` | the four routines | `interp.tsv`, `points.tsv` column `w` |
-//!
-//! Method: the second (true) barycentric formula `p(x) = sum_j (w_j f_j / (x - x_j)) / sum_j
-//! (w_j / (x - x_j))` with the closed-form weights of the spec; `x` equal to a point `x_j` (the
-//! points of `crate::points`) gives `f_j`. `values.len()` is the number of points.
-//!
-//! Each routine checks its inputs first (design point C3 of `PLAN.md`) with the helpers of
-//! `crate::error` and computes nothing before they pass. It allocates nothing: every array is a
-//! slice of the caller.
+//! The second barycentric formula is
+//! `p(x) = sum_j(w_j values[j] / (x - x_j)) / sum_j(w_j / (x - x_j))`.
+//! At a point `x_j`, the result is `values[j]` exactly. Points are in rising order.
+//! Spec: `spec/barycentric.yaml`. Source: Berrut and Trefethen (2004),
+//! *Barycentric Lagrange interpolation*, SIAM Review 46(3); `read: none`, locator missing.
+//! The code is written from the formulas in the spec. It allocates nothing.
+
+use crate::error::{Error, check_finite, check_slice, check_values};
+use crate::float::Float;
+use crate::points::{point_first, point_second};
+
+fn weight_second<T: Float>(j: usize, n: usize) -> T {
+    let magnitude = if n > 1 && (j == 0 || j == n - 1) {
+        T::HALF
+    } else {
+        T::ONE
+    };
+    if j % 2 == 0 { magnitude } else { -magnitude }
+}
+
+fn weight_first<T: Float>(j: usize, n: usize) -> T {
+    let magnitude = (T::PI * T::from_usize(2 * j + 1) / T::from_usize(2 * n)).sin();
+    if j % 2 == 0 { magnitude } else { -magnitude }
+}
+
+/// Writes the second-kind weights for `n = out.len()` points.
+///
+/// `w_j = (-1)^j`, with each end halved when `n > 1`. For `n = 1`, `w_0 = 1`.
+/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+///
+/// # Errors
+///
+/// Returns [`Error::EmptySlice`] for empty `out`, or [`Error::TooLarge`] if
+/// `out.len() > crate::MAX_LEN`. The output is unchanged on error.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_cheb::barycentric::barycentric_weights_second;
+/// let mut w = [0.0_f64; 3];
+/// barycentric_weights_second(&mut w).unwrap();
+/// assert_eq!(w, [0.5, -1.0, 0.5]);
+/// ```
+pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
+    check_slice("out", out.len())?;
+    let n = out.len();
+    for (j, w) in out.iter_mut().enumerate() {
+        *w = weight_second(j, n);
+    }
+    Ok(())
+}
+
+/// Writes the first-kind weights for `n = out.len()` points.
+///
+/// `w_j = (-1)^j sin(pi (2j+1) / (2n))`.
+/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+///
+/// # Errors
+///
+/// As [`barycentric_weights_second`].
+///
+/// # Example
+///
+/// ```
+/// use ricemath_cheb::barycentric::barycentric_weights_first;
+/// let mut w = [0.0_f32; 1];
+/// barycentric_weights_first(&mut w).unwrap();
+/// assert_eq!(w, [1.0]);
+/// ```
+pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
+    check_slice("out", out.len())?;
+    let n = out.len();
+    for (j, w) in out.iter_mut().enumerate() {
+        *w = weight_first(j, n);
+    }
+    Ok(())
+}
+
+fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
+    check_values("values", values)?;
+    check_finite("x", x)?;
+    let n = values.len();
+    let mut numerator = T::ZERO;
+    let mut denominator = T::ZERO;
+    for (j, &value) in values.iter().enumerate() {
+        let point: T = if first {
+            point_first(j, n)
+        } else {
+            point_second(j, n)
+        };
+        if x == point {
+            return Ok(value);
+        }
+        let weight: T = if first {
+            weight_first(j, n)
+        } else {
+            weight_second(j, n)
+        };
+        let term = weight / (x - point);
+        numerator = numerator + term * value;
+        denominator = denominator + term;
+    }
+    Ok(numerator / denominator)
+}
+
+/// Evaluates the interpolant of `values` at the second-kind Chebyshev points.
+///
+/// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
+/// with [`barycentric_weights_second`]. At a point, returns `values[j]` exactly.
+/// Accuracy is specified for `x` in `[-1, 1]`.
+/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+///
+/// # Errors
+///
+/// Checks `values` before `x`. Returns [`Error::EmptySlice`] for empty `values`,
+/// [`Error::TooLarge`] if its length exceeds [`crate::MAX_LEN`], or
+/// [`Error::InvalidInput`] if a value or `x` is not finite.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_cheb::barycentric::barycentric_eval;
+/// assert_eq!(barycentric_eval(&[2.0_f64, 5.0, 7.0], -1.0), Ok(2.0));
+/// ```
+pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
+    interpolate(values, x, false)
+}
+
+/// Evaluates the interpolant of `values` at the first-kind Chebyshev points.
+///
+/// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
+/// with [`barycentric_weights_first`]. At a point, returns `values[j]` exactly.
+/// Accuracy is specified for `x` in `[-1, 1]`.
+/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+///
+/// # Errors
+///
+/// As [`barycentric_eval`], including the order of the checks.
+///
+/// # Example
+///
+/// ```
+/// use ricemath_cheb::barycentric::barycentric_eval_first;
+/// assert_eq!(barycentric_eval_first(&[2.0_f32, 5.0, 7.0], 0.0), Ok(5.0));
+/// ```
+pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
+    interpolate(values, x, true)
+}

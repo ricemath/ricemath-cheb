@@ -26,6 +26,8 @@ import time
 import warnings
 from fractions import Fraction
 from functools import lru_cache
+from itertools import chain
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -67,7 +69,7 @@ def dense_grid(values, density):
         i = max(range(len(out) - 1), key=lambda j: out[j + 1] - out[j])
         a, b = out[i:i + 2]
         mid = (a + b) // 2 if integer else a + (b - a) / 2
-        if mid == a or mid == b:
+        if mid in (a, b):
             break
         out.insert(i + 1, mid)
     return out
@@ -171,8 +173,7 @@ def map_t(x, a, b, dt):
     half = dt(0.5) * b - dt(0.5) * a
     out = mid + half * x
     out = np.where(x == dt(-1), a, out)
-    out = np.where(x == dt(1), b, out)
-    return out.astype(dt)
+    return np.where(x == dt(1), b, out).astype(dt)
 
 
 # ---------------------------------------------------------------- transforms
@@ -257,7 +258,8 @@ def clenshaw_t(c, x, dt):
 @lru_cache(maxsize=65536)
 def dense_chebyt(k, x, precision):
     """Cache repeated dense samples; precision is part of the cache key."""
-    return mpmath.chebyt(k, x)
+    with mpmath.workdps(precision):
+        return mpmath.chebyt(k, x)
 
 
 def series_mp(c, x):
@@ -540,6 +542,25 @@ def bary_t(kind, vals, x, dt):
     return dt(num / den)
 
 
+def lagrange_basis(xs, x, denominators):
+    """Evaluate the Lagrange basis, with optional fixed nodal denominators."""
+    n = len(xs)
+    if denominators is not None:
+        hit = next((j for j in range(n) if x == xs[j]), None)
+        if hit is not None:
+            return [mpf(int(j == hit)) for j in range(n)]
+        product = mpmath.fprod(x - node for node in xs)
+        return [product / ((x - xs[j]) * denominators[j]) for j in range(n)]
+    ell = []
+    for j in range(n):
+        p = mpf(1)
+        for i in range(n):
+            if i != j:
+                p *= (x - xs[i]) / (xs[j] - xs[i])
+        ell.append(p)
+    return ell
+
+
 def interp_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], {k: 0.0 for k in KINDS}
@@ -552,23 +573,8 @@ def interp_rows(kind_t, notes):
                              for j in range(n)] if DENSITY > 1 else None)
             for x0 in dense_grid(X_INTERP, DENSITY):
                 x = mpf(rnd(x0, kind_t))
-                if DENSITY > 1:
-                    # Lagrange form: one nodal product and fixed denominators.
-                    # Route S below still uses the barycentric second form.
-                    hit = next((j for j in range(n) if x == xs[j]), None)
-                    if hit is not None:
-                        ell = [mpf(int(j == hit)) for j in range(n)]
-                    else:
-                        product = mpmath.fprod(x - node for node in xs)
-                        ell = [product / ((x - xs[j]) * denominators[j]) for j in range(n)]
-                else:
-                    ell = []
-                    for j in range(n):
-                        p = mpf(1)
-                        for i in range(n):
-                            if i != j:
-                                p *= (x - xs[i]) / (xs[j] - xs[i])
-                        ell.append(p)
+                # Route S below still uses the barycentric second form.
+                ell = lagrange_basis(xs, x, denominators)
                 o = mpmath.fsum(ell[j] * vals[j] for j in range(n))
                 lam = mpmath.fsum(abs(v) for v in ell) * max(abs(v) for v in vals)
                 # route S: the barycentric second form at 60 digits with the closed-form weights
@@ -622,6 +628,7 @@ def adaptive_mp(name, a, b, tol, cap, eps):
     """The rule of the spec in mpmath. Returns (n_final or None, coefficients at the last size,
     vscale, th, ratios) where ratios are max_{k >= m/2} |c_k| / th per size."""
     prev, ratios = False, []
+    c, vs, th = [], 0.0, 0.0
     for n in sizes_for(cap):
         xs = nodes_mp("second", n)
         vals = [f_mp(name, map_mp(x, a, b)) for x in xs]
@@ -690,7 +697,7 @@ def adaptive_rows(kind_t, notes):
                     e_tr = max(e_tr, abs(float(series_mp(c[:ln], x) - f)))
             nt, ct = adaptive_t(name, a, b, tol, cap, kind_t)
             e_np = 0.0
-            if nt != nf or not (l_lo <= len(ct) <= l_hi):
+            if ct is None or nt != nf or not (l_lo <= len(ct) <= l_hi):
                 notes.append(f"{name} [{a}, {b}] tol={tol}: the straight float run gives n={nt}, "
                              f"L={None if ct is None else len(ct)} (oracle n={nf}, L in [{l_lo}, {l_hi}])")
             else:
@@ -733,7 +740,7 @@ def integ_exact(c, half):
     out = [Fraction(0)] * (n + 1)
     for k in range(1, n + 1):
         out[k] = ((2 * cc[0] if k == 1 else cc[k - 1]) - cc[k + 1]) / (2 * k)
-    out[0] = -sum(out[k] * (-1) ** k for k in range(1, n + 1))
+    out[0] = -sum((out[k] * (-1) ** k for k in range(1, n + 1)), Fraction(0))
     return [v * half for v in out]
 
 
@@ -779,7 +786,7 @@ def calc_rows(kind_t, notes):
             dp = [pw[i] * i for i in range(1, len(pw))] or [Fraction(0)]
             dS = power_to_cheb(dp) + [Fraction(0)] * n
             ip = [Fraction(0)] + [pw[i] / (i + 1) for i in range(len(pw))]
-            ip[0] = -sum(ip[i] * (-1) ** i for i in range(len(ip)))
+            ip[0] = -sum((ip[i] * (-1) ** i for i in range(len(ip))), Fraction(0))
             iS = power_to_cheb(ip)
             dO, iO, qO = deriv_exact(c, half), integ_exact(c, half), defint_exact(c, half)
             for k in range(n):
@@ -1099,7 +1106,7 @@ def eigen_rows(kind_t, notes, mats):
             used.add(best)
             worst = max(worst, error_ratio(abs(complex(got[best]) - complex(ev[i])), eps * normf * conds[i]))
         k = max(16 * n, pow2ceil(8 * worst))
-        rows.append([name, str(n), flist(v for row in hr for v in row),
+        rows.append([name, str(n), flist(chain.from_iterable(hr)),
                      flist(mpmath.re(ev[i]) for i in order), flist(mpmath.im(ev[i]) for i in order),
                      flist(eps * normf * conds[i] for i in order), str(k)])
     return rows
@@ -1241,7 +1248,7 @@ def parse_args(argv=None):
             for name in os.listdir(protected):
                 path = os.path.join(destination, name)
                 if os.path.lexists(path) and (os.path.commonpath([protected, os.path.realpath(path)]) == protected
-                                             or os.path.exists(path) and any(os.path.samefile(path, original) for original in originals)):
+                                             or Path(path).exists() and any(os.path.samefile(path, original) for original in originals)):
                     ap.error("dense output must not alias a fixture file")
     args.out = args.out or "tests/fixtures"
     return args
@@ -1251,7 +1258,7 @@ def main():
     global DENSITY
     args = parse_args()
     DENSITY = args.density
-    os.makedirs(args.out, exist_ok=True)
+    Path(args.out).mkdir(parents=True, exist_ok=True)
     warnings.simplefilter("ignore")
     mpmath.mp.dps = DPS
     t0 = time.time()

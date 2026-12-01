@@ -204,52 +204,29 @@ fn replay<T: Float>(suffix: &str, tables: &[(&str, &str)], failed: &mut bool) ->
 }
 fn main() {
     macro_rules! tables {
-        ($suffix:literal) => {
-            &[
-                (
-                    "points",
-                    include_str!(concat!("../../tests/fixtures/points", $suffix, ".tsv")),
-                ),
-                (
-                    "coeffs",
-                    include_str!(concat!("../../tests/fixtures/coeffs", $suffix, ".tsv")),
-                ),
-                (
-                    "eval",
-                    include_str!(concat!("../../tests/fixtures/eval", $suffix, ".tsv")),
-                ),
-                (
-                    "interp",
-                    include_str!(concat!("../../tests/fixtures/interp", $suffix, ".tsv")),
-                ),
-                (
-                    "calculus",
-                    include_str!(concat!("../../tests/fixtures/calculus", $suffix, ".tsv")),
-                ),
-                (
-                    "algebra",
-                    include_str!(concat!("../../tests/fixtures/algebra", $suffix, ".tsv")),
-                ),
-                (
-                    "eigen",
-                    include_str!(concat!("../../tests/fixtures/eigen", $suffix, ".tsv")),
-                ),
-                (
-                    "roots",
-                    include_str!(concat!("../../tests/fixtures/roots", $suffix, ".tsv")),
-                ),
-                (
-                    "adaptive",
-                    include_str!(concat!("../../tests/fixtures/adaptive", $suffix, ".tsv")),
-                ),
-            ]
+        ($suffix:literal, $($base:literal),*) => {
+            &[$(($base, include_str!(concat!("../../tests/fixtures/", $base, $suffix, ".tsv")))),*]
         };
     }
     let mut failed = false;
     set_host_stand_in(Some(test_function::<f64>));
-    let a = replay::<f64>("", tables!(""), &mut failed);
+    let a = replay::<f64>(
+        "",
+        tables!(
+            "", "points", "coeffs", "eval", "interp", "calculus", "algebra", "eigen", "roots",
+            "adaptive"
+        ),
+        &mut failed,
+    );
     set_host_stand_in(Some(|h, t| f64::from(test_function::<f32>(h, t as f32))));
-    let b = replay::<f32>("_f32", tables!("_f32"), &mut failed);
+    let b = replay::<f32>(
+        "_f32",
+        tables!(
+            "_f32", "points", "coeffs", "eval", "interp", "calculus", "algebra", "eigen", "roots",
+            "adaptive"
+        ),
+        &mut failed,
+    );
     println!("END {}", a + b);
     if failed {
         std::process::exit(1);

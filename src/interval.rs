@@ -20,13 +20,19 @@ pub struct Interval<T> {
 impl<T: Float> Interval<T> {
     /// The interval `[a, b]`.
     ///
+    /// # Usage
+    ///
+    /// Use this to set the domain of a series. Use [`Self::unit`] for `[-1, 1]`.
+    /// Give finite ends in the same coordinate units, with `a < b` and a positive
+    /// half width in the chosen type. Equal ends do not define an interval.
+    ///
     /// # Errors
     ///
     /// - [`Error::InvalidInput`] (name `"a"`): `a` is NaN or infinite.
     /// - [`Error::InvalidInput`] (name `"b"`): `b` is NaN or infinite, or `b <= a`, or
     ///   `b/2 - a/2` is 0 in the type (a width below the smallest subnormal step).
     ///
-    /// # Example
+    /// # Examples
     ///
     /// ```
     /// use ricemath_cheb::Interval;
@@ -35,6 +41,11 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.to_unit(4.0), 1.0);
     /// assert!(Interval::new(1.0_f32, 1.0).is_err());
     /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::unit`] makes the unit interval without checks.
+    /// - [`Self::from_unit`] maps a unit coordinate to this interval.
     pub fn new(a: T, b: T) -> Result<Self, Error> {
         check_finite("a", a)?;
         check_finite("b", b)?;
@@ -54,6 +65,25 @@ impl<T: Float> Interval<T> {
     }
 
     /// The interval `[-1, 1]`.
+    ///
+    /// # Usage
+    ///
+    /// Use this for a series whose domain is `[-1, 1]`. There are no inputs.
+    /// Use [`Self::new`] for other finite ends. These coordinates are dimensionless;
+    /// map them with [`Self::from_unit`] before use on a physical interval.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::<f64>::unit();
+    /// assert_eq!((iv.a(), iv.b()), (-1.0, 1.0));
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::new`] checks caller-supplied ends.
+    /// - [`Self::to_unit`] converts an interval coordinate to a unit coordinate.
     #[must_use]
     pub fn unit() -> Self {
         Self {
@@ -63,27 +93,123 @@ impl<T: Float> Interval<T> {
     }
 
     /// The left end `a`.
+    ///
+    /// # Usage
+    ///
+    /// Use this to read the left end in the interval's coordinate units.
+    /// Use [`Self::b`] for the right end. This takes no coordinate input;
+    /// it does not return the unit coordinate `-1` unless the left end is `-1`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
+    /// assert_eq!(iv.a(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::b`] returns the right end.
+    /// - [`Self::mid`] returns the middle.
     pub fn a(self) -> T {
         self.a
     }
 
     /// The right end `b`.
+    ///
+    /// # Usage
+    ///
+    /// Use this to read the right end in the interval's coordinate units.
+    /// Use [`Self::a`] for the left end. This takes no coordinate input;
+    /// it does not return the unit coordinate `1` unless the right end is `1`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
+    /// assert_eq!(iv.b(), 4.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::a`] returns the left end.
+    /// - [`Self::mid`] returns the middle.
     pub fn b(self) -> T {
         self.b
     }
 
     /// The middle `a/2 + b/2`.
+    ///
+    /// # Usage
+    ///
+    /// Use this to read the middle in the interval's coordinate units.
+    /// Use [`Self::half_width`] for a distance instead. This takes no coordinate
+    /// input. The middle is not generally `0` on a shifted interval.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::new(1000.0_f64, 1001.0).unwrap();
+    /// assert_eq!(iv.mid(), 1000.5);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::half_width`] returns half the distance between the ends.
+    /// - [`Self::from_unit`] maps any unit coordinate, including `0`.
     pub fn mid(self) -> T {
         T::HALF * self.a + T::HALF * self.b
     }
 
     /// The half width `b/2 - a/2` (greater than 0).
+    ///
+    /// # Usage
+    ///
+    /// Use this to scale a unit-coordinate distance to the interval's units.
+    /// Use [`Self::mid`] for a position instead. This takes no coordinate input.
+    /// The result is positive and is half the full width, not the full width.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
+    /// assert_eq!(iv.half_width(), 2.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::mid`] returns the middle used in the affine map.
+    /// - [`Self::from_unit`] applies both scale and shift to a coordinate.
     pub fn half_width(self) -> T {
         T::HALF * self.b - T::HALF * self.a
     }
 
     /// The point `mid + half x` of `[a, b]` for `x` in `[-1, 1]`; `-1` gives `a` and `1`
     /// gives `b` exactly. Other `x` are mapped by the same formula.
+    ///
+    /// # Usage
+    ///
+    /// Use this to map a dimensionless `x` in `[-1, 1]` to the interval's units.
+    /// Use [`Self::to_unit`] for the reverse map. Outside inputs are accepted,
+    /// but have no accuracy promise. Do not pass an interval coordinate as `x`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
+    /// assert_eq!(iv.from_unit(0.5), 3.0);
+    /// assert_eq!(iv.from_unit(-1.0), iv.a());
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::to_unit`] maps in the reverse direction.
+    /// - [`Self::mid`] is the image of the unit coordinate `0`.
     pub fn from_unit(self, x: T) -> T {
         if x == -T::ONE {
             self.a
@@ -96,6 +222,27 @@ impl<T: Float> Interval<T> {
 
     /// The point `(t - mid) / half` of `[-1, 1]` for `t` in `[a, b]`; `a` gives `-1` and `b`
     /// gives `1` exactly. Other `t` are mapped by the same formula.
+    ///
+    /// # Usage
+    ///
+    /// Use this to map `t` in `[a, b]`, in the interval's coordinate units,
+    /// to dimensionless `[-1, 1]`. Use [`Self::from_unit`] for the reverse map.
+    /// Outside inputs are accepted, but have no accuracy promise.
+    /// Do not pass a unit coordinate as `t` on a shifted interval.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ricemath_cheb::Interval;
+    /// let iv = Interval::new(1000.0_f64, 1001.0).unwrap();
+    /// assert_eq!(iv.to_unit(1000.5), 0.0);
+    /// assert_eq!(iv.to_unit(1001.0), 1.0);
+    /// ```
+    ///
+    /// # See also
+    ///
+    /// - [`Self::from_unit`] maps in the reverse direction.
+    /// - [`Self::half_width`] gives the scale used by this map.
     pub fn to_unit(self, t: T) -> T {
         if t == self.a {
             -T::ONE

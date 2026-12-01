@@ -236,8 +236,9 @@ unsafe fn eigen<T: Float>(
     // SAFETY: the export caller guarantees valid disjoint slices.
     unsafe { f(write(h, "h")?, n, write(re, "re")?, write(im, "im")?).map_err(Into::into) }
 }
+type RootRoutine<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Core<usize>;
 unsafe fn roots<T: Float>(
-    f: fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Core<usize>,
+    f: RootRoutine<T>,
     iv: RmChebInterval<T>,
     coeffs: RmChebSlice<T>,
     out: RmChebSliceMut<T>,

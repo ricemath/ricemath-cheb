@@ -1,7 +1,7 @@
 # Spec of public routines; checked by tools/check_specs.py.
 name: hessenberg_eigenvalues
 module: eigen
-status: planned
+status: implemented
 row: HESSENBERG-QR-EIGENVALUES
 functions: [hessenberg_eigenvalues]
 signatures: |

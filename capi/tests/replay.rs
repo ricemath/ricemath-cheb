@@ -151,13 +151,13 @@ macro_rules! replay {
                         } else if probe == 2 {
                             if let Some(first) = u.first_mut() { *first = <$t>::NAN; }
                             if base == "coeffs" { if let Some(first) = v.first_mut() { *first = <$t>::NAN; } }
-                            // Points and weights have no input values. NaN output must be overwritten.
-                            if base == "points" { y.fill(<$t>::NAN); }
                         }
                         macro_rules! call {
                             ($d core:path, $d c64:ident, $d c32:ident, $d ret:ident, $d($d a:ident:$d k:ident),*) => {{
                                 let routine = stringify!($d core);
                                 if probe == 0 || probes.insert((routine, probe)) {
+                                    // Each output-only call must overwrite its own NaN buffer.
+                                    if base == "points" && probe == 2 { y.fill(<$t>::NAN); }
                                     let initial = (u.clone(), y.clone(), z.clone(), w.clone());
                                     let expected = result!($d ret, $d core($d(arg!(core $d k $d a)),*), y);
                                     let wanted = (u.clone(), y.clone(), z.clone(), w.clone());

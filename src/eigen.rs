@@ -39,6 +39,13 @@ struct Reflector<T: Float> {
 ///
 /// `re[k] + i im[k]` are the eigenvalues, sorted by real part and then by imaginary part.
 ///
+/// # Usage
+///
+/// Use it for a matrix that is already upper Hessenberg. For the roots of a series, use [`roots`](fn@crate::roots).
+/// `h` is row major with `n * n` entries; `1 <= n <=` [`MAX_ORDER`](crate::MAX_ORDER); `re`, `im` have length `n`.
+/// Entries on and above the first subdiagonal must be finite. Eigenvalues are in the units of the entries.
+/// Common mistakes: pass a full matrix (entries below the subdiagonal are ignored); reuse `h` (it is overwritten).
+///
 /// # Errors
 ///
 /// Checked in this order, before any iteration:
@@ -52,10 +59,10 @@ struct Reflector<T: Float> {
 ///   or infinite.
 /// - [`Error::NoConvergence`] (reason `"Francis QR"`): the iteration did not finish.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::eigen::hessenberg_eigenvalues;
+/// use ricemath_cheb::hessenberg_eigenvalues;
 /// // The matrix [[0, -1], [1, 0]] is a quarter turn. Its eigenvalues are -i and i.
 /// let mut h = [0.0_f64, -1.0, 1.0, 0.0];
 /// let mut re = [0.0; 2];
@@ -64,6 +71,10 @@ struct Reflector<T: Float> {
 /// assert_eq!(re, [0.0, 0.0]);
 /// assert_eq!(im, [-1.0, 1.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`roots`](fn@crate::roots): real roots of a series through its colleague matrix
 pub fn hessenberg_eigenvalues<T: Float>(
     h: &mut [T],
     n: usize,

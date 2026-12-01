@@ -31,6 +31,13 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
 /// Every finite `x` is accepted; the accuracy statement of the spec holds for `x` in
 /// `[-1, 1]`. Outside it the value grows like `|2x|^(N-1)` and has no accuracy promise.
 ///
+/// # Usage
+///
+/// Use it when `x` is already on `[-1, 1]`. For `t` on `[a, b]`, use [`eval_series_on`](fn@crate::eval_series_on).
+/// `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN) finite values, `c_0` first; `x` is finite and has no units.
+/// In `f32`, the accuracy unit uses `EPSILON = 2^-23`, and the check factor is 256 (128 in `f64`).
+/// Common mistakes: pass `t` of `[a, b]` as `x`; halve `c_0` (the sum uses `c_0` as it is).
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
@@ -38,13 +45,19 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
 /// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
 /// - [`Error::InvalidInput`] (name `"x"`): `x` is NaN or infinite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::clenshaw::eval_series;
+/// use ricemath_cheb::eval_series;
 /// // 1 + 2 T_1(x) + 3 T_2(x) at x = 0.5: 1 + 1 + 3 * (-0.5)
 /// assert_eq!(eval_series(&[1.0_f64, 2.0, 3.0], 0.5), Ok(0.5));
 /// ```
+///
+/// # See also
+///
+/// - [`eval_series_on`](fn@crate::eval_series_on): the same on an interval
+/// - [`coeffs_to_values`](fn@crate::coeffs_to_values): values at all second-kind points
+/// - [`barycentric_eval`](fn@crate::barycentric_eval): interpolates from values instead of coefficients
 pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("x", x)?;
@@ -54,19 +67,36 @@ pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
 /// The value `sum_{k < N} c_k T_k(x)`, `x = interval.to_unit(t)`, of the series `coeffs` on
 /// `interval` at the point `t`.
 ///
+/// # Usage
+///
+/// Use it for a series on `[a, b]`. If `x` is already on `[-1, 1]`, use [`eval_series`](fn@crate::eval_series).
+/// `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN) finite values; `t` is finite, in the units of the interval.
+/// Accuracy is stated for `t` in `[a, b]`; outside, there is no accuracy promise.
+/// In `f32`, the accuracy unit uses `EPSILON = 2^-23`, and the check factor is 256 (128 in `f64`).
+/// An interval far from 0, such as `[1000, 1001]`, loses digits in the map.
+/// Common mistake: map `t` to `[-1, 1]` yourself before the call.
+///
 /// # Errors
 ///
-/// - As [`eval_series`] for `coeffs`.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
 /// - [`Error::InvalidInput`] (name `"t"`): `t` is NaN or infinite.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::{Interval, clenshaw::eval_series_on};
+/// use ricemath_cheb::{Interval, eval_series_on};
 /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
 /// // T_1 on [0, 4] is (t - 2) / 2
 /// assert_eq!(eval_series_on(iv, &[0.0, 1.0], 3.0), Ok(0.5));
 /// ```
+///
+/// # See also
+///
+/// - [`eval_series`](fn@crate::eval_series): the same on `[-1, 1]`
+/// - [`from_fn`](fn@crate::from_fn): makes the coefficients on an interval
+/// - [`roots`](fn@crate::roots): finds `t` where the series is 0
 pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("t", t)?;

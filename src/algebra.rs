@@ -20,6 +20,13 @@ use crate::float::Float;
 /// `out_k = a_k + b_k`. The shorter series is padded with 0. `out` has length
 /// `max(a.len(), b.len())`.
 ///
+/// # Usage
+///
+/// Use it to add two series on the same interval. For a product, use [`series_multiply`](fn@crate::series_multiply).
+/// `a` and `b` are coefficients (`c_0` first), 1 to [`MAX_LEN`](crate::MAX_LEN) finite values each.
+/// `out.len()` must be exactly `max(a.len(), b.len())`.
+/// Common mistakes: add series of different intervals; give an `out` that is longer than needed.
+///
 /// # Errors
 ///
 /// The checks run in this order, and the routine computes nothing before they pass:
@@ -29,14 +36,19 @@ use crate::float::Float;
 /// - The same three errors, with name `"b"`, for `b`.
 /// - [`Error::LengthMismatch`] (name `"out"`): `out.len()` is not `max(a.len(), b.len())`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::algebra::series_add;
+/// use ricemath_cheb::series_add;
 /// let mut s = [0.0_f64; 3];
 /// series_add(&[1.0, 2.0], &[3.0, 0.0, 4.0], &mut s).unwrap();
 /// assert_eq!(s, [4.0, 2.0, 4.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`series_multiply`](fn@crate::series_multiply): product instead of sum
+/// - [`eval_series`](fn@crate::eval_series): value of the sum at a point
 pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("a", a)?;
     check_values("b", b)?;
@@ -57,6 +69,13 @@ pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error
 /// drops the higher coefficients. A longer `out` keeps the extra entries at 0. The full
 /// product has `a.len() + b.len() - 1` coefficients.
 ///
+/// # Usage
+///
+/// Use it to multiply two series on the same interval. For a sum, use [`series_add`](fn@crate::series_add).
+/// `a` and `b` are 1 to [`MAX_LEN`](crate::MAX_LEN) finite coefficients; `out.len()` is 1 to `MAX_LEN`.
+/// For the full product, give `out` the length `a.len() + b.len() - 1`.
+/// Common mistakes: a short `out` truncates with no error; series of different intervals give a wrong result.
+///
 /// # Errors
 ///
 /// The checks run in this order, and the routine computes nothing before they pass:
@@ -67,15 +86,20 @@ pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error
 /// - [`Error::EmptySlice`], [`Error::TooLarge`] (name `"out"`): `out` is empty or longer
 ///   than `MAX_LEN`.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::algebra::series_multiply;
+/// use ricemath_cheb::series_multiply;
 /// // T_1 * T_1 = (T_0 + T_2) / 2
 /// let mut p = [0.0_f64; 3];
 /// series_multiply(&[0.0, 1.0], &[0.0, 1.0], &mut p).unwrap();
 /// assert_eq!(p, [0.5, 0.0, 0.5]);
 /// ```
+///
+/// # See also
+///
+/// - [`series_add`](fn@crate::series_add): sum instead of product
+/// - [`from_fn`](fn@crate::from_fn): samples a product of functions instead
 pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("a", a)?;
     check_values("b", b)?;

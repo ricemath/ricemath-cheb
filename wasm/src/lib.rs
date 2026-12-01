@@ -7,6 +7,54 @@ use std::{
     ffi::{CStr, c_char},
 };
 
+#[cfg(target_arch = "wasm32")]
+#[link(wasm_import_module = "env")]
+unsafe extern "C" {
+    fn rm_cheb_host(handle: u32, t: f64) -> f64;
+}
+#[cfg(not(target_arch = "wasm32"))]
+type Host = fn(u32, f64) -> f64;
+#[cfg(not(target_arch = "wasm32"))]
+std::thread_local! {
+    static HOST: std::cell::Cell<Option<Host>> = const { std::cell::Cell::new(None) };
+}
+/// Set the host callback for this native thread. `None` makes it return NaN.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_host_stand_in(f: Option<Host>) {
+    HOST.with(|host| host.set(f));
+}
+fn host_call(handle: u32, t: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")]
+    // SAFETY: the host import accepts scalar values and returns a scalar value.
+    unsafe { rm_cheb_host(handle, t) }
+    #[cfg(not(target_arch = "wasm32"))]
+    HOST.with(|host| host.get()).map_or(f64::NAN, |f| f(handle, t))
+}
+/// Names of the test functions, in index order.
+pub const TEST_FUNCTION_NAMES: [&str; 9] = [
+    "const3", "line", "poly5", "exp", "runge", "nearpole", "abs", "osc", "nan",
+];
+/// Evaluate a test function. Unknown indices return NaN.
+pub fn test_function<T: Float>(index: u32, t: T) -> T {
+    // Formulas and operation order come from `func` in tests/common/mod.rs.
+    match index {
+        0 => t * T::ZERO + T::from_f64(3.0),
+        1 => T::TWO * t - T::ONE,
+        2 => ((t * t - T::TWO) * t * t + T::HALF) * t,
+        3 => t.exp(),
+        4 => T::ONE / (T::ONE + T::from_f64(25.0) * t * t),
+        5 => T::ONE / (T::from_f64(1.0625) - t),
+        6 => t.abs(),
+        7 => (T::from_f64(6.0) * t).sin(),
+        _ => T::from_f64(f64::NAN),
+    }
+}
+fn whole(value: f64, max: u32) -> Result<usize, Fault> {
+    if !(0.0..=f64::from(max)).contains(&value) || value != f64::from(value as u32) {
+        return Err(Fault::BadCall("integer argument is outside its range"));
+    }
+    Ok(value as usize)
+}
 /// The function number is the index in this list.
 pub const FUNCTION_NAMES: [&CStr; 21] = [
     c"chebyshev_points_first",
@@ -49,11 +97,17 @@ impl From<ricemath_cheb::Error> for Fault {
 /// Call a numbered core routine. Float inputs are rounded to `T`.
 /// On success, replace `out` with the result list.
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
+    use ricemath_cheb::{adaptive, algebra, calculus, construct, eigen, roots};
     use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};
+    out.clear();
     let fixed = match function {
         0..=2 | 8..=11 => 1,
         3 => 3,
         4..=7 => 0,
+        12..=14 | 16 | 18 => 2,
+        15 | 17 => 1,
+        19 => 4,
+        20 => 6,
         _ => return Err(Fault::BadCall("unknown function number")),
     };
     if args.len() < fixed {
@@ -83,6 +137,61 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
                 6 => t::values_first_to_coeffs(&a, &mut result),
                 _ => t::coeffs_to_values_first(&a, &mut result),
             }?;
+        }
+        12..=14 | 18 => {
+            let interval = Interval::new(a[0], a[1])?;
+            let coeffs = &a[2..];
+            match function {
+                12 => {
+                    result.resize(coeffs.len(), T::ZERO);
+                    calculus::derivative(interval, coeffs, &mut result)?;
+                }
+                13 => {
+                    result.resize(coeffs.len() + 1, T::ZERO);
+                    calculus::integral(interval, coeffs, &mut result)?;
+                }
+                14 => result.push(calculus::definite_integral(interval, coeffs)?),
+                _ => {
+                    let dd = coeffs.len().saturating_sub(1).min(256);
+                    result.resize(dd.max(1), T::ZERO);
+                    let mut work = vec![T::ZERO; (dd * dd + 2 * dd).max(1)];
+                    let n = roots::roots(interval, coeffs, &mut result, &mut work)?;
+                    result.truncate(n);
+                }
+            }
+        }
+        15 | 16 => {
+            let offset = if function == 15 { 1 } else { 2 };
+            let na = whole(args[offset - 1], 16777216)?;
+            let values = &a[offset..];
+            if na > values.len() { return Err(Fault::BadCall("na exceeds the list length")); }
+            let (left, right) = values.split_at(na);
+            let n = if function == 15 { left.len().max(right.len()) } else { whole(args[0], 16777216)? };
+            result.resize(n, T::ZERO);
+            if function == 15 { algebra::series_add(left, right, &mut result)?; }
+            else { algebra::series_multiply(left, right, &mut result)?; }
+        }
+        17 => {
+            let n = whole(args[0], 16777216)?;
+            let mut h = a[1..].to_vec();
+            let mut im = vec![T::ZERO; n];
+            result.resize(n, T::ZERO);
+            eigen::hessenberg_eigenvalues(&mut h, n, &mut result, &mut im)?;
+            result.extend(im);
+        }
+        19 | 20 => {
+            let handle = whole(args[0], u32::MAX)? as u32;
+            let interval = Interval::new(a[1], a[2])?;
+            let n = whole(args[if function == 19 { 3 } else { 4 }], 16777216)?;
+            let work_len = if function == 19 { n } else { whole(args[5], 16777216)? };
+            result.resize(n, T::ZERO);
+            let mut work = vec![T::ZERO; work_len];
+            let f = |t: T| T::from_f64(host_call(handle, t.to_f64()));
+            if function == 19 { construct::from_fn(f, interval, &mut result, &mut work)?; }
+            else {
+                let len = adaptive::from_fn_adaptive(f, interval, a[3], &mut result, &mut work)?;
+                result.truncate(len);
+            }
         }
         _ => result.push(match function {
             2 => c::eval_series(&a[1..], a[0]),
@@ -160,6 +269,8 @@ macro_rules! exports {
     };
 }
 exports! {
+    rm_cheb_wasm_test_function(index: u32, t: f64) -> f64, "Evaluate a test function in f64.", test_function(index, t);
+    rm_cheb_wasm_test_function_f32(index: u32, t: f32) -> f32, "Evaluate a test function in f32.", test_function(index, t);
     rm_cheb_wasm_args(count: u32) -> u32, "Set the zero-filled argument list and return its address.", args_ptr(count) as usize as u32;
     rm_cheb_wasm_call(function: u32) -> i32, "Call a routine with f64 inputs.", run::<f64>(function);
     rm_cheb_wasm_call_f32(function: u32) -> i32, "Call a routine with float inputs rounded to f32.", run::<f32>(function);

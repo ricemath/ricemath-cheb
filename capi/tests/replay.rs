@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 fn input<T>(s: &[T]) -> RmChebSlice<T> {
     RmChebSlice {
         ptr: if s.is_empty() {
-            std::ptr::null()
+            core::ptr::null()
         } else {
             s.as_ptr()
         },
@@ -16,7 +16,7 @@ fn input<T>(s: &[T]) -> RmChebSlice<T> {
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
         ptr: if s.is_empty() {
-            std::ptr::null_mut()
+            core::ptr::null_mut()
         } else {
             s.as_mut_ptr()
         },
@@ -26,7 +26,7 @@ fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
 fn record() -> RmChebError {
     let mut e = error_record(&Error::EmptySlice { name: "sentinel" });
     // SAFETY: e is live, aligned, and writable.
-    assert_eq!(unsafe { rm_cheb_last_error(&mut e) }, 0);
+    assert_eq!(unsafe { rm_cheb_last_error(&raw mut e) }, 0);
     e
 }
 macro_rules! choose64 {
@@ -116,9 +116,9 @@ macro_rules! replay {
                     let fields: Vec<_> = row.split('\t').collect();
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
                     let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
-                    let number = |name| get(name).parse::<f64>().unwrap() as $t;
+                    let number = |name| get(name).parse::<$t>().unwrap();
                     let list = |name| -> Vec<$t> {
-                        if get(name) == "-" { Vec::new() } else { get(name).split(',').map(|v| v.parse::<f64>().unwrap() as $t).collect() }
+                        if get(name) == "-" { Vec::new() } else { get(name).split(',').map(|v| v.parse::<$t>().unwrap()).collect() }
                     };
                     let kind = if columns.contains(&"kind") { get("kind") } else { "" };
                     if base == "points" && !point_sets.insert((kind, get("n"))) { continue; }
@@ -140,9 +140,9 @@ macro_rules! replay {
                             "calculus" if get("op") == "derivative" => u.len(),
                             "algebra" => get("out_len").parse().unwrap(), "roots" => deg.max(1), _ => 1,
                         };
-                        let mut y = vec![0.0 as $t; len];
-                        let mut z = vec![0.0 as $t; n];
-                        let mut w = vec![0.0 as $t; (deg * deg + 2 * deg).max(1)];
+                        let mut y: Vec<$t> = vec![0.0; len];
+                        let mut z: Vec<$t> = vec![0.0; n];
+                        let mut w: Vec<$t> = vec![0.0; (deg * deg + 2 * deg).max(1)];
                         if probe == 1 {
                             u.clear();
                             if base == "coeffs" { v.clear(); }

@@ -1,7 +1,7 @@
 # Spec of public routines; checked by tools/check_specs.py.
 name: barycentric
 module: barycentric
-status: planned
+status: implemented
 row: BARYCENTRIC-INTERPOLATION
 functions: [barycentric_weights_second, barycentric_weights_first, barycentric_eval, barycentric_eval_first]
 signatures: |

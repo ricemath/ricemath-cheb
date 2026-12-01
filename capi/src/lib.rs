@@ -855,13 +855,7 @@ mod tests {
             }
         };
     }
-    c_callbacks!(
-        square_f64,
-        nan_f64,
-        reenter_f64,
-        f64,
-        rm_cheb_eval_series
-    );
+    c_callbacks!(square_f64, nan_f64, reenter_f64, f64, rm_cheb_eval_series);
     c_callbacks!(
         square_f32,
         nan_f32,
@@ -898,7 +892,13 @@ mod tests {
                     let mut core_c = coeffs;
                     let mut core_w = work;
                     assert_eq!(
-                        $from(Some($square), ctx, on, output(&mut coeffs), output(&mut work)),
+                        $from(
+                            Some($square),
+                            ctx,
+                            on,
+                            output(&mut coeffs),
+                            output(&mut work)
+                        ),
                         0
                     );
                     ricemath_cheb::from_fn(|t| t * t, on_iv, &mut core_c, &mut core_w).unwrap();
@@ -1001,13 +1001,7 @@ mod tests {
                     let saved = kept;
                     let mut short_w = [7.0 as $t; 5];
                     assert_eq!(
-                        $from(
-                            Some($bad),
-                            ctx,
-                            on,
-                            output(&mut kept),
-                            output(&mut short_w)
-                        ),
+                        $from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w)),
                         1
                     );
                     assert_eq!(last().status, 1);

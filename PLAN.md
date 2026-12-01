@@ -2,6 +2,9 @@
 
 Status 2026-11-30: all rows of release 0.1 are done. The owner publishes. Nothing is published yet.
 The crate keeps `publish = false`. See `docs/release-checklist-0.1.md` for the owner steps.
+A row key below is written by its tail (the service adds the project prefix `CHEB-`).
+Plan source: the owner's `ricemathplan` directory (domains/num-numerics-core.md row NUM-6;
+14-citations-and-validation.md; 10-catalog-strategy.md).
 
 ## Scope of release 0.1
 

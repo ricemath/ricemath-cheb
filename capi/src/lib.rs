@@ -1,10 +1,10 @@
-<<<<<<< HEAD
-//! C boundary for the seed Chebyshev routines.
-use core::{cell::Cell, ffi::c_char, mem::size_of, panic::AssertUnwindSafe};
-=======
 //! C boundary for Chebyshev routines.
-use core::ffi::c_void;
->>>>>>> origin/dev-001
+use core::{
+    cell::Cell,
+    ffi::{c_char, c_void},
+    mem::size_of,
+    panic::AssertUnwindSafe,
+};
 use ricemath_cheb::{Error, Float, Interval};
 use std::panic::catch_unwind;
 

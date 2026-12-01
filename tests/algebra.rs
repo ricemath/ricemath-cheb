@@ -1,6 +1,7 @@
 //! The sum and the product of two Chebyshev series against `algebra.tsv` and its f32 twin
 //! (route O; route S is checked by the generator), and the product of the values (route P).
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::algebra::{series_add, series_multiply};
@@ -33,7 +34,7 @@ fn product_matches_the_product_of_the_values() {
     series_multiply(&a, &b, &mut p).unwrap();
     let tol = 64.0 * f64::EPSILON;
     for k in 0..21 {
-        let x = -1.0 + 2.0 * (k as f64) / 20.0;
+        let x = -1.0 + 2.0 * f64::from(k) / 20.0;
         let left = eval_series(&p, x).unwrap();
         let right = eval_series(&a, x).unwrap() * eval_series(&b, x).unwrap();
         assert!((left - right).abs() <= tol, "x = {x}: {left} vs {right}");

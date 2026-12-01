@@ -1,11 +1,27 @@
 //! A thin WebAssembly boundary for Chebyshev routines. One instance is for one thread.
 //! A Rust panic is a trap (`WebAssembly.RuntimeError`). The module allocates its lists.
-use ricemath_cheb::{Float, Interval};
-use ricemath_cheb_capi::{RmChebError, error_record, error_status};
-use std::{
+#![expect(
+    clippy::borrow_as_ptr,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::float_cmp,
+    clippy::indexing_slicing,
+    clippy::match_same_arms,
+    clippy::missing_errors_doc,
+    clippy::too_many_lines,
+    clippy::unreadable_literal,
+    trivial_casts,
+    unused_qualifications,
+    reason = "boundary code from the base predates lint standard v1; recorded in the baseline"
+)]
+use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
+use ricemath_cheb::{Float, Interval};
+use ricemath_cheb_capi::{RmChebError, error_record, error_status};
 
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
@@ -16,7 +32,7 @@ unsafe extern "C" {
 type Host = fn(u32, f64) -> f64;
 #[cfg(not(target_arch = "wasm32"))]
 std::thread_local! {
-    static HOST: std::cell::Cell<Option<Host>> = const { std::cell::Cell::new(None) };
+    static HOST: core::cell::Cell<Option<Host>> = const { core::cell::Cell::new(None) };
 }
 /// Set the host callback for this native thread. `None` makes it return NaN.
 #[cfg(not(target_arch = "wasm32"))]
@@ -30,7 +46,7 @@ fn host_call(handle: u32, t: f64) -> f64 {
         rm_cheb_host(handle, t)
     }
     #[cfg(not(target_arch = "wasm32"))]
-    HOST.with(|host| host.get())
+    HOST.with(core::cell::Cell::get)
         .map_or(f64::NAN, |f| f(handle, t))
 }
 /// Names of the test functions, in index order.
@@ -244,7 +260,7 @@ fn args_ptr(count: u32) -> *mut f64 {
     })
 }
 fn run<T: Float>(function: u32) -> i32 {
-    let args = STATE.with(|s| std::mem::take(&mut s.borrow_mut().args));
+    let args = STATE.with(|s| core::mem::take(&mut s.borrow_mut().args));
     let mut out = Vec::new();
     let error = match call::<T>(function, &args, &mut out) {
         Ok(()) => ZERO,
@@ -300,6 +316,11 @@ exports! {
     rm_cheb_wasm_version() -> u32, "Return the core version string address.", ricemath_cheb_capi::rm_cheb_version() as usize as u32;
 }
 #[cfg(test)]
+#[expect(
+    clippy::assert_is_empty,
+    clippy::cast_lossless,
+    reason = "boundary code from the base predates lint standard v1; recorded in the baseline"
+)]
 mod tests {
     use super::*;
     use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};
@@ -606,8 +627,8 @@ mod tests {
         assert_eq!(rm_cheb_wasm_function_count(), 21);
         assert_eq!(rm_cheb_wasm_function_name(21), 0);
         assert_eq!(status_name(100), c"bad_call".as_ptr());
-        // SAFETY: the C library returns a static zero-terminated version string.
         assert_eq!(
+            // SAFETY: the C library returns a static zero-terminated version string.
             unsafe { CStr::from_ptr(ricemath_cheb_capi::rm_cheb_version()) }
                 .to_str()
                 .unwrap(),

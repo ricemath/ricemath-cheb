@@ -14,12 +14,25 @@
 //!   `|y - o| <= k * eps * (csum + dterm)`. Route S (`cos(k acos x)`) is checked by the
 //!   generator; route P is in `tests/clenshaw.rs`.
 
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::indexing_slicing,
+        clippy::unwrap_used,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN};
 
 use super::{Table, eps, expect_error, finish, list, list_t, nan, num, within};
 
 /// One set of `points.tsv`: `n`, the points `x`, the weights `w` and the factor `k`.
-pub struct PointSet {
+pub(crate) struct PointSet {
     pub n: usize,
     pub x: Vec<f64>,
     pub w: Vec<f64>,
@@ -27,7 +40,7 @@ pub struct PointSet {
 }
 
 /// The sets of `kind` (`first` or `second`) in the points file of `T`, in file order.
-pub fn point_sets<T: Float>(kind: &str) -> (String, Vec<PointSet>) {
+pub(crate) fn point_sets<T: Float>(kind: &str) -> (String, Vec<PointSet>) {
     let t = Table::read::<T>("points");
     let ix = t.index();
     let mut sets: Vec<PointSet> = Vec::new();
@@ -53,7 +66,10 @@ pub fn point_sets<T: Float>(kind: &str) -> (String, Vec<PointSet>) {
 
 /// Replays every set of `kind` through `f(out)` (the points routine of that kind) with the
 /// checks of the module doc. Returns the number of sets.
-pub fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str, f: F) -> usize {
+pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
+    kind: &str,
+    f: F,
+) -> usize {
     let (file, sets) = point_sets::<T>(kind);
     let e = eps::<T>();
     let mut fails = Vec::new();
@@ -90,7 +106,7 @@ pub fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str,
 }
 
 /// One row of `coeffs.tsv`.
-pub struct CoeffRow {
+pub(crate) struct CoeffRow {
     pub function: String,
     pub a: f64,
     pub b: f64,
@@ -108,12 +124,12 @@ pub struct CoeffRow {
 
 impl CoeffRow {
     /// The interval of the row in `T`.
-    pub fn interval<T: Float>(&self) -> Interval<T> {
+    pub(crate) fn interval<T: Float>(&self) -> Interval<T> {
         Interval::new(T::from_f64(self.a), T::from_f64(self.b)).unwrap()
     }
 
     /// A short label for failure lines.
-    pub fn label(&self) -> String {
+    pub(crate) fn label(&self) -> String {
         format!(
             "{} [{}, {}] {} n={}",
             self.function, self.a, self.b, self.kind, self.n
@@ -122,7 +138,7 @@ impl CoeffRow {
 }
 
 /// Every row of the coefficient file of `T` with the given `kind` (`first`, `second`).
-pub fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
+pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
     let t = Table::read::<T>("coeffs");
     let ix = t.index();
     let rows = t
@@ -150,7 +166,13 @@ pub fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
 
 /// Compares `y` with `o` entry by entry within `bound`; pushes a failure line for each entry
 /// that is off.
-pub fn compare_list<T: Float>(at: &str, y: &[T], o: &[f64], bound: f64, fails: &mut Vec<String>) {
+pub(crate) fn compare_list<T: Float>(
+    at: &str,
+    y: &[T],
+    o: &[f64],
+    bound: f64,
+    fails: &mut Vec<String>,
+) {
     if y.len() != o.len() {
         fails.push(format!("{at}: length {} vs {}", y.len(), o.len()));
         return;
@@ -164,7 +186,7 @@ pub fn compare_list<T: Float>(at: &str, y: &[T], o: &[f64], bound: f64, fails: &
 
 /// The standard error checks of a routine `f(input, output)` whose input slice is named
 /// `input` and whose output slice must have the length of the input (name `output`).
-pub fn slice_pair_errors<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
+pub(crate) fn slice_pair_errors<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
     file: &str,
     input: &str,
     output: &str,
@@ -183,7 +205,7 @@ pub fn slice_pair_errors<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
 /// `values_first_to_coeffs`) with the check of the module doc, and the errors: empty values
 /// (`EmptySlice` "values"), `coeffs.len() != values.len()` (`LengthMismatch` "coeffs"), a NaN
 /// value (`InvalidInput` "values"), too long (`TooLarge` "values"). Returns the rows.
-pub fn replay_values_to_coeffs<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
+pub(crate) fn replay_values_to_coeffs<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
     kind: &str,
     f: F,
 ) -> usize {
@@ -210,7 +232,7 @@ pub fn replay_values_to_coeffs<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Err
 /// `coeffs_to_values_first`) with the check of the module doc, and the errors: empty coeffs
 /// (`EmptySlice` "coeffs"), `values.len() != coeffs.len()` (`LengthMismatch` "values"), a NaN
 /// coefficient (`InvalidInput` "coeffs"), too long (`TooLarge` "coeffs"). Returns the rows.
-pub fn replay_coeffs_to_values<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
+pub(crate) fn replay_coeffs_to_values<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Error>>(
     kind: &str,
     f: F,
 ) -> usize {
@@ -234,7 +256,7 @@ pub fn replay_coeffs_to_values<T: Float, F: Fn(&[T], &mut [T]) -> Result<(), Err
 }
 
 /// One row of `eval.tsv`.
-pub struct EvalRow {
+pub(crate) struct EvalRow {
     pub set: String,
     pub a: f64,
     pub b: f64,
@@ -246,7 +268,7 @@ pub struct EvalRow {
 }
 
 /// Every row of the Clenshaw file of `T`.
-pub fn eval_rows<T: Float>() -> (String, Vec<EvalRow>) {
+pub(crate) fn eval_rows<T: Float>() -> (String, Vec<EvalRow>) {
     let t = Table::read::<T>("eval");
     let ix = t.index();
     let rows = t
@@ -269,7 +291,9 @@ pub fn eval_rows<T: Float>() -> (String, Vec<EvalRow>) {
 /// Replays every row through `f(interval, coeffs, t)` (`eval_series_on`): `|y - o| <= k *
 /// eps * (csum + dterm)`; errors: empty coeffs (`EmptySlice` "coeffs"), a NaN coefficient
 /// (`InvalidInput` "coeffs"), a NaN `t` (`InvalidInput` "t"). Returns the rows.
-pub fn replay_eval_on<T: Float, F: Fn(Interval<T>, &[T], T) -> Result<T, Error>>(f: F) -> usize {
+pub(crate) fn replay_eval_on<T: Float, F: Fn(Interval<T>, &[T], T) -> Result<T, Error>>(
+    f: F,
+) -> usize {
     let (file, rows) = eval_rows::<T>();
     let e = eps::<T>();
     let mut fails = Vec::new();
@@ -297,7 +321,7 @@ pub fn replay_eval_on<T: Float, F: Fn(Interval<T>, &[T], T) -> Result<T, Error>>
 
 /// Replays the rows on `[-1, 1]` through `f(coeffs, x)` (`eval_series`) with the same check;
 /// errors as [`replay_eval_on`] with the name `"x"` for a NaN point. Returns the rows.
-pub fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: F) -> usize {
+pub(crate) fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: F) -> usize {
     let (file, rows) = eval_rows::<T>();
     let e = eps::<T>();
     let mut fails = Vec::new();
@@ -323,6 +347,6 @@ pub fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: F) -> u
 }
 
 /// The coefficients of a row of a list file as `T` (a helper for the test files).
-pub fn coeffs_t<T: Float>(field: &str) -> Vec<T> {
+pub(crate) fn coeffs_t<T: Float>(field: &str) -> Vec<T> {
     list_t(field)
 }

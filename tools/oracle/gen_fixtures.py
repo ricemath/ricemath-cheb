@@ -25,18 +25,20 @@ import sys
 import time
 import warnings
 from fractions import Fraction
-from functools import lru_cache
+from importlib import import_module
 from itertools import chain
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import funcs as F
-import mpmath
-import numpy as np
-import numpy.polynomial.chebyshev as npc
-import sympy
-from mpmath import mpf
+
+# These packages are needed only when the offline oracle is run.
+mpmath = import_module("mpmath")
+np = import_module("numpy")
+npc = import_module("numpy.polynomial.chebyshev")
+sympy = import_module("sympy")
+mpf = mpmath.mpf
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
@@ -81,14 +83,6 @@ def dense_sets(cases):
     patterns = dict.fromkeys(pattern for pattern, _ in cases)
     return [(pattern, n) for pattern in patterns
             for n in dense_grid([n for p, n in cases if p == pattern], DENSITY)]
-
-
-def dense_pairs(na, nb):
-    """Sample distinct length pairs within the original pair's bounds."""
-    if DENSITY == 1:
-        return [(na, nb)]
-    indices = dense_grid([0, na * nb - 1], DENSITY) if na * nb > 1 else [0]
-    return [(i // nb + 1, i % nb + 1) for i in indices]
 
 
 def dense_intervals(intervals):
@@ -254,16 +248,18 @@ def clenshaw_t(c, x, dt):
         return (c[0] + x * b1 - b2).astype(dt)
 
 
-@lru_cache(maxsize=65536)
-def dense_chebyt(k, x, precision):
-    """Cache repeated dense samples; precision is part of the cache key."""
-    with mpmath.workdps(precision):
-        return mpmath.chebyt(k, x)
+CHEBYT_CACHE = {}
 
 
 def series_mp(c, x):
     if DENSITY > 1:
-        return mpmath.fsum(mpf(c[k]) * dense_chebyt(k, x, mpmath.mp.dps) for k in range(len(c)))
+        # Precision belongs in the key because the oracle changes it for some checks.
+        key = (x, mpmath.mp.dps)
+        if len(CHEBYT_CACHE) >= 1024:
+            CHEBYT_CACHE.clear()
+        values = CHEBYT_CACHE.setdefault(key, [])
+        values.extend(mpmath.chebyt(k, x) for k in range(len(values), len(c)))
+        return mpmath.fsum(mpf(v) * values[k] for k, v in enumerate(c))
     return mpmath.fsum(mpf(c[k]) * mpmath.chebyt(k, x) for k in range(len(c)))
 
 
@@ -861,8 +857,12 @@ def product_t(a, b, ln, dt):
 def alg_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    pairs = [((pa, na), (pb, nb)) for (pa, na0), (pb, nb0) in ALG_PAIRS
-             for na, nb in dense_pairs(na0, nb0)]
+    pairs = list(ALG_PAIRS)
+    if DENSITY > 1:
+        # Sample distinct length pairs within each original pair's bounds.
+        pairs = [((pa, i // nb + 1), (pb, i % nb + 1))
+                 for (pa, na), (pb, nb) in ALG_PAIRS
+                 for i in dense_grid([0, na * nb - 1], DENSITY)]
     for (pa, na), (pb, nb) in dict.fromkeys(pairs):
         a, b = coeff_set(pa, na), coeff_set(pb, nb)
         ln = max(na, nb)
@@ -1059,15 +1059,6 @@ def lcg_matrix(n, seed, split=None):
     return h
 
 
-def error_ratio(error, unit):
-    """A zero tolerance unit requires an exact result."""
-    if unit == 0:
-        if error != 0:
-            raise SystemExit("nonzero oracle error with a zero tolerance unit")
-        return 0.0
-    return error / unit
-
-
 def eigen_rows(kind_t, notes, mats):
     dt, eps = DT[kind_t], EPS[kind_t]
     cases = [("one", [[2.5]]), ("rotation", [[0.0, -1.0], [1.0, 0.0]]), ("hess4", lcg_matrix(4, 7)),
@@ -1113,7 +1104,11 @@ def eigen_rows(kind_t, notes, mats):
         for i in order:
             best = min((j for j in range(n) if j not in used), key=lambda j: abs(complex(got[j]) - complex(ev[i])))
             used.add(best)
-            worst = max(worst, error_ratio(abs(complex(got[best]) - complex(ev[i])), eps * normf * conds[i]))
+            error = abs(complex(got[best]) - complex(ev[i]))
+            unit = eps * normf * conds[i]
+            if unit == 0 and error != 0:
+                raise SystemExit("nonzero oracle error with a zero tolerance unit")
+            worst = max(worst, error / unit if unit else 0.0)
         k = max(16 * n, pow2ceil(8 * worst))
         rows.append([name, str(n), flist(chain.from_iterable(hr)),
                      flist(mpmath.re(ev[i]) for i in order), flist(mpmath.im(ev[i]) for i in order),

@@ -216,7 +216,8 @@ pub(crate) fn prefix_mut<'a, T>(
 #[cfg(test)]
 mod tests {
     use super::{
-        Error, at, at_mut, prefix, prefix_mut, MAX_LEN, check_finite, check_len, check_min_len, check_slice, check_values,
+        Error, MAX_LEN, at, at_mut, check_finite, check_len, check_min_len, check_slice,
+        check_values, prefix, prefix_mut,
     };
 
     #[test]

@@ -22,33 +22,17 @@ codes! {
     RM_CHEB_PANIC = 8, "The core call panicked.";
     RM_CHEB_UNKNOWN_ERROR = 9, "The core returned an unknown error.";
 }
-/// An input array.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmChebSlice<T> {
-    /// The input pointer.
-    pub ptr: *const T,
-    /// The number of elements.
-    pub len: usize,
+macro_rules! structure {
+    ($name:ident, $doc:literal, $($field:ident: $ty:ty => $help:literal),+) => {
+        #[doc = $doc]
+        #[repr(C)]
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        pub struct $name<T> { $(#[doc = $help] pub $field: $ty),+ }
+    };
 }
-/// An output, work, or in-out array.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmChebSliceMut<T> {
-    /// The writable pointer.
-    pub ptr: *mut T,
-    /// The number of elements.
-    pub len: usize,
-}
-/// The ends of an interval.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmChebInterval<T> {
-    /// The left end.
-    pub a: T,
-    /// The right end.
-    pub b: T,
-}
+structure!(RmChebSlice, "An input array.", ptr: *const T => "The input pointer.", len: usize => "The number of elements.");
+structure!(RmChebSliceMut, "An output, work, or in-out array.", ptr: *mut T => "The writable pointer.", len: usize => "The number of elements.");
+structure!(RmChebInterval, "The ends of an interval.", a: T => "The left end.", b: T => "The right end.");
 /// An error record. Start with all zeros, then set `status`.
 /// InvalidInput sets name and reason; TooLarge sets name, expected=max, found=value;
 /// LengthMismatch sets name, expected, found; SliceTooShort sets name, expected=needed,
@@ -99,60 +83,42 @@ pub fn error_record(e: &Error) -> RmChebError {
         status: error_status(e),
         ..ZERO
     };
-    let name = match *e {
-        Error::InvalidInput { name, reason } => {
-            text(&mut r.reason, reason);
-            name
-        }
-        Error::TooLarge { name, value, max } => {
-            r.expected = max as u64;
-            r.found = value as u64;
-            name
-        }
+    let (name, reason, expected, found) = match *e {
+        Error::InvalidInput { name, reason } => (name, reason, 0, 0),
+        Error::TooLarge { name, value, max } => (name, "", max, value),
         Error::LengthMismatch {
             name,
             expected,
             found,
-        } => {
-            r.expected = expected as u64;
-            r.found = found as u64;
-            name
-        }
+        } => (name, "", expected, found),
         Error::SliceTooShort {
             name,
             needed,
             found,
-        } => {
-            r.expected = needed as u64;
-            r.found = found as u64;
-            name
-        }
-        Error::EmptySlice { name } => name,
-        Error::NoConvergence { reason } => {
-            text(&mut r.reason, reason);
-            ""
-        }
-        _ => "",
+        } => (name, "", needed, found),
+        Error::EmptySlice { name } => (name, "", 0, 0),
+        Error::NoConvergence { reason } => ("", reason, 0, 0),
+        _ => ("", "", 0, 0),
     };
     text(&mut r.name, name);
+    text(&mut r.reason, reason);
+    r.expected = expected as u64;
+    r.found = found as u64;
     r
 }
-impl From<Error> for RmChebError {
+enum Failure {
+    Core(Error),
+    Null(&'static str),
+}
+type Boundary<T = ()> = Result<T, Failure>;
+impl From<Error> for Failure {
     fn from(e: Error) -> Self {
-        error_record(&e)
+        Self::Core(e)
     }
 }
-fn null(name: &str) -> RmChebError {
-    let mut r = RmChebError {
-        status: RM_CHEB_NULL_POINTER,
-        ..ZERO
-    };
-    text(&mut r.name, name);
-    r
-}
-fn check<T: Float>(ptr: *const T, len: usize, name: &'static str) -> Result<(), RmChebError> {
+fn check<T: Float>(ptr: *const T, len: usize, name: &'static str) -> Boundary {
     if ptr.is_null() && len > 0 {
-        return Err(null(name));
+        return Err(Failure::Null(name));
     }
     if len > isize::MAX as usize / size_of::<T>() {
         return Err(Error::InvalidInput {
@@ -163,10 +129,7 @@ fn check<T: Float>(ptr: *const T, len: usize, name: &'static str) -> Result<(), 
     }
     Ok(())
 }
-unsafe fn read<'a, T: Float>(
-    s: RmChebSlice<T>,
-    name: &'static str,
-) -> Result<&'a [T], RmChebError> {
+unsafe fn read<'a, T: Float>(s: RmChebSlice<T>, name: &'static str) -> Boundary<&'a [T]> {
     check(s.ptr, s.len, name)?;
     if s.len == 0 {
         return Ok(&[]);
@@ -174,10 +137,7 @@ unsafe fn read<'a, T: Float>(
     // SAFETY: the caller guarantees a live aligned input; check bounds its byte length.
     Ok(unsafe { core::slice::from_raw_parts(s.ptr, s.len) })
 }
-unsafe fn write<'a, T: Float>(
-    s: RmChebSliceMut<T>,
-    name: &'static str,
-) -> Result<&'a mut [T], RmChebError> {
+unsafe fn write<'a, T: Float>(s: RmChebSliceMut<T>, name: &'static str) -> Boundary<&'a mut [T]> {
     check(s.ptr, s.len, name)?;
     if s.len == 0 {
         return Ok(&mut []);
@@ -185,10 +145,18 @@ unsafe fn write<'a, T: Float>(
     // SAFETY: the caller guarantees exclusive aligned storage; check bounds its byte length.
     Ok(unsafe { core::slice::from_raw_parts_mut(s.ptr, s.len) })
 }
-fn run(f: impl FnOnce() -> Result<(), RmChebError>) -> i32 {
+fn run(f: impl FnOnce() -> Boundary) -> i32 {
     let r = match catch_unwind(AssertUnwindSafe(f)) {
         Ok(Ok(())) => ZERO,
-        Ok(Err(e)) => e,
+        Ok(Err(Failure::Core(e))) => error_record(&e),
+        Ok(Err(Failure::Null(name))) => {
+            let mut r = RmChebError {
+                status: RM_CHEB_NULL_POINTER,
+                ..ZERO
+            };
+            text(&mut r.name, name);
+            r
+        }
         Err(_) => RmChebError {
             status: RM_CHEB_PANIC,
             ..ZERO
@@ -200,7 +168,7 @@ fn run(f: impl FnOnce() -> Result<(), RmChebError>) -> i32 {
 unsafe fn points<T: Float>(
     f: fn(&mut [T]) -> Result<(), Error>,
     out: RmChebSliceMut<T>,
-) -> Result<(), RmChebError> {
+) -> Boundary {
     // SAFETY: the export caller guarantees writable output storage.
     f(unsafe { write(out, "out")? }).map_err(Into::into)
 }
@@ -209,16 +177,13 @@ unsafe fn transform<T: Float>(
     a: RmChebSlice<T>,
     b: RmChebSliceMut<T>,
     names: (&'static str, &'static str),
-) -> Result<(), RmChebError> {
+) -> Boundary {
     // SAFETY: the export caller guarantees live disjoint input and output storage.
     unsafe { f(read(a, names.0)?, write(b, names.1)?).map_err(Into::into) }
 }
-unsafe fn scalar<T: Float>(
-    out: *mut T,
-    f: impl FnOnce() -> Result<T, RmChebError>,
-) -> Result<(), RmChebError> {
+unsafe fn scalar<T: Float>(out: *mut T, f: impl FnOnce() -> Boundary<T>) -> Boundary {
     if out.is_null() {
-        return Err(null("out"));
+        return Err(Failure::Null("out"));
     }
     let value = f()?;
     // SAFETY: the export caller guarantees writable scalar storage.
@@ -232,7 +197,7 @@ unsafe fn eval<T: Float>(
     coeffs: RmChebSlice<T>,
     x: T,
     out: *mut T,
-) -> Result<(), RmChebError> {
+) -> Boundary {
     // SAFETY: the export caller guarantees valid input and scalar storage.
     unsafe { scalar(out, || Ok(f(read(coeffs, "coeffs")?, x)?)) }
 }
@@ -242,7 +207,7 @@ unsafe fn eval_on<T: Float>(
     coeffs: RmChebSlice<T>,
     t: T,
     out: *mut T,
-) -> Result<(), RmChebError> {
+) -> Boundary {
     // SAFETY: the export caller guarantees valid input and scalar storage.
     unsafe {
         scalar(out, || {
@@ -376,7 +341,9 @@ mod tests {
                     assert_eq!(y.to_bits(), ricemath_cheb::eval_series_on(ricemath_cheb::Interval::new(0.0, 2.0).unwrap(), &coeffs, 1.5).unwrap().to_bits());
                     $(let values = [1.0 as $t, 2.0, 4.0, 3.0]; let mut a = [0.0 as $t; 4]; let mut b = a;
                     assert_eq!($c(input(&values), output(&mut a)), 0); ricemath_cheb::$r(&values, &mut b).unwrap();
-                    assert_eq!(a.map(<$t>::to_bits), b.map(<$t>::to_bits));)+
+                    assert_eq!(a.map(<$t>::to_bits), b.map(<$t>::to_bits));
+                    assert_eq!($c(input(&values), output(&mut a[..3])), 3);
+                    assert_eq!((last().expected, last().found), (4, 3));)+
                     for (len, status) in [(0, 5), (3, 7)] {
                         y = 99.0; assert_eq!($eval(RmChebSlice { ptr: ptr::null(), len }, 0.3, &mut y), status);
                         assert_eq!(y, 99.0); assert_eq!(text(&last().name), b"coeffs");
@@ -384,7 +351,10 @@ mod tests {
                     assert_eq!($eval(RmChebSlice { ptr: coeffs.as_ptr(), len: usize::MAX }, 0.3, &mut y), 1);
                     assert_eq!(text(&last().reason), b"is too long"); assert_eq!(text(&last().name), b"coeffs"); assert_eq!(y, 99.0);
                     assert_eq!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&coeffs), 1.5, &mut y), 1);
-                    assert_eq!(text(&last().name), b"b");
+                    assert_eq!(text(&last().name), b"b"); assert_eq!(y, 99.0);
+                    assert_eq!($on(iv, RmChebSlice { ptr: ptr::null(), len: 1 }, 1.0, ptr::null_mut()), 7);
+                    assert_eq!(text(&last().name), b"out");
+                    let saved = last(); assert_eq!(rm_cheb_last_error(ptr::null_mut()), 7); assert_eq!(last(), saved);
                     assert_eq!($eval(input(&coeffs), 0.3, ptr::null_mut()), 7); assert_eq!(text(&last().name), b"out");
                     let mut large = [0.0 as $t; 4098]; assert_eq!($first(output(&mut large)), 2);
                     assert_eq!((last().expected, last().found), (4097, 4098));
@@ -395,65 +365,32 @@ mod tests {
     }
     cases!(double, f64, rm_cheb_chebyshev_points_first, rm_cheb_chebyshev_points_second, rm_cheb_eval_series, rm_cheb_eval_series_on, rm_cheb_values_to_coeffs => values_to_coeffs, rm_cheb_coeffs_to_values => coeffs_to_values, rm_cheb_values_first_to_coeffs => values_first_to_coeffs, rm_cheb_coeffs_to_values_first => coeffs_to_values_first);
     cases!(single, f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_chebyshev_points_second_f32, rm_cheb_eval_series_f32, rm_cheb_eval_series_on_f32, rm_cheb_values_to_coeffs_f32 => values_to_coeffs, rm_cheb_coeffs_to_values_f32 => coeffs_to_values, rm_cheb_values_first_to_coeffs_f32 => values_first_to_coeffs, rm_cheb_coeffs_to_values_first_f32 => coeffs_to_values_first);
+    macro_rules! layout {
+        ($ty:ty, $size:literal, $($field:ident: $offset:literal),+) => {
+            assert_eq!(size_of::<$ty>(), $size);
+            $(assert_eq!(offset_of!($ty, $field), $offset);)+
+        };
+    }
     #[test]
     fn metadata_and_layout() {
-        assert_eq!(size_of::<RmChebError>(), 128);
-        assert_eq!(
-            (
-                offset_of!(RmChebError, found),
-                offset_of!(RmChebError, status),
-                offset_of!(RmChebError, name),
-                offset_of!(RmChebError, reason)
-            ),
-            (8, 16, 20, 48)
-        );
+        layout!(RmChebError, 128, expected: 0, found: 8, status: 16, name: 20, reason: 48);
         if size_of::<usize>() == 8 {
-            assert_eq!(
-                (
-                    size_of::<RmChebSlice<f64>>(),
-                    offset_of!(RmChebSlice<f64>, len)
-                ),
-                (16, 8)
-            );
+            layout!(RmChebSlice<f64>, 16, ptr: 0, len: 8);
+            layout!(RmChebSliceMut<f64>, 16, ptr: 0, len: 8);
         }
-        assert_eq!(
-            (
-                size_of::<RmChebInterval<f64>>(),
-                offset_of!(RmChebInterval<f64>, b)
-            ),
-            (16, 8)
-        );
-        assert_eq!(
-            (
-                size_of::<RmChebInterval<f32>>(),
-                offset_of!(RmChebInterval<f32>, b)
-            ),
-            (8, 4)
-        );
-        for (i, s) in [
-            "ok",
-            "invalid_input",
-            "too_large",
-            "length_mismatch",
-            "slice_too_short",
-            "empty_slice",
-            "no_convergence",
-            "null_pointer",
-            "panic",
-            "unknown_error",
-        ]
-        .iter()
-        .enumerate()
-        {
-            // SAFETY: status names and version are static nul-terminated strings.
+        layout!(RmChebInterval<f64>, 16, a: 0, b: 8);
+        layout!(RmChebInterval<f32>, 8, a: 0, b: 4);
+        let names = "ok invalid_input too_large length_mismatch slice_too_short empty_slice no_convergence null_pointer panic unknown_error";
+        for (i, s) in names.split_whitespace().enumerate() {
+            // SAFETY: the function returns a static zero-terminated string.
             assert_eq!(
                 unsafe { CStr::from_ptr(rm_cheb_status_name(i as i32)) }
                     .to_str()
                     .unwrap(),
-                *s
+                s
             );
         }
-        // SAFETY: both functions return static nul-terminated strings.
+        // SAFETY: both functions return static zero-terminated strings.
         unsafe {
             assert_eq!(CStr::from_ptr(rm_cheb_status_name(99)), c"unknown");
             assert_eq!(

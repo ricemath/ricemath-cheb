@@ -15,8 +15,8 @@
 //! switched off for this module only.
 #![allow(dead_code)]
 
-pub mod planned;
-pub mod seed;
+pub(crate) mod planned;
+pub(crate) mod seed;
 
 use std::collections::HashMap;
 use std::fs;
@@ -25,7 +25,7 @@ use std::path::PathBuf;
 use ricemath_cheb::{Error, Float};
 
 /// One fixture file: the column names and the data rows (the header lines `#` are skipped).
-pub struct Table {
+pub(crate) struct Table {
     pub name: String,
     pub columns: Vec<String>,
     pub rows: Vec<Vec<String>>,
@@ -33,7 +33,7 @@ pub struct Table {
 
 impl Table {
     /// Reads `tests/fixtures/<base>.tsv` (f64) or `<base>_f32.tsv` (f32).
-    pub fn read<T: Float>(base: &str) -> Self {
+    pub(crate) fn read<T: Float>(base: &str) -> Self {
         let name = if T::MANTISSA_DIGITS == 53 {
             format!("{base}.tsv")
         } else {
@@ -65,7 +65,7 @@ impl Table {
     }
 
     /// The index of a column.
-    pub fn col(&self, column: &str) -> usize {
+    pub(crate) fn col(&self, column: &str) -> usize {
         self.columns
             .iter()
             .position(|c| c == column)
@@ -73,7 +73,7 @@ impl Table {
     }
 
     /// A map from the column name to its index.
-    pub fn index(&self) -> HashMap<String, usize> {
+    pub(crate) fn index(&self) -> HashMap<String, usize> {
         self.columns
             .iter()
             .enumerate()
@@ -83,14 +83,14 @@ impl Table {
 }
 
 /// A number field (`inf`, `-inf`, `nan` and shortest round-trip decimal text).
-pub fn num(field: &str) -> f64 {
+pub(crate) fn num(field: &str) -> f64 {
     field
         .parse()
         .unwrap_or_else(|e| panic!("bad number {field:?}: {e}"))
 }
 
 /// A list field: comma-separated numbers, `-` is the empty list.
-pub fn list(field: &str) -> Vec<f64> {
+pub(crate) fn list(field: &str) -> Vec<f64> {
     if field == "-" {
         Vec::new()
     } else {
@@ -99,27 +99,27 @@ pub fn list(field: &str) -> Vec<f64> {
 }
 
 /// A list field as values of `T` (each value rounded to `T`).
-pub fn list_t<T: Float>(field: &str) -> Vec<T> {
+pub(crate) fn list_t<T: Float>(field: &str) -> Vec<T> {
     list(field).into_iter().map(T::from_f64).collect()
 }
 
 /// `err <= bound` (false for NaN): the form of every bound check of the helpers.
-pub fn within(err: f64, bound: f64) -> bool {
+pub(crate) fn within(err: f64, bound: f64) -> bool {
     err <= bound
 }
 
 /// The machine epsilon of `T` as `f64`.
-pub fn eps<T: Float>() -> f64 {
+pub(crate) fn eps<T: Float>() -> f64 {
     T::EPSILON.to_f64()
 }
 
 /// NaN of `T`.
-pub fn nan<T: Float>() -> T {
+pub(crate) fn nan<T: Float>() -> T {
     T::from_f64(f64::NAN)
 }
 
 /// The name in an error (every variant with a name).
-pub fn error_name(e: &Error) -> Option<&'static str> {
+pub(crate) fn error_name(e: &Error) -> Option<&'static str> {
     match e {
         Error::InvalidInput { name, .. }
         | Error::TooLarge { name, .. }
@@ -131,7 +131,7 @@ pub fn error_name(e: &Error) -> Option<&'static str> {
 }
 
 /// Checks that `r` is an error that names `name`.
-pub fn expect_error<V: core::fmt::Debug>(
+pub(crate) fn expect_error<V: core::fmt::Debug>(
     at: &str,
     r: Result<V, Error>,
     name: &str,
@@ -146,7 +146,7 @@ pub fn expect_error<V: core::fmt::Debug>(
 }
 
 /// Panics with the list of failures, if there is one.
-pub fn finish(file: &str, failures: &[String]) {
+pub(crate) fn finish(file: &str, failures: &[String]) {
     assert!(
         failures.is_empty(),
         "{file}: {} failed rows:\n{}",
@@ -157,7 +157,7 @@ pub fn finish(file: &str, failures: &[String]) {
 
 /// The test functions of the fixtures (the same formulas as `tools/oracle/funcs.py`, in the
 /// same order of operations). `"nan"` is a function that returns NaN (for the error checks).
-pub fn func<T: Float>(name: &str) -> fn(T) -> T {
+pub(crate) fn func<T: Float>(name: &str) -> fn(T) -> T {
     match name {
         "const3" => |t: T| t * T::ZERO + T::from_f64(3.0),
         "line" => |t: T| T::TWO * t - T::ONE,

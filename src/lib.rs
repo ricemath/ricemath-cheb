@@ -39,6 +39,7 @@
 //! from_fn(|t| t, Interval::unit(), &mut coeffs, &mut [0.0; 2]).unwrap();
 //! assert_eq!(coeffs, [0.0, 1.0]);
 //! ```
+#![forbid(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 mod error;
@@ -83,6 +84,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod tests {
     #[test]
     fn version_is_set() {
-        assert!(!super::VERSION.is_empty());
+        assert_ne!(super::VERSION, "");
     }
 }

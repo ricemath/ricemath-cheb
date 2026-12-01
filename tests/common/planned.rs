@@ -30,7 +30,7 @@ use super::{Table, eps, expect_error, finish, func, list, list_t, nan, num, with
 /// Replays the weights of every set of `kind` through `f(out)` (`barycentric_weights_first` or
 /// `barycentric_weights_second`); errors: empty (`EmptySlice` "out"), too long (`TooLarge`
 /// "out"). Returns the sets.
-pub fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str, f: F) -> usize {
+pub(crate) fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str, f: F) -> usize {
     let (file, sets) = point_sets::<T>(kind);
     let e = eps::<T>();
     let mut fails = Vec::new();
@@ -67,7 +67,7 @@ pub fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str
 /// `second`, `barycentric_eval_first` for `first`), and route P at the points; errors: empty
 /// values (`EmptySlice` "values"), a NaN value (`InvalidInput` "values"), a NaN `x`
 /// (`InvalidInput` "x"), too long (`TooLarge` "values"). Returns the rows.
-pub fn replay_barycentric<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(kind: &str, f: F) -> usize {
+pub(crate) fn replay_barycentric<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(kind: &str, f: F) -> usize {
     let t = Table::read::<T>("interp");
     let ix = t.index();
     let e = eps::<T>();
@@ -131,7 +131,7 @@ pub fn replay_barycentric<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(kind: &s
 /// have length `n`. Errors: empty coeffs (`EmptySlice` "coeffs"), too long (`TooLarge`
 /// "coeffs"), `work` shorter than `coeffs` (`SliceTooShort` "work"), a function value NaN
 /// (`InvalidInput` "f", name `"nan"`). Returns the rows.
-pub fn replay_from_fn<
+pub(crate) fn replay_from_fn<
     T: Float,
     G: Fn(&str, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>,
 >(
@@ -179,7 +179,7 @@ pub fn replay_from_fn<
 }
 
 /// The sizes of the adaptive rule up to `cap`: 17, 33, 65, ... `<= min(cap, MAX_LEN)`.
-pub fn adaptive_sizes(cap: usize) -> Vec<usize> {
+pub(crate) fn adaptive_sizes(cap: usize) -> Vec<usize> {
     let mut out = Vec::new();
     let mut n = 17;
     while n <= cap.min(MAX_LEN) {
@@ -191,14 +191,14 @@ pub fn adaptive_sizes(cap: usize) -> Vec<usize> {
 
 /// A closure type for [`replay_adaptive`]: `g(f, interval, tol, coeffs, work)` calls
 /// `from_fn_adaptive(f, interval, tol, coeffs, work)`.
-pub type AdaptiveCall<'a, T> =
+pub(crate) type AdaptiveCall<'a, T> =
     &'a dyn Fn(&mut dyn FnMut(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
 
 /// Replays every row of `adaptive.tsv` through `g` with the checks of the module doc. A row
 /// with error `NoConvergence` must give `Error::NoConvergence`; a row with an input name
 /// (`tol`, `coeffs`, `work`) must give an error that names it (column `cap` is `c/w`: the
 /// lengths of `coeffs` and `work`). Returns the rows.
-pub fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
+pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
     let t = Table::read::<T>("adaptive");
     let ix = t.index();
     let mut fails = Vec::new();
@@ -342,14 +342,14 @@ fn replay_calc<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>
 }
 
 /// `derivative` rows: `out` has the length of `coeffs`. Returns the rows.
-pub fn replay_derivative<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
+pub(crate) fn replay_derivative<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
     f: F,
 ) -> usize {
     replay_calc("derivative", |n| n, f)
 }
 
 /// `integral` rows: `out` has the length of `coeffs` plus 1. Returns the rows.
-pub fn replay_integral<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
+pub(crate) fn replay_integral<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>>(
     f: F,
 ) -> usize {
     replay_calc("integral", |n| n + 1, f)
@@ -357,7 +357,7 @@ pub fn replay_integral<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<()
 
 /// `definite_integral` rows through `f(interval, coeffs)`; errors: empty coeffs
 /// (`EmptySlice` "coeffs"), a NaN coefficient (`InvalidInput` "coeffs"). Returns the rows.
-pub fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Error>>(f: F) -> usize {
+pub(crate) fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Error>>(f: F) -> usize {
     let (file, rows, ix) = rows_of::<T>("calculus", "definite_integral");
     let mut fails = Vec::new();
     for r in &rows {
@@ -421,7 +421,7 @@ fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
 /// `add` rows of `algebra.tsv` through `f(a, b, out)`; errors: empty or NaN `a`, `b`
 /// (`EmptySlice` / `InvalidInput` "a", "b"), `out.len() != max(a.len(), b.len())`
 /// (`LengthMismatch` "out"). Returns the rows.
-pub fn replay_add<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f: F) -> usize {
+pub(crate) fn replay_add<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f: F) -> usize {
     let (file, n, mut fails) = replay_alg("add", &f);
     let one = T::ONE;
     expect_error(
@@ -436,7 +436,7 @@ pub fn replay_add<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f:
 
 /// `multiply` rows of `algebra.tsv` through `f(a, b, out)`; errors as [`replay_add`] for `a`,
 /// `b`, and an empty `out` (`EmptySlice` "out"), too long (`TooLarge` "out"). Returns the rows.
-pub fn replay_multiply<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f: F) -> usize {
+pub(crate) fn replay_multiply<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(f: F) -> usize {
     let (file, n, mut fails) = replay_alg("multiply", &f);
     let one = T::ONE;
     expect_error(&file, f(&[one], &[one], &mut []), "out", &mut fails);
@@ -455,7 +455,7 @@ pub fn replay_multiply<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error
 /// (`TooLarge` "n"), `h.len() != n * n` (`LengthMismatch` "h"), `re.len() != n` (`LengthMismatch`
 /// "re"), `im.len() != n` (`LengthMismatch` "im"), a NaN entry (`InvalidInput` "h"). Returns
 /// the matrices.
-pub fn replay_eigen<T: Float, F: Fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>>(
+pub(crate) fn replay_eigen<T: Float, F: Fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>>(
     f: F,
 ) -> usize {
     let t = Table::read::<T>("eigen");
@@ -548,7 +548,7 @@ pub fn replay_eigen<T: Float, F: Fn(&mut [T], usize, &mut [T], &mut [T]) -> Resu
 }
 
 /// The work length of `roots` for a series of degree `d`: `d * d + 2 * d`.
-pub fn roots_work_len(d: usize) -> usize {
+pub(crate) fn roots_work_len(d: usize) -> usize {
     d * d + 2 * d
 }
 
@@ -558,7 +558,7 @@ pub fn roots_work_len(d: usize) -> usize {
 /// coefficient (`InvalidInput` "coeffs"), a degree above `MAX_ORDER` (`TooLarge` "coeffs"),
 /// `out` shorter than the degree (`SliceTooShort` "out"), `work` too short (`SliceTooShort`
 /// "work"). Returns the rows.
-pub fn replay_roots<
+pub(crate) fn replay_roots<
     T: Float,
     F: Fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error>,
 >(

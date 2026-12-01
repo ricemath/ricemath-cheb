@@ -54,6 +54,7 @@ impl<T: Float> Interval<T> {
     }
 
     /// The interval `[-1, 1]`.
+    #[must_use]
     pub fn unit() -> Self {
         Self {
             a: -T::ONE,

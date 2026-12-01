@@ -111,7 +111,7 @@ fn from_fn<T: Float>(
         });
     }
     chebyshev_points_second(&mut work[..n])?;
-    for w in work[..n].iter_mut() {
+    for w in &mut work[..n] {
         *w = f(iv.from_unit(*w));
         if !w.is_finite() {
             return Err(Error::InvalidInput {
@@ -156,7 +156,7 @@ fn adaptive<T: Float>(
     for n in sizes {
         chebyshev_points_second(&mut work[..n])?;
         let mut vs = T::ZERO;
-        for w in work[..n].iter_mut() {
+        for w in &mut work[..n] {
             *w = f(iv.from_unit(*w));
             vs = vs.max(w.abs());
         }

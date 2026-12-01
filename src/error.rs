@@ -155,7 +155,7 @@ pub(crate) fn check_len(name: &'static str, found: usize, expected: usize) -> Re
 
 /// Checks that slice `name` has at least `needed` entries.
 // Used by the routines with a work slice that the rows write (design point C3 of `PLAN.md`).
-#[allow(dead_code)]
+#[expect(dead_code)]
 pub(crate) fn check_min_len(name: &'static str, found: usize, needed: usize) -> Result<(), Error> {
     if found >= needed {
         Ok(())
@@ -215,7 +215,7 @@ mod tests {
     #[cfg(feature = "std")]
     #[test]
     fn errors_display() {
-        extern crate std;
+        use std;
         use std::string::ToString;
         let e = Error::TooLarge {
             name: "n",

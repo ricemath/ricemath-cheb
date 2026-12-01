@@ -42,7 +42,7 @@ struct Reflector<T: Float> {
 /// # Usage
 ///
 /// Use it for a matrix that is already upper Hessenberg. For the roots of a series, use [`roots`](fn@crate::roots).
-/// `h` is row major with `n * n` entries; `1 <= n <=` [`MAX_ORDER`](crate::MAX_ORDER); `re`, `im` have length `n`.
+/// `h` is row major with `n * n` entries; `1 <= n <=` [`MAX_ORDER`]; `re`, `im` have length `n`.
 /// Entries on and above the first subdiagonal must be finite. Eigenvalues are in the units of the entries.
 /// Common mistakes: pass a full matrix (entries below the subdiagonal are ignored); reuse `h` (it is overwritten).
 ///

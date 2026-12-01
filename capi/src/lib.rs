@@ -306,6 +306,11 @@ mod tests {
                     assert_eq!($eval(input(&coeffs), 0.3, ptr::null_mut()), 7); assert_eq!(text(&last().name), b"out");
                     let mut large = [0.0 as $t; 4098]; assert_eq!($first(output(&mut large)), 2);
                     assert_eq!((last().expected, last().found), (4097, 4098));
+                    assert_eq!(run(|| panic!("boundary test")), 8);
+                    assert_eq!(last(), RmChebError { status: 8, ..ZERO });
+                    let e = error_record(&Error::InvalidInput { name: "abcdefghijklmnopqrstuvwxyz0123456789", reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789" });
+                    assert_eq!((text(&e.name).len(), text(&e.reason).len()), (27, 79));
+                    assert_eq!((e.name[27], e.reason[79]), (0, 0));
                     assert_eq!($eval(input(&coeffs), 0.3, &mut y), 0); assert_eq!(last(), ZERO);
                 }
             }

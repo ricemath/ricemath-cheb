@@ -1138,88 +1138,88 @@ COMMON = ("eps = 2^-52 (f64 file) or 2^-23 (f32 file); inputs of the f32 file ar
           "lists are comma separated; points are in rising order")
 POINT_RULES = [
     COMMON,
-    "kind first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); kind second: x_j = sin(pi (2j-m) / (2m)) "
+    ("kind first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); kind second: x_j = sin(pi (2j-m) / (2m)) "
     "= -cos(pi j / m), m = n-1 (n = 1: x_0 = 0); route S: the cosine form; "
-    "w: the barycentric weight of the spec (second: (-1)^j, halved at both ends; first: (-1)^j sin(pi (2j+1) / (2n)))",
-    "check |y - x| <= k * eps and |y_w - w| <= k * eps; route P: y_j = -y_{n-1-j} exactly, the middle point "
-    "of an odd n is 0 exactly, the second-kind ends are -1 and 1 exactly, rising order",
+    "w: the barycentric weight of the spec (second: (-1)^j, halved at both ends; first: (-1)^j sin(pi (2j+1) / (2n)))"),
+    ("check |y - x| <= k * eps and |y_w - w| <= k * eps; route P: y_j = -y_{n-1-j} exactly, the middle point "
+    "of an odd n is 0 exactly, the second-kind ends are -1 and 1 exactly, rising order"),
 ]
 COEFF_RULES = [
     COMMON,
-    "values: f(t_j), t_j = mid + half x_j, x_j the points of the kind, mid = a/2 + b/2, half = b/2 - a/2; "
+    ("values: f(t_j), t_j = mid + half x_j, x_j the points of the kind, mid = a/2 + b/2, half = b/2 - a/2; "
     "coeffs: the exact Chebyshev coefficients of the interpolant of these values (mpmath cosine sums; route S: "
-    "sympy for const3, line, poly5 and the closed form 2 I_k(half) e^mid with aliasing for exp)",
-    "vscale = max |values|; csum = sum |coeffs|; dscale = max_j |f'(t_j)| * max(|a|, |b|); the checks, with "
+    "sympy for const3, line, poly5 and the closed form 2 I_k(half) e^mid with aliasing for exp)"),
+    ("vscale = max |values|; csum = sum |coeffs|; dscale = max_j |f'(t_j)| * max(|a|, |b|); the checks, with "
     "s = sqrt(n): values_to_coeffs of the rounded values |y_k - c_k| <= k_vc * eps * vscale * s; "
     "coeffs_to_values of the rounded coeffs |y_j - v_j| <= k_cv * eps * csum * s; a closure sampled by the "
-    "crate (tests/common func) |y_k - c_k| <= k_f * eps * (vscale + dscale) * s",
-    "k_vc, k_cv, k_f: the smallest power of two >= 4 * (largest error of the straight float method in this type, "
+    "crate (tests/common func) |y_k - c_k| <= k_f * eps * (vscale + dscale) * s"),
+    ("k_vc, k_cv, k_f: the smallest power of two >= 4 * (largest error of the straight float method in this type, "
     "numpy), at least 16; route X: numpy chebfit (float64) at the same points (a difference above 1e-6 * csum "
-    "is a note)",
+    "is a note)"),
 ]
 EVAL_RULES = [
     COMMON,
-    "set: mixedN c_k = ((37 k) mod 17 - 8) / 16; decayN c_k = (-1)^k / 2^floor(k/2); unitN c = T_{N-1}; "
-    "t in [a, b]; o = sum_k c_k T_k(x), x = (t - mid) / half, by mpmath.chebyt (route S: cos(k acos x))",
-    "csum = sum |c_k|; dterm = sum k^2 |c_k| * (|a| + |b|) / (b - a) (0 for [-1, 1]: the map is exact there); "
+    ("set: mixedN c_k = ((37 k) mod 17 - 8) / 16; decayN c_k = (-1)^k / 2^floor(k/2); unitN c = T_{N-1}; "
+    "t in [a, b]; o = sum_k c_k T_k(x), x = (t - mid) / half, by mpmath.chebyt (route S: cos(k acos x))"),
+    ("csum = sum |c_k|; dterm = sum k^2 |c_k| * (|a| + |b|) / (b - a) (0 for [-1, 1]: the map is exact there); "
     "check |y - o| <= k * eps * (csum + dterm); k: smallest power of two >= 4 * (largest error of a straight "
-    "float Clenshaw sum, numpy), at least 16. Rows with a = -1, b = 1 are also replayed by eval_series(coeffs, t)",
+    "float Clenshaw sum, numpy), at least 16. Rows with a = -1, b = 1 are also replayed by eval_series(coeffs, t)"),
 ]
 INTERP_RULES = [
     COMMON,
-    "values: f at the exact points of the kind on [-1, 1] (n = len); o: the interpolant at x (Lagrange form "
+    ("values: f at the exact points of the kind on [-1, 1] (n = len); o: the interpolant at x (Lagrange form "
     "at 60 digits; route S: the barycentric second form with the closed-form weights); lam = "
-    "(sum_j |l_j(x)|) * max_j |f_j| (the Lebesgue function times the largest value)",
-    "check |y - o| <= k * eps * lam; k per kind: smallest power of two >= 4 * (largest error of the straight "
-    "float barycentric second form, numpy, nodes and weights in the type), at least 32",
+    "(sum_j |l_j(x)|) * max_j |f_j| (the Lebesgue function times the largest value)"),
+    ("check |y - o| <= k * eps * lam; k per kind: smallest power of two >= 4 * (largest error of the straight "
+    "float barycentric second form, numpy, nodes and weights in the type), at least 32"),
 ]
 ADAPT_RULES = [
     COMMON,
-    "the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the "
+    ("the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the "
     "second-kind samples on [a, b], their coefficients, vscale = max |samples|, th = vscale * max(tol, "
     "8 sqrt(n) eps); resolved: every |c_k| with k >= n/2 (integer division of n) is <= th; done at the first "
-    "size n where n and the size before it are resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none)",
-    "n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with "
+    "size n where n and the size before it are resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none)"),
+    ("n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with "
     "|c_k| > 4 th, L_hi: with |c_k| > th / 4, exact coefficients); ts, fts: check points and the oracle f; "
     "check |S(t) - f(t)| <= bound with S the returned series of length L; bound = max(4 * truncation error "
-    "over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 sqrt(n_final) eps vscale)",
-    "a case where a size is within a factor 4 of th is not in the file (note). error: NoConvergence (the rule "
-    "does not stop within cap), or the name of the bad input; cap column 'c/w': coeffs.len() c, work.len() w",
+    "over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 sqrt(n_final) eps vscale)"),
+    ("a case where a size is within a factor 4 of th is not in the file (note). error: NoConvergence (the rule "
+    "does not stop within cap), or the name of the bad input; cap column 'c/w': coeffs.len() c, work.len() w"),
 ]
 CALC_RULES = [
     COMMON,
-    "derivative: out has the length of coeffs, the last entry 0, scaled by 1 / half; integral: out has length "
+    ("derivative: out has the length of coeffs, the last entry 0, scaled by 1 / half; integral: out has length "
     "N + 1, F(a) = 0, scaled by half; definite_integral: one value; o: exact rational results (route O: the "
-    "recurrences in Fractions; route S: sympy in the power basis; they agree exactly)",
-    "unit: derivative eps * sum k^2 |c_k| / half; integral and definite eps * half * sum |c_k|; check "
+    "recurrences in Fractions; route S: sympy in the power basis; they agree exactly)"),
+    ("unit: derivative eps * sum k^2 |c_k| / half; integral and definite eps * half * sum |c_k|; check "
     "|y_i - o_i| <= k * unit; k per operation: smallest power of two >= 4 * (largest error of the straight "
-    "float recurrence, numpy), at least 16",
+    "float recurrence, numpy), at least 16"),
 ]
 ALG_RULES = [
     COMMON,
-    "add: out_k = a_k + b_k (the shorter padded with 0), out_len = max(len a, len b), check |y - o| <= k * unit; "
+    ("add: out_k = a_k + b_k (the shorter padded with 0), out_len = max(len a, len b), check |y - o| <= k * unit; "
     "multiply: the first out_len coefficients of the exact product (T_i T_j = (T_{i+j} + T_{|i-j|}) / 2, "
-    "padded with 0); route S: sympy product in the power basis; unit eps * sum|a| * sum|b|",
-    "k for multiply: smallest power of two >= 4 * (largest error of the straight float double loop, numpy), at "
-    "least 16",
+    "padded with 0); route S: sympy product in the power basis; unit eps * sum|a| * sum|b|"),
+    ("k for multiply: smallest power of two >= 4 * (largest error of the straight float double loop, numpy), at "
+    "least 16"),
 ]
 ROOT_RULES = [
     COMMON,
-    "coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k with |c_k| > eps max |c|); "
+    ("coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k with |c_k| > eps max |c|); "
     "count: the number of real roots in [a, b]; roots: rising order, in t; oracle: mpmath.polyroots of the "
-    "power form at 60 digits (route S: the constructed roots, T_n roots cos((2j+1) pi / 2n))",
-    "unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; "
+    "power form at 60 digits (route S: the constructed roots, T_n roots cos((2j+1) pi / 2n))"),
+    ("unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; "
     "k: smallest power of two >= 4 * (largest error of the colleague matrix with numpy eigvals in the type), "
-    "at least 64, per set; error: '-' or the name of the bad input (the zero series names coeffs)",
+    "at least 64, per set; error: '-' or the name of the bad input (the zero series names coeffs)"),
 ]
 EIGEN_RULES = [
     COMMON,
-    "h: the n x n upper Hessenberg matrix, row major; re, im: the eigenvalues (mpmath.eig) sorted by real part, "
-    "then imaginary part; route S: their sum is the trace and their product the determinant",
-    "unit_i = eps * |h|_F * cond_i (cond_i = |l_i| |r_i| / |l_i^H r_i|, left and right eigenvectors); check: "
+    ("h: the n x n upper Hessenberg matrix, row major; re, im: the eigenvalues (mpmath.eig) sorted by real part, "
+    "then imaginary part; route S: their sum is the trace and their product the determinant"),
+    ("unit_i = eps * |h|_F * cond_i (cond_i = |l_i| |r_i| / |l_i^H r_i|, left and right eigenvectors); check: "
     "match each computed eigenvalue to the nearest unused oracle eigenvalue and |y - lambda_i| <= k * unit_i; "
     "k per matrix: the largest of 16 n and the smallest power of two >= 8 * (largest error of numpy eigvals "
-    "(LAPACK) in the type)",
+    "(LAPACK) in the type)"),
 ]
 
 

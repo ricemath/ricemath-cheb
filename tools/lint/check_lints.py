@@ -65,7 +65,7 @@ TSCONFIG = json.loads("""{"compilerOptions":{"strict":true,"allowJs":true,"check
 
 def lines(text: str) -> list[str]:
     """Remove blank lines and full-line comments."""
-    return [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    return [line.rstrip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
 
 def files(root: Path) -> list[Path]:
@@ -79,7 +79,7 @@ def files(root: Path) -> list[Path]:
 
 def rust_mask(text: str) -> str:
     """Mask comments and string contents, with byte positions kept for attributes."""
-    pattern = r'//[^\n]*|/\*|r(\#*)"|"(?:\\.|[^"\\])*"'
+    pattern = r"//[^\n]*|/\*|r(\#*)\"|'(?:\\.|[^'\\\n])'|\"(?:\\.|[^\"\\])*\""
     masked = list(text)
     pos = 0
     while match := re.search(pattern, text[pos:]):
@@ -160,7 +160,7 @@ def check(root: Path) -> list[str]:
             name = path.relative_to(root).as_posix()
             if toml(name).get("lints") != {"workspace": True}:
                 fault(name, "use only [lints] workspace = true")
-    if not re.search(r"#!\[forbid\(unsafe_code\)\]", read("src/lib.rs")):
+    if not re.search(r"#!\[forbid\(unsafe_code\)\]", rust_mask(read("src/lib.rs"))):
         fault("src/lib.rs", "missing forbid(unsafe_code)")
     for path, expected in TEXTS.items():
         if lines(read(path)) != lines(expected):
@@ -236,6 +236,17 @@ def check(root: Path) -> list[str]:
 
 def self_test() -> bool:
     """Prove that a clean copy passes and each required mutation fails."""
+    parser_cases = [
+        ('#[cfg_attr(test, allow(dead_code))]', (0, ["allow attribute is forbidden"])),
+        ('#[expect(dead_code)]', (1, ["expect attribute needs a reason"])),
+        ('#[expect(dead_code, clippy::panic, reason = "test")]', (2, [])),
+        ('// #[allow(dead_code)]\nconst TEXT: &str = r#"#[allow(dead_code)]"#;', (0, [])),
+        ("const QUOTE: char = '\"'; #[allow(dead_code)]", (0, ["allow attribute is forbidden"])),
+    ]
+    for text, expected in parser_cases:
+        if exceptions(text) != expected:
+            print("check_lints: src: attribute parser self-test failed")
+            return False
     with tempfile.TemporaryDirectory(prefix="cheb-lint-") as directory:
         root = Path(directory) / "repo"
         shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(*SKIP))

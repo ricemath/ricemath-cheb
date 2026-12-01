@@ -7,7 +7,7 @@ The module is a thin layer over the Rust crate. It is not published.
 | Part | Content | Status |
 |---|---|---|
 | 1 | Crate wasm/: call exports, points, Clenshaw, transforms, barycentric | done |
-| 2 | Calculus, algebra, eigenvalues, roots, host callback | planned |
+| 2 | Calculus, algebra, eigenvalues, roots, host callback | done |
 | 3 | JavaScript wrapper wasm/js/ with types | planned |
 | 4 | Gate step: build, types check, fixture replay under Node with equal bits | planned |
 | 5 | Document, Node example, README | planned |
@@ -32,12 +32,22 @@ The record is `RmChebError` from `capi/`: `expected: u64` at byte 0, `found: u64
 | 9 | barycentric_weights_second | n | n weights |
 | 10 | barycentric_eval | x, values... | one value |
 | 11 | barycentric_eval_first | x, values... | one value |
-| 12 | derivative | planned | bad_call |
-| 13 | integral | planned | bad_call |
-| 14 | definite_integral | planned | bad_call |
-| 15 | series_add | planned | bad_call |
-| 16 | series_multiply | planned | bad_call |
-| 17 | hessenberg_eigenvalues | planned | bad_call |
-| 18 | roots | planned | bad_call |
-| 19 | from_fn | planned | bad_call |
-| 20 | from_fn_adaptive | planned | bad_call |
+| 12 | derivative | a, b, c... | N coefficients |
+| 13 | integral | a, b, c... | N + 1 coefficients |
+| 14 | definite_integral | a, b, c... | one value |
+| 15 | series_add | na, a..., b... | max(na, nb) coefficients |
+| 16 | series_multiply | out_len, na, a..., b... | out_len coefficients |
+| 17 | hessenberg_eigenvalues | n, h... | n real parts, then n imaginary parts |
+| 18 | roots | a, b, c... | roots, with length equal to the count |
+| 19 | from_fn | handle, a, b, n | n coefficients |
+| 20 | from_fn_adaptive | handle, a, b, tol, coeffs_len, work_len | L coefficients |
+
+The only import is `env.rm_cheb_host(handle: u32, t: f64) -> f64`. The host calls the JavaScript function with that handle at `t`. Calls 19 and 20 use this import. In f32 mode, the core sample point is widened to f64 for the host call, then the return value is rounded to f32.
+
+Length inputs must be whole numbers in `0..=16777216`. A handle must be a whole number in `0..=4294967295`. These checks use the original f64 arguments. Invalid integer inputs and `na` above the remaining list length give `bad_call`. A core error leaves an empty result list.
+
+For calls 12 to 14 and 18, `a, b` are the interval endpoints and `N` is the coefficient count. For calls 15 and 16, `na` values belong to the first series; the rest belong to the second. Call 17 passes the matrix slice as given, in row order. Call 18 uses `dd = min(N.saturating_sub(1), 256)`, output space of `max(dd, 1)`, and work space of `max(dd * dd + 2 * dd, 1)`. Calls 19 and 20 allocate the requested coefficient and work lengths; call 19 uses `n` for both.
+
+The exports `rm_cheb_wasm_test_function(index: u32, t: f64) -> f64` and `rm_cheb_wasm_test_function_f32(index: u32, t: f32) -> f32` evaluate the fixture test functions with the core math. Indices 0 to 8 name `const3`, `line`, `poly5`, `exp`, `runge`, `nearpole`, `abs`, `osc`, and `nan`. Unknown indices return NaN.
+
+A host callback may call the test function exports or a call export again. The outer call holds no state borrow while the core runs. The inner call sets the result list; the outer call replaces it when it ends.

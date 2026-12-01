@@ -1,7 +1,7 @@
 # Spec of public routines; checked by tools/check_specs.py.
 name: algebra
 module: algebra
-status: planned
+status: implemented
 row: SUM-AND-PRODUCT-OF-SERIES
 functions: [series_add, series_multiply]
 signatures: |

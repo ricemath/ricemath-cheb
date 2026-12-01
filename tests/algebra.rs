@@ -14,8 +14,14 @@ fn series_add_replays_the_fixtures() {
 
 #[test]
 fn series_multiply_replays_the_fixtures() {
-    assert_eq!(common::planned::replay_multiply::<f64, _>(series_multiply), 22);
-    assert_eq!(common::planned::replay_multiply::<f32, _>(series_multiply), 22);
+    assert_eq!(
+        common::planned::replay_multiply::<f64, _>(series_multiply),
+        22
+    );
+    assert_eq!(
+        common::planned::replay_multiply::<f32, _>(series_multiply),
+        22
+    );
 }
 
 /// Route P: the full product, evaluated, equals the product of the two series.
@@ -30,9 +36,6 @@ fn product_matches_the_product_of_the_values() {
         let x = -1.0 + 2.0 * (k as f64) / 20.0;
         let left = eval_series(&p, x).unwrap();
         let right = eval_series(&a, x).unwrap() * eval_series(&b, x).unwrap();
-        assert!(
-            (left - right).abs() <= tol,
-            "x = {x}: {left} vs {right}"
-        );
+        assert!((left - right).abs() <= tol, "x = {x}: {left} vs {right}");
     }
 }

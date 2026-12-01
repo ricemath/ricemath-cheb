@@ -177,12 +177,7 @@ fn coeff_pair<T: Float>(
         } else {
             (r.k_cv, r.csum, &r.values)
         };
-        keep_slice(
-            &mut max,
-            &y,
-            oracle,
-            k * e * scale * (r.n as f64).sqrt(),
-        );
+        keep_slice(&mut max, &y, oracle, k * e * scale * (r.n as f64).sqrt());
     }
     (rows, max)
 }
@@ -212,10 +207,7 @@ fn run_eval<T: Float>(unit_only: bool) -> (usize, f64) {
     (rows, max)
 }
 
-fn run_bary<T: Float>(
-    kind: &str,
-    f: impl Fn(&[T], T) -> Result<T, Error> + Copy,
-) -> (usize, f64) {
+fn run_bary<T: Float>(kind: &str, f: impl Fn(&[T], T) -> Result<T, Error> + Copy) -> (usize, f64) {
     let rows = replay_barycentric::<T, _>(kind, f);
     let t = Table::read::<T>("interp");
     let ix = t.index();
@@ -271,8 +263,14 @@ fn run_adaptive<T: Float>() -> (usize, f64) {
         };
         let mut coeffs = vec![T::ZERO; nc];
         let mut work = vec![T::ZERO; nw];
-        let len = from_fn_adaptive(func::<T>(&r[ix["function"]]), iv, tol, &mut coeffs, &mut work)
-            .unwrap();
+        let len = from_fn_adaptive(
+            func::<T>(&r[ix["function"]]),
+            iv,
+            tol,
+            &mut coeffs,
+            &mut work,
+        )
+        .unwrap();
         let bound = num(&r[ix["bound"]]);
         for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
             let y = eval_series_on(iv, &coeffs[..len], T::from_f64(tp)).unwrap();
@@ -364,7 +362,11 @@ fn run_eigen<T: Float>() -> (usize, f64) {
     for r in &t.rows {
         let n: usize = r[ix["n"]].parse().unwrap();
         let mut h: Vec<T> = list_t(&r[ix["h"]]);
-        let (ore, oim, units) = (list(&r[ix["re"]]), list(&r[ix["im"]]), list(&r[ix["units"]]));
+        let (ore, oim, units) = (
+            list(&r[ix["re"]]),
+            list(&r[ix["im"]]),
+            list(&r[ix["units"]]),
+        );
         let k = num(&r[ix["k"]]);
         let mut re = vec![T::ZERO; n];
         let mut im = vec![T::ZERO; n];

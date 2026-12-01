@@ -395,6 +395,19 @@ def exp_cheb_closed(n, kind, a, b):
     return out
 
 
+def check_coefficients(name, kind, n, a, b, c):
+    """Check transform coefficients with the independent closed forms."""
+    if name == "exp" and n > 1:
+        alt = exp_cheb_closed(n, kind, a, b)
+        for k in range(n):
+            check_close(f"exp {kind} n={n} c_{k}", c[k], alt[k], abs(c[0]))
+    if name in ("const3", "line", "poly5") and n > {"const3": 0, "line": 1, "poly5": 5}[name]:
+        exact = poly_cheb(name, a, b)
+        for k in range(n):
+            check_close(f"{name} {kind} n={n} c_{k}", c[k],
+                        exact[k] if k < len(exact) else 0, abs(c[0]))
+
+
 def coeff_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows = []
@@ -411,15 +424,7 @@ def coeff_rows(kind_t, notes):
                     csum = mpmath.fsum(abs(v) for v in c)
                     dscale = max(abs(df_mp(name, t)) for t in ts) * max(abs(a), abs(b))
                     # route S
-                    if name == "exp" and n > 1:
-                        alt = exp_cheb_closed(n, kind, a, b)
-                        for k in range(n):
-                            check_close(f"exp {kind} n={n} c_{k}", c[k], alt[k], abs(c[0]))
-                    if name in ("const3", "line", "poly5") and n > {"const3": 0, "line": 1, "poly5": 5}[name]:
-                        exact = poly_cheb(name, a, b)
-                        for k in range(n):
-                            check_close(f"{name} {kind} n={n} c_{k}", c[k],
-                                        exact[k] if k < len(exact) else 0, abs(c[0]))
+                    check_coefficients(name, kind, n, a, b, c)
                     # route X (coarse): numpy chebfit at the same points in float64
                     xr = npc.chebfit(np.array([float(x) for x in xs]), np.array([float(v) for v in vals]),
                                      n - 1) if n > 1 else np.array([float(vals[0])])
@@ -774,6 +779,18 @@ def calc_t(op, c, half, dt):
     return np.array([s * half], dtype=dt)
 
 
+def check_calculus(pattern, n, half, pw, dS, iS, dO, iO, qO):
+    """Compare the exact recurrences with the independent power basis results."""
+    for k in range(n):
+        if dO[k] != (dS[k] / half if k < len(dS) else 0):
+            raise SystemExit(f"route S check failed: derivative {pattern}{n} k={k}")
+    for k in range(n + 1):
+        if iO[k] != iS[k] * half:
+            raise SystemExit(f"route S check failed: integral {pattern}{n} k={k}")
+    if qO != half * (sum(pw[i] / (i + 1) * (1 - (-1) ** (i + 1)) for i in range(len(pw)))):
+        raise SystemExit(f"route S check failed: definite integral {pattern}{n}")
+
+
 def calc_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], {"derivative": 0.0, "integral": 0.0, "definite_integral": 0.0}
@@ -789,14 +806,7 @@ def calc_rows(kind_t, notes):
             ip[0] = -sum((ip[i] * (-1) ** i for i in range(len(ip))), Fraction(0))
             iS = power_to_cheb(ip)
             dO, iO, qO = deriv_exact(c, half), integ_exact(c, half), defint_exact(c, half)
-            for k in range(n):
-                if dO[k] != (dS[k] / half if k < len(dS) else 0):
-                    raise SystemExit(f"route S check failed: derivative {pattern}{n} k={k}")
-            for k in range(n + 1):
-                if iO[k] != iS[k] * half:
-                    raise SystemExit(f"route S check failed: integral {pattern}{n} k={k}")
-            if qO != half * (sum(pw[i] / (i + 1) * (1 - (-1) ** (i + 1)) for i in range(len(pw)))):
-                raise SystemExit(f"route S check failed: definite integral {pattern}{n}")
+            check_calculus(pattern, n, half, pw, dS, iS, dO, iO, qO)
             # route X (coarse)
             if n > 1:
                 xd = npc.chebder(np.array(c)) / float(half)
@@ -996,9 +1006,9 @@ def roots_rows(kind_t, notes, mats):
             known = sorted(-mpmath.cos(mpmath.pi * (2 * j + 1) / 10) for j in range(5))
         if name == "t20":
             known = sorted(-mpmath.cos(mpmath.pi * (2 * j + 1) / 40) for j in range(20))
-        if known is not None:
-            if len(known) != len(rs) or any(abs(mpf(x) - y) > 1e3 * eps for x, y in zip(known, rs)):
-                raise SystemExit(f"route S check failed: roots {name}: {rs} vs {known}")
+        if known is not None and (len(known) != len(rs) or
+                                  any(abs(mpf(x) - y) > 1e3 * eps for x, y in zip(known, rs))):
+            raise SystemExit(f"route S check failed: roots {name}: {rs} vs {known}")
         csum = sum(abs(v) for v in c)
         dc = [float(v) for v in deriv_exact(c, Fraction(1))]
         conds = [csum / abs(float(series_mp(dc, r))) + 1 for r in rs]

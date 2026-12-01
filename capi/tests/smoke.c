@@ -41,35 +41,16 @@ static void JOIN(finite_array, S)(const T *values, size_t len, const char *label
         CHECK(isfinite(values[j])); \
     } \
 } \
-static void JOIN(numeric, S)(void) \
+static void JOIN(points_and_evaluation, S)(void) \
 { \
     const char *label = "numeric" #S; \
     typedef API(slice, S) Slice; \
     typedef API(slice_mut, S) Mut; \
     typedef API(interval, S) Interval; \
-    Interval unit = {-1, 1}; \
     Interval on = {0, 2}; \
-    Interval wide = {0, 4}; \
     T p[5] = {0}; \
-    T a[4] = {0}; \
     T c[3] = {1, 2, 3}; \
     T y = 99; \
-    T values[4] = {1, 2, 4, 3}; \
-    T samples[3] = {2, 5, 7}; \
-    T calc[3] = {1, 4, 0.5}; \
-    T linear[2] = {1, 4}; \
-    T lhs[2] = {1, 2}; \
-    T rhs[1] = {3}; \
-    T factor[2] = {3, 0.5}; \
-    T h[4] = {0, -1, 1, 0}; \
-    T re[2] = {0}; \
-    T im[2] = {0}; \
-    T root_c[2] = {0.25, 1}; \
-    T roots[2] = {0}; \
-    T work[33] = {0}; \
-    T coeffs[33] = {0}; \
-    size_t count = 99; \
-    size_t len = 99; \
     CHECK(API(chebyshev_points_first, S)(OUT(p, 5)) == RM_CHEB_OK); \
     JOIN(finite_array, S)(p, 5, label); \
     CHECK(API(chebyshev_points_second, S)(OUT(p, 3)) == RM_CHEB_OK); \
@@ -78,6 +59,14 @@ static void JOIN(numeric, S)(void) \
     CHECK(y == 6); \
     CHECK(API(eval_series_on, S)(on, IN(c, 3), 1.5, &y) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
+} \
+static void JOIN(transforms, S)(void) \
+{ \
+    const char *label = "numeric" #S; \
+    typedef API(slice, S) Slice; \
+    typedef API(slice_mut, S) Mut; \
+    T a[4] = {0}; \
+    T values[4] = {1, 2, 4, 3}; \
     CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
     CHECK(API(coeffs_to_values, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
@@ -86,6 +75,15 @@ static void JOIN(numeric, S)(void) \
     JOIN(finite_array, S)(a, 4, label); \
     CHECK(API(coeffs_to_values_first, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
+} \
+static void JOIN(barycentric, S)(void) \
+{ \
+    const char *label = "numeric" #S; \
+    typedef API(slice, S) Slice; \
+    typedef API(slice_mut, S) Mut; \
+    T p[5] = {0}; \
+    T samples[3] = {2, 5, 7}; \
+    T y = 99; \
     CHECK(API(barycentric_weights_first, S)(OUT(p, 5)) == RM_CHEB_OK); \
     JOIN(finite_array, S)(p, 5, label); \
     CHECK(API(barycentric_weights_second, S)(OUT(p, 5)) == RM_CHEB_OK); \
@@ -94,6 +92,21 @@ static void JOIN(numeric, S)(void) \
     CHECK(isfinite(y)); \
     CHECK(API(barycentric_eval_first, S)(IN(samples, 3), 0.25, &y) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
+} \
+static void JOIN(calculus_and_algebra, S)(void) \
+{ \
+    const char *label = "numeric" #S; \
+    typedef API(slice, S) Slice; \
+    typedef API(slice_mut, S) Mut; \
+    typedef API(interval, S) Interval; \
+    Interval wide = {0, 4}; \
+    T a[4] = {0}; \
+    T calc[3] = {1, 4, 0.5}; \
+    T linear[2] = {1, 4}; \
+    T lhs[2] = {1, 2}; \
+    T rhs[1] = {3}; \
+    T factor[2] = {3, 0.5}; \
+    T y = 99; \
     CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2)) == RM_CHEB_OK); \
     CHECK(a[0] == 2 && a[1] == 0); \
     CHECK(API(integral, S)(wide, IN(calc, 3), OUT(a, 4)) == RM_CHEB_OK); \
@@ -104,16 +117,51 @@ static void JOIN(numeric, S)(void) \
     CHECK(a[0] == 4 && a[1] == 2); \
     CHECK(API(series_multiply, S)(IN(lhs, 2), IN(factor, 2), OUT(a, 3)) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 3, label); \
+} \
+static void JOIN(eigenvalues_and_roots, S)(void) \
+{ \
+    const char *label = "numeric" #S; \
+    typedef API(slice, S) Slice; \
+    typedef API(slice_mut, S) Mut; \
+    typedef API(interval, S) Interval; \
+    Interval unit = {-1, 1}; \
+    T h[4] = {0, -1, 1, 0}; \
+    T re[2] = {0}; \
+    T im[2] = {0}; \
+    T root_c[2] = {0.25, 1}; \
+    T roots[2] = {0}; \
+    T work[33] = {0}; \
+    size_t count = 99; \
     CHECK(API(hessenberg_eigenvalues, S)(OUT(h, 4), 2, OUT(re, 2), OUT(im, 2)) == RM_CHEB_OK); \
     CHECK(re[0] == 0 && re[1] == 0 && im[0] == -1 && im[1] == 1); \
     JOIN(finite_array, S)(h, 4, label); \
     CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count) == RM_CHEB_OK); \
     CHECK(count == 1 && fabs((double)roots[0] + 0.25) < (TOL)); \
+} \
+static void JOIN(construction, S)(void) \
+{ \
+    const char *label = "numeric" #S; \
+    typedef API(slice_mut, S) Mut; \
+    typedef API(interval, S) Interval; \
+    Interval unit = {-1, 1}; \
+    Interval on = {0, 2}; \
+    T coeffs[33] = {0}; \
+    T work[33] = {0}; \
+    size_t len = 99; \
     CHECK(API(from_fn, S)(JOIN(line, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == RM_CHEB_OK); \
     CHECK(coeffs[0] == 1 && coeffs[1] == 1); \
     CHECK(API(from_fn_adaptive, S)(JOIN(square, S), NULL, unit, (T)(TOL), OUT(coeffs, 33), OUT(work, 33), &len) == RM_CHEB_OK); \
     CHECK(len == 3); \
     JOIN(finite_array, S)(coeffs, 33, label); \
+} \
+static void JOIN(numeric, S)(void) \
+{ \
+    JOIN(points_and_evaluation, S)(); \
+    JOIN(transforms, S)(); \
+    JOIN(barycentric, S)(); \
+    JOIN(calculus_and_algebra, S)(); \
+    JOIN(eigenvalues_and_roots, S)(); \
+    JOIN(construction, S)(); \
 } \
 static void JOIN(numeric_errors, S)(void) \
 { \

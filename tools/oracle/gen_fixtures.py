@@ -539,15 +539,27 @@ def interp_rows(kind_t, notes):
             xs = nodes_mp(kind, n)
             vals = [f_mp(name, x) for x in xs]
             vin = np.array([rnd(float(v), kind_t) for v in vals], dtype=dt)
+            denominators = ([mpmath.fprod(xs[j] - xs[i] for i in range(n) if i != j)
+                             for j in range(n)] if DENSITY > 1 else None)
             for x0 in dense_grid(X_INTERP, DENSITY):
                 x = mpf(rnd(x0, kind_t))
-                ell = []
-                for j in range(n):
-                    p = mpf(1)
-                    for i in range(n):
-                        if i != j:
-                            p *= (x - xs[i]) / (xs[j] - xs[i])
-                    ell.append(p)
+                if DENSITY > 1:
+                    # Lagrange form: one nodal product and fixed denominators.
+                    # Route S below still uses the barycentric second form.
+                    hit = next((j for j in range(n) if x == xs[j]), None)
+                    if hit is not None:
+                        ell = [mpf(int(j == hit)) for j in range(n)]
+                    else:
+                        product = mpmath.fprod(x - node for node in xs)
+                        ell = [product / ((x - xs[j]) * denominators[j]) for j in range(n)]
+                else:
+                    ell = []
+                    for j in range(n):
+                        p = mpf(1)
+                        for i in range(n):
+                            if i != j:
+                                p *= (x - xs[i]) / (xs[j] - xs[i])
+                        ell.append(p)
                 o = mpmath.fsum(ell[j] * vals[j] for j in range(n))
                 lam = mpmath.fsum(abs(v) for v in ell) * max(abs(v) for v in vals)
                 # route S: the barycentric second form at 60 digits with the closed-form weights

@@ -196,7 +196,7 @@ pub(crate) fn replay_from_fn<
         &mut fails,
     );
     finish(&file, &fails);
-    rows.len()
+    replayed
 }
 
 /// The sizes of the adaptive rule up to `cap`: 17, 33, 65, ... `<= min(cap, MAX_LEN)`.
@@ -297,7 +297,7 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
         }
     }
     finish(&t.name, &fails);
-    t.rows.len()
+    replayed
 }
 
 /// One row of `calculus.tsv` or `algebra.tsv` (the fields as text).
@@ -361,7 +361,7 @@ fn replay_calc<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>
     let mut out = vec![T::ZERO; out_len(3) + 1];
     expect_error(&file, f(iv, &[one, one, one], &mut out), "out", &mut fails);
     finish(&file, &fails);
-    rows.len()
+    replayed
 }
 
 /// `derivative` rows: `out` has the length of `coeffs`. Returns the rows.
@@ -407,7 +407,7 @@ pub(crate) fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Er
     expect_error(&file, f(iv, &[]), "coeffs", &mut fails);
     expect_error(&file, f(iv, &[T::ONE, nan::<T>()]), "coeffs", &mut fails);
     finish(&file, &fails);
-    rows.len()
+    replayed
 }
 
 fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
@@ -445,7 +445,7 @@ fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
         "b",
         &mut fails,
     );
-    (file, rows.len(), fails)
+    (file, replayed, fails)
 }
 
 /// `add` rows of `algebra.tsv` through `f(a, b, out)`; errors: empty or NaN `a`, `b`
@@ -582,7 +582,7 @@ pub(crate) fn replay_eigen<
         &mut fails,
     );
     finish(&t.name, &fails);
-    t.rows.len()
+    replayed
 }
 
 /// The work length of `roots` for a series of degree `d`: `d * d + 2 * d`.
@@ -675,5 +675,5 @@ pub(crate) fn replay_roots<
         &mut fails,
     );
     finish(&t.name, &fails);
-    t.rows.len()
+    replayed
 }

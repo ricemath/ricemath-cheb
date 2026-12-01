@@ -17,3 +17,6 @@ python3 -I tools/check_fixtures.py
 
 A change of `funcs.py` or `gen_fixtures.py` changes their sha256 in `MANIFEST`, so the gate fails until the
 generator is run again. Function rows do not run it and do not edit this directory.
+
+Use `--density K` (a positive integer, default 1) to refine the sample grids while keeping their original points and oracle checks; integer grids stop when all available lengths are present.
+For K greater than 1, supply `--out DIR` (for example, `nice -n 10 python3 -I tools/oracle/gen_fixtures.py --date YYYY-MM-DD --density 10 --out target/dense-fixtures`); this directory must be outside `tests/fixtures/`, and each dense header states the density.

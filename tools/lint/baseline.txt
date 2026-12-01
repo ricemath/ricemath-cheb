@@ -1,0 +1,27 @@
+# Only shrinks; a new exception adds its line in the same change.
+examples/validation_report.rs 7
+src/adaptive.rs 1
+src/algebra.rs 1
+src/calculus.rs 1
+src/clenshaw.rs 1
+src/construct.rs 1
+src/eigen.rs 1
+src/float.rs 4
+src/points.rs 1
+src/roots.rs 1
+src/transform.rs 1
+tests/adaptive.rs 2
+tests/algebra.rs 1
+tests/barycentric.rs 1
+tests/calculus.rs 1
+tests/clenshaw.rs 2
+tests/common/mod.rs 2
+tests/common/planned.rs 5
+tests/common/seed.rs 4
+tests/construct.rs 2
+tests/eigen.rs 1
+tests/fixtures.rs 1
+tests/points.rs 1
+tests/replay_guard.rs 2
+tests/roots.rs 1
+tests/transform.rs 2

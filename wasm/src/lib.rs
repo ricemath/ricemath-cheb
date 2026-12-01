@@ -506,6 +506,13 @@ mod tests {
             (17, &[3.0, 0.0, -1.0, 1.0, 0.0][..], 3, "h"),
             (15, &[5.0, 1.0, 2.0], 100, ""),
         ] {
+            let mut out = vec![99.0];
+            let actual = match call::<f32>(number, args, &mut out).unwrap_err() {
+                Fault::Core(e) => error_status(&e),
+                Fault::BadCall(_) => 100,
+            };
+            assert_eq!(actual, status);
+            assert!(out.is_empty());
             let (actual, record) = invoke(number, args);
             assert_eq!(actual, status);
             assert_eq!(
@@ -513,6 +520,29 @@ mod tests {
                 name.as_bytes().first().copied().unwrap_or(0) as c_char
             );
         }
+    }
+    #[test]
+    fn integer_limits_and_empty_results() {
+        for (number, args) in [
+            (15, &[1.5, 1.0, 2.0][..]),
+            (16, &[16777217.0, 1.0, 1.0, 2.0]),
+            (17, &[f64::NAN]),
+            (19, &[4294967296.0, 0.0, 1.0, 5.0]),
+            (19, &[-1.0, 0.0, 1.0, 5.0]),
+            (19, &[0.5, 0.0, 1.0, 5.0]),
+            (20, &[0.0, -1.0, 1.0, 1e-6, 33.0, f64::INFINITY]),
+        ] {
+            for routine in [call::<f64>, call::<f32>] {
+                let mut out = vec![99.0];
+                assert!(matches!(
+                    routine(number, args, &mut out),
+                    Err(Fault::BadCall(_))
+                ));
+                assert!(out.is_empty());
+            }
+        }
+        same::<f64>(18, &[-1.0, 1.0, 3.0], &[]);
+        same::<f32>(18, &[-1.0, 1.0, 3.0], &[]);
     }
     #[test]
     fn seed_f64() {

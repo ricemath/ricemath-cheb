@@ -42,7 +42,7 @@ The record is `RmChebError` from `capi/`: `expected: u64` at byte 0, `found: u64
 | 19 | from_fn | handle, a, b, n | n coefficients |
 | 20 | from_fn_adaptive | handle, a, b, tol, coeffs_len, work_len | L coefficients |
 
-The only import is `env.rm_cheb_host(handle: u32, t: f64) -> f64`. The host calls the JavaScript function with that handle at `t`. Calls 19 and 20 use this import. In f32 mode, the core sample point is widened to f64 for the host call, then the return value is rounded to f32.
+The only import is `env.rm_cheb_host(handle: u32, t: f64) -> f64`. The host calls the JavaScript function with that handle at `t`. JavaScript receives the handle as a signed i32; use `handle >>> 0` to read it as unsigned. Calls 19 and 20 use this import. In f32 mode, the core sample point is widened to f64 for the host call, then the return value is rounded to f32.
 
 Length inputs must be whole numbers in `0..=16777216`. A handle must be a whole number in `0..=4294967295`. These checks use the original f64 arguments. Invalid integer inputs and `na` above the remaining list length give `bad_call`. A core error leaves an empty result list.
 

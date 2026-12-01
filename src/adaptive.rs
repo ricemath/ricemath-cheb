@@ -21,6 +21,14 @@ use crate::interval::Interval;
 /// It sets the whole slice `coeffs[L..]` to zero. The number of calls of `f` is the sum of
 /// all sizes through the stopping size. Samples are computed again at each size.
 ///
+/// # Usage
+///
+/// Use it when you do not know the length that `f` needs. For a known length, use [`from_fn`](fn@crate::from_fn).
+/// `tol` is relative to the largest sample magnitude, `0 < tol < 1`. `f` takes points of `interval`, in your units.
+/// `coeffs` needs 33 entries or more; `work` needs the largest size (17, 33, 65, ...) that fits in `coeffs`.
+/// In `f32`, the floor `8 sqrt(n) EPSILON` is about `5.5e-6` at `n = 33`: a smaller `tol` has no effect.
+/// Common mistakes: use all of `coeffs` instead of `coeffs[..L]`; expect convergence for a kink such as `abs`.
+///
 /// # Errors
 ///
 /// Checks run in this order, before any call of `f` or change to the slices:
@@ -35,10 +43,10 @@ use crate::interval::Interval;
 /// [`Error::NoConvergence`]. The coefficients of that size remain in `coeffs[..n]`;
 /// the entries after `n` stay unchanged.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::{Interval, adaptive::from_fn_adaptive};
+/// use ricemath_cheb::{Interval, from_fn_adaptive};
 /// let mut coeffs = [0.0_f64; 33];
 /// let mut work = [0.0_f64; 33];
 /// let len = from_fn_adaptive(|x| x * x, Interval::unit(), 1e-12,
@@ -47,6 +55,13 @@ use crate::interval::Interval;
 /// assert!((coeffs[0] - 0.5).abs() < 1e-12);
 /// assert!((coeffs[2] - 0.5).abs() < 1e-12);
 /// ```
+///
+/// # See also
+///
+/// - [`from_fn`](fn@crate::from_fn): fixed length, no convergence test
+/// - [`eval_series_on`](fn@crate::eval_series_on): evaluates `coeffs[..L]`
+/// - [`roots`](fn@crate::roots): real roots of the series
+/// - [`definite_integral`](fn@crate::definite_integral): integral of the series
 pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     interval: Interval<T>,

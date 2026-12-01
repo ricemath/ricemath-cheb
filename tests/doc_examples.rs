@@ -12,7 +12,10 @@ fn chebyshev_points_block_1() -> Result<(), Box<dyn core::error::Error>> {
     chebyshev_points_second(&mut second)?;
     let t = second.map(|x| interval.from_unit(x));
     assert_eq!(second, [-1.0, 0.0, 1.0]);
-    writeln!(std::io::stdout(), "first x = {first:?}; second x = {second:?}; t = {t:?}")?;
+    writeln!(
+        std::io::stdout(),
+        "first x = {first:?}; second x = {second:?}; t = {t:?}"
+    )?;
     Ok(())
 }
 
@@ -28,7 +31,10 @@ fn chebyshev_coefficients_from_values_block_1() -> Result<(), Box<dyn core::erro
     coeffs_to_values(&coeffs, &mut recovered)?;
     assert_eq!(coeffs, [0.5, 0.0, 0.5]);
     assert_eq!(recovered, values);
-    writeln!(std::io::stdout(), "coeffs = {coeffs:?}; values = {recovered:?}")?;
+    writeln!(
+        std::io::stdout(),
+        "coeffs = {coeffs:?}; values = {recovered:?}"
+    )?;
     Ok(())
 }
 
@@ -61,17 +67,32 @@ fn barycentric_interpolation_block_1() -> Result<(), Box<dyn core::error::Error>
     assert!((y - x).abs() <= f64::EPSILON);
     assert!((y_first - x).abs() <= f64::EPSILON);
     assert_eq!(barycentric_eval(&values, -1.0)?, -1.0);
-    writeln!(std::io::stdout(), "second-kind p({x}) = {y}; first-kind p({x}) = {y_first}")?;
+    writeln!(
+        std::io::stdout(),
+        "second-kind p({x}) = {y}; first-kind p({x}) = {y_first}"
+    )?;
     Ok(())
 }
 
 #[test]
 fn guide_blocks_match_test_bodies() -> Result<(), Box<dyn core::error::Error>> {
     let pages = [
-        ("chebyshev_points_block_1", include_str!("../docs/guide/chebyshev-points.md")),
-        ("chebyshev_coefficients_from_values_block_1", include_str!("../docs/guide/chebyshev-coefficients-from-values.md")),
-        ("evaluate_chebyshev_series_clenshaw_block_1", include_str!("../docs/guide/evaluate-chebyshev-series-clenshaw.md")),
-        ("barycentric_interpolation_block_1", include_str!("../docs/guide/barycentric-interpolation.md")),
+        (
+            "chebyshev_points_block_1",
+            include_str!("../docs/guide/chebyshev-points.md"),
+        ),
+        (
+            "chebyshev_coefficients_from_values_block_1",
+            include_str!("../docs/guide/chebyshev-coefficients-from-values.md"),
+        ),
+        (
+            "evaluate_chebyshev_series_clenshaw_block_1",
+            include_str!("../docs/guide/evaluate-chebyshev-series-clenshaw.md"),
+        ),
+        (
+            "barycentric_interpolation_block_1",
+            include_str!("../docs/guide/barycentric-interpolation.md"),
+        ),
     ];
     for (name, page) in pages {
         let (_, function) = include_str!("doc_examples.rs")
@@ -79,12 +100,19 @@ fn guide_blocks_match_test_bodies() -> Result<(), Box<dyn core::error::Error>> {
             .ok_or("test function missing")?;
         let (_, body) = function.split_once("{\n").ok_or("test body missing")?;
         let (body, _) = body.split_once("\n}").ok_or("test end missing")?;
-        let expected = body.lines().map(|line| line.strip_prefix("    ").unwrap_or(line))
-            .collect::<Vec<_>>().join("\n");
+        let expected = body
+            .lines()
+            .map(|line| line.strip_prefix("    ").unwrap_or(line))
+            .collect::<Vec<_>>()
+            .join("\n");
         let blocks = page.split("```rust\n").skip(1).collect::<Vec<_>>();
         assert_eq!(blocks.len(), 1, "{name}");
-        let block = blocks.first().ok_or("Rust block missing")?
-            .split_once("\n```").ok_or("Rust block end missing")?.0;
+        let block = blocks
+            .first()
+            .ok_or("Rust block missing")?
+            .split_once("\n```")
+            .ok_or("Rust block end missing")?
+            .0;
         assert_eq!(block, expected, "{name}");
     }
     Ok(())

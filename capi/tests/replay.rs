@@ -145,12 +145,12 @@ macro_rules! replay {
                         let mut w = vec![0.0 as $t; (deg * deg + 2 * deg).max(1)];
                         if probe == 1 {
                             u.clear();
-                            v.clear();
+                            if base == "coeffs" { v.clear(); }
                             if base == "points" { y.clear(); }
                             if base == "eigen" { n = 0; z.clear(); y.clear(); }
                         } else if probe == 2 {
                             if let Some(first) = u.first_mut() { *first = <$t>::NAN; }
-                            if let Some(first) = v.first_mut() { *first = <$t>::NAN; }
+                            if base == "coeffs" { if let Some(first) = v.first_mut() { *first = <$t>::NAN; } }
                             // Points and weights have no input values. NaN output must be overwritten.
                             if base == "points" { y.fill(<$t>::NAN); }
                         }

@@ -35,9 +35,9 @@ macro_rules! result {
     (scalar, $r:expr, $y:ident) => { $r.map(|v| { $y[0] = v; 0 }) };
 }
 macro_rules! foreign {
-    (unit, $f:ident, $y:ident, $count:ident, $($a:expr),*) => { $f($($a),*) };
-    (scalar, $f:ident, $y:ident, $count:ident, $($a:expr),*) => { $f($($a,)* &mut $y[0]) };
-    (roots, $f:ident, $y:ident, $count:ident, $($a:expr),*) => { $f($($a,)* &mut $count) };
+    (unit, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a),*) }};
+    (scalar, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0]) }};
+    (roots, $f:expr, $y:ident, $count:ident, $($a:expr),*) => { ($f)($($a,)* &mut $count) };
 }
 macro_rules! replay {
     ($test:ident, $t:ty, $choose:ident, $suffix:literal, $d:tt) => {

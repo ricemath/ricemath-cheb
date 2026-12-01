@@ -6,8 +6,6 @@ tests/oracle_density.rs 1
 wasm/src/lib.rs 15
 examples/validation_report.rs 7
 src/float.rs 2
-src/points.rs 1
-src/transform.rs 1
 tests/adaptive.rs 2
 tests/algebra.rs 1
 tests/barycentric.rs 1

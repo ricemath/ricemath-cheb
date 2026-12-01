@@ -236,6 +236,42 @@ mod tests {
             b::barycentric_eval_first(&values, T::from_f64(0.25))
         );
     }
+    fn calculus_algebra_roots<T: Float>() {
+        use ricemath_cheb::{algebra as al, calculus as ca, eigen, roots};
+        let iv = Interval::new(T::ZERO, T::from_f64(4.0)).unwrap();
+        let coeffs = [1.0, 4.0, 0.5].map(T::from_f64);
+        let mut d = [T::ZERO; 3];
+        ca::derivative(iv, &coeffs, &mut d).unwrap();
+        same::<T>(12, &[0.0, 4.0, 1.0, 4.0, 0.5], &d);
+        let mut integral = [T::ZERO; 4];
+        ca::integral(iv, &coeffs, &mut integral).unwrap();
+        same::<T>(13, &[0.0, 4.0, 1.0, 4.0, 0.5], &integral);
+        same::<T>(14, &[0.0, 4.0, 1.0, 4.0, 0.5], &[ca::definite_integral(iv, &coeffs).unwrap()]);
+        let a = [1.0, 2.0].map(T::from_f64);
+        let b = [T::from_f64(3.0)];
+        let mut sum = [T::ZERO; 2];
+        al::series_add(&a, &b, &mut sum).unwrap();
+        same::<T>(15, &[2.0, 1.0, 2.0, 3.0], &sum);
+        let mut product = [T::ZERO; 3];
+        al::series_multiply(&a, &[T::from_f64(3.0), T::HALF], &mut product).unwrap();
+        same::<T>(16, &[3.0, 2.0, 1.0, 2.0, 3.0, 0.5], &product);
+        let mut h = [0.0, -1.0, 1.0, 0.0].map(T::from_f64);
+        let mut re = [T::ZERO; 2];
+        let mut im = re;
+        eigen::hessenberg_eigenvalues(&mut h, 2, &mut re, &mut im).unwrap();
+        same::<T>(17, &[2.0, 0.0, -1.0, 1.0, 0.0], &[re[0], re[1], im[0], im[1]]);
+        for args in [&[-1.0, 1.0, 0.25, 1.0][..], &[-1.0, 1.0, 0.0, 0.0, 1.0]] {
+            let coeffs: Vec<T> = args[2..].iter().copied().map(T::from_f64).collect();
+            let mut out = [T::ZERO; 2];
+            let mut work = [T::ZERO; 8];
+            let n = roots::roots(Interval::unit(), &coeffs, &mut out, &mut work).unwrap();
+            same::<T>(18, args, &out[..n]);
+        }
+    }
+    #[test]
+    fn calculus_algebra_roots_f64() { calculus_algebra_roots::<f64>(); }
+    #[test]
+    fn calculus_algebra_roots_f32() { calculus_algebra_roots::<f32>(); }
     #[test]
     fn seed_f64() {
         seed::<f64>();

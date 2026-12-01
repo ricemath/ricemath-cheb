@@ -1,0 +1,25 @@
+# Repository metadata for the day the repository becomes public.
+description = "Chebyshev series and interpolation in Rust for f32 and f64: Chebyshev points, Clenshaw evaluation, barycentric interpolation, adaptive fit, derivative, integral, real roots by the colleague matrix. no_std, no allocation."
+topics = [
+  "chebyshev", "chebyshev-polynomials", "chebyshev-series", "chebyshev-points", "interpolation",
+  "barycentric-interpolation", "clenshaw", "function-approximation", "root-finding",
+  "colleague-matrix", "numerical-integration", "numerical-differentiation", "numerical-analysis",
+  "scientific-computing", "mathematics", "rust", "no-std", "libm", "f32", "f64",
+]
+search_phrases = [
+  "chebyshev interpolation rust",
+  "chebyshev series rust crate",
+  "chebyshev polynomial approximation rust",
+  "clenshaw algorithm rust",
+  "barycentric lagrange interpolation rust",
+  "chebyshev points of the first and second kind",
+  "approximate function with chebyshev polynomials",
+  "real roots of chebyshev series colleague matrix",
+  "derivative of chebyshev series",
+  "integral of chebyshev series",
+  "no_std chebyshev",
+  "rust numerical approximation without allocation",
+  "chebyshev coefficients from function values",
+  "adaptive chebyshev approximation tolerance",
+  "chebfun alternative rust",
+]

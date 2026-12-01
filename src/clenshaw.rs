@@ -6,10 +6,6 @@
 //! the form is derived from the recurrence). Written in the seed of the crate. Spec:
 //! `spec/eval_series.yaml`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_finite, check_values};
 use crate::float::Float;
 use crate::interval::Interval;
@@ -18,12 +14,15 @@ use crate::interval::Interval;
 pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
     let mut b1 = T::ZERO;
     let mut b2 = T::ZERO;
-    for &c in coeffs[1..].iter().rev() {
+    let Some((&first, rest)) = coeffs.split_first() else {
+        return T::ZERO;
+    };
+    for &c in rest.iter().rev() {
         let b0 = c + T::TWO * x * b1 - b2;
         b2 = b1;
         b1 = b0;
     }
-    coeffs[0] + x * b1 - b2
+    first + x * b1 - b2
 }
 
 /// The value `sum_{k < N} c_k T_k(x)` of the series `coeffs` (`N = coeffs.len()`) at `x`.

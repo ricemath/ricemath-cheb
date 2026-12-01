@@ -5,14 +5,8 @@ capi/tests/threads.rs 7
 tests/oracle_density.rs 1
 wasm/src/lib.rs 15
 examples/validation_report.rs 7
-src/adaptive.rs 1
-src/algebra.rs 1
-src/calculus.rs 1
-src/clenshaw.rs 1
-src/construct.rs 1
-src/float.rs 4
+src/float.rs 2
 src/points.rs 1
-src/roots.rs 1
 src/transform.rs 1
 tests/adaptive.rs 2
 tests/algebra.rs 1

@@ -1043,6 +1043,15 @@ def lcg_matrix(n, seed, split=None):
     return h
 
 
+def error_ratio(error, unit):
+    """A zero tolerance unit requires an exact result."""
+    if unit == 0:
+        if error != 0:
+            raise SystemExit("nonzero oracle error with a zero tolerance unit")
+        return 0.0
+    return error / unit
+
+
 def eigen_rows(kind_t, notes, mats):
     dt, eps = DT[kind_t], EPS[kind_t]
     cases = [("one", [[2.5]]), ("rotation", [[0.0, -1.0], [1.0, 0.0]]), ("hess4", lcg_matrix(4, 7)),
@@ -1088,7 +1097,7 @@ def eigen_rows(kind_t, notes, mats):
         for i in order:
             best = min((j for j in range(n) if j not in used), key=lambda j: abs(complex(got[j]) - complex(ev[i])))
             used.add(best)
-            worst = max(worst, abs(complex(got[best]) - complex(ev[i])) / (eps * normf * conds[i]))
+            worst = max(worst, error_ratio(abs(complex(got[best]) - complex(ev[i])), eps * normf * conds[i]))
         k = max(16 * n, pow2ceil(8 * worst))
         rows.append([name, str(n), flist(v for row in hr for v in row),
                      flist(mpmath.re(ev[i]) for i in order), flist(mpmath.im(ev[i]) for i in order),

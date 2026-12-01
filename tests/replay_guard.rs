@@ -455,6 +455,24 @@ fn replay_row_count_tracks_added_oracle_rows() {
 }
 
 #[test]
+fn replay_row_count_counts_point_sets_instead_of_point_entries() {
+    let mut table = common::Table::read::<f32>("points");
+    let kind = table.col("kind");
+    let j = table.col("j");
+    let row = table
+        .rows
+        .iter()
+        .find(|row| row[kind] == "first" && row[j] != "0")
+        .unwrap()
+        .clone();
+    let filters = [("kind", "first"), ("j", "0")];
+    let count = selected_rows(&table, &filters);
+    assert_eq!(count, common::seed::point_sets::<f32>("first").1.len());
+    table.rows.push(row);
+    assert_eq!(selected_rows(&table, &filters), count);
+}
+
+#[test]
 #[should_panic(expected = "no selected fixture rows")]
 fn replay_row_count_rejects_an_empty_selection() {
     fixture_rows::<f64>("interp", &[("kind", "missing")]);
@@ -467,11 +485,11 @@ fn weights_accept_the_reference() {
     for kind in ["first", "second"] {
         assert_eq!(
             common::planned::replay_weights::<f64, _>(kind, |o: &mut [f64]| weights(kind, o)),
-            common::seed::point_sets::<f64>(kind).1.len()
+            fixture_rows::<f64>("points", &[("kind", kind), ("j", "0")])
         );
         assert_eq!(
             common::planned::replay_weights::<f32, _>(kind, |o: &mut [f32]| weights(kind, o)),
-            common::seed::point_sets::<f32>(kind).1.len()
+            fixture_rows::<f32>("points", &[("kind", kind), ("j", "0")])
         );
     }
 }

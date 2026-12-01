@@ -237,8 +237,8 @@ def check(root: Path) -> list[str]:
 def self_test() -> bool:
     """Prove that a clean copy passes and each required mutation fails."""
     parser_cases = [
-        ('#[cfg_attr(test, allow(dead_code))]', (0, ["allow attribute is forbidden"])),
-        ('#[expect(dead_code)]', (1, ["expect attribute needs a reason"])),
+        ("#[cfg_attr(test, allow(dead_code))]", (0, ["allow attribute is forbidden"])),
+        ("#[expect(dead_code)]", (1, ["expect attribute needs a reason"])),
         ('#[expect(dead_code, clippy::panic, reason = "test")]', (2, [])),
         ('// #[allow(dead_code)]\nconst TEXT: &str = r#"#[allow(dead_code)]"#;', (0, [])),
         ("const QUOTE: char = '\"'; #[allow(dead_code)]", (0, ["allow attribute is forbidden"])),

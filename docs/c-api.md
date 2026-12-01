@@ -1,0 +1,194 @@
+# C library
+
+The C library in `capi/` is a thin layer over the Rust crate. It has no formula
+of its own. Each result has the bits of the Rust result for the same inputs
+and callback values. The header is [`ricemath_cheb.h`](../capi/include/ricemath_cheb.h).
+The library is not published.
+
+## Build and link
+
+Run from the repository root:
+
+```sh
+cargo build --release -p ricemath-cheb-capi
+```
+
+On Linux, compile and link a C program with the static library:
+
+```sh
+cc -std=c99 -I capi/include prog.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o prog
+./prog
+```
+
+Or use the shared library:
+
+```sh
+cc -std=c99 -I capi/include prog.c -L target/release -lricemath_cheb_capi -lm -o prog
+LD_LIBRARY_PATH=target/release ./prog
+```
+
+The C library uses `std`. A `no_std` build of the C library is not made yet.
+The Rust core supports `no_std`.
+
+## Names and types
+
+The name is `rm_cheb_<routine>` for f64 (`double`). Add `_f32` for f32 (`float`).
+The arguments of the Rust routine stay in the same order. The C callback is
+followed by its `ctx`. A scalar result uses a final output pointer; roots use
+`size_t *count`, and adaptive construction uses `size_t *len`.
+Each numeric function returns an `int32_t` status.
+
+The header defines these structs, passed by value:
+
+```c
+typedef struct rm_cheb_slice { const double *ptr; size_t len; } rm_cheb_slice;
+typedef struct rm_cheb_slice_mut { double *ptr; size_t len; } rm_cheb_slice_mut;
+typedef struct rm_cheb_interval { double a; double b; } rm_cheb_interval;
+```
+
+The `_f32` structs have the same fields, with `float` in place of `double`.
+Slice lengths count elements, not bytes. An interval requires finite ends,
+`a < b`, and a positive half-width `b/2 - a/2` in its type.
+
+## Routines
+
+The table lists all 21 routines by module. Each function name below has the
+prefix `rm_cheb_`; each also has an `_f32` form. Arguments are in C order.
+Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
+`rm_cheb_interval`. For `_f32`, use their `_f32` forms, replace `double` with
+`float`, and use `rm_cheb_fn_f32`. `N` is `coeffs.len`.
+`MAX_LEN` is 4097 and `MAX_ORDER` is 256.
+
+| Module | Routine | C arguments | Output length and size rules |
+|---|---|---|---|
+| points | `chebyshev_points_first` | `M out` | `out.len` points; 1 to MAX_LEN |
+| points | `chebyshev_points_second` | `M out` | `out.len` points; 1 to MAX_LEN |
+| clenshaw | `eval_series` | `S coeffs, double x, double *out` | One scalar; 1 <= N <= MAX_LEN |
+| clenshaw | `eval_series_on` | `I interval, S coeffs, double t, double *out` | One scalar; 1 <= N <= MAX_LEN |
+| transform | `values_to_coeffs` | `S values, M coeffs` | `coeffs.len = values.len`; 1 to MAX_LEN |
+| transform | `coeffs_to_values` | `S coeffs, M values` | `values.len = N`; 1 <= N <= MAX_LEN |
+| transform | `values_first_to_coeffs` | `S values, M coeffs` | `coeffs.len = values.len`; 1 to MAX_LEN |
+| transform | `coeffs_to_values_first` | `S coeffs, M values` | `values.len = N`; 1 <= N <= MAX_LEN |
+| barycentric | `barycentric_weights_first` | `M out` | `out.len` weights; 1 to MAX_LEN |
+| barycentric | `barycentric_weights_second` | `M out` | `out.len` weights; 1 to MAX_LEN |
+| barycentric | `barycentric_eval` | `S values, double x, double *out` | One scalar; 1 <= values.len <= MAX_LEN |
+| barycentric | `barycentric_eval_first` | `S values, double x, double *out` | One scalar; 1 <= values.len <= MAX_LEN |
+| construct | `from_fn` | `rm_cheb_fn f, void *ctx, I interval, M coeffs, M work` | N coefficients; 1 <= N <= MAX_LEN; work.len >= N |
+| adaptive | `from_fn_adaptive` | `rm_cheb_fn f, void *ctx, I interval, double tol, M coeffs, M work, size_t *len` | First `*len` coefficients; capacity N >= 33; see below |
+| calculus | `derivative` | `I interval, S coeffs, M out` | `out.len = N`; 1 <= N <= MAX_LEN |
+| calculus | `integral` | `I interval, S coeffs, M out` | `out.len = N + 1`; 1 <= N <= MAX_LEN |
+| calculus | `definite_integral` | `I interval, S coeffs, double *out` | One scalar; 1 <= N <= MAX_LEN |
+| algebra | `series_add` | `S a, S b, M out` | `out.len = max(a.len, b.len)`; input lengths 1 to MAX_LEN |
+| algebra | `series_multiply` | `S a, S b, M out` | `out.len` coefficients of the product, truncated; all lengths 1 to MAX_LEN |
+| eigen | `hessenberg_eigenvalues` | `M h, size_t n, M re, M im` | `re.len = im.len = n`; h.len = n*n; 1 <= n <= MAX_ORDER; h changes |
+| roots | `roots` | `I interval, S coeffs, M out, M work, size_t *count` | First `*count` roots; out.len >= d; work.len >= d*d + 2*d |
+
+Adaptive construction needs finite `0 < tol < 1`. It tries sizes 17, 33, 65,
+and so on, up to `min(N, MAX_LEN)`. `work.len` must hold the largest size
+in that sequence. On success, `*len` is the chopped length.
+For roots, `1 <= N <= MAX_LEN`, and the trimmed degree `d` must not exceed
+MAX_ORDER. The zero series is invalid. See the Rust specs in [`spec/`](../spec/)
+for the range and error rules of each routine.
+
+## Callbacks
+
+```c
+typedef double (*rm_cheb_fn)(double t, void *ctx);
+typedef float (*rm_cheb_fn_f32)(float t, void *ctx);
+```
+
+The construction routines call `f(t, ctx)` at points in the interval. They pass
+`ctx` unchanged; it may be null. The caller must keep the callback and its
+context valid for the call. A null callback gives status 7 with the name `f`.
+The callback must not unwind across the C boundary. A value that is not finite
+gives status 1 with the name `f`. A callback may call the library again, with
+separate writable storage. The outer call sets the thread's error record after
+the callback returns.
+
+## Status and outputs
+
+| Status | Name from `rm_cheb_status_name` | Meaning |
+|---|---|---|
+| 0 | `ok` | The call succeeded. |
+| 1 | `invalid_input` | An input is invalid. |
+| 2 | `too_large` | A size exceeds the limit. |
+| 3 | `length_mismatch` | Slice lengths differ. |
+| 4 | `slice_too_short` | A slice is too short. |
+| 5 | `empty_slice` | A required slice is empty. |
+| 6 | `no_convergence` | An iteration did not converge. |
+| 7 | `null_pointer` | A required pointer is null. |
+| 8 | `panic` | A Rust panic was caught at the boundary. |
+| 9 | `unknown_error` | The core returned an unknown error. |
+
+The header also gives these codes as `RM_CHEB_*` constants.
+`rm_cheb_status_name` returns `unknown` for a code outside this table.
+It and `rm_cheb_version()` return static, zero-terminated strings. Do not free
+them. They do not change the error record.
+
+A scalar `*out`, `*count`, or `*len` is written only on status 0.
+Output arrays are not specified after an error, except that adaptive
+construction keeps the coefficients of the largest size on status 6.
+On success, only the first `*count` roots or `*len` adaptive coefficients
+are the result. Check the status before you use any result.
+
+A Rust panic that unwinds is caught and gives status 8. No Rust unwind leaves
+the boundary. An abort cannot be caught. This does not permit a callback to
+unwind or make an invalid pointer safe.
+
+## Slices and threads
+
+A null `ptr` with `len = 0` is an empty slice. A routine that needs a nonempty
+slice returns status 5 for it. A null `ptr` with positive `len` gives status 7.
+Every nonempty array must be live and aligned for its element type, with
+storage for `len` elements. Its byte length must fit in `isize`.
+Scalar output pointers must be nonnull, aligned, and writable.
+Arrays of one call must not overlap. Scalar output storage must also be
+separate from the arrays. The caller keeps all storage valid until return.
+
+The library allocates nothing. The caller gives all output arrays and `work`
+arrays. Threads may call the library at the same time with separate writable
+storage. Each thread has its own error record. The library has no mutable
+state shared by two threads. The caller must synchronize any shared context.
+
+## Error record
+
+```c
+typedef struct rm_cheb_error {
+    uint64_t expected;
+    uint64_t found;
+    int32_t status;
+    char name[28];
+    char reason[80];
+} rm_cheb_error;
+```
+
+`rm_cheb_last_error(rm_cheb_error *out)` copies the record of the last numeric
+call of the calling thread and returns 0. It does not change that record.
+A null record pointer returns 7 and keeps the record. A nonnull pointer must
+be aligned and writable for one record.
+
+Each numeric call starts its record with zero fields. Success clears the
+record. For status 1, `name` and `reason` describe the input. For status 2,
+`expected` is the limit and `found` is the supplied size. For status 3 they
+are the expected and supplied lengths; for status 4 they are the needed and
+supplied lengths. Status 5 sets `name`; status 6 sets `reason`; status 7 sets
+`name`. Other fields stay zero. Texts are cut at 27 and 79 bytes, respectively,
+and end with a zero byte.
+
+## Example
+
+[`capi/examples/example.c`](../capi/examples/example.c) constructs a series for
+`exp(t)` on `[0, 1]`, evaluates and integrates it, finds the roots of
+`T_2(x) - 0.5` on `[-1, 1]`, makes five f32 points, and reads an error record.
+Use this path in place of `prog.c` in the commands above. The gate builds it
+with both libraries and compares each output with this block.
+
+<!-- expected output of capi/examples/example.c -->
+```text
+adaptive: 0 11
+value: 1.6487212707001275
+integral: 1.7182818284590451
+roots: 2 -0.86602540378443871 0.8660254037844386
+points: -1 -0.707106769 0 0.707106769 1
+error: 5 empty_slice coeffs
+```

@@ -1,0 +1,46 @@
+#include "ricemath_cheb.h"
+#include <math.h>
+#include <stdio.h>
+
+static double exponential(double t, void *ctx)
+{
+    (void)ctx;
+    return exp(t);
+}
+
+int main(void)
+{
+    rm_cheb_interval interval = {0, 1}, unit = {-1, 1};
+    double coeffs[65] = {0}, work[65] = {0}, value = 0;
+    double polynomial[3] = {-0.5, 0, 1}, roots[2] = {0};
+    float points[5] = {0};
+    size_t len = 0, count = 0;
+    rm_cheb_error error = {0};
+    int32_t status = rm_cheb_from_fn_adaptive(exponential, NULL, interval,
+        1e-14, (rm_cheb_slice_mut){coeffs, 65},
+        (rm_cheb_slice_mut){work, 65}, &len);
+    printf("adaptive: %d %zu\n", (int)status, len);
+    if (status != RM_CHEB_OK) return 1;
+    if (rm_cheb_eval_series_on(interval, (rm_cheb_slice){coeffs, len},
+        0.5, &value) != RM_CHEB_OK) return 1;
+    printf("value: %.17g\n", value);
+    if (rm_cheb_definite_integral(interval, (rm_cheb_slice){coeffs, len},
+        &value) != RM_CHEB_OK) return 1;
+    printf("integral: %.17g\n", value);
+    if (rm_cheb_roots(unit, (rm_cheb_slice){polynomial, 3},
+        (rm_cheb_slice_mut){roots, 2}, (rm_cheb_slice_mut){work, 65},
+        &count) != RM_CHEB_OK) return 1;
+    printf("roots: %zu", count);
+    for (size_t i = 0; i < count; ++i) printf(" %.17g", roots[i]);
+    printf("\n");
+    if (rm_cheb_chebyshev_points_second_f32(
+        (rm_cheb_slice_mut_f32){points, 5}) != RM_CHEB_OK) return 1;
+    printf("points:");
+    for (size_t i = 0; i < 5; ++i) printf(" %.9g", (double)points[i]);
+    printf("\n");
+    status = rm_cheb_eval_series((rm_cheb_slice){NULL, 0}, 0, &value);
+    if (rm_cheb_last_error(&error) != RM_CHEB_OK) return 1;
+    printf("error: %d %s %s\n", (int)status,
+        rm_cheb_status_name(status), error.name);
+    return 0;
+}

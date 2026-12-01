@@ -1,0 +1,7 @@
+CHEB-DOCS-HOW-TO-GUIDES-PART-2-AND-INDEX: remaining guide pages and index
+
+Add the four missing how-to pages and docs/guide/index.md with the
+"Which function do I need?" map. No task group is left to write.
+Add the doc example tests, a link check and an index check.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

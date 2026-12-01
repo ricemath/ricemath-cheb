@@ -433,7 +433,11 @@ fn selected_rows(table: &common::Table, filters: &[(&str, &str)]) -> usize {
 
 macro_rules! raw_fixture {
     ($file:literal) => {
-        include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/", $file))
+        include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/",
+            $file
+        ))
     };
 }
 
@@ -465,10 +469,22 @@ fn raw_text<T: Float>(base: &str) -> &'static str {
 /// and the column line, and does not use the parser of `tests/common/`.
 fn raw_rows(text: &str, filters: &[(&str, &str)]) -> usize {
     let mut lines = text.lines().filter(|l| !l.starts_with('#'));
-    let header: Vec<&str> = lines.next().expect("raw fixture: no column line").split('\t').collect();
+    let header: Vec<&str> = lines
+        .next()
+        .expect("raw fixture: no column line")
+        .split('\t')
+        .collect();
     let wanted: Vec<(usize, &str)> = filters
         .iter()
-        .map(|&(c, v)| (header.iter().position(|h| *h == c).expect("raw fixture: no column"), v))
+        .map(|&(c, v)| {
+            (
+                header
+                    .iter()
+                    .position(|h| *h == c)
+                    .expect("raw fixture: no column"),
+                v,
+            )
+        })
         .collect();
     lines
         .filter(|l| !l.is_empty())

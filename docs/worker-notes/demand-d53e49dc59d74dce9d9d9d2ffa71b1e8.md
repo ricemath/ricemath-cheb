@@ -3,3 +3,4 @@ Will prove callback fixtures, type drift detection, and wasm-only result drift d
 Will run the project gate and record results and timing here for the launcher commit.
 Node 22 and the wasm target are installed. Read the ABI and C replay mapping; next write the three checks.
 Wrote native output, Node checks, and the gate step. The first types check failed because no module was built. Added empty and NaN left-series probes so a swapped series_add reports a different error input.
+Types check passed (3 exports, 6 declarations, 29 members). Removing roots made it exit 1; restored declarations. Clippy found a partial-order comparison; replaced it with a finite check and direct bound comparison.

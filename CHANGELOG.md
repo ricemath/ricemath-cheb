@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/` (static and shared library, header `capi/include/ricemath_cheb.h`, every routine in f64 and f32, callbacks for the construction routines, not published).
+
 ## 0.1.0 (not yet published)
 
 - Shared API: sealed `Float` for f32 and f64, `Error`, `Interval`, `MAX_LEN` and `MAX_ORDER`.

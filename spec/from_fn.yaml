@@ -1,7 +1,7 @@
 # Spec of public routines; checked by tools/check_specs.py.
 name: from_fn
 module: construct
-status: planned
+status: implemented
 row: FIXED-LENGTH-CONSTRUCTION-FROM-A-CLOSURE
 functions: [from_fn]
 signatures: |

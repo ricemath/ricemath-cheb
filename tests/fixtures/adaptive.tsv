@@ -1,9 +1,9 @@
 # generator: tools/oracle/gen_fixtures.py 1.0; python 3.14.4; mpmath 1.3.0; numpy 2.3.5; sympy 1.14.0; date 2026-11-30
 # file: f64 adaptive construction; 22 rows
 # route O: mpmath at 60 digits (tools/oracle/funcs.py and gen_fixtures.py)
-# eps = 2^-52 (f64 file) or 2^-23 (f32 file); inputs of the f32 file are rounded to f32 and the oracle is computed at the rounded inputs; values are the nearest binary64 value of the oracle; lists are comma separated; points are in rising o <<cut 4 chars by kit>>
-# the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the second-kind samples on [a, b], their coefficients, vscale = max |samples|, th = vscale * max(tol, 8 sqrt(n) eps); resolved: every |c_k|  <<cut 171 chars by kit>>
-# n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with |c_k| > 4 th, L_hi: with |c_k| > th / 4, exact coefficients); ts, fts: check points and the oracle f; check |S(t) - f(t)| <= bound with S <<cut 166 chars by kit>>
+# eps = 2^-52 (f64 file) or 2^-23 (f32 file); inputs of the f32 file are rounded to f32 and the oracle is computed at the rounded inputs; values are the nearest binary64 value of the oracle; lists are comma separated; points are in rising order
+# the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the second-kind samples on [a, b], their coefficients, vscale = max |samples|, th = vscale * max(tol, 8 sqrt(n) eps); resolved: every |c_k| with k >= n/2 (integer division of n) is <= th; done at the first size n where n and the size before it are resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none)
+# n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with |c_k| > 4 th, L_hi: with |c_k| > th / 4, exact coefficients); ts, fts: check points and the oracle f; check |S(t) - f(t)| <= bound with S the returned series of length L; bound = max(4 * truncation error over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 sqrt(n_final) eps vscale)
 # a case where a size is within a factor 4 of th is not in the file (note). error: NoConvergence (the rule does not stop within cap), or the name of the bad input; cap column 'c/w': coeffs.len() c, work.len() w
 # note: osc [0.0, 2.0] tol=9.5367431640625e-07: a size is within a factor 4 of the threshold (ratios 4.3e+04, 0.7, 3.1e-15); not in the file
 # note: runge [-1.0, 1.0] tol=9.5367431640625e-07: a size is within a factor 4 of the threshold (ratios 8.8e+04, 1.7e+04, 7.1e+02, 1.2, 3.7e-06, 3.3e-17); not in the file
@@ -30,5 +30,3 @@ exp	-1.0	1.0	nan	65/65	-	-	-	-	-	-	tol
 exp	-1.0	1.0	-0.001	65/65	-	-	-	-	-	-	tol
 exp	-1.0	1.0	0.001	32/65	-	-	-	-	-	-	coeffs
 exp	-1.0	1.0	0.001	65/64	-	-	-	-	-	-	work
-
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 268 bytes)

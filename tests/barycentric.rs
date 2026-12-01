@@ -1,10 +1,10 @@
 //! Replay the barycentric weights and interpolants for both point kinds and float types.
 mod common;
 
+use ricemath_cheb::Float;
 use ricemath_cheb::barycentric::{
     barycentric_eval, barycentric_eval_first, barycentric_weights_first, barycentric_weights_second,
 };
-use ricemath_cheb::Float;
 
 fn replay<T: Float>() {
     assert_eq!(
@@ -53,7 +53,7 @@ fn check_validation<T: Float>(eval: impl Fn(&[T], T) -> Result<T, ricemath_cheb:
     ));
     // A node match must not skip a later invalid value.
     assert!(matches!(
-        eval(&[T::ONE, T::INFINITY, T::ONE], T::ZERO),
+        eval(&[T::ONE, T::ONE, T::INFINITY], T::ZERO),
         Err(Error::InvalidInput { name: "values", .. })
     ));
     for x in [T::INFINITY, -T::INFINITY] {

@@ -53,6 +53,12 @@ for all inputs. Route O uses mpmath at 60 digits.
 | `hessenberg_eigenvalues` | `eigen` | 1 <= n <= 256; finite h; h length n*n; re and im lengths n | 3.276e-02 | 1.096e-02 |
 | `roots` | `roots` | 1 <= N <= 4097; finite nonzero series; degree d <= 256; output length >= d; work length >= d*d + 2*d; no double-root promise | 1.418e-03 | 4.167e-03 |
 
+## C library
+
+The C library `capi/` gives every routine to C with the bits of the Rust result.
+It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
+It is not published; see [docs/c-api.md](docs/c-api.md).
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.

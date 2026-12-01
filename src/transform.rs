@@ -9,10 +9,6 @@
 //! Handscomb 2003, read: none; the sums are derived from `T_k(cos s) = cos(k s)`). Written in the
 //! seed of the crate. Spec: `spec/transform.yaml`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::clenshaw::clenshaw;
 use crate::error::{Error, check_len, check_values};
 use crate::float::Float;
@@ -61,7 +57,9 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
     check_len("coeffs", coeffs.len(), values.len())?;
     let n = values.len();
     if n == 1 {
-        coeffs[0] = values[0];
+        if let (Some(c), Some(&v)) = (coeffs.first_mut(), values.first()) {
+            *c = v;
+        }
         return Ok(());
     }
     let m = n - 1;

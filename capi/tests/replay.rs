@@ -41,20 +41,37 @@ where
 }
 type Table<'a> = (Vec<&'a str>, Vec<(usize, &'a str)>);
 fn parse_table(text: &str) -> Table<'_> {
-    let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
+    let mut lines = text
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| !l.starts_with('#'));
     let columns = lines.next().unwrap().1.split('\t').collect();
     (columns, lines.collect())
 }
 fn same_bits<T: Copy>(a: &[T], b: &[T], bits: fn(T) -> u64) -> bool {
     a.iter().map(|&v| bits(v)).eq(b.iter().map(|&v| bits(v)))
 }
-fn finish(name: &str, started: std::time::Instant, failures: &[String], coverage: &BTreeMap<&str, i32>, probes: usize) {
+fn finish(
+    name: &str,
+    started: std::time::Instant,
+    failures: &[String],
+    coverage: &BTreeMap<&str, i32>,
+    probes: usize,
+) {
     assert_eq!(coverage.len(), 19, "routine coverage: {coverage:?}");
     assert!(coverage.values().all(|&n| n > 0));
     assert_eq!(probes, 38);
     println!("{name}: {:.3} seconds", started.elapsed().as_secs_f64());
-    assert!(started.elapsed().as_secs() < 60, "replay exceeded one minute");
-    assert!(failures.is_empty(), "{} differences:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        started.elapsed().as_secs() < 60,
+        "replay exceeded one minute"
+    );
+    assert!(
+        failures.is_empty(),
+        "{} differences:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 macro_rules! choose64 {
     ($a:ident, $b:ident) => {

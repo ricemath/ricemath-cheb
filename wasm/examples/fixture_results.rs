@@ -22,6 +22,7 @@ fn replay<T: Float>(suffix: &str, tables: &[(&str, &str)], failed: &mut bool) ->
             .enumerate()
             .filter(|(_, l)| !l.starts_with('#'));
         let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
+        let mut point_sets = std::collections::BTreeSet::new();
         for (line, row) in lines {
             let fields: Vec<_> = row.split('\t').collect();
             assert_eq!(fields.len(), columns.len());
@@ -38,6 +39,9 @@ fn replay<T: Float>(suffix: &str, tables: &[(&str, &str)], failed: &mut bool) ->
                         .collect()
                 }
             };
+            if base == "points" && !point_sets.insert((get("kind"), get("n"))) {
+                continue;
+            }
             let first = columns.contains(&"kind") && get("kind") == "first";
             let test = if columns.contains(&"function") {
                 get("function")

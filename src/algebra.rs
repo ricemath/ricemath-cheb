@@ -101,19 +101,18 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
     check_values("b", b)?;
     check_slice("out", out.len())?;
     out.fill(T::ZERO);
-    let n = out.len();
     for (i, &ai) in a.iter().enumerate() {
         for (j, &bj) in b.iter().enumerate() {
             let p = ai * bj * T::HALF;
             let sum = i + j;
-            if sum < n {
-                out[sum] = out[sum] + p;
+            if let Some(o) = out.get_mut(sum) {
+                *o = *o + p;
             }
             // Both terms land on the same coefficient when `i == 0` or `j == 0`.
             // Add `p` twice: `(T_k + T_k) / 2 = T_k`.
             let diff = i.abs_diff(j);
-            if diff < n {
-                out[diff] = out[diff] + p;
+            if let Some(o) = out.get_mut(diff) {
+                *o = *o + p;
             }
         }
     }

@@ -3,7 +3,7 @@
 //! The caller supplies all output and work space. No routine allocates memory.
 
 use crate::eigen::hessenberg_eigenvalues;
-use crate::error::{Error, MAX_ORDER, check_min_len, check_values};
+use crate::error::{Error, MAX_ORDER, at, at_mut, check_min_len, check_values, prefix, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -94,66 +94,89 @@ pub fn roots<T: Float>(
         return Ok(0);
     }
     let tau = T::from_usize(8) * T::EPSILON.sqrt();
-    let (h, rest) = work[..d * d + 2 * d].split_at_mut(d * d);
+    let (h, rest) = prefix_mut("work", work, d * d + 2 * d)?.split_at_mut(d * d);
     let (re, im) = rest.split_at_mut(d);
     if d == 1 {
-        re[0] = -coeffs[0] / coeffs[1];
-        im[0] = T::ZERO;
+        *at_mut("work", re, 0)? = -at("coeffs", coeffs, 0)? / at("coeffs", coeffs, 1)?;
+        *at_mut("work", im, 0)? = T::ZERO;
     } else {
-        h.fill(T::ZERO);
-        h[d] = T::ONE;
-        for k in 1..d - 1 {
-            h[(k - 1) * d + k] = T::HALF;
-            h[(k + 1) * d + k] = T::HALF;
-        }
-        h[(d - 2) * d + d - 1] = T::HALF;
-        for j in 0..d {
-            let i = j * d + d - 1;
-            h[i] = h[i] - (coeffs[j] / coeffs[d]) * T::HALF;
-        }
+        fill_companion(h, coeffs, d)?;
         hessenberg_eigenvalues(h, d, re, im)?;
     }
+    let poly = prefix("coeffs", coeffs, d + 1)?;
     let mut count = 0;
     for i in 0..d {
-        if im[i].abs() <= tau && re[i] >= -T::ONE - tau && re[i] <= T::ONE + tau {
-            let mut x = re[i].max(-T::ONE).min(T::ONE);
+        let (ri, ii) = (at("work", re, i)?, at("work", im, i)?);
+        if ii.abs() <= tau && ri >= -T::ONE - tau && ri <= T::ONE + tau {
+            let mut x = ri.max(-T::ONE).min(T::ONE);
             if d > 1 {
-                for _ in 0..2 {
-                    let (p, dp) = value_derivative(&coeffs[..=d], scale, x);
-                    if dp == T::ZERO {
-                        break;
-                    }
-                    let next = x - p / dp;
-                    if !(-T::ONE <= next && next <= T::ONE) {
-                        break;
-                    }
-                    if value_derivative(&coeffs[..=d], scale, next).0.abs() >= p.abs() {
-                        break;
-                    }
-                    x = next;
-                }
+                x = polish(poly, scale, x);
             }
-            // Insertion keeps the roots sorted even if polishing changes their order.
-            let mut j = count;
-            while j > 0 && out[j - 1] > x {
-                out[j] = out[j - 1];
-                j -= 1;
-            }
-            out[j] = x;
+            insert_sorted(out, count, x)?;
             count += 1;
         }
     }
-    for x in &mut out[..count] {
+    for x in prefix_mut("out", out, count)? {
         *x = interval.from_unit(*x);
     }
     Ok(count)
+}
+
+// The scaled companion matrix (Hessenberg form) of the series, in `h` (`d * d` entries, `d > 1`).
+fn fill_companion<T: Float>(h: &mut [T], coeffs: &[T], d: usize) -> Result<(), Error> {
+    h.fill(T::ZERO);
+    *at_mut("work", h, d)? = T::ONE;
+    for k in 1..d - 1 {
+        *at_mut("work", h, (k - 1) * d + k)? = T::HALF;
+        *at_mut("work", h, (k + 1) * d + k)? = T::HALF;
+    }
+    *at_mut("work", h, (d - 2) * d + d - 1)? = T::HALF;
+    for j in 0..d {
+        let slot = at_mut("work", h, j * d + d - 1)?;
+        *slot = *slot - (at("coeffs", coeffs, j)? / at("coeffs", coeffs, d)?) * T::HALF;
+    }
+    Ok(())
+}
+
+// Two Newton steps at most, each kept only if it stays in `[-1, 1]` and lowers `|p|`.
+fn polish<T: Float>(poly: &[T], scale: T, start: T) -> T {
+    let mut x = start;
+    for _ in 0..2 {
+        let (p, dp) = value_derivative(poly, scale, x);
+        if dp == T::ZERO {
+            break;
+        }
+        let next = x - p / dp;
+        if !(-T::ONE <= next && next <= T::ONE) {
+            break;
+        }
+        if value_derivative(poly, scale, next).0.abs() >= p.abs() {
+            break;
+        }
+        x = next;
+    }
+    x
+}
+
+// Insertion keeps the roots sorted even if polishing changes their order.
+fn insert_sorted<T: Float>(out: &mut [T], count: usize, x: T) -> Result<(), Error> {
+    let mut j = count;
+    while j > 0 && at("out", out, j - 1)? > x {
+        *at_mut("out", out, j)? = at("out", out, j - 1)?;
+        j -= 1;
+    }
+    *at_mut("out", out, j)? = x;
+    Ok(())
 }
 
 // Differentiate the Clenshaw recurrence. Scaling keeps large coefficients finite.
 fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
     let (mut b1, mut b2) = (T::ZERO, T::ZERO);
     let (mut db1, mut db2) = (T::ZERO, T::ZERO);
-    for c in coeffs[1..].iter().rev() {
+    let Some((first, rest)) = coeffs.split_first() else {
+        return (T::ZERO, T::ZERO);
+    };
+    for c in rest.iter().rev() {
         let b = *c / scale + T::TWO * x * b1 - b2;
         let db = T::TWO * b1 + T::TWO * x * db1 - db2;
         b2 = b1;
@@ -161,5 +184,5 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
         db2 = db1;
         db1 = db;
     }
-    (coeffs[0] / scale + x * b1 - b2, b1 + x * db1 - db2)
+    (*first / scale + x * b1 - b2, b1 + x * db1 - db2)
 }

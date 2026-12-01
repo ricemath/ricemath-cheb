@@ -167,11 +167,76 @@ pub(crate) fn check_min_len(name: &'static str, found: usize, needed: usize) -> 
     }
 }
 
+/// Reads `s[i]`, or the error [`Error::SliceTooShort`] with name `name` if `i` is out of range.
+pub(crate) fn at<T: Copy>(name: &'static str, s: &[T], i: usize) -> Result<T, Error> {
+    s.get(i).copied().ok_or(Error::SliceTooShort {
+        name,
+        needed: i.saturating_add(1),
+        found: s.len(),
+    })
+}
+
+/// Borrows `s[i]` for writing, or the error [`Error::SliceTooShort`] if `i` is out of range.
+pub(crate) fn at_mut<'a, T>(
+    name: &'static str,
+    s: &'a mut [T],
+    i: usize,
+) -> Result<&'a mut T, Error> {
+    let found = s.len();
+    s.get_mut(i).ok_or(Error::SliceTooShort {
+        name,
+        needed: i.saturating_add(1),
+        found,
+    })
+}
+
+/// Borrows `s[..n]`, or the error [`Error::SliceTooShort`] if `s` has fewer than `n` entries.
+pub(crate) fn prefix<'a, T>(name: &'static str, s: &'a [T], n: usize) -> Result<&'a [T], Error> {
+    s.get(..n).ok_or(Error::SliceTooShort {
+        name,
+        needed: n,
+        found: s.len(),
+    })
+}
+
+/// Borrows `s[..n]` for writing, or the error [`Error::SliceTooShort`] if `s` is too short.
+pub(crate) fn prefix_mut<'a, T>(
+    name: &'static str,
+    s: &'a mut [T],
+    n: usize,
+) -> Result<&'a mut [T], Error> {
+    let found = s.len();
+    s.get_mut(..n).ok_or(Error::SliceTooShort {
+        name,
+        needed: n,
+        found,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        Error, MAX_LEN, check_finite, check_len, check_min_len, check_slice, check_values,
+        Error, at, at_mut, prefix, prefix_mut, MAX_LEN, check_finite, check_len, check_min_len, check_slice, check_values,
     };
+
+    #[test]
+    fn checked_access() {
+        let mut s = [1.0_f64, 2.0, 3.0];
+        let short = Error::SliceTooShort {
+            name: "s",
+            needed: 4,
+            found: 3,
+        };
+        assert_eq!(at("s", &s, 2), Ok(3.0));
+        assert_eq!(at("s", &s, 3), Err(short));
+        assert!(at("s", &s, usize::MAX).is_err());
+        assert_eq!(at_mut("s", &mut s, 3).err(), Some(short));
+        *at_mut("s", &mut s, 0).unwrap() = 9.0;
+        assert_eq!(prefix("s", &s, 2), Ok(&[9.0, 2.0][..]));
+        assert_eq!(prefix("s", &s, 4), Err(short));
+        assert_eq!(prefix_mut("s", &mut s, 4).err(), Some(short));
+        assert_eq!(prefix_mut("s", &mut s, 3).map(|p| p.len()), Ok(3));
+    }
 
     #[test]
     fn checks() {

@@ -39,7 +39,7 @@ fn record() -> RmChebError {
     e
 }
 macro_rules! replay {
-    ($test:ident, $t:ty, $suffix:literal, $trampoline:ident, $fixed:ident, $adaptive:ident) => {
+    ($test:ident, $t:ty, $suffix:literal, $trampoline:ident, $fixed:ident, $adaptive:ident, $d:tt) => {
         unsafe extern "C" fn $trampoline(t: $t, ctx: *mut c_void) -> $t {
             // SAFETY: each caller passes its exclusive live Probe of this type.
             let probe = unsafe { &mut *ctx.cast::<Probe<$t>>() };
@@ -50,16 +50,10 @@ macro_rules! replay {
         fn $test() {
             let started = std::time::Instant::now();
             let mut failures = Vec::new();
-            for (base, text) in [
-                (
-                    "coeffs",
-                    include_str!(concat!("../../tests/fixtures/coeffs", $suffix, ".tsv")),
-                ),
-                (
-                    "adaptive",
-                    include_str!(concat!("../../tests/fixtures/adaptive", $suffix, ".tsv")),
-                ),
-            ] {
+            macro_rules! table {
+                ($d base:literal) => { ($d base, include_str!(concat!("../../tests/fixtures/", $d base, $suffix, ".tsv"))) };
+            }
+            for (base, text) in [table!("coeffs"), table!("adaptive")] {
                 let file = format!("{base}{}.tsv", $suffix);
                 // Reader and decimal-to-type input rule from capi/tests/replay.rs.
                 let mut lines = text
@@ -74,9 +68,7 @@ macro_rules! replay {
                     let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
                     let number = |name| get(name).parse::<f64>().unwrap() as $t;
                     let adaptive = base == "adaptive";
-                    if !adaptive && get("kind") != "second" {
-                        continue;
-                    }
+                    if !adaptive && get("kind") != "second" { continue; }
                     let (nc, nw) = if adaptive {
                         let cap = get("cap");
                         let (c, w) = cap.split_once('/').unwrap_or((cap, cap));
@@ -95,20 +87,9 @@ macro_rules! replay {
                     };
                     let (mut expected, mut work) = (vec![0.0; nc], vec![0.0; nw]);
                     let result = if adaptive {
-                        ricemath_cheb::adaptive::from_fn_adaptive(
-                            &mut counted,
-                            iv,
-                            tol,
-                            &mut expected,
-                            &mut work,
-                        )
+                        ricemath_cheb::adaptive::from_fn_adaptive(&mut counted, iv, tol, &mut expected, &mut work)
                     } else {
-                        ricemath_cheb::construct::from_fn(
-                            &mut counted,
-                            iv,
-                            &mut expected,
-                            &mut work,
-                        )
+                        ricemath_cheb::construct::from_fn(&mut counted, iv, &mut expected, &mut work)
                         .map(|()| nc)
                     };
                     let (mut actual, mut scratch) = (vec![0.0; nc], vec![0.0; nw]);
@@ -122,23 +103,9 @@ macro_rules! replay {
                     // SAFETY: the probe, count, and disjoint vectors live through the call.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(
-                                Some($trampoline),
-                                ctx,
-                                interval,
-                                tol,
-                                output(&mut actual),
-                                output(&mut scratch),
-                                &mut len,
-                            )
+                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &mut len)
                         } else {
-                            $fixed(
-                                Some($trampoline),
-                                ctx,
-                                interval,
-                                output(&mut actual),
-                                output(&mut scratch),
-                            )
+                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch))
                         }
                     };
                     let e = record();
@@ -245,7 +212,8 @@ replay!(
     "",
     trampoline,
     rm_cheb_from_fn,
-    rm_cheb_from_fn_adaptive
+    rm_cheb_from_fn_adaptive,
+    $
 );
 replay!(
     callbacks_f32,
@@ -253,5 +221,6 @@ replay!(
     "_f32",
     trampoline_f32,
     rm_cheb_from_fn_f32,
-    rm_cheb_from_fn_adaptive_f32
+    rm_cheb_from_fn_adaptive_f32,
+    $
 );

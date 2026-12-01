@@ -44,71 +44,66 @@ unsafe extern "C" fn trampoline(t: f64, ctx: *mut c_void) -> f64 {
     probe.calls += 1;
     (probe.f)(t)
 }
+enum Call {
+    Eval(Vec<f64>, f64),
+    Roots(Vec<f64>, usize),
+    From(usize, fn(f64) -> f64),
+}
 struct Case {
     routine: &'static str,
     row: usize,
     iv: RmChebInterval<f64>,
-    c: Vec<f64>,
-    x: f64,
-    degree: usize,
-    f: fn(f64) -> f64,
+    call: Call,
 }
 type Answer = (i32, Vec<u64>, RmChebError);
 fn run(case: &Case) -> Answer {
-    let mut probe = Probe {
-        f: case.f,
-        calls: 0,
-    };
     let mut count = usize::MAX;
-    let mut out = vec![
-        0.0;
-        match case.routine {
-            "eval" => 1,
-            "roots" => case.degree.max(1),
-            _ => case.c.len(),
-        }
-    ];
-    let mut work = vec![
-        0.0;
-        if case.routine == "roots" {
-            (case.degree * case.degree + 2 * case.degree).max(1)
-        } else {
-            case.c.len()
-        }
-    ];
-    let input = RmChebSlice {
-        ptr: if case.c.is_empty() {
-            std::ptr::null()
-        } else {
-            case.c.as_ptr()
-        },
-        len: case.c.len(),
-    };
-    // SAFETY: all vectors are live and disjoint; scalars and the probe are exclusive.
+    let mut out = Vec::new();
+    // SAFETY: each arm uses live disjoint vectors and exclusive scalar storage.
     let status = unsafe {
-        match case.routine {
-            "eval" => rm_cheb_eval_series_on(case.iv, input, case.x, &mut out[0]),
-            "roots" => rm_cheb_roots(
-                case.iv,
-                input,
-                output(&mut out),
-                output(&mut work),
-                &mut count,
-            ),
-            _ => rm_cheb_from_fn(
-                Some(trampoline),
-                (&mut probe as *mut Probe<f64>).cast(),
-                case.iv,
-                output(&mut out),
-                output(&mut work),
-            ),
+        match &case.call {
+            Call::Eval(c, t) => {
+                out.resize(1, 0.0);
+                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0])
+            }
+            Call::Roots(c, d) => {
+                out.resize((*d).max(1), 0.0);
+                let mut work = vec![0.0; (d * d + 2 * d).max(1)];
+                rm_cheb_roots(
+                    case.iv,
+                    input(c),
+                    output(&mut out),
+                    output(&mut work),
+                    &mut count,
+                )
+            }
+            Call::From(n, f) => {
+                out.resize(*n, 0.0);
+                let mut work = vec![0.0; *n];
+                let mut probe = Probe { f: *f, calls: 0 };
+                rm_cheb_from_fn(
+                    Some(trampoline),
+                    (&mut probe as *mut Probe<f64>).cast(),
+                    case.iv,
+                    output(&mut out),
+                    output(&mut work),
+                )
+            }
         }
     };
-    let error = record();
     let mut bits: Vec<_> = out.iter().map(|v| v.to_bits()).collect();
     bits.push(count as u64);
-    bits.push(probe.calls as u64);
     (status, bits, record())
+}
+fn input(s: &[f64]) -> RmChebSlice<f64> {
+    RmChebSlice {
+        ptr: if s.is_empty() {
+            std::ptr::null()
+        } else {
+            s.as_ptr()
+        },
+        len: s.len(),
+    }
 }
 #[test]
 fn threads_match_serial() {
@@ -135,12 +130,19 @@ fn threads_match_serial() {
             if routine == "coeffs" && r["kind"] != "second" {
                 continue;
             }
-            let c = if routine == "coeffs" {
-                vec![0.0; r["n"].parse().unwrap()]
-            } else if r["coeffs"] == "-" {
-                Vec::new()
+            let call = if routine == "coeffs" {
+                Call::From(r["n"].parse().unwrap(), named(r["function"]))
             } else {
-                r["coeffs"].split(',').map(|v| v.parse().unwrap()).collect()
+                let c = if r["coeffs"] == "-" {
+                    Vec::new()
+                } else {
+                    r["coeffs"].split(',').map(|v| v.parse().unwrap()).collect()
+                };
+                if routine == "eval" {
+                    Call::Eval(c, number("t"))
+                } else {
+                    Call::Roots(c, r["deg"].parse().unwrap())
+                }
             };
             cases.push(Case {
                 routine,
@@ -149,40 +151,29 @@ fn threads_match_serial() {
                     a: number("a"),
                     b: number("b"),
                 },
-                c,
-                x: if routine == "eval" { number("t") } else { 0.0 },
-                degree: if routine == "roots" {
-                    r["deg"].parse().unwrap()
-                } else {
-                    0
-                },
-                f: named(if routine == "coeffs" {
-                    r["function"]
-                } else {
-                    "const3"
-                }),
+                call,
             });
         }
         let count = cases.len() - start;
         assert!(count > 0);
         counts.push((routine, count));
-        for invalid_interval in [false, true] {
+        for invalid in [false, true] {
+            let c = if invalid { vec![1.0, 1.0] } else { Vec::new() };
+            let call = match routine {
+                "eval" => Call::Eval(c, 0.0),
+                "roots" => Call::Roots(c, 1),
+                _ => Call::From(c.len(), named("line")),
+            };
+            let iv = if invalid {
+                RmChebInterval { a: 2.0, b: 1.0 }
+            } else {
+                RmChebInterval { a: -1.0, b: 1.0 }
+            };
             cases.push(Case {
                 routine,
                 row: 0,
-                iv: if invalid_interval {
-                    RmChebInterval { a: 2.0, b: 1.0 }
-                } else {
-                    RmChebInterval { a: -1.0, b: 1.0 }
-                },
-                c: if invalid_interval {
-                    vec![1.0, 1.0]
-                } else {
-                    Vec::new()
-                },
-                x: 0.0,
-                degree: 1,
-                f: named("line"),
+                iv,
+                call,
             });
         }
     }

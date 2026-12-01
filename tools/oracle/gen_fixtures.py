@@ -25,16 +25,20 @@ import sys
 import time
 import warnings
 from fractions import Fraction
+from importlib import import_module
+from itertools import chain
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mpmath  # noqa: E402
-import numpy as np  # noqa: E402
-import numpy.polynomial.chebyshev as npc  # noqa: E402
-import sympy  # noqa: E402
-from mpmath import mpf  # noqa: E402
+import funcs as F
 
-import funcs as F  # noqa: E402
+# These packages are needed only when the offline oracle is run.
+mpmath = import_module("mpmath")
+np = import_module("numpy")
+npc = import_module("numpy.polynomial.chebyshev")
+sympy = import_module("sympy")
+mpf = mpmath.mpf
 
 GENERATOR_VERSION = "1.0"
 DPS = 60
@@ -44,6 +48,57 @@ MAX_POINTS = 4097
 X_DROP = 1e-9
 KINDS = ("first", "second")
 X_UNIT = [-1.0, -0.96875, -0.875, -0.7, -0.375, -0.125, 0.0, 0.0625, 0.3, 0.5, 0.75, 0.9375, 0.999, 1.0]
+
+
+DENSITY = 1
+
+
+def dense_grid(values, density):
+    """Keep the original points and split gaps until the grid is density times larger.
+
+    Integer grids stop when every integer in the original range is present.
+    A singleton has no gap and stays unchanged.
+    """
+    if density == 1 or len(values) < 2:
+        return list(values)
+    out = sorted(set(values))
+    integer = all(isinstance(v, int) for v in out)
+    target = density * len(out)
+    if integer:
+        target = min(target, out[-1] - out[0] + 1)
+    while len(out) < target:
+        i = max(range(len(out) - 1), key=lambda j: out[j + 1] - out[j])
+        a, b = out[i:i + 2]
+        mid = (a + b) // 2 if integer else a + (b - a) / 2
+        if mid in (a, b):
+            break
+        out.insert(i + 1, mid)
+    return out
+
+
+def dense_sets(cases):
+    """Refine the length grid separately for each coefficient pattern."""
+    if DENSITY == 1:
+        return cases
+    patterns = dict.fromkeys(pattern for pattern, _ in cases)
+    return [(pattern, n) for pattern in patterns
+            for n in dense_grid([n for p, n in cases if p == pattern], DENSITY)]
+
+
+def dense_pairs(na, nb):
+    """Sample distinct length pairs within the original pair's bounds."""
+    if DENSITY == 1:
+        return [(na, nb)]
+    indices = dense_grid([0, na * nb - 1], DENSITY) if na * nb > 1 else [0]
+    return [(i // nb + 1, i % nb + 1) for i in indices]
+
+
+def dense_intervals(intervals):
+    """Keep each interval and add intervals with the same left end and shorter widths."""
+    if DENSITY == 1:
+        return intervals
+    return [(a, a + (b - a) * width) for a, b in intervals
+            for width in dense_grid([0.5, 1.0], DENSITY)]
 
 
 # ---------------------------------------------------------------- number text
@@ -119,8 +174,7 @@ def map_t(x, a, b, dt):
     half = dt(0.5) * b - dt(0.5) * a
     out = mid + half * x
     out = np.where(x == dt(-1), a, out)
-    out = np.where(x == dt(1), b, out)
-    return out.astype(dt)
+    return np.where(x == dt(1), b, out).astype(dt)
 
 
 # ---------------------------------------------------------------- transforms
@@ -202,7 +256,18 @@ def clenshaw_t(c, x, dt):
         return (c[0] + x * b1 - b2).astype(dt)
 
 
+CHEBYT_CACHE = {}
+
+
 def series_mp(c, x):
+    if DENSITY > 1:
+        # Precision belongs in the key because the oracle changes it for some checks.
+        key = (x, mpmath.mp.dps)
+        if len(CHEBYT_CACHE) >= 1024:
+            CHEBYT_CACHE.clear()
+        values = CHEBYT_CACHE.setdefault(key, [])
+        values.extend(mpmath.chebyt(k, x) for k in range(len(values), len(c)))
+        return mpmath.fsum(mpf(v) * values[k] for k, v in enumerate(c))
     return mpmath.fsum(mpf(c[k]) * mpmath.chebyt(k, x) for k in range(len(c)))
 
 
@@ -255,7 +320,7 @@ def points_rows(kind_t, notes):
     rows, worst = [], 0.0
     sizes = [1, 2, 3, 4, 5, 8, 9, 16, 17, 33, 64, 65, 129, 1024, 1025, MAX_POINTS]
     for kind in KINDS:
-        for n in sizes:
+        for n in dense_grid(sizes, DENSITY):
             xs = nodes_mp(kind, n)
             ws = bary_weights_mp(kind, n)
             xt = nodes_t(kind, n, dt)
@@ -320,7 +385,7 @@ def exp_cheb_closed(n, kind, a, b):
             if k == 0:
                 out.append(s(0) + mpmath.fsum(s(2 * j * m) for j in range(1, 60)))
             elif k == m:
-                out.append(mpmath.fsum(s((2 * j + 1) * m) for j in range(0, 60)))
+                out.append(mpmath.fsum(s((2 * j + 1) * m) for j in range(60)))
             else:
                 out.append(s(k) + mpmath.fsum(s(2 * j * m - k) + s(2 * j * m + k) for j in range(1, 60)))
     else:
@@ -340,7 +405,7 @@ def coeff_rows(kind_t, notes):
     for name in F.NAMES:
         for a, b in F.INTERVALS[name]:
             for kind in KINDS:
-                for n in COEFF_SIZES[name]:
+                for n in dense_grid(COEFF_SIZES[name], DENSITY):
                     xs = nodes_mp(kind, n)
                     ts = [map_mp(x, a, b) for x in xs]
                     vals = [f_mp(name, t) for t in ts]
@@ -420,13 +485,13 @@ EVAL_INTERVALS = [(-1.0, 1.0), (0.0, 4.0), (-3.0, -2.5), (1000.0, 1001.0)]
 def eval_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    for pattern, n in EVAL_SETS:
+    for pattern, n in dense_sets(EVAL_SETS):
         c = coeff_set(pattern, n)
         csum = sum(abs(v) for v in c)
         dsum = sum(k * k * abs(v) for k, v in enumerate(c))
         for a, b in EVAL_INTERVALS:
             s = 0.0 if (a, b) == (-1.0, 1.0) else (abs(a) + abs(b)) / (b - a)
-            for x0 in X_UNIT:
+            for x0 in dense_grid(X_UNIT, DENSITY):
                 t = float(map_mp(mpf(x0), a, b))
                 t = rnd(t, kind_t)
                 x = (mpf(t) - (mpf(a) / 2 + mpf(b) / 2)) / (mpf(b) / 2 - mpf(a) / 2)
@@ -480,23 +545,39 @@ def bary_t(kind, vals, x, dt):
     return dt(num / den)
 
 
+def lagrange_basis(xs, x, denominators):
+    """Evaluate the Lagrange basis, with optional fixed nodal denominators."""
+    n = len(xs)
+    if denominators is not None:
+        hit = next((j for j in range(n) if x == xs[j]), None)
+        if hit is not None:
+            return [mpf(int(j == hit)) for j in range(n)]
+        product = mpmath.fprod(x - node for node in xs)
+        return [product / ((x - xs[j]) * denominators[j]) for j in range(n)]
+    ell = []
+    for j in range(n):
+        p = mpf(1)
+        for i in range(n):
+            if i != j:
+                p *= (x - xs[i]) / (xs[j] - xs[i])
+        ell.append(p)
+    return ell
+
+
 def interp_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], {k: 0.0 for k in KINDS}
-    for name, n in INTERP_CASES:
+    for name, n in dense_sets(INTERP_CASES):
         for kind in KINDS:
             xs = nodes_mp(kind, n)
             vals = [f_mp(name, x) for x in xs]
             vin = np.array([rnd(float(v), kind_t) for v in vals], dtype=dt)
-            for x0 in X_INTERP:
+            denominators = ([mpmath.fprod(xs[j] - xs[i] for i in range(n) if i != j)
+                             for j in range(n)] if DENSITY > 1 else None)
+            for x0 in dense_grid(X_INTERP, DENSITY):
                 x = mpf(rnd(x0, kind_t))
-                ell = []
-                for j in range(n):
-                    p = mpf(1)
-                    for i in range(n):
-                        if i != j:
-                            p *= (x - xs[i]) / (xs[j] - xs[i])
-                    ell.append(p)
+                # Route S below still uses the barycentric second form.
+                ell = lagrange_basis(xs, x, denominators)
                 o = mpmath.fsum(ell[j] * vals[j] for j in range(n))
                 lam = mpmath.fsum(abs(v) for v in ell) * max(abs(v) for v in vals)
                 # route S: the barycentric second form at 60 digits with the closed-form weights
@@ -550,6 +631,7 @@ def adaptive_mp(name, a, b, tol, cap, eps):
     """The rule of the spec in mpmath. Returns (n_final or None, coefficients at the last size,
     vscale, th, ratios) where ratios are max_{k >= m/2} |c_k| / th per size."""
     prev, ratios = False, []
+    c, vs, th = [], 0.0, 0.0
     for n in sizes_for(cap):
         xs = nodes_mp("second", n)
         vals = [f_mp(name, map_mp(x, a, b)) for x in xs]
@@ -589,15 +671,17 @@ def adaptive_t(name, a, b, tol, cap, kind_t):
 def adaptive_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows = []
-    for name, a, b, cap in ADAPT_CASES:
-        for tol in tols(kind_t):
+    cases = [(name, a, b, cap) for name, a0, b0, cap in ADAPT_CASES
+             for a, b in dense_intervals([(a0, b0)])]
+    for name, a, b, cap in cases:
+        for tol in dense_grid(tols(kind_t), DENSITY):
             nf, c, vs, th, ratios = adaptive_mp(name, a, b, tol, cap, eps)
             near = [r for r in ratios if 0.25 <= r <= 4]
             if near:
                 notes.append(f"{name} [{a}, {b}] tol={tol}: a size is within a factor 4 of the threshold "
                              f"(ratios {', '.join(f'{r:.2g}' for r in ratios)}); not in the file")
                 continue
-            ts = [float(map_mp(mpf(x), a, b)) for x in (-1.0, -0.6, -0.1, 0.0, 0.35, 0.8, 1.0)]
+            ts = [float(map_mp(mpf(x), a, b)) for x in dense_grid([-1.0, -0.6, -0.1, 0.0, 0.35, 0.8, 1.0], DENSITY)]
             ts = [rnd(t, kind_t) for t in ts]
             ft = [f_mp(name, mpf(t)) for t in ts]
             if nf is None:
@@ -616,7 +700,7 @@ def adaptive_rows(kind_t, notes):
                     e_tr = max(e_tr, abs(float(series_mp(c[:ln], x) - f)))
             nt, ct = adaptive_t(name, a, b, tol, cap, kind_t)
             e_np = 0.0
-            if nt != nf or not (l_lo <= len(ct) <= l_hi):
+            if ct is None or nt != nf or not (l_lo <= len(ct) <= l_hi):
                 notes.append(f"{name} [{a}, {b}] tol={tol}: the straight float run gives n={nt}, "
                              f"L={None if ct is None else len(ct)} (oracle n={nf}, L in [{l_lo}, {l_hi}])")
             else:
@@ -659,7 +743,7 @@ def integ_exact(c, half):
     out = [Fraction(0)] * (n + 1)
     for k in range(1, n + 1):
         out[k] = ((2 * cc[0] if k == 1 else cc[k - 1]) - cc[k + 1]) / (2 * k)
-    out[0] = -sum(out[k] * (-1) ** k for k in range(1, n + 1))
+    out[0] = -sum((out[k] * (-1) ** k for k in range(1, n + 1)), Fraction(0))
     return [v * half for v in out]
 
 
@@ -696,7 +780,7 @@ def calc_t(op, c, half, dt):
 def calc_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], {"derivative": 0.0, "integral": 0.0, "definite_integral": 0.0}
-    for pattern, n in CALC_SETS:
+    for pattern, n in dense_sets(CALC_SETS):
         c = coeff_set(pattern, n)
         for a, b in CALC_INTERVALS:
             half = Fraction(b) / 2 - Fraction(a) / 2
@@ -705,7 +789,7 @@ def calc_rows(kind_t, notes):
             dp = [pw[i] * i for i in range(1, len(pw))] or [Fraction(0)]
             dS = power_to_cheb(dp) + [Fraction(0)] * n
             ip = [Fraction(0)] + [pw[i] / (i + 1) for i in range(len(pw))]
-            ip[0] = -sum(ip[i] * (-1) ** i for i in range(len(ip)))
+            ip[0] = -sum((ip[i] * (-1) ** i for i in range(len(ip))), Fraction(0))
             iS = power_to_cheb(ip)
             dO, iO, qO = deriv_exact(c, half), integ_exact(c, half), defint_exact(c, half)
             for k in range(n):
@@ -771,7 +855,9 @@ def product_t(a, b, ln, dt):
 def alg_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    for (pa, na), (pb, nb) in ALG_PAIRS:
+    pairs = [((pa, na), (pb, nb)) for (pa, na0), (pb, nb0) in ALG_PAIRS
+             for na, nb in dense_pairs(na0, nb0)]
+    for (pa, na), (pb, nb) in dict.fromkeys(pairs):
         a, b = coeff_set(pa, na), coeff_set(pb, nb)
         ln = max(na, nb)
         add = [Fraction(a[k] if k < na else 0) + Fraction(b[k] if k < nb else 0) for k in range(ln)]
@@ -791,7 +877,7 @@ def alg_rows(kind_t, notes):
         if max(abs(float(xr[k]) - float(full[k])) for k in range(len(xr))) > 1e-9 * (1 + sum(abs(v) for v in a) * sum(abs(v) for v in b)):
             notes.append(f"product {pa}{na} {pb}{nb}: numpy chebmul differs")
         unit = eps * sum(abs(v) for v in a) * sum(abs(v) for v in b)
-        for out_len in sorted({len(full), max(1, len(full) // 2), len(full) + 3, 1}):
+        for out_len in dense_grid(sorted({len(full), max(1, len(full) // 2), len(full) + 3, 1}), DENSITY):
             o = [full[k] if k < len(full) else Fraction(0) for k in range(out_len)]
             y = product_t(a, b, out_len, dt)
             worst = max(worst, max(abs(float(y[k]) - float(o[k])) for k in range(out_len)) / unit)
@@ -913,9 +999,9 @@ def roots_rows(kind_t, notes, mats):
             known = sorted(-mpmath.cos(mpmath.pi * (2 * j + 1) / 10) for j in range(5))
         if name == "t20":
             known = sorted(-mpmath.cos(mpmath.pi * (2 * j + 1) / 40) for j in range(20))
-        if known is not None:
-            if len(known) != len(rs) or any(abs(mpf(x) - y) > 1e3 * eps for x, y in zip(known, rs)):
-                raise SystemExit(f"route S check failed: roots {name}: {rs} vs {known}")
+        if known is not None and (len(known) != len(rs) or
+                                  any(abs(mpf(x) - y) > 1e3 * eps for x, y in zip(known, rs))):
+            raise SystemExit(f"route S check failed: roots {name}: {rs} vs {known}")
         csum = sum(abs(v) for v in c)
         dc = [float(v) for v in deriv_exact(c, Fraction(1))]
         conds = [csum / abs(float(series_mp(dc, r))) + 1 for r in rs]
@@ -938,7 +1024,7 @@ def roots_rows(kind_t, notes, mats):
         worst = max(worst, wset)
         kset = str(kfac(wset, 64))
         xr = npc.chebroots(np.array(c, dtype=np.float64)) if d >= 1 else []
-        for a, b in intervals:
+        for a, b in dense_intervals(intervals):
             mid, half = mpf(a) / 2 + mpf(b) / 2, mpf(b) / 2 - mpf(a) / 2
             rt = [mid + half * r for r in rs]
             units = [eps * (float(half) * cd + abs(float(mid)) + float(half)) for cd in conds]
@@ -967,6 +1053,15 @@ def lcg_matrix(n, seed, split=None):
     return h
 
 
+def error_ratio(error, unit):
+    """A zero tolerance unit requires an exact result."""
+    if unit == 0:
+        if error != 0:
+            raise SystemExit("nonzero oracle error with a zero tolerance unit")
+        return 0.0
+    return error / unit
+
+
 def eigen_rows(kind_t, notes, mats):
     dt, eps = DT[kind_t], EPS[kind_t]
     cases = [("one", [[2.5]]), ("rotation", [[0.0, -1.0], [1.0, 0.0]]), ("hess4", lcg_matrix(4, 7)),
@@ -975,6 +1070,12 @@ def eigen_rows(kind_t, notes, mats):
              ("triangular5", [[float(i + 1) if i == j else (0.25 if j > i else 0.0) for j in range(5)]
                               for i in range(5)])]
     cases += [(name, h.tolist()) for name, h in mats]
+    if DENSITY > 1:
+        # Diagonal shifts preserve the Hessenberg form. Every new matrix runs all routes.
+        cases = [(name if shift == 0 else f"{name}_shift{shift}",
+                  [[v + (shift if i == j else 0) for j, v in enumerate(row)]
+                   for i, row in enumerate(h)])
+                 for name, h in cases for shift in dense_grid([0.0, 0.5], DENSITY)]
     rows = []
     for name, h in cases:
         n = len(h)
@@ -1006,9 +1107,9 @@ def eigen_rows(kind_t, notes, mats):
         for i in order:
             best = min((j for j in range(n) if j not in used), key=lambda j: abs(complex(got[j]) - complex(ev[i])))
             used.add(best)
-            worst = max(worst, abs(complex(got[best]) - complex(ev[i])) / (eps * normf * conds[i]))
+            worst = max(worst, error_ratio(abs(complex(got[best]) - complex(ev[i])), eps * normf * conds[i]))
         k = max(16 * n, pow2ceil(8 * worst))
-        rows.append([name, str(n), flist(v for row in hr for v in row),
+        rows.append([name, str(n), flist(chain.from_iterable(hr)),
                      flist(mpmath.re(ev[i]) for i in order), flist(mpmath.im(ev[i]) for i in order),
                      flist(eps * normf * conds[i] for i in order), str(k)])
     return rows
@@ -1021,14 +1122,13 @@ def write(path, versions, what, columns, rows, rules, notes):
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
         fh.write(f"# file: {what}; {len(rows)} rows\n")
+        if DENSITY > 1:
+            fh.write(f"# density: {DENSITY}\n")
         fh.write(f"# route O: mpmath at {DPS} digits (tools/oracle/funcs.py and gen_fixtures.py)\n")
-        for r in rules:
-            fh.write(f"# {r}\n")
-        for note in notes:
-            fh.write(f"# note: {note}\n")
+        fh.writelines(f"# {r}\n" for r in rules)
+        fh.writelines(f"# note: {note}\n" for note in notes)
         fh.write("\t".join(columns) + "\n")
-        for r in rows:
-            fh.write("\t".join(r) + "\n")
+        fh.writelines("\t".join(r) + "\n" for r in rows)
     print(f"{path}: {len(rows)} rows, {len(notes)} notes")
     return path, len(rows)
 
@@ -1038,88 +1138,88 @@ COMMON = ("eps = 2^-52 (f64 file) or 2^-23 (f32 file); inputs of the f32 file ar
           "lists are comma separated; points are in rising order")
 POINT_RULES = [
     COMMON,
-    "kind first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); kind second: x_j = sin(pi (2j-m) / (2m)) "
+    ("kind first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); kind second: x_j = sin(pi (2j-m) / (2m)) "
     "= -cos(pi j / m), m = n-1 (n = 1: x_0 = 0); route S: the cosine form; "
-    "w: the barycentric weight of the spec (second: (-1)^j, halved at both ends; first: (-1)^j sin(pi (2j+1) / (2n)))",
-    "check |y - x| <= k * eps and |y_w - w| <= k * eps; route P: y_j = -y_{n-1-j} exactly, the middle point "
-    "of an odd n is 0 exactly, the second-kind ends are -1 and 1 exactly, rising order",
+    "w: the barycentric weight of the spec (second: (-1)^j, halved at both ends; first: (-1)^j sin(pi (2j+1) / (2n)))"),
+    ("check |y - x| <= k * eps and |y_w - w| <= k * eps; route P: y_j = -y_{n-1-j} exactly, the middle point "
+    "of an odd n is 0 exactly, the second-kind ends are -1 and 1 exactly, rising order"),
 ]
 COEFF_RULES = [
     COMMON,
-    "values: f(t_j), t_j = mid + half x_j, x_j the points of the kind, mid = a/2 + b/2, half = b/2 - a/2; "
+    ("values: f(t_j), t_j = mid + half x_j, x_j the points of the kind, mid = a/2 + b/2, half = b/2 - a/2; "
     "coeffs: the exact Chebyshev coefficients of the interpolant of these values (mpmath cosine sums; route S: "
-    "sympy for const3, line, poly5 and the closed form 2 I_k(half) e^mid with aliasing for exp)",
-    "vscale = max |values|; csum = sum |coeffs|; dscale = max_j |f'(t_j)| * max(|a|, |b|); the checks, with "
+    "sympy for const3, line, poly5 and the closed form 2 I_k(half) e^mid with aliasing for exp)"),
+    ("vscale = max |values|; csum = sum |coeffs|; dscale = max_j |f'(t_j)| * max(|a|, |b|); the checks, with "
     "s = sqrt(n): values_to_coeffs of the rounded values |y_k - c_k| <= k_vc * eps * vscale * s; "
     "coeffs_to_values of the rounded coeffs |y_j - v_j| <= k_cv * eps * csum * s; a closure sampled by the "
-    "crate (tests/common func) |y_k - c_k| <= k_f * eps * (vscale + dscale) * s",
-    "k_vc, k_cv, k_f: the smallest power of two >= 4 * (largest error of the straight float method in this type, "
+    "crate (tests/common func) |y_k - c_k| <= k_f * eps * (vscale + dscale) * s"),
+    ("k_vc, k_cv, k_f: the smallest power of two >= 4 * (largest error of the straight float method in this type, "
     "numpy), at least 16; route X: numpy chebfit (float64) at the same points (a difference above 1e-6 * csum "
-    "is a note)",
+    "is a note)"),
 ]
 EVAL_RULES = [
     COMMON,
-    "set: mixedN c_k = ((37 k) mod 17 - 8) / 16; decayN c_k = (-1)^k / 2^floor(k/2); unitN c = T_{N-1}; "
-    "t in [a, b]; o = sum_k c_k T_k(x), x = (t - mid) / half, by mpmath.chebyt (route S: cos(k acos x))",
-    "csum = sum |c_k|; dterm = sum k^2 |c_k| * (|a| + |b|) / (b - a) (0 for [-1, 1]: the map is exact there); "
+    ("set: mixedN c_k = ((37 k) mod 17 - 8) / 16; decayN c_k = (-1)^k / 2^floor(k/2); unitN c = T_{N-1}; "
+    "t in [a, b]; o = sum_k c_k T_k(x), x = (t - mid) / half, by mpmath.chebyt (route S: cos(k acos x))"),
+    ("csum = sum |c_k|; dterm = sum k^2 |c_k| * (|a| + |b|) / (b - a) (0 for [-1, 1]: the map is exact there); "
     "check |y - o| <= k * eps * (csum + dterm); k: smallest power of two >= 4 * (largest error of a straight "
-    "float Clenshaw sum, numpy), at least 16. Rows with a = -1, b = 1 are also replayed by eval_series(coeffs, t)",
+    "float Clenshaw sum, numpy), at least 16. Rows with a = -1, b = 1 are also replayed by eval_series(coeffs, t)"),
 ]
 INTERP_RULES = [
     COMMON,
-    "values: f at the exact points of the kind on [-1, 1] (n = len); o: the interpolant at x (Lagrange form "
+    ("values: f at the exact points of the kind on [-1, 1] (n = len); o: the interpolant at x (Lagrange form "
     "at 60 digits; route S: the barycentric second form with the closed-form weights); lam = "
-    "(sum_j |l_j(x)|) * max_j |f_j| (the Lebesgue function times the largest value)",
-    "check |y - o| <= k * eps * lam; k per kind: smallest power of two >= 4 * (largest error of the straight "
-    "float barycentric second form, numpy, nodes and weights in the type), at least 32",
+    "(sum_j |l_j(x)|) * max_j |f_j| (the Lebesgue function times the largest value)"),
+    ("check |y - o| <= k * eps * lam; k per kind: smallest power of two >= 4 * (largest error of the straight "
+    "float barycentric second form, numpy, nodes and weights in the type), at least 32"),
 ]
 ADAPT_RULES = [
     COMMON,
-    "the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the "
+    ("the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the "
     "second-kind samples on [a, b], their coefficients, vscale = max |samples|, th = vscale * max(tol, "
     "8 sqrt(n) eps); resolved: every |c_k| with k >= n/2 (integer division of n) is <= th; done at the first "
-    "size n where n and the size before it are resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none)",
-    "n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with "
+    "size n where n and the size before it are resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none)"),
+    ("n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with "
     "|c_k| > 4 th, L_hi: with |c_k| > th / 4, exact coefficients); ts, fts: check points and the oracle f; "
     "check |S(t) - f(t)| <= bound with S the returned series of length L; bound = max(4 * truncation error "
-    "over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 sqrt(n_final) eps vscale)",
-    "a case where a size is within a factor 4 of th is not in the file (note). error: NoConvergence (the rule "
-    "does not stop within cap), or the name of the bad input; cap column 'c/w': coeffs.len() c, work.len() w",
+    "over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 sqrt(n_final) eps vscale)"),
+    ("a case where a size is within a factor 4 of th is not in the file (note). error: NoConvergence (the rule "
+    "does not stop within cap), or the name of the bad input; cap column 'c/w': coeffs.len() c, work.len() w"),
 ]
 CALC_RULES = [
     COMMON,
-    "derivative: out has the length of coeffs, the last entry 0, scaled by 1 / half; integral: out has length "
+    ("derivative: out has the length of coeffs, the last entry 0, scaled by 1 / half; integral: out has length "
     "N + 1, F(a) = 0, scaled by half; definite_integral: one value; o: exact rational results (route O: the "
-    "recurrences in Fractions; route S: sympy in the power basis; they agree exactly)",
-    "unit: derivative eps * sum k^2 |c_k| / half; integral and definite eps * half * sum |c_k|; check "
+    "recurrences in Fractions; route S: sympy in the power basis; they agree exactly)"),
+    ("unit: derivative eps * sum k^2 |c_k| / half; integral and definite eps * half * sum |c_k|; check "
     "|y_i - o_i| <= k * unit; k per operation: smallest power of two >= 4 * (largest error of the straight "
-    "float recurrence, numpy), at least 16",
+    "float recurrence, numpy), at least 16"),
 ]
 ALG_RULES = [
     COMMON,
-    "add: out_k = a_k + b_k (the shorter padded with 0), out_len = max(len a, len b), check |y - o| <= k * unit; "
+    ("add: out_k = a_k + b_k (the shorter padded with 0), out_len = max(len a, len b), check |y - o| <= k * unit; "
     "multiply: the first out_len coefficients of the exact product (T_i T_j = (T_{i+j} + T_{|i-j|}) / 2, "
-    "padded with 0); route S: sympy product in the power basis; unit eps * sum|a| * sum|b|",
-    "k for multiply: smallest power of two >= 4 * (largest error of the straight float double loop, numpy), at "
-    "least 16",
+    "padded with 0); route S: sympy product in the power basis; unit eps * sum|a| * sum|b|"),
+    ("k for multiply: smallest power of two >= 4 * (largest error of the straight float double loop, numpy), at "
+    "least 16"),
 ]
 ROOT_RULES = [
     COMMON,
-    "coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k with |c_k| > eps max |c|); "
+    ("coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k with |c_k| > eps max |c|); "
     "count: the number of real roots in [a, b]; roots: rising order, in t; oracle: mpmath.polyroots of the "
-    "power form at 60 digits (route S: the constructed roots, T_n roots cos((2j+1) pi / 2n))",
-    "unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; "
+    "power form at 60 digits (route S: the constructed roots, T_n roots cos((2j+1) pi / 2n))"),
+    ("unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; "
     "k: smallest power of two >= 4 * (largest error of the colleague matrix with numpy eigvals in the type), "
-    "at least 64, per set; error: '-' or the name of the bad input (the zero series names coeffs)",
+    "at least 64, per set; error: '-' or the name of the bad input (the zero series names coeffs)"),
 ]
 EIGEN_RULES = [
     COMMON,
-    "h: the n x n upper Hessenberg matrix, row major; re, im: the eigenvalues (mpmath.eig) sorted by real part, "
-    "then imaginary part; route S: their sum is the trace and their product the determinant",
-    "unit_i = eps * |h|_F * cond_i (cond_i = |l_i| |r_i| / |l_i^H r_i|, left and right eigenvectors); check: "
+    ("h: the n x n upper Hessenberg matrix, row major; re, im: the eigenvalues (mpmath.eig) sorted by real part, "
+    "then imaginary part; route S: their sum is the trace and their product the determinant"),
+    ("unit_i = eps * |h|_F * cond_i (cond_i = |l_i| |r_i| / |l_i^H r_i|, left and right eigenvectors); check: "
     "match each computed eigenvalue to the nearest unused oracle eigenvalue and |y - lambda_i| <= k * unit_i; "
     "k per matrix: the largest of 16 n and the smallest power of two >= 8 * (largest error of numpy eigvals "
-    "(LAPACK) in the type)",
+    "(LAPACK) in the type)"),
 ]
 
 
@@ -1128,11 +1228,37 @@ def sha256(path):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", required=True)
-    ap.add_argument("--out", default="tests/fixtures")
-    args = ap.parse_args()
+    ap.add_argument("--out")
+    ap.add_argument("--density", type=int, default=1)
+    args = ap.parse_args(argv)
+    if args.density < 1:
+        ap.error("--density must be a positive integer")
+    if args.density > 1:
+        if args.out is None:
+            ap.error("--out is required when --density is greater than 1")
+        protected = os.path.realpath(os.path.join(os.path.dirname(__file__), "../../tests/fixtures"))
+        destination = os.path.realpath(args.out)
+        if os.path.commonpath([protected, destination]) == protected:
+            ap.error("dense output must be outside tests/fixtures")
+        if os.path.isdir(destination):
+            originals = [os.path.join(protected, name) for name in os.listdir(protected)]
+            for name in os.listdir(protected):
+                path = os.path.join(destination, name)
+                if os.path.lexists(path) and (os.path.commonpath([protected, os.path.realpath(path)]) == protected
+                                             or Path(path).exists() and any(os.path.samefile(path, original) for original in originals)):
+                    ap.error("dense output must not alias a fixture file")
+    args.out = args.out or "tests/fixtures"
+    return args
+
+
+def main():
+    global DENSITY
+    args = parse_args()
+    DENSITY = args.density
+    Path(args.out).mkdir(parents=True, exist_ok=True)
     warnings.simplefilter("ignore")
     mpmath.mp.dps = DPS
     t0 = time.time()
@@ -1141,7 +1267,7 @@ def main():
     files = []
     for kind in ("f64", "f32"):
         suf = "" if kind == "f64" else "_f32"
-        out = lambda name: os.path.join(args.out, f"{name}{suf}.tsv")  # noqa: E731
+        out = lambda name, suf=suf: os.path.join(args.out, f"{name}{suf}.tsv")
         notes = []
         rows = points_rows(kind, notes)
         files.append(write(out("points"), versions, f"{kind} Chebyshev points and barycentric weights",
@@ -1190,8 +1316,7 @@ def main():
         fh.write("# sha256 of each fixture file and of the generator sources; rows = data rows "
                  "(0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by "
                  "tools/check_fixtures.py.\n")
-        for path, n in tracked:
-            fh.write(f"{sha256(path)}  {n}  {os.path.relpath(os.path.abspath(path), root)}\n")
+        fh.writelines(f"{sha256(path)}  {n}  {os.path.relpath(os.path.abspath(path), root)}\n" for path, n in tracked)
 
 
 if __name__ == "__main__":

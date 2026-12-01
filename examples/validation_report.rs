@@ -10,75 +10,76 @@
 #[path = "../tests/common/mod.rs"]
 mod common;
 
-use ricemath_cheb::{
-    Error, Float, Interval, barycentric_eval, barycentric_eval_first, barycentric_weights_first,
-    barycentric_weights_second, chebyshev_points_first, chebyshev_points_second, coeffs_to_values,
-    coeffs_to_values_first, definite_integral, derivative, eval_series, eval_series_on, from_fn,
-    from_fn_adaptive, hessenberg_eigenvalues, integral, roots, series_add, series_multiply,
-    values_first_to_coeffs, values_to_coeffs,
-};
-
-use common::planned::{
-    replay_adaptive, replay_add, replay_barycentric, replay_definite, replay_derivative,
-    replay_eigen, replay_from_fn, replay_integral, replay_multiply, replay_roots, replay_weights,
-    roots_work_len,
-};
-use common::seed::{
-    coeff_rows, eval_rows, point_sets, replay_coeffs_to_values, replay_eval_on, replay_eval_unit,
-    replay_points, replay_values_to_coeffs,
-};
+use common::planned::*;
+use common::seed::*;
 use common::{Table, eps, func, list, list_t, num};
-
-/// Routine order of the report: points, transforms, Clenshaw, barycentric, construction,
-/// calculus, algebra, eigenvalues, roots. Types follow each routine, `f64` then `f32`.
-const ROUTINES: [&str; 21] = [
-    "chebyshev_points_first",
-    "chebyshev_points_second",
-    "values_to_coeffs",
-    "coeffs_to_values",
-    "values_first_to_coeffs",
-    "coeffs_to_values_first",
-    "eval_series",
-    "eval_series_on",
-    "barycentric_weights_second",
-    "barycentric_weights_first",
-    "barycentric_eval",
-    "barycentric_eval_first",
-    "from_fn",
-    "from_fn_adaptive",
-    "derivative",
-    "integral",
-    "definite_integral",
-    "series_add",
-    "series_multiply",
-    "hessenberg_eigenvalues",
-    "roots",
-];
+use ricemath_cheb::*;
 
 fn main() {
     let path = std::env::args().nth(1).expect("give the output path");
-    let text = report();
-    std::fs::write(&path, text).unwrap_or_else(|err| panic!("{path}: {err}"));
-}
-
-fn report() -> String {
-    let mut lines = Vec::with_capacity(ROUTINES.len() * 2);
-    for name in ROUTINES {
-        emit(&mut lines, name, run::<f64>(name), run::<f32>(name));
+    let mut lines = Vec::new();
+    // Each entry names the public routine and its replay and measurement call.
+    // Keep routine order fixed; each entry emits f64, then f32.
+    macro_rules! entry {
+        ($name:ident, $run:ident($($arg:expr),*)) => {
+            for (ty, (rows, max)) in [("f64", $run::<f64>($($arg),*)), ("f32", $run::<f32>($($arg),*))] {
+                assert!(max.is_finite() && (0.0..=1.0).contains(&max));
+                let name = stringify!($name);
+                lines.push(format!(
+                    "{{\"routine\":\"{name}\",\"type\":\"{ty}\",\"rows\":{rows},\"max_route_o_units\":{max:.3e}}}"
+                ));
+            }
+        };
     }
-    format!("[\n{}\n]\n", lines.join(",\n"))
-}
-
-fn emit(lines: &mut Vec<String>, name: &str, f64s: (usize, f64), f32s: (usize, f64)) {
-    for (ty, (rows, max)) in [("f64", f64s), ("f32", f32s)] {
-        assert!(
-            max.is_finite() && max >= 0.0,
-            "{name} {ty}: route O error {max} is not finite and at least 0"
-        );
-        lines.push(format!(
-            "{{\"routine\":\"{name}\",\"type\":\"{ty}\",\"rows\":{rows},\"max_route_o_units\":{max:.3e}}}"
-        ));
-    }
+    entry!(
+        chebyshev_points_first,
+        grid("first", false, chebyshev_points_first)
+    );
+    entry!(
+        chebyshev_points_second,
+        grid("second", false, chebyshev_points_second)
+    );
+    entry!(
+        values_to_coeffs,
+        coeff_pair("second", true, values_to_coeffs)
+    );
+    entry!(
+        coeffs_to_values,
+        coeff_pair("second", false, coeffs_to_values)
+    );
+    entry!(
+        values_first_to_coeffs,
+        coeff_pair("first", true, values_first_to_coeffs)
+    );
+    entry!(
+        coeffs_to_values_first,
+        coeff_pair("first", false, coeffs_to_values_first)
+    );
+    entry!(eval_series, run_eval(true));
+    entry!(eval_series_on, run_eval(false));
+    entry!(
+        barycentric_weights_second,
+        grid("second", true, barycentric_weights_second)
+    );
+    entry!(
+        barycentric_weights_first,
+        grid("first", true, barycentric_weights_first)
+    );
+    entry!(barycentric_eval, run_bary("second", barycentric_eval));
+    entry!(
+        barycentric_eval_first,
+        run_bary("first", barycentric_eval_first)
+    );
+    entry!(from_fn, run_from_fn());
+    entry!(from_fn_adaptive, run_adaptive());
+    entry!(derivative, run_calculus("derivative"));
+    entry!(integral, run_calculus("integral"));
+    entry!(definite_integral, run_calculus("definite_integral"));
+    entry!(series_add, run_alg("add", true));
+    entry!(series_multiply, run_alg("multiply", false));
+    entry!(hessenberg_eigenvalues, run_eigen());
+    entry!(roots, run_roots());
+    std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n"))).unwrap();
 }
 
 fn keep(max: &mut f64, err: f64, bound: f64) {
@@ -97,33 +98,6 @@ fn keep_slice<T: Float>(max: &mut f64, got: &[T], oracle: &[f64], bound: f64) {
 
 fn ends<T: Float>(a: &str, b: &str) -> Interval<T> {
     Interval::new(T::from_f64(num(a)), T::from_f64(num(b))).unwrap()
-}
-
-fn run<T: Float>(name: &str) -> (usize, f64) {
-    match name {
-        "chebyshev_points_first" => grid::<T>("first", false, chebyshev_points_first),
-        "chebyshev_points_second" => grid::<T>("second", false, chebyshev_points_second),
-        "values_to_coeffs" => coeff_pair::<T>("second", true, values_to_coeffs),
-        "coeffs_to_values" => coeff_pair::<T>("second", false, coeffs_to_values),
-        "values_first_to_coeffs" => coeff_pair::<T>("first", true, values_first_to_coeffs),
-        "coeffs_to_values_first" => coeff_pair::<T>("first", false, coeffs_to_values_first),
-        "eval_series" => run_eval::<T>(true),
-        "eval_series_on" => run_eval::<T>(false),
-        "barycentric_weights_second" => grid::<T>("second", true, barycentric_weights_second),
-        "barycentric_weights_first" => grid::<T>("first", true, barycentric_weights_first),
-        "barycentric_eval" => run_bary::<T>("second", barycentric_eval),
-        "barycentric_eval_first" => run_bary::<T>("first", barycentric_eval_first),
-        "from_fn" => run_from_fn::<T>(),
-        "from_fn_adaptive" => run_adaptive::<T>(),
-        "derivative" => run_calc_slice::<T>("derivative", |n| n, derivative),
-        "integral" => run_calc_slice::<T>("integral", |n| n + 1, integral),
-        "definite_integral" => run_definite::<T>(),
-        "series_add" => run_alg::<T>("add", true),
-        "series_multiply" => run_alg::<T>("multiply", false),
-        "hessenberg_eigenvalues" => run_eigen::<T>(),
-        "roots" => run_roots::<T>(),
-        other => panic!("unknown routine {other}"),
-    }
 }
 
 fn grid<T: Float>(
@@ -256,10 +230,7 @@ fn run_adaptive<T: Float>() -> (usize, f64) {
         let tol = T::from_f64(num(&r[ix["tol"]]));
         let (nc, nw) = match r[ix["cap"]].split_once('/') {
             Some((c, w)) => (c.parse().unwrap(), w.parse().unwrap()),
-            None => {
-                let n: usize = r[ix["cap"]].parse().unwrap();
-                (n, n)
-            }
+            None => (r[ix["cap"]].parse().unwrap(), r[ix["cap"]].parse().unwrap()),
         };
         let mut coeffs = vec![T::ZERO; nc];
         let mut work = vec![T::ZERO; nw];
@@ -280,14 +251,11 @@ fn run_adaptive<T: Float>() -> (usize, f64) {
     (rows, max)
 }
 
-fn run_calc_slice<T: Float>(
-    op: &str,
-    out_len: fn(usize) -> usize,
-    f: impl Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error> + Copy,
-) -> (usize, f64) {
+fn run_calculus<T: Float>(op: &str) -> (usize, f64) {
     let rows = match op {
-        "derivative" => replay_derivative::<T, _>(f),
-        _ => replay_integral::<T, _>(f),
+        "derivative" => replay_derivative::<T, _>(derivative),
+        "integral" => replay_integral::<T, _>(integral),
+        _ => replay_definite::<T, _>(definite_integral),
     };
     let t = Table::read::<T>("calculus");
     let ix = t.index();
@@ -295,31 +263,16 @@ fn run_calc_slice<T: Float>(
     for r in t.rows.iter().filter(|r| r[ix["op"]] == op) {
         let iv = ends::<T>(&r[ix["a"]], &r[ix["b"]]);
         let c: Vec<T> = list_t(&r[ix["coeffs"]]);
-        let mut y = vec![T::ZERO; out_len(c.len())];
-        f(iv, &c, &mut y).unwrap();
+        let mut y = vec![T::ZERO; c.len() + usize::from(op == "integral")];
+        match op {
+            "derivative" => derivative(iv, &c, &mut y).unwrap(),
+            "integral" => integral(iv, &c, &mut y).unwrap(),
+            _ => y = vec![definite_integral(iv, &c).unwrap()],
+        }
         keep_slice(
             &mut max,
             &y,
             &list(&r[ix["o"]]),
-            num(&r[ix["k"]]) * num(&r[ix["unit"]]),
-        );
-    }
-    (rows, max)
-}
-
-fn run_definite<T: Float>() -> (usize, f64) {
-    let rows = replay_definite::<T, _>(definite_integral);
-    let t = Table::read::<T>("calculus");
-    let ix = t.index();
-    let mut max = 0.0;
-    for r in t.rows.iter().filter(|r| r[ix["op"]] == "definite_integral") {
-        let iv = ends::<T>(&r[ix["a"]], &r[ix["b"]]);
-        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
-        let y = definite_integral(iv, &c).unwrap();
-        let o = list(&r[ix["o"]])[0];
-        keep(
-            &mut max,
-            (y.to_f64() - o).abs(),
             num(&r[ix["k"]]) * num(&r[ix["unit"]]),
         );
     }

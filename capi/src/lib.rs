@@ -586,7 +586,10 @@ mod tests {
                 let mut b = a;
                 // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
                 unsafe {
-                    let weights: [(unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32, fn(&mut [$t]) -> _); 2] = [
+                    let weights: [(
+                        unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32,
+                        fn(&mut [$t]) -> _,
+                    ); 2] = [
                         ($w1, core::barycentric_weights_first::<$t>),
                         ($w2, core::barycentric_weights_second::<$t>),
                     ];
@@ -597,7 +600,10 @@ mod tests {
                     }
                     let values = [<$t>::from(2.0f32), 5.0, 7.0];
                     let mut value = <$t>::from(19.0f32);
-                    let evals: [(unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32, fn(&[$t], $t) -> _); 2] = [
+                    let evals: [(
+                        unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32,
+                        fn(&[$t], $t) -> _,
+                    ); 2] = [
                         ($ev, core::barycentric_eval::<$t>),
                         ($ef, core::barycentric_eval_first::<$t>),
                     ];
@@ -605,7 +611,11 @@ mod tests {
                         assert_eq!(export(input(&values), 0.25, &mut value), 0);
                         bits(&[value], &[reference(&values, 0.25).unwrap()]);
                     }
-                    type Calc = unsafe extern "C" fn(RmChebInterval<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>) -> i32;
+                    type Calc = unsafe extern "C" fn(
+                        RmChebInterval<$t>,
+                        RmChebSlice<$t>,
+                        RmChebSliceMut<$t>,
+                    ) -> i32;
                     let calculus: [(Calc, fn(Interval<$t>, &[$t], &mut [$t]) -> _, usize); 2] = [
                         ($der, core::derivative::<$t>, 3),
                         ($int, core::integral::<$t>, 4),
@@ -617,7 +627,11 @@ mod tests {
                     }
                     assert_eq!($def(iv, input(&c), &mut value), 0);
                     bits(&[value], &[core::definite_integral(ci, &c).unwrap()]);
-                    type Alg = unsafe extern "C" fn(RmChebSlice<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>) -> i32;
+                    type Alg = unsafe extern "C" fn(
+                        RmChebSlice<$t>,
+                        RmChebSlice<$t>,
+                        RmChebSliceMut<$t>,
+                    ) -> i32;
                     let algebra: [(Alg, fn(&[$t], &[$t], &mut [$t]) -> _, &[$t], usize); 2] = [
                         ($add, core::series_add::<$t>, &[3.0], 2),
                         ($mul, core::series_multiply::<$t>, &[3.0, 0.5], 3),
@@ -644,7 +658,8 @@ mod tests {
                     let mut work = [<$t>::from(19.0f32); 8];
                     let mut wc = work;
                     let mut count = 19;
-                    let root_cases: [(&[$t], usize); 2] = [(&[0.25, 1.0], 1), (&[0.0, 0.0, 1.0], 2)];
+                    let root_cases: [(&[$t], usize); 2] =
+                        [(&[0.25, 1.0], 1), (&[0.0, 0.0, 1.0], 2)];
                     for (coeffs, expected) in root_cases {
                         assert_eq!(
                             $roots(

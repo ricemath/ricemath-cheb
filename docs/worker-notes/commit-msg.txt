@@ -1,0 +1,6 @@
+CHEB-REFACTORY-3: clear indexing_slicing and large_stack_arrays in transform.rs and points.rs
+
+Lower tools/lint/baseline.txt for src/points.rs and src/transform.rs (both gone).
+Behaviour unchanged. Gate not run: the run was refused permission.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

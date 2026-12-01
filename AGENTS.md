@@ -42,11 +42,11 @@
    (`tests/<name>.rs`) and edits its own spec file (`spec/<name>.yaml`). It adds nothing to `src/lib.rs`,
    `src/float.rs`, `src/error.rs`, `src/interval.rs`, `src/points.rs`, `src/clenshaw.rs`,
    `src/transform.rs`, `tests/common/`, `tools/`, `README.md`, `PLAN.md` or `Cargo.toml`. It may call the
-   crate-internal helpers of those files.
+   crate-internal helpers of those files. Exception: a row with the key tail `C-LIBRARY-*` or `WASM-*` is not a function row: it edits exactly the file set that its text names (also `Cargo.toml`, `Cargo.lock`, `tools/gate.sh`, `README.md`, `CHANGELOG.md`, `PLAN.md`), and never `tests/fixtures/`, `tests/common/` or another file of `tools/`.
 2. The stub module doc gives the signatures to write. Keep them exactly.
 3. When the routines of a spec exist, set `status: implemented` in it. `tools/check_specs.py` checks this.
 4. A row adds at most 400 lines outside `tests/fixtures/` and at most 3 new files. No `unsafe`, no new
-   `allow` of a lint, no `todo!()`, no `unimplemented!()`, no allocation in `src/`.
+   `allow` of a lint, no `todo!()`, no `unimplemented!()`, no allocation in `src/`. Exception: the crate `capi/` (the C library) uses `unsafe` only at the C boundary, each time with a `// SAFETY:` comment; the core crate keeps `unsafe_code = "forbid"`.
 5. A row puts each new file in a folder (`src/`, `tests/`, `spec/`, `docs/`, `examples/`). A new file in
    the repository root is not saved by the factory. Every root file of release 0.1 is in the seed.
 6. A file that `tools/gate.sh` compares (for example `docs/validation-report.json`) is committed by the

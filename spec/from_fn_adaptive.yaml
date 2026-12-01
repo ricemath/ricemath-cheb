@@ -1,7 +1,7 @@
 # Spec of public routines; checked by tools/check_specs.py.
 name: from_fn_adaptive
 module: adaptive
-status: planned
+status: implemented
 row: ADAPTIVE-CONSTRUCTION-WITH-CHOPPING-RULE
 functions: [from_fn_adaptive]
 signatures: |

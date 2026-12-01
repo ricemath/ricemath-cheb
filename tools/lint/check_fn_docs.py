@@ -127,8 +127,8 @@ def self_test() -> None:
     """Given sample Rust items, verify passing docs and each rejection case."""
     docs = "/// # Usage\n/// # Examples\n/// # See also\n"
     result = "pub fn sample<T: Fn() -> ()>(x: T) -> core::result::Result<(), E> {}"
-    assert check_text(docs + "pub fn sample() {}", "sample.rs") == []
-    assert check_text(docs + "/// # Errors\n" + result, "sample.rs") == []
+    assert not check_text(docs + "pub fn sample() {}", "sample.rs")
+    assert not check_text(docs + "/// # Errors\n" + result, "sample.rs")
     for section in sorted(REQUIRED):
         source = docs.replace(f"/// # {section}\n", "") + "pub fn sample() {}"
         assert check_text(source, "sample.rs") == [f"sample.rs:3: sample: missing # {section}"]
@@ -137,17 +137,17 @@ def self_test() -> None:
         "sample.rs:1: bare: missing # Examples, # See also, # Usage",
     ]
     attributes = '#[must_use]\n#[cfg_attr(feature = "std", inline)]\n'
-    assert check_text(docs + attributes + "pub const fn sample() {}", "sample.rs") == []
-    assert check_text(docs + "pub fn sample(x: Result<(), E>) {}", "sample.rs") == []
-    assert check_text(docs + "pub fn sample<T: Fn() -> Result<(), E>>(x: T) {}", "s") == []
-    assert check_text(docs + "pub fn sample() -> T where T: Fn() -> Result<(), E> {}", "s") == []
-    assert check_text("pub(crate) fn internal() {}\nfn private() {}", "sample.rs") == []
+    assert not check_text(docs + attributes + "pub const fn sample() {}", "sample.rs")
+    assert not check_text(docs + "pub fn sample(x: Result<(), E>) {}", "sample.rs")
+    assert not check_text(docs + "pub fn sample<T: Fn() -> Result<(), E>>(x: T) {}", "s")
+    assert not check_text(docs + "pub fn sample() -> T where T: Fn() -> Result<(), E> {}", "s")
+    assert not check_text("pub(crate) fn internal() {}\nfn private() {}", "sample.rs")
     ignored = """// pub fn comment() {}
 /* outer /* pub fn nested() {} */ */
 const S: &str = "pub fn string() {}";
 const R: &str = r##"pub fn raw() {}"##;
 """
-    assert check_text(ignored, "sample.rs") == []
+    assert not check_text(ignored, "sample.rs")
     assert check_text(ignored + "pub fn real() {}", "sample.rs") == [
         "sample.rs:5: real: missing # Examples, # See also, # Usage",
     ]

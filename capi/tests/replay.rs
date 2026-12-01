@@ -1,13 +1,27 @@
 //! Compare the C value routines with the core on every fixture input.
-use ricemath_cheb::{Error, Float, Interval};
+use ricemath_cheb::{Error, Interval};
 use ricemath_cheb_capi::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn input<T>(s: &[T]) -> RmChebSlice<T> {
-    RmChebSlice { ptr: if s.is_empty() { std::ptr::null() } else { s.as_ptr() }, len: s.len() }
+    RmChebSlice {
+        ptr: if s.is_empty() {
+            std::ptr::null()
+        } else {
+            s.as_ptr()
+        },
+        len: s.len(),
+    }
 }
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
-    RmChebSliceMut { ptr: if s.is_empty() { std::ptr::null_mut() } else { s.as_mut_ptr() }, len: s.len() }
+    RmChebSliceMut {
+        ptr: if s.is_empty() {
+            std::ptr::null_mut()
+        } else {
+            s.as_mut_ptr()
+        },
+        len: s.len(),
+    }
 }
 fn record() -> RmChebError {
     let mut e = error_record(&Error::EmptySlice { name: "sentinel" });
@@ -15,24 +29,64 @@ fn record() -> RmChebError {
     assert_eq!(unsafe { rm_cheb_last_error(&mut e) }, 0);
     e
 }
-macro_rules! choose64 { ($a:ident, $b:ident) => { $a }; }
-macro_rules! choose32 { ($a:ident, $b:ident) => { $b }; }
+macro_rules! choose64 {
+    ($a:ident, $b:ident) => {
+        $a
+    };
+}
+macro_rules! choose32 {
+    ($a:ident, $b:ident) => {
+        $b
+    };
+}
 macro_rules! arg {
-    (core S $a:ident) => { &$a };
-    (core M $a:ident) => { &mut $a };
-    (core I $a:ident) => { $a };
-    (core V $a:ident) => { $a };
-    (core N $a:ident) => { $a };
-    (c S $a:ident) => { input(&$a) };
-    (c M $a:ident) => { output(&mut $a) };
-    (c I $a:ident) => { RmChebInterval { a: $a.a(), b: $a.b() } };
-    (c V $a:ident) => { $a };
-    (c N $a:ident) => { $a };
+    (core S $a:ident) => {
+        &$a
+    };
+    (core M $a:ident) => {
+        &mut $a
+    };
+    (core I $a:ident) => {
+        $a
+    };
+    (core V $a:ident) => {
+        $a
+    };
+    (core N $a:ident) => {
+        $a
+    };
+    (c S $a:ident) => {
+        input(&$a)
+    };
+    (c M $a:ident) => {
+        output(&mut $a)
+    };
+    (c I $a:ident) => {
+        RmChebInterval {
+            a: $a.a(),
+            b: $a.b(),
+        }
+    };
+    (c V $a:ident) => {
+        $a
+    };
+    (c N $a:ident) => {
+        $a
+    };
 }
 macro_rules! result {
-    (unit, $r:expr, $y:ident) => { $r.map(|()| 0) };
-    (roots, $r:expr, $y:ident) => { $r };
-    (scalar, $r:expr, $y:ident) => { $r.map(|v| { $y[0] = v; 0 }) };
+    (unit, $r:expr, $y:ident) => {
+        $r.map(|()| 0)
+    };
+    (roots, $r:expr, $y:ident) => {
+        $r
+    };
+    (scalar, $r:expr, $y:ident) => {
+        $r.map(|v| {
+            $y[0] = v;
+            0
+        })
+    };
 }
 macro_rules! foreign {
     (unit, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a),*) }};
@@ -55,8 +109,10 @@ macro_rules! replay {
                 let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
                 let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
                 let (mut calls, mut errors, mut probe_calls, mut probe_errors) = (0, 0, 0, 0);
+                let rows: Vec<_> = lines.collect();
+                for probe in 0..3 {
                 let mut point_sets = BTreeSet::new();
-                for (line, row) in lines {
+                for &(line, row) in &rows {
                     let fields: Vec<_> = row.split('\t').collect();
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
                     let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
@@ -66,8 +122,7 @@ macro_rules! replay {
                     };
                     let kind = if columns.contains(&"kind") { get("kind") } else { "" };
                     if base == "points" && !point_sets.insert((kind, get("n"))) { continue; }
-                    // Reuse the first input row for each routine for the two probes.
-                    for probe in 0..3 {
+                    // After replay, reuse the first input row for each routine for probes.
                         let mut u = match base {
                             "coeffs" | "interp" => list("values"),
                             "eval" | "calculus" | "roots" => list("coeffs"),
@@ -113,6 +168,7 @@ macro_rules! replay {
                                     let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, $d(arg!(c $d k $d a)),*) };
                                     let at = format!("{file} {routine} row {} probe {probe}", line + 1);
                                     let got_record = record();
+                                    if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
                                     match expected {
                                         Ok(expected_count) => {
                                             let bits = |s: &[$t]| s.iter().map(|v| v.to_bits()).collect::<Vec<_>>();

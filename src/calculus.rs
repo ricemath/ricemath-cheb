@@ -74,11 +74,7 @@ pub fn derivative<T: Float>(
 /// integral(Interval::new(0.0_f64, 4.0).unwrap(), &[3.0], &mut out).unwrap();
 /// assert_eq!(out, [6.0, 6.0]);
 /// ```
-pub fn integral<T: Float>(
-    interval: Interval<T>,
-    coeffs: &[T],
-    out: &mut [T],
-) -> Result<(), Error> {
+pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     let n = coeffs.len();
     check_len("out", out.len(), n + 1)?;

@@ -10,7 +10,24 @@ The module is a thin layer over the Rust crate. It is not published.
 | 2 | Calculus, algebra, eigenvalues, roots, host callback | done |
 | 3 | JavaScript wrapper wasm/js/ with types | done |
 | 4 | Gate step: build, types check, fixture replay under Node with equal bits | done |
-| 5 | Document, Node example, README | planned |
+| 5 | Document, Node example, README | done |
+
+## Build
+
+The owner installs the target once:
+
+```sh
+rustup target add wasm32-unknown-unknown
+```
+
+The gate does not install the target. Build the module from the repository root:
+
+```sh
+cargo build --release --target wasm32-unknown-unknown -p ricemath-cheb-wasm
+```
+
+The output is `target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm`.
+This build needs no wasm-bindgen, wasm-pack, or npm.
 
 ## Module ABI
 
@@ -93,15 +110,39 @@ The wrapper keeps an array of JavaScript functions. A call with a function pushe
 
 `f32` calls `rm_cheb_wasm_call_f32`. The module rounds each float argument to `f32`. Each result is an `f32` value. A callback gets and returns `f32` values: the sample is an `f32` widened to `f64`, and the module rounds the return value to `f32`.
 
-`bytes` below is the module file as an `ArrayBuffer`.
+## Use from Node
+
+Run this ES module from the repository root after the build:
 
 ```js
-import { load } from "./cheb.js";
+import { readFileSync } from "node:fs";
+import { load } from "./wasm/js/cheb.js";
 
-const cheb = await load(bytes);
-const roots = cheb.f64.roots(-1, 1, [-0.5, 0, 1]);
+const m = await load(readFileSync(
+  "target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm",
+));
+const coeffs = m.f64.fromFn(t => 2 * t - 1, 0, 1, 2);
+console.log(Array.from(coeffs));
 ```
 
+The callback is a plain JavaScript function. The series of `2 t - 1` on
+`[0, 1]` has coefficients `[0, 1]`.
+
+## Rules
+
+- Use one instance for one thread. Its arguments, results, and error record are mutable state.
+- The only import is `env.rm_cheb_host`. `load` supplies it.
+- A callback must return a number. A value that is not finite stops the routine
+  with status 1 and input name `f`. The wrapper throws a callback exception again.
+- The `f32` object rounds each float argument to f32 and returns f32 values.
+  Lists use `Float64Array` storage, with each f32 value widened exactly to f64.
+- A length argument must be a whole number from 0 to 16777216.
+  Each routine also applies its own range checks.
+- The core limits are `MAX_LEN = 4097` for series and transforms and
+  `MAX_ORDER = 256` for the eigenvalue solver and root degree.
+- A Rust panic is a `WebAssembly.RuntimeError`.
+- `@ricemath/cheb` in `wasm/js/package.json` is private and not published.
+- A browser example page is not made yet.
 
 ## Tests and proof of equal bits
 
@@ -111,3 +152,27 @@ Each tab-separated record has `R`, type, routine, `file:row` (one-based), test f
 `wasm/tests/check-types.mjs` checks JavaScript exports, value declarations, interface members, and package fields. Output: `types check: 3 exports, 6 declarations, 29 members match`.
 `wasm/tests/replay.mjs` checks the sole host import and compares status, error input, result count, and every result bit. It requires all 21 routines in each type and checks named wrapper members and the crate version. Output: `wasm replay: 4163 calls with equal bits (f64 2083, f32 2080), 17 wrapper checks`.
 The checks use Node standard library modules only. No package install is needed.
+
+## Example
+
+[`wasm/js/example.mjs`](../wasm/js/example.mjs) constructs, evaluates, and integrates
+an adaptive series for `exp(t)`. It also finds roots, makes f32 points, constructs
+a series with a JavaScript callback, and reads a `ChebError`.
+The gate copies the built module to `target/wasm/` and runs:
+
+```sh
+node wasm/js/example.mjs target/wasm/ricemath_cheb_wasm.wasm
+```
+
+The gate compares the output with this block:
+
+<!-- expected output of wasm/js/example.mjs -->
+```text
+adaptive: 11
+value: 1.6487212707001278
+integral: 1.7182818284590451
+roots: -0.86602540378443871 0.86602540378443860
+points: -1.00000000 -0.707106769 0.00000000 0.707106769 1.00000000
+callback: 0 1
+error: 5 empty_slice coeffs
+```

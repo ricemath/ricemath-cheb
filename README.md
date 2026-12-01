@@ -122,6 +122,11 @@ The specs in `spec/` cite these sources. The read state is as the specs record i
 - Golub and Van Loan, Matrix Computations, 4th ed. (read: none).
 - numpy 2.3.5 `numpy.polynomial.chebyshev` and `numpy.linalg.eigvals`, chebfun and chebpy: reference values or behaviour only; source not read.
 
+## JavaScript and WebAssembly
+
+The WebAssembly module gives every routine to JavaScript with the bits of the Rust result.
+Callbacks are plain JavaScript functions. The wrapper is not published; see [docs/wasm.md](docs/wasm.md).
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check the crate.

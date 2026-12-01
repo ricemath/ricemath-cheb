@@ -18,8 +18,8 @@ def mask_rust(text: str) -> str:
     pos = 0
     while match := pattern.search(text, pos):
         start, end = match.span()
-        token = match[0]
-        if token == "/*":
+        fragment = match[0]
+        if fragment == "/*":
             depth = 1
             while depth and end < len(text):
                 pair = text[end:end + 2]
@@ -59,8 +59,8 @@ def doc_block(text: str, masked: str, start: int) -> str:
             break
         end = len(prefix) - 1
     docs = []
-    for line in reversed(text[:end].splitlines()):
-        line = line.strip()
+    for raw_line in reversed(text[:end].splitlines()):
+        line = raw_line.strip()
         if not line:
             continue
         if not line.startswith("///") or line.startswith("////"):
@@ -142,11 +142,11 @@ def self_test() -> None:
     assert check_text(docs + "pub fn sample<T: Fn() -> Result<(), E>>(x: T) {}", "s") == []
     assert check_text(docs + "pub fn sample() -> T where T: Fn() -> Result<(), E> {}", "s") == []
     assert check_text("pub(crate) fn internal() {}\nfn private() {}", "sample.rs") == []
-    ignored = '''// pub fn comment() {}
+    ignored = """// pub fn comment() {}
 /* outer /* pub fn nested() {} */ */
 const S: &str = "pub fn string() {}";
 const R: &str = r##"pub fn raw() {}"##;
-'''
+"""
     assert check_text(ignored, "sample.rs") == []
     assert check_text(ignored + "pub fn real() {}", "sample.rs") == [
         "sample.rs:5: real: missing # Examples, # See also, # Usage",
@@ -169,7 +169,8 @@ def main() -> int:
         return 0
     faults = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
-        faults.extend(check_text(path.read_text(encoding="utf-8"), path.relative_to(ROOT).as_posix()))
+        text = path.read_text(encoding="utf-8")
+        faults.extend(check_text(text, path.relative_to(ROOT).as_posix()))
     for fault in faults:
         print(fault)
     if not faults:

@@ -559,225 +559,258 @@ mod tests {
     }
     cases!(double, f64, rm_cheb_chebyshev_points_first, rm_cheb_chebyshev_points_second, rm_cheb_eval_series, rm_cheb_eval_series_on, rm_cheb_values_to_coeffs => values_to_coeffs, rm_cheb_coeffs_to_values => coeffs_to_values, rm_cheb_values_first_to_coeffs => values_first_to_coeffs, rm_cheb_coeffs_to_values_first => coeffs_to_values_first);
     cases!(single, f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_chebyshev_points_second_f32, rm_cheb_eval_series_f32, rm_cheb_eval_series_on_f32, rm_cheb_values_to_coeffs_f32 => values_to_coeffs, rm_cheb_coeffs_to_values_f32 => coeffs_to_values, rm_cheb_values_first_to_coeffs_f32 => values_first_to_coeffs, rm_cheb_coeffs_to_values_first_f32 => coeffs_to_values_first);
+    // Given invalid inputs, the C status and record must match the core error.
+    macro_rules! error {
+        ($call:expr, $core:expr, $status:expr, $name:expr) => {
+            assert_eq!($call, $status);
+            assert_eq!(last(), error_record(&$core.unwrap_err()));
+            assert_eq!(text(&last().name), ($name).as_bytes());
+        };
+    }
     // Given valid inputs, each C call must match all core output bits in both types.
     macro_rules! extended_cases {
-        ($test:ident, $t:ty, $w1:ident, $w2:ident, $ev:ident, $ef:ident,
+        ($module:ident, $t:ty, $w1:ident, $w2:ident, $ev:ident, $ef:ident,
          $der:ident, $int:ident, $def:ident, $add:ident, $mul:ident, $eig:ident, $roots:ident) => {
-            #[test]
-            fn $test() {
-                use ricemath_cheb as core;
-                let bits = |a: &[$t], b: &[$t]| {
+            mod $module {
+                use super::*;
+                use ricemath_cheb as cheb;
+                type Calc = unsafe extern "C" fn(
+                    RmChebInterval<$t>,
+                    RmChebSlice<$t>,
+                    RmChebSliceMut<$t>,
+                ) -> i32;
+                type Alg = unsafe extern "C" fn(
+                    RmChebSlice<$t>,
+                    RmChebSlice<$t>,
+                    RmChebSliceMut<$t>,
+                ) -> i32;
+                fn bits(a: &[$t], b: &[$t]) {
                     assert_eq!(a.len(), b.len());
                     for (a, b) in a.iter().zip(b) {
                         assert_eq!(a.to_bits(), b.to_bits());
                     }
-                };
-                let iv = RmChebInterval {
-                    a: <$t>::from(0.0f32),
-                    b: 4.0,
-                };
-                let ci = Interval::new(iv.a, iv.b).unwrap();
-                let unit = RmChebInterval {
-                    a: <$t>::from(-1.0f32),
-                    b: 1.0,
-                };
-                let c = [<$t>::from(1.0f32), 4.0, 0.5];
-                let mut a = [<$t>::from(19.0f32); 5];
-                let mut b = a;
-                // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
-                unsafe {
-                    let weights: [(
-                        unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32,
-                        fn(&mut [$t]) -> _,
-                    ); 2] = [
-                        ($w1, core::barycentric_weights_first::<$t>),
-                        ($w2, core::barycentric_weights_second::<$t>),
-                    ];
-                    for (export, reference) in weights {
-                        assert_eq!(export(output(&mut a)), 0);
-                        reference(&mut b).unwrap();
-                        bits(&a, &b);
+                }
+                fn wide() -> RmChebInterval<$t> {
+                    RmChebInterval {
+                        a: <$t>::from(0.0f32),
+                        b: 4.0,
                     }
-                    let values = [<$t>::from(2.0f32), 5.0, 7.0];
-                    let mut value = <$t>::from(19.0f32);
-                    let evals: [(
-                        unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32,
-                        fn(&[$t], $t) -> _,
-                    ); 2] = [
-                        ($ev, core::barycentric_eval::<$t>),
-                        ($ef, core::barycentric_eval_first::<$t>),
-                    ];
-                    for (export, reference) in evals {
-                        assert_eq!(export(input(&values), 0.25, &mut value), 0);
-                        bits(&[value], &[reference(&values, 0.25).unwrap()]);
+                }
+                fn unit_interval() -> RmChebInterval<$t> {
+                    RmChebInterval {
+                        a: <$t>::from(-1.0f32),
+                        b: 1.0,
                     }
-                    type Calc = unsafe extern "C" fn(
-                        RmChebInterval<$t>,
-                        RmChebSlice<$t>,
-                        RmChebSliceMut<$t>,
-                    ) -> i32;
-                    let calculus: [(Calc, fn(Interval<$t>, &[$t], &mut [$t]) -> _, usize); 2] = [
-                        ($der, core::derivative::<$t>, 3),
-                        ($int, core::integral::<$t>, 4),
-                    ];
-                    for (export, reference, n) in calculus {
-                        assert_eq!(export(iv, input(&c), output(&mut a[..n])), 0);
-                        reference(ci, &c, &mut b[..n]).unwrap();
-                        bits(&a[..n], &b[..n]);
+                }
+                fn series() -> [$t; 3] {
+                    [<$t>::from(1.0f32), 4.0, 0.5]
+                }
+                #[test]
+                fn weights_evals_calculus() {
+                    let (iv, c) = (wide(), series());
+                    let ci = Interval::new(iv.a, iv.b).unwrap();
+                    let mut a = [<$t>::from(19.0f32); 5];
+                    let mut b = a;
+                    // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
+                    unsafe {
+                        let weights: [(
+                            unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32,
+                            fn(&mut [$t]) -> _,
+                        ); 2] = [
+                            ($w1, cheb::barycentric_weights_first::<$t>),
+                            ($w2, cheb::barycentric_weights_second::<$t>),
+                        ];
+                        for (export, reference) in weights {
+                            assert_eq!(export(output(&mut a)), 0);
+                            reference(&mut b).unwrap();
+                            bits(&a, &b);
+                        }
+                        let values = [<$t>::from(2.0f32), 5.0, 7.0];
+                        let mut value = <$t>::from(19.0f32);
+                        let evals: [(
+                            unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32,
+                            fn(&[$t], $t) -> _,
+                        ); 2] = [
+                            ($ev, cheb::barycentric_eval::<$t>),
+                            ($ef, cheb::barycentric_eval_first::<$t>),
+                        ];
+                        for (export, reference) in evals {
+                            assert_eq!(export(input(&values), 0.25, &mut value), 0);
+                            bits(&[value], &[reference(&values, 0.25).unwrap()]);
+                        }
+                        let calculus: [(Calc, fn(Interval<$t>, &[$t], &mut [$t]) -> _, usize); 2] =
+                            [($der, cheb::derivative::<$t>, 3), ($int, cheb::integral::<$t>, 4)];
+                        for (export, reference, n) in calculus {
+                            assert_eq!(export(iv, input(&c), output(&mut a[..n])), 0);
+                            reference(ci, &c, &mut b[..n]).unwrap();
+                            bits(&a[..n], &b[..n]);
+                        }
+                        assert_eq!($def(iv, input(&c), &mut value), 0);
+                        bits(&[value], &[cheb::definite_integral(ci, &c).unwrap()]);
                     }
-                    assert_eq!($def(iv, input(&c), &mut value), 0);
-                    bits(&[value], &[core::definite_integral(ci, &c).unwrap()]);
-                    type Alg = unsafe extern "C" fn(
-                        RmChebSlice<$t>,
-                        RmChebSlice<$t>,
-                        RmChebSliceMut<$t>,
-                    ) -> i32;
-                    let algebra: [(Alg, fn(&[$t], &[$t], &mut [$t]) -> _, &[$t], usize); 2] = [
-                        ($add, core::series_add::<$t>, &[3.0], 2),
-                        ($mul, core::series_multiply::<$t>, &[3.0, 0.5], 3),
-                    ];
-                    for (export, reference, rhs, n) in algebra {
-                        let lhs = [<$t>::from(1.0f32), 2.0];
-                        assert_eq!(export(input(&lhs), input(rhs), output(&mut a[..n])), 0);
-                        reference(&lhs, rhs, &mut b[..n]).unwrap();
-                        bits(&a[..n], &b[..n]);
+                }
+                #[test]
+                fn algebra_eigenvalues_roots() {
+                    let unit = unit_interval();
+                    let mut a = [<$t>::from(19.0f32); 5];
+                    let mut b = a;
+                    // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
+                    unsafe {
+                        let algebra: [(Alg, fn(&[$t], &[$t], &mut [$t]) -> _, &[$t], usize); 2] = [
+                            ($add, cheb::series_add::<$t>, &[3.0], 2),
+                            ($mul, cheb::series_multiply::<$t>, &[3.0, 0.5], 3),
+                        ];
+                        for (export, reference, rhs, n) in algebra {
+                            let lhs = [<$t>::from(1.0f32), 2.0];
+                            assert_eq!(export(input(&lhs), input(rhs), output(&mut a[..n])), 0);
+                            reference(&lhs, rhs, &mut b[..n]).unwrap();
+                            bits(&a[..n], &b[..n]);
+                        }
+                        let mut h = [<$t>::from(0.0f32), -1.0, 1.0, 0.0];
+                        let mut hc = h;
+                        let mut re = [<$t>::from(19.0f32); 2];
+                        let mut im = re;
+                        let mut rc = re;
+                        let mut ic = re;
+                        assert_eq!($eig(output(&mut h), 2, output(&mut re), output(&mut im)), 0);
+                        cheb::hessenberg_eigenvalues(&mut hc, 2, &mut rc, &mut ic).unwrap();
+                        bits(&h, &hc);
+                        bits(&re, &rc);
+                        bits(&im, &ic);
+                        assert_eq!(re, [0.0, 0.0]);
+                        assert_eq!(im, [-1.0, 1.0]);
+                        let mut work = [<$t>::from(19.0f32); 8];
+                        let mut wc = work;
+                        let mut count = 19;
+                        let root_cases: [(&[$t], usize); 2] =
+                            [(&[0.25, 1.0], 1), (&[0.0, 0.0, 1.0], 2)];
+                        for (coeffs, expected) in root_cases {
+                            let out = output(&mut a);
+                            assert_eq!(
+                                $roots(unit, input(coeffs), out, output(&mut work), &mut count),
+                                0
+                            );
+                            let n = cheb::roots(Interval::unit(), coeffs, &mut b, &mut wc).unwrap();
+                            assert_eq!(count, expected);
+                            assert_eq!(count, n);
+                            bits(&a[..n], &b[..n]);
+                            bits(&work, &wc);
+                        }
                     }
+                }
+                #[test]
+                fn root_errors() {
+                    let (iv, unit) = (wide(), unit_interval());
+                    let mut a = [<$t>::from(19.0f32); 5];
+                    let mut b = a;
+                    let mut work = [<$t>::from(19.0f32); 8];
+                    let mut wc = work;
+                    let mut count = 19;
+                    let t2 = [<$t>::from(0.0f32), 0.0, 1.0];
+                    let zero = [<$t>::from(0.0f32); 2];
+                    // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
+                    unsafe {
+                        error!(
+                            $roots(
+                                unit,
+                                input(&t2),
+                                output(&mut a),
+                                output(&mut work[..1]),
+                                &mut count
+                            ),
+                            cheb::roots(Interval::unit(), &t2, &mut b, &mut wc[..1]),
+                            4,
+                            "work"
+                        );
+                        assert_eq!(last().expected, 8);
+                        assert_eq!(count, 19);
+                        error!(
+                            $roots(
+                                unit,
+                                input(&zero),
+                                output(&mut a),
+                                output(&mut work),
+                                &mut count
+                            ),
+                            cheb::roots(Interval::unit(), &zero, &mut b, &mut wc),
+                            1,
+                            "coeffs"
+                        );
+                        let before = a;
+                        let wb = work;
+                        assert_eq!(
+                            $roots(
+                                unit,
+                                input(&t2),
+                                output(&mut a),
+                                output(&mut work),
+                                ptr::null_mut()
+                            ),
+                            7
+                        );
+                        assert_eq!(text(&last().name), b"count");
+                        bits(&a, &before);
+                        bits(&work, &wb);
+                        // Null count wins over an invalid input pointer and interval.
+                        let bad = RmChebSlice {
+                            ptr: ptr::null(),
+                            len: 3,
+                        };
+                        assert_eq!(
+                            $roots(iv, bad, output(&mut a), output(&mut work), ptr::null_mut()),
+                            7
+                        );
+                    }
+                }
+                #[test]
+                fn series_errors() {
+                    let (iv, c) = (wide(), series());
+                    let ci = Interval::new(iv.a, iv.b).unwrap();
+                    let mut a = [<$t>::from(19.0f32); 5];
+                    let mut b = a;
                     let mut h = [<$t>::from(0.0f32), -1.0, 1.0, 0.0];
                     let mut hc = h;
                     let mut re = [<$t>::from(19.0f32); 2];
                     let mut im = re;
                     let mut rc = re;
                     let mut ic = re;
-                    assert_eq!($eig(output(&mut h), 2, output(&mut re), output(&mut im)), 0);
-                    core::hessenberg_eigenvalues(&mut hc, 2, &mut rc, &mut ic).unwrap();
-                    bits(&h, &hc);
-                    bits(&re, &rc);
-                    bits(&im, &ic);
-                    assert_eq!(re, [0.0, 0.0]);
-                    assert_eq!(im, [-1.0, 1.0]);
-                    let mut work = [<$t>::from(19.0f32); 8];
-                    let mut wc = work;
-                    let mut count = 19;
-                    let root_cases: [(&[$t], usize); 2] =
-                        [(&[0.25, 1.0], 1), (&[0.0, 0.0, 1.0], 2)];
-                    for (coeffs, expected) in root_cases {
-                        assert_eq!(
-                            $roots(
-                                unit,
-                                input(coeffs),
-                                output(&mut a),
-                                output(&mut work),
-                                &mut count
-                            ),
-                            0
-                        );
-                        let n = core::roots(Interval::unit(), coeffs, &mut b, &mut wc).unwrap();
-                        assert_eq!(count, expected);
-                        assert_eq!(count, n);
-                        bits(&a[..n], &b[..n]);
-                        bits(&work, &wc);
-                    }
-                    // Given invalid inputs, the C status and record must match the core error.
-                    macro_rules! error {
-                        ($call:expr, $core:expr, $status:expr, $name:expr) => {
-                            assert_eq!($call, $status);
-                            assert_eq!(last(), error_record(&$core.unwrap_err()));
-                            assert_eq!(text(&last().name), ($name).as_bytes());
-                        };
-                    }
-                    error!(
-                        $der(iv, input(&c), output(&mut a[..2])),
-                        core::derivative(ci, &c, &mut b[..2]),
-                        3,
-                        "out"
-                    );
-                    assert_eq!((last().expected, last().found), (3, 2));
-                    let t2 = [<$t>::from(0.0f32), 0.0, 1.0];
-                    error!(
-                        $roots(
-                            unit,
-                            input(&t2),
-                            output(&mut a),
-                            output(&mut work[..1]),
-                            &mut count
-                        ),
-                        core::roots(Interval::unit(), &t2, &mut b, &mut wc[..1]),
-                        4,
-                        "work"
-                    );
-                    assert_eq!(last().expected, 8);
-                    assert_eq!(count, 2);
-                    let zero = [<$t>::from(0.0f32); 2];
-                    error!(
-                        $roots(
-                            unit,
-                            input(&zero),
-                            output(&mut a),
-                            output(&mut work),
-                            &mut count
-                        ),
-                        core::roots(Interval::unit(), &zero, &mut b, &mut wc),
-                        1,
-                        "coeffs"
-                    );
-                    let before = a;
-                    let wb = work;
-                    assert_eq!(
-                        $roots(
-                            unit,
-                            input(&t2),
-                            output(&mut a),
-                            output(&mut work),
-                            ptr::null_mut()
-                        ),
-                        7
-                    );
-                    assert_eq!(text(&last().name), b"count");
-                    bits(&a, &before);
-                    bits(&work, &wb);
-                    // Null count wins over an invalid input pointer and interval.
-                    assert_eq!(
-                        $roots(
-                            iv,
-                            RmChebSlice {
-                                ptr: ptr::null(),
-                                len: 3
-                            },
-                            output(&mut a),
-                            output(&mut work),
-                            ptr::null_mut()
-                        ),
-                        7
-                    );
-                    for n in [0, 257] {
+                    let values = [<$t>::from(2.0f32), 5.0, 7.0];
+                    let mut value = <$t>::from(19.0f32);
+                    // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
+                    unsafe {
                         error!(
-                            $eig(output(&mut h), n, output(&mut re), output(&mut im)),
-                            core::hessenberg_eigenvalues(&mut hc, n, &mut rc, &mut ic),
-                            if n == 0 { 5 } else { 2 },
-                            if n == 0 { "h" } else { "n" }
+                            $der(iv, input(&c), output(&mut a[..2])),
+                            cheb::derivative(ci, &c, &mut b[..2]),
+                            3,
+                            "out"
                         );
+                        assert_eq!((last().expected, last().found), (3, 2));
+                        for n in [0, 257] {
+                            error!(
+                                $eig(output(&mut h), n, output(&mut re), output(&mut im)),
+                                cheb::hessenberg_eigenvalues(&mut hc, n, &mut rc, &mut ic),
+                                if n == 0 { 5 } else { 2 },
+                                if n == 0 { "h" } else { "n" }
+                            );
+                        }
+                        let empty = RmChebSliceMut {
+                            ptr: ptr::null_mut(),
+                            len: 0,
+                        };
+                        error!(
+                            $mul(input(&c), input(&c), empty),
+                            cheb::series_multiply(&c, &c, &mut []),
+                            5,
+                            "out"
+                        );
+                        error!(
+                            $ev(input(&values), <$t>::NAN, &mut value),
+                            cheb::barycentric_eval(&values, <$t>::NAN),
+                            1,
+                            "x"
+                        );
+                        assert_eq!(value.to_bits(), (<$t>::from(19.0f32)).to_bits());
                     }
-                    error!(
-                        $mul(
-                            input(&c),
-                            input(&c),
-                            RmChebSliceMut {
-                                ptr: ptr::null_mut(),
-                                len: 0
-                            }
-                        ),
-                        core::series_multiply(&c, &c, &mut []),
-                        5,
-                        "out"
-                    );
-                    value = 19.0;
-                    error!(
-                        $ev(input(&values), <$t>::NAN, &mut value),
-                        core::barycentric_eval(&values, <$t>::NAN),
-                        1,
-                        "x"
-                    );
-                    assert_eq!(value.to_bits(), (<$t>::from(19.0f32)).to_bits());
                 }
             }
         };

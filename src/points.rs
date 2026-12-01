@@ -6,10 +6,6 @@
 //! symmetric to the last bit. Written in the seed of the crate from these formulas. Spec:
 //! `spec/chebyshev_points.yaml`.
 
-#![expect(
-    clippy::large_stack_arrays,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, check_slice};
 use crate::float::Float;
 
@@ -106,6 +102,10 @@ pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::large_stack_arrays,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 mod tests {
     use super::{chebyshev_points_first, chebyshev_points_second};
     use crate::error::{Error, MAX_LEN};

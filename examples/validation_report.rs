@@ -8,10 +8,10 @@
 //! A replay helper panics when a row fails, so a written file means that every row passed.
 #[path = "../tests/common/mod.rs"]
 mod common;
-use common::planned::*;
-use common::seed::*;
+use common::planned::{replay_weights, replay_barycentric, replay_from_fn, replay_adaptive, replay_derivative, replay_integral, replay_definite, replay_add, replay_multiply, replay_eigen, replay_roots, roots_work_len};
+use common::seed::{replay_points, point_sets, replay_values_to_coeffs, replay_coeffs_to_values, coeff_rows, replay_eval_unit, replay_eval_on, eval_rows};
 use common::{Table, eps, func, list, list_t, num};
-use ricemath_cheb::*;
+use ricemath_cheb::{chebyshev_points_first, Float, chebyshev_points_second, values_to_coeffs, coeffs_to_values, values_first_to_coeffs, coeffs_to_values_first, barycentric_weights_second, barycentric_weights_first, barycentric_eval, barycentric_eval_first, Interval, Error, eval_series, eval_series_on, from_fn, from_fn_adaptive, derivative, integral, definite_integral, series_add, series_multiply, hessenberg_eigenvalues, roots};
 fn main() {
     let path = std::env::args().nth(1).expect("give the output path");
     let mut lines = Vec::new();

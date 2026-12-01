@@ -33,7 +33,7 @@ fn product_matches_the_product_of_the_values() {
     series_multiply(&a, &b, &mut p).unwrap();
     let tol = 64.0 * f64::EPSILON;
     for k in 0..21 {
-        let x = -1.0 + 2.0 * (k as f64) / 20.0;
+        let x = -1.0 + 2.0 * f64::from(k) / 20.0;
         let left = eval_series(&p, x).unwrap();
         let right = eval_series(&a, x).unwrap() * eval_series(&b, x).unwrap();
         assert!((left - right).abs() <= tol, "x = {x}: {left} vs {right}");

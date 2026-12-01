@@ -34,3 +34,40 @@ fn replay_f64() {
 fn replay_f32() {
     replay::<f32>();
 }
+
+fn check_validation<T: Float>(eval: impl Fn(&[T], T) -> Result<T, ricemath_cheb::Error>) {
+    use ricemath_cheb::{Error, MAX_LEN};
+
+    // Given invalid values and x, the values error must come first.
+    assert_eq!(
+        eval(&[], T::INFINITY),
+        Err(Error::EmptySlice { name: "values" })
+    );
+    assert!(matches!(
+        eval(&[T::INFINITY; MAX_LEN + 1], T::INFINITY),
+        Err(Error::TooLarge { name: "values", .. })
+    ));
+    assert!(matches!(
+        eval(&[T::INFINITY], T::INFINITY),
+        Err(Error::InvalidInput { name: "values", .. })
+    ));
+    // A node match must not skip a later invalid value.
+    assert!(matches!(
+        eval(&[T::ONE, T::INFINITY, T::ONE], T::ZERO),
+        Err(Error::InvalidInput { name: "values", .. })
+    ));
+    for x in [T::INFINITY, -T::INFINITY] {
+        assert!(matches!(
+            eval(&[T::ONE], x),
+            Err(Error::InvalidInput { name: "x", .. })
+        ));
+    }
+}
+
+#[test]
+fn input_checks_precede_evaluation() {
+    check_validation(barycentric_eval::<f64>);
+    check_validation(barycentric_eval_first::<f64>);
+    check_validation(barycentric_eval::<f32>);
+    check_validation(barycentric_eval_first::<f32>);
+}

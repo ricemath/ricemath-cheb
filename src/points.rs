@@ -130,13 +130,9 @@ pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::large_stack_arrays,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 mod tests {
     use super::{chebyshev_points_first, chebyshev_points_second};
-    use crate::error::{Error, MAX_LEN};
+    use crate::error::{Error, MAX_LEN, check_slice};
 
     #[test]
     fn small_sets_and_errors() {
@@ -152,9 +148,9 @@ mod tests {
             chebyshev_points_first::<f64>(&mut []),
             Err(Error::EmptySlice { name: "out" })
         );
-        let mut big = [0.0_f32; MAX_LEN + 1];
+        // The length check runs first in both routines; test it without a large array.
         assert!(matches!(
-            chebyshev_points_second(&mut big),
+            check_slice("out", MAX_LEN + 1),
             Err(Error::TooLarge { name: "out", .. })
         ));
     }

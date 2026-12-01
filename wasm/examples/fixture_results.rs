@@ -1,0 +1,353 @@
+//! Emit native result bits for the Node fixture replay.
+use core::error::Error;
+use ricemath_cheb::{Float, Interval};
+use ricemath_cheb_capi::{error_record, error_status};
+use ricemath_cheb_wasm::{
+    FUNCTION_NAMES, Fault, TEST_FUNCTION_NAMES, call, set_host_stand_in, test_function,
+};
+use std::io::Write;
+use std::process::ExitCode;
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
+/// A function number and its argument list.
+type Call = (u32, Vec<f64>);
+
+fn hex(values: &[f64]) -> String {
+    values
+        .iter()
+        .map(|v| format!("{:016x}", v.to_bits()))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn as_number(len: usize) -> Outcome<f64> {
+    Ok(f64::from(u32::try_from(len)?))
+}
+
+/// One fixture row. Reader and input columns follow capi/tests/replay.rs and callbacks.rs.
+struct Row<'a> {
+    columns: &'a [&'a str],
+    fields: Vec<&'a str>,
+}
+
+impl<'a> Row<'a> {
+    fn get(&self, name: &str) -> Outcome<&'a str> {
+        self.columns
+            .iter()
+            .position(|&c| c == name)
+            .and_then(|i| self.fields.get(i).copied())
+            .ok_or_else(|| format!("no column {name}").into())
+    }
+
+    fn raw(&self, name: &str) -> Outcome<f64> {
+        Ok(self.get(name)?.parse()?)
+    }
+
+    /// The value after rounding to the precision under test.
+    fn number<T: Float>(&self, name: &str) -> Outcome<f64> {
+        Ok(T::from_f64(self.raw(name)?).to_f64())
+    }
+
+    fn list<T: Float>(&self, name: &str) -> Outcome<Vec<f64>> {
+        let text = self.get(name)?;
+        if text == "-" {
+            return Ok(Vec::new());
+        }
+        text.split(',')
+            .map(|v| Ok(T::from_f64(v.parse()?).to_f64()))
+            .collect()
+    }
+
+    fn is_first(&self) -> bool {
+        self.get("kind").is_ok_and(|kind| kind == "first")
+    }
+}
+
+fn eval_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
+    let iv = Interval::new(T::from_f64(row.raw("a")?), T::from_f64(row.raw("b")?))
+        .map_err(|e| format!("bad interval: {e:?}"))?;
+    let unit = iv.to_unit(T::from_f64(row.raw("t")?)).to_f64();
+    let coeffs = row.list::<T>("coeffs")?;
+    let mut full = vec![
+        row.number::<T>("a")?,
+        row.number::<T>("b")?,
+        row.number::<T>("t")?,
+    ];
+    full.extend_from_slice(&coeffs);
+    Ok(vec![(2, [vec![unit], coeffs].concat()), (3, full)])
+}
+
+fn coeffs_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
+    let first = row.is_first();
+    let mut calls = vec![
+        (if first { 6 } else { 4 }, row.list::<T>("values")?),
+        (if first { 7 } else { 5 }, row.list::<T>("coeffs")?),
+    ];
+    if !first {
+        let args = vec![row.number::<T>("a")?, row.number::<T>("b")?, row.raw("n")?];
+        calls.push((19, args));
+    }
+    Ok(calls)
+}
+
+fn algebra_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
+    let a = row.list::<T>("a")?;
+    let adding = row.get("op")? == "add";
+    let mut args = vec![as_number(a.len())?];
+    if !adding {
+        args.insert(0, row.raw("out_len")?);
+    }
+    args.extend(a);
+    args.extend(row.list::<T>("b")?);
+    let mut calls = vec![(if adding { 15 } else { 16 }, args)];
+    // Empty and NaN left inputs make argument-order faults observable.
+    if adding {
+        let b = row.list::<T>("b")?;
+        calls.push((15, [vec![0.0], b.clone()].concat()));
+        calls.push((15, [vec![1.0, f64::NAN], b].concat()));
+    }
+    Ok(calls)
+}
+
+fn series_calls<T: Float>(base: &str, row: &Row<'_>) -> Outcome<Vec<Call>> {
+    let id = if base == "roots" {
+        18
+    } else {
+        match row.get("op")? {
+            "derivative" => 12,
+            "integral" => 13,
+            _ => 14,
+        }
+    };
+    let mut args = vec![row.number::<T>("a")?, row.number::<T>("b")?];
+    args.extend(row.list::<T>("coeffs")?);
+    Ok(vec![(id, args)])
+}
+
+fn adaptive_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
+    let cap = row.get("cap")?;
+    let (c, w) = cap.split_once('/').unwrap_or((cap, cap));
+    let args = vec![
+        row.number::<T>("a")?,
+        row.number::<T>("b")?,
+        row.number::<T>("tol")?,
+        c.parse()?,
+        w.parse()?,
+    ];
+    Ok(vec![(20, args)])
+}
+
+fn calls_for<T: Float>(base: &str, row: &Row<'_>) -> Outcome<Vec<Call>> {
+    Ok(match base {
+        "points" => {
+            let first = row.is_first();
+            let n = row.raw("n")?;
+            vec![
+                (u32::from(!first), vec![n]),
+                (if first { 8 } else { 9 }, vec![n]),
+            ]
+        }
+        "coeffs" => coeffs_calls::<T>(row)?,
+        "eval" => eval_calls::<T>(row)?,
+        "interp" => {
+            let mut args = vec![row.number::<T>("x")?];
+            args.extend(row.list::<T>("values")?);
+            vec![(if row.is_first() { 11 } else { 10 }, args)]
+        }
+        "calculus" | "roots" => series_calls::<T>(base, row)?,
+        "algebra" => algebra_calls::<T>(row)?,
+        "eigen" => {
+            let mut args = vec![row.raw("n")?];
+            args.extend(row.list::<T>("h")?);
+            vec![(17, args)]
+        }
+        "adaptive" => adaptive_calls::<T>(row)?,
+        _ => return Err(format!("unknown table {base}").into()),
+    })
+}
+
+/// The status code and error name of a core error.
+fn core_status(e: &ricemath_cheb::Error) -> (i32, String) {
+    let record = error_record(e);
+    let name: String = record
+        .name
+        .iter()
+        .take_while(|&&c| c != 0)
+        .map(|&c| char::from(u8::from_ne_bytes(c.to_ne_bytes())))
+        .collect();
+    let name = if name.is_empty() {
+        String::from("-")
+    } else {
+        name
+    };
+    (error_status(e), name)
+}
+
+struct Replay {
+    suffix: &'static str,
+    count: usize,
+    failed: bool,
+}
+
+impl Replay {
+    fn kind(&self) -> &'static str {
+        if self.suffix.is_empty() { "f64" } else { "f32" }
+    }
+
+    fn report(&mut self, message: &str) -> Outcome<()> {
+        writeln!(std::io::stderr(), "{} {message}", self.kind())?;
+        self.failed = true;
+        Ok(())
+    }
+
+    /// Compare the coefficients of `from_fn` with the fixture, within its bound.
+    fn check_from_fn(&mut self, at: &str, row: &Row<'_>, out: &[f64]) -> Outcome<()> {
+        let expected = row
+            .get("coeffs")?
+            .split(',')
+            .map(str::parse)
+            .collect::<Result<Vec<f64>, _>>()?;
+        let eps = if self.suffix.is_empty() {
+            f64::EPSILON
+        } else {
+            f64::from(f32::EPSILON)
+        };
+        let bound = row.raw("k_f")?
+            * eps
+            * (row.raw("vscale")? + row.raw("dscale")?)
+            * row.raw("n")?.sqrt();
+        assert_eq!(out.len(), expected.len());
+        for (i, (&y, &c)) in out.iter().zip(&expected).enumerate() {
+            if !y.is_finite() || (y - c).abs() > bound {
+                self.report(&format!(
+                    "{at} from_fn coefficient {i}: {y} vs {c}, bound {bound}"
+                ))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Run one call natively and write its result line.
+    fn emit<T: Float>(
+        &mut self,
+        at: &str,
+        row: &Row<'_>,
+        (id, args): Call,
+        sink: &mut impl Write,
+    ) -> Outcome<()> {
+        let test = row.get("function").unwrap_or("-");
+        let mut input = args.clone();
+        if id >= 19 {
+            let index = TEST_FUNCTION_NAMES
+                .iter()
+                .position(|&n| n == test)
+                .ok_or_else(|| format!("unknown test function {test}"))?;
+            input.insert(0, as_number(index)?);
+        }
+        let mut out = Vec::new();
+        let (status, name) = match call::<T>(id, &input, &mut out) {
+            Ok(()) => (0, String::from("-")),
+            Err(Fault::Core(e)) => core_status(&e),
+            Err(Fault::BadCall(e)) => {
+                self.report(&format!("{at}: BadCall {e}"))?;
+                (100, String::from("-"))
+            }
+        };
+        if id == 19 && status == 0 {
+            self.check_from_fn(at, row, &out)?;
+        }
+        let routine = FUNCTION_NAMES
+            .get(usize::try_from(id)?)
+            .ok_or_else(|| format!("unknown function {id}"))?
+            .to_str()?;
+        let results = if status == 0 {
+            hex(&out)
+        } else {
+            String::from("-")
+        };
+        writeln!(
+            sink,
+            "R\t{}\t{routine}\t{at}\t{test}\t{}\t{status}\t{results}\t{name}",
+            self.kind(),
+            hex(&args)
+        )?;
+        self.count += 1;
+        Ok(())
+    }
+
+    fn table<T: Float>(&mut self, base: &str, text: &str, sink: &mut impl Write) -> Outcome<()> {
+        let mut lines = text
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| !l.starts_with('#'));
+        let (_, header) = lines.next().ok_or("empty table")?;
+        let columns: Vec<_> = header.split('\t').collect();
+        let mut point_sets = std::collections::BTreeSet::new();
+        for (line, text) in lines {
+            let row = Row {
+                columns: &columns,
+                fields: text.split('\t').collect(),
+            };
+            assert_eq!(row.fields.len(), columns.len());
+            if base == "points" && !point_sets.insert((row.get("kind")?, row.get("n")?)) {
+                continue;
+            }
+            let at = format!("{base}{}.tsv:{}", self.suffix, line + 1);
+            for request in calls_for::<T>(base, &row)? {
+                self.emit::<T>(&at, &row, request, sink)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn replay<T: Float>(
+    suffix: &'static str,
+    tables: &[(&str, &str)],
+    sink: &mut impl Write,
+) -> Outcome<Replay> {
+    let mut state = Replay {
+        suffix,
+        count: 0,
+        failed: false,
+    };
+    for &(base, text) in tables {
+        state.table::<T>(base, text, sink)?;
+    }
+    Ok(state)
+}
+
+fn main() -> Outcome<ExitCode> {
+    macro_rules! tables {
+        ($suffix:literal, $($base:literal),*) => {
+            &[$(($base, include_str!(concat!("../../tests/fixtures/", $base, $suffix, ".tsv")))),*]
+        };
+    }
+    let mut sink = std::io::stdout().lock();
+    set_host_stand_in(Some(test_function::<f64>));
+    let a = replay::<f64>(
+        "",
+        tables!(
+            "", "points", "coeffs", "eval", "interp", "calculus", "algebra", "eigen", "roots",
+            "adaptive"
+        ),
+        &mut sink,
+    )?;
+    set_host_stand_in(Some(|h, t| {
+        f64::from(test_function::<f32>(h, <f32 as Float>::from_f64(t)))
+    }));
+    let b = replay::<f32>(
+        "_f32",
+        tables!(
+            "_f32", "points", "coeffs", "eval", "interp", "calculus", "algebra", "eigen", "roots",
+            "adaptive"
+        ),
+        &mut sink,
+    )?;
+    writeln!(sink, "END {}", a.count + b.count)?;
+    Ok(if a.failed || b.failed {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
+}

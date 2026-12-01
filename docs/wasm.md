@@ -9,7 +9,7 @@ The module is a thin layer over the Rust crate. It is not published.
 | 1 | Crate wasm/: call exports, points, Clenshaw, transforms, barycentric | done |
 | 2 | Calculus, algebra, eigenvalues, roots, host callback | done |
 | 3 | JavaScript wrapper wasm/js/ with types | done |
-| 4 | Gate step: build, types check, fixture replay under Node with equal bits | planned |
+| 4 | Gate step: build, types check, fixture replay under Node with equal bits | done |
 | 5 | Document, Node example, README | planned |
 
 ## Module ABI
@@ -102,3 +102,12 @@ const cheb = await load(bytes);
 const roots = cheb.f64.roots(-1, 1, [-0.5, 0, 1]);
 ```
 
+
+## Tests and proof of equal bits
+
+After the C library steps, `tools/gate.sh` builds the release module and runs Node checks. It skips these checks if Node or the wasm target is absent.
+`wasm/examples/fixture_results.rs` emits native results for both types. It uses the C replay input columns and unique point sets. It also checks successful `from_fn` coefficients against the fixture bound and probes empty and NaN left inputs for addition.
+Each tab-separated record has `R`, type, routine, `file:row` (one-based), test function or `-`, argument bits without the handle, status, result bits or `-` on error, and error input or `-`. Each bit value has 16 hex digits. Lists use commas; an empty list is empty text. The final line is `END <count>`.
+`wasm/tests/check-types.mjs` checks JavaScript exports, value declarations, interface members, and package fields. Output: `types check: 3 exports, 6 declarations, 29 members match`.
+`wasm/tests/replay.mjs` checks the sole host import and compares status, error input, result count, and every result bit. It requires all 21 routines in each type and checks named wrapper members and the crate version. Output: `wasm replay: 4163 calls with equal bits (f64 2083, f32 2080), 17 wrapper checks`.
+The checks use Node standard library modules only. No package install is needed.

@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (not yet published)
 
-- Repository seeded from the ricemath-orthopoly seed (gate, rules, licences).
-- Shared API: the sealed `Float` trait (f32, f64, libm), `Error`, `MAX_LEN`, `MAX_ORDER`, `Interval` and the
-  input checks.
-- Chebyshev points of the first and second kind, the four transforms (values to coefficients and back) and
-  Clenshaw evaluation on `[-1, 1]` and on an interval, with unit tests and the replay of every fixture row
-  (f64 and f32).
-- Stub modules and specs for the other 13 routines; fixtures for all of them with an mpmath oracle, a second
-  calculation in sympy or closed forms, and numpy values; fixture and spec checks in the gate.
+- Shared API: sealed `Float` for f32 and f64, `Error`, `Interval`, `MAX_LEN` and `MAX_ORDER`.
+- Points: `chebyshev_points_first`, `chebyshev_points_second`.
+- Transforms: `values_to_coeffs`, `coeffs_to_values`, `values_first_to_coeffs`,
+  `coeffs_to_values_first`.
+- Clenshaw evaluation: `eval_series`, `eval_series_on`.
+- Barycentric interpolation: `barycentric_weights_second`, `barycentric_weights_first`,
+  `barycentric_eval`, `barycentric_eval_first`.
+- Construction from a function: `from_fn`, `from_fn_adaptive`.
+- Calculus: `derivative`, `integral`, `definite_integral`.
+- Algebra: `series_add`, `series_multiply`.
+- Eigenvalues and roots: `hessenberg_eigenvalues`, `roots`.
+- All 21 routines are available in their modules and at the crate root.
+- The [validation report](docs/validation-report.json) records the largest route O error for each
+  routine in f64 and f32. The gate checks the report against a new run of the validation example.
+- The crate supports `no_std`, has no allocation and uses `libm` for transcendental math.
+- Publishing stays disabled. The owner follows the [release checklist](docs/release-checklist-0.1.md).

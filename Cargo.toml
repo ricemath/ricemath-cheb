@@ -25,8 +25,9 @@ std = []
 libm = "0.2"
 
 [workspace]
+members = ["capi"]
+resolver = "3"
 
-<<<<<<< HEAD
 [workspace.lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
 missing_docs = "deny"
@@ -62,11 +63,3 @@ unwrap_used = "deny"
 
 [lints]
 workspace = true
-=======
-[lints.clippy]
-all = { level = "warn", priority = -1 }
-
-[workspace]
-members = ["capi"]
-resolver = "3"
->>>>>>> origin/dev-001

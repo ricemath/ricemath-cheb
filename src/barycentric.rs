@@ -30,19 +30,34 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// `w_j = (-1)^j`, with each end halved when `n > 1`. For `n = 1`, `w_0 = 1`.
 /// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
 ///
+/// # Usage
+///
+/// Use it to read the second-kind weights. For first-kind points, use [`barycentric_weights_first`](fn@crate::barycentric_weights_first).
+/// `out.len()` is the number of points, 1 to [`MAX_LEN`](crate::MAX_LEN). The weights have no units.
+/// [`barycentric_eval`](fn@crate::barycentric_eval) computes them itself: you do not need this call to interpolate.
+/// Common mistake: use these weights with points of the first kind.
+///
 /// # Errors
 ///
-/// Returns [`Error::EmptySlice`] for empty `out`, or [`Error::TooLarge`] if
-/// `out.len() > crate::MAX_LEN`. The output is unchanged on error.
+/// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
+/// - [`Error::TooLarge`] (name `"out"`): `out.len() > crate::MAX_LEN`.
 ///
-/// # Example
+/// The output is unchanged on error.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::barycentric::barycentric_weights_second;
+/// use ricemath_cheb::barycentric_weights_second;
 /// let mut w = [0.0_f64; 3];
 /// barycentric_weights_second(&mut w).unwrap();
 /// assert_eq!(w, [0.5, -1.0, 0.5]);
 /// ```
+///
+/// # See also
+///
+/// - [`barycentric_weights_first`](fn@crate::barycentric_weights_first): weights of the first-kind points
+/// - [`chebyshev_points_second`](fn@crate::chebyshev_points_second): the points of these weights
+/// - [`barycentric_eval`](fn@crate::barycentric_eval): interpolation with these weights
 pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -57,18 +72,34 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 /// `w_j = (-1)^j sin(pi (2j+1) / (2n))`.
 /// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
 ///
+/// # Usage
+///
+/// Use it to read the first-kind weights. For second-kind points, use [`barycentric_weights_second`](fn@crate::barycentric_weights_second).
+/// `out.len()` is the number of points, 1 to [`MAX_LEN`](crate::MAX_LEN). The weights have no units.
+/// [`barycentric_eval_first`](fn@crate::barycentric_eval_first) computes them itself: you do not need this call to interpolate.
+/// Common mistake: use these weights with points of the second kind.
+///
 /// # Errors
 ///
-/// As [`barycentric_weights_second`].
+/// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
+/// - [`Error::TooLarge`] (name `"out"`): `out.len() > crate::MAX_LEN`.
 ///
-/// # Example
+/// The output is unchanged on error.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::barycentric::barycentric_weights_first;
+/// use ricemath_cheb::barycentric_weights_first;
 /// let mut w = [0.0_f32; 1];
 /// barycentric_weights_first(&mut w).unwrap();
 /// assert_eq!(w, [1.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`barycentric_weights_second`](fn@crate::barycentric_weights_second): weights of the second-kind points
+/// - [`chebyshev_points_first`](fn@crate::chebyshev_points_first): the points of these weights
+/// - [`barycentric_eval_first`](fn@crate::barycentric_eval_first): interpolation with these weights
 pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -112,18 +143,35 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// Accuracy is specified for `x` in `[-1, 1]`.
 /// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
 ///
+/// # Usage
+///
+/// Use it for values at second-kind points. For first-kind points, use [`barycentric_eval_first`](fn@crate::barycentric_eval_first).
+/// `values[j]` is the sample at point `j` of [`chebyshev_points_second`](fn@crate::chebyshev_points_second), in rising order.
+/// Give 1 to [`MAX_LEN`](crate::MAX_LEN) finite values. `x` is finite; accuracy is stated for `[-1, 1]`.
+/// For `t` on `[a, b]`, first map it with [`Interval::to_unit`](crate::Interval::to_unit).
+/// Common mistakes: values in falling order; values sampled at points of the first kind.
+///
 /// # Errors
 ///
-/// Checks `values` before `x`. Returns [`Error::EmptySlice`] for empty `values`,
-/// [`Error::TooLarge`] if its length exceeds [`crate::MAX_LEN`], or
-/// [`Error::InvalidInput`] if a value or `x` is not finite.
+/// The routine checks `values` before `x`.
 ///
-/// # Example
+/// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
+/// - [`Error::TooLarge`] (name `"values"`): `values.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"values"`): a value is NaN or infinite.
+/// - [`Error::InvalidInput`] (name `"x"`): `x` is NaN or infinite.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::barycentric::barycentric_eval;
+/// use ricemath_cheb::barycentric_eval;
 /// assert_eq!(barycentric_eval(&[2.0_f64, 5.0, 7.0], -1.0), Ok(2.0));
 /// ```
+///
+/// # See also
+///
+/// - [`barycentric_eval_first`](fn@crate::barycentric_eval_first): the same for first-kind points
+/// - [`chebyshev_points_second`](fn@crate::chebyshev_points_second): the points to sample at
+/// - [`eval_series`](fn@crate::eval_series): evaluates from coefficients instead of values
 pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, false)
 }
@@ -135,16 +183,35 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// Accuracy is specified for `x` in `[-1, 1]`.
 /// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
 ///
+/// # Usage
+///
+/// Use it for values at first-kind points. For second-kind points, use [`barycentric_eval`](fn@crate::barycentric_eval).
+/// `values[j]` is the sample at point `j` of [`chebyshev_points_first`](fn@crate::chebyshev_points_first), in rising order.
+/// Give 1 to [`MAX_LEN`](crate::MAX_LEN) finite values. `x` is finite; accuracy is stated for `[-1, 1]`.
+/// For `t` on `[a, b]`, first map it with [`Interval::to_unit`](crate::Interval::to_unit).
+/// Common mistakes: values in falling order; values sampled at points of the second kind.
+///
 /// # Errors
 ///
-/// As [`barycentric_eval`], including the order of the checks.
+/// The routine checks `values` before `x`.
 ///
-/// # Example
+/// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
+/// - [`Error::TooLarge`] (name `"values"`): `values.len() > crate::MAX_LEN`.
+/// - [`Error::InvalidInput`] (name `"values"`): a value is NaN or infinite.
+/// - [`Error::InvalidInput`] (name `"x"`): `x` is NaN or infinite.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::barycentric::barycentric_eval_first;
+/// use ricemath_cheb::barycentric_eval_first;
 /// assert_eq!(barycentric_eval_first(&[2.0_f32, 5.0, 7.0], 0.0), Ok(5.0));
 /// ```
+///
+/// # See also
+///
+/// - [`barycentric_eval`](fn@crate::barycentric_eval): the same for second-kind points
+/// - [`chebyshev_points_first`](fn@crate::chebyshev_points_first): the points to sample at
+/// - [`eval_series`](fn@crate::eval_series): evaluates from coefficients instead of values
 pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, true)
 }

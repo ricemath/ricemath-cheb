@@ -56,10 +56,7 @@ macro_rules! replay {
             for (base, text) in [table!("coeffs"), table!("adaptive")] {
                 let file = format!("{base}{}.tsv", $suffix);
                 // Reader and decimal-to-type input rule from capi/tests/replay.rs.
-                let mut lines = text
-                    .lines()
-                    .enumerate()
-                    .filter(|(_, l)| !l.starts_with('#'));
+                let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
                 let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
                 let mut count = 0;
                 for (line, row) in lines {
@@ -81,10 +78,7 @@ macro_rules! replay {
                     let tol = if adaptive { number("tol") } else { 0.0 };
                     let f = named::<$t>(get("function"));
                     let mut calls = 0;
-                    let mut counted = |t| {
-                        calls += 1;
-                        f(t)
-                    };
+                    let mut counted = |t| { calls += 1; f(t) };
                     let (mut expected, mut work) = (vec![0.0; nc], vec![0.0; nw]);
                     let result = if adaptive {
                         ricemath_cheb::adaptive::from_fn_adaptive(&mut counted, iv, tol, &mut expected, &mut work)
@@ -95,10 +89,7 @@ macro_rules! replay {
                     let (mut actual, mut scratch) = (vec![0.0; nc], vec![0.0; nw]);
                     let mut probe = Probe { f, calls: 0 };
                     let ctx = (&mut probe as *mut Probe<$t>).cast();
-                    let interval = RmChebInterval {
-                        a: iv.a(),
-                        b: iv.b(),
-                    };
+                    let interval = RmChebInterval { a: iv.a(), b: iv.b() };
                     let mut len = usize::MAX;
                     // SAFETY: the probe, count, and disjoint vectors live through the call.
                     let status = unsafe {
@@ -109,43 +100,16 @@ macro_rules! replay {
                         }
                     };
                     let e = record();
-                    let at = format!(
-                        "{file} {} {} row {}",
-                        if adaptive {
-                            "from_fn_adaptive"
-                        } else {
-                            "from_fn"
-                        },
-                        get("function"),
-                        line + 1
-                    );
+                    let routine = if adaptive { "from_fn_adaptive" } else { "from_fn" };
+                    let at = format!("{file} {routine} {} row {}", get("function"), line + 1);
                     let bits = |v: &[$t]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+                    let zero = RmChebError { expected: 0, found: 0, status: 0, name: [0; 28], reason: [0; 80] };
                     let status_ok = match &result {
-                        Ok(n) => {
-                            status == 0
-                                && e == RmChebError {
-                                    expected: 0,
-                                    found: 0,
-                                    status: 0,
-                                    name: [0; 28],
-                                    reason: [0; 80],
-                                }
-                                && (!adaptive || len == *n)
-                        }
-                        Err(err) => {
-                            status == error_status(err)
-                                && e == error_record(err)
-                                && (!adaptive || len == usize::MAX)
-                        }
+                        Ok(n) => status == 0 && e == zero && (!adaptive || len == *n),
+                        Err(err) => status == error_status(err) && e == error_record(err) && (!adaptive || len == usize::MAX),
                     };
-                    if !status_ok {
-                        failures.push(format!(
-                            "{at}: status/length/record {status}, {len}, {e:?}; core {result:?}"
-                        ));
-                    }
-                    if bits(&actual) != bits(&expected) {
-                        failures.push(format!("{at}: coefficient bits differ"));
-                    }
+                    if !status_ok { failures.push(format!("{at}: status/length/record {status}, {len}, {e:?}; core {result:?}")); }
+                    if bits(&actual) != bits(&expected) { failures.push(format!("{at}: coefficient bits differ")); }
                     if probe.calls != calls || (!adaptive && result.is_ok() && probe.calls != nc) {
                         failures.push(format!("{at}: callback calls {} vs {calls}", probe.calls));
                     }
@@ -156,18 +120,11 @@ macro_rules! replay {
             }
             for adaptive in [false, true] {
                 for null in [false, true] {
-                    let mut probe = Probe {
-                        f: named::<$t>("nan"),
-                        calls: 0,
-                    };
+                    let mut probe = Probe { f: named::<$t>("nan"), calls: 0 };
                     let (mut c, mut w) = ([0.0; 33], [0.0; 33]);
                     let mut len = usize::MAX;
                     let ctx = (&mut probe as *mut Probe<$t>).cast();
-                    let f = if null {
-                        None
-                    } else {
-                        Some($trampoline as unsafe extern "C" fn($t, *mut c_void) -> $t)
-                    };
+                    let f = (!null).then_some($trampoline as unsafe extern "C" fn($t, *mut c_void) -> $t);
                     let iv = RmChebInterval { a: -1.0, b: 1.0 };
                     // SAFETY: all buffers and the probe are live and exclusive.
                     let status = unsafe {
@@ -192,17 +149,8 @@ macro_rules! replay {
                     }
                 }
             }
-            println!(
-                "{}: {:.3} seconds",
-                stringify!($test),
-                started.elapsed().as_secs_f64()
-            );
-            assert!(
-                failures.is_empty(),
-                "{} failed checks:\n{}",
-                failures.len(),
-                failures.join("\n")
-            );
+            println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
+            assert!(failures.is_empty(), "{} failed checks:\n{}", failures.len(), failures.join("\n"));
         }
     };
 }

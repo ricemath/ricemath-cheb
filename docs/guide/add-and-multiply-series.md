@@ -45,5 +45,4 @@ inputs; rounding can occur. The [spec](../../spec/algebra.yaml) covers lengths a
 
 ## Related
 
-[Evaluate a series](evaluate-chebyshev-series-clenshaw.md), or
-[take its derivative or integral](derivative-and-integral-of-series.md).
+[Evaluate a series](evaluate-chebyshev-series-clenshaw.md).

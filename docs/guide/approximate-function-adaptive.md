@@ -43,8 +43,7 @@ Ok(())
 It stops when two sizes in a row are resolved to `tol`, and returns the length `L`.
 Use only `coeffs[..L]`; the later entries are zero. The threshold is never below
 `8 * sqrt(n) * EPSILON` times the largest sample size, where `n` is the number of samples.
-The rule is the crate's own rule ([PLAN design points](../../PLAN.md#design-points), C8),
-not the rule of Aurentz and Trefethen (2017), "Chopping a Chebyshev series".
+This chopping rule is the crate's own ([PLAN design points](../../PLAN.md#design-points), C8).
 
 `NoConvergence` means that no pair of sizes resolved within the capacity. Give a longer
 `coeffs` and `work`, use a larger `tol`, or split the interval where the function is not smooth.
@@ -60,12 +59,9 @@ by each fixture bound (at most one passes), not a relative error or a digit coun
 | `from_fn` | 0.008211 | 0.01390 |
 | `from_fn_adaptive` | 0.2500 | 0.2499 |
 
-These are measured fixture results, not guarantees for all inputs. `tol` is a stop rule,
-not an error bound. The specs are [from_fn](../../spec/from_fn.yaml) and
-[from_fn_adaptive](../../spec/from_fn_adaptive.yaml).
+These fixture results are no guarantee. `tol` is a stop rule, not an error bound. Specs:
+[from_fn](../../spec/from_fn.yaml), [from_fn_adaptive](../../spec/from_fn_adaptive.yaml).
 
 ## Related
 
-[Evaluate the series](evaluate-chebyshev-series-clenshaw.md),
-[take its derivative or integral](derivative-and-integral-of-series.md), or
-[find its real roots](real-roots-of-series.md).
+[Evaluate the series](evaluate-chebyshev-series-clenshaw.md) or [find roots](real-roots-of-series.md).

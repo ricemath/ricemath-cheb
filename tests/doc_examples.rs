@@ -160,7 +160,8 @@ fn links_resolve_and_index_maps_every_page() -> Result<(), Box<dyn core::error::
         for target in link_targets(&std::fs::read_to_string(&path)?) {
             let file = target.split('#').next().unwrap_or(target);
             let found = file.is_empty() || path.with_file_name(file).is_file();
-            assert!(target.starts_with("https://") || found, "{path:?}: {target}");
+            let ok = found || target.starts_with("https://");
+            assert!(ok, "{path:?}: {target}");
         }
     }
     for target in link_targets(include_str!("../README.md")) {

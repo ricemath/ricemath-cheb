@@ -51,11 +51,9 @@ by each fixture bound (at most one passes). Zero means zero measured fixture err
 | `integral` | 0.01563 | 0.009594 |
 | `definite_integral` | 0.007576 | 0.02000 |
 
-These are measured fixture results, not guarantees for all inputs. The report measures
-the arithmetic on the given coefficients, not the error of your approximation.
-The [spec](../../spec/calculus.yaml) states the recurrences and the ranges.
+These fixture results measure the arithmetic, not the error of your approximation,
+and are no guarantee. The [spec](../../spec/calculus.yaml) states recurrences and ranges.
 
 ## Related
 
-[Approximate a function](approximate-function-adaptive.md) to get coefficients, or
-[evaluate a series](evaluate-chebyshev-series-clenshaw.md).
+[Approximate a function](approximate-function-adaptive.md) to get coefficients.

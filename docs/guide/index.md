@@ -1,8 +1,7 @@
 # Chebyshev series and interpolation how-to guides
 
-How to compute Chebyshev points, coefficients, interpolation, function approximation,
-derivatives, integrals and roots in Rust with `ricemath-cheb`, for `f32` and `f64`.
-The groups below are the groups of the [README](../../README.md).
+How to compute Chebyshev points, coefficients, interpolation, approximation, derivatives,
+integrals and roots in Rust with `ricemath-cheb` (`f32`, `f64`), grouped as the [README](../../README.md).
 
 ## What you can compute
 

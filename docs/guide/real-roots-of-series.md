@@ -39,10 +39,9 @@ The degree `d` is the largest index with `|c_k| > EPSILON * max |c|`.
 ## Read the count and watch for double roots
 
 Only the first `count` entries of `out` are written. A nonzero constant has no roots.
-An eigenvalue is kept as a real root if its imaginary part and its distance outside
-`[-1, 1]` are at most `8 * sqrt(EPSILON)`. There is no accuracy or count promise for a
-double root. Roots of an approximation are not always roots of the original function.
-The eigenvalue iteration can return `NoConvergence`. Propagate errors with `?`.
+A real root has an imaginary part and a distance outside `[-1, 1]` of at most
+`8 * sqrt(EPSILON)`. There is no accuracy or count promise for a double root.
+The iteration can return `NoConvergence`. Propagate errors with `?`.
 
 ## Compute eigenvalues of an upper Hessenberg matrix
 
@@ -61,11 +60,8 @@ by each fixture bound (at most one passes), not a relative error or a digit coun
 | `hessenberg_eigenvalues` | 0.03276 | 0.01096 |
 
 These are measured fixture results, not guarantees for all inputs. The specs are
-[roots](../../spec/roots.yaml) and
-[hessenberg_eigenvalues](../../spec/hessenberg_eigenvalues.yaml).
+[roots](../../spec/roots.yaml) and [eigenvalues](../../spec/hessenberg_eigenvalues.yaml).
 
 ## Related
 
-[Approximate a function](approximate-function-adaptive.md) and then find where it is zero.
-To find extrema, [differentiate the series](derivative-and-integral-of-series.md) and
-find the roots of the derivative.
+For extrema, find roots of the [derivative](derivative-and-integral-of-series.md).

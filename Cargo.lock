@@ -21,3 +21,11 @@ version = "0.1.0"
 dependencies = [
  "ricemath-cheb",
 ]
+
+[[package]]
+name = "ricemath-cheb-wasm"
+version = "0.1.0"
+dependencies = [
+ "ricemath-cheb",
+ "ricemath-cheb-capi",
+]

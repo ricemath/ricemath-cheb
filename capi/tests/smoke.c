@@ -1,0 +1,132 @@
+#include "ricemath_cheb.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+static unsigned checks;
+static int failed;
+#define CHECK(test) do { ++checks; if (!(test)) { \
+    printf("FAIL: %s: %s\n", label, #test); failed = 1; } } while (0)
+#define JOIN_(a, b) a##b
+#define JOIN(a, b) JOIN_(a, b)
+#define API(name, suffix) JOIN(rm_cheb_##name, suffix)
+#define IN(a, n) ((Slice){(a), (n)})
+#define OUT(a, n) ((Mut){(a), (n)})
+#define FINITE(a, n) do { for (size_t j = 0; j < (n); ++j) \
+    CHECK(isfinite((a)[j])); } while (0)
+
+static void error_is(int32_t status, const char *name)
+{
+    const char *label = "error record";
+    rm_cheb_error e = {0};
+    CHECK(rm_cheb_last_error(&e) == RM_CHEB_OK);
+    CHECK(e.status == status);
+    CHECK(strcmp(e.name, name) == 0);
+}
+
+/* Given valid and invalid inputs, exercise every numeric export in both types. */
+#define NUMERIC_TESTS(T, S, TOL) \
+static T JOIN(line, S)(T t, void *ctx) { (void)ctx; return t; } \
+static T JOIN(square, S)(T t, void *ctx) { (void)ctx; return t * t; } \
+static T JOIN(bad, S)(T t, void *ctx) { (void)t; (void)ctx; return NAN; } \
+static void JOIN(numeric, S)(void) \
+{ \
+    const char *label = "numeric" #S; \
+    typedef API(slice, S) Slice; \
+    typedef API(slice_mut, S) Mut; \
+    typedef API(interval, S) Interval; \
+    Interval unit = {-1, 1}, on = {0, 2}, wide = {0, 4}, invalid = {2, 1}; \
+    T p[5] = {0}, a[4] = {0}, c[3] = {1, 2, 3}, y = 99; \
+    T values[4] = {1, 2, 4, 3}, samples[3] = {2, 5, 7}; \
+    T calc[3] = {1, 4, 0.5}, linear[2] = {1, 4}; \
+    T lhs[2] = {1, 2}, rhs[1] = {3}, factor[2] = {3, 0.5}; \
+    T h[4] = {0, -1, 1, 0}, re[2] = {0}, im[2] = {0}; \
+    T root_c[2] = {0.25, 1}, roots[2] = {0}, work[33] = {0}, coeffs[33] = {0}; \
+    size_t count = 99, len = 99; \
+    CHECK(API(chebyshev_points_first, S)(OUT(p, 5)) == RM_CHEB_OK); \
+    FINITE(p, 5); \
+    CHECK(API(chebyshev_points_second, S)(OUT(p, 3)) == RM_CHEB_OK); \
+    CHECK(p[0] == -1 && p[1] == 0 && p[2] == 1); \
+    CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
+    CHECK(y == 6); \
+    CHECK(API(eval_series_on, S)(on, IN(c, 3), 1.5, &y) == RM_CHEB_OK); \
+    CHECK(isfinite(y)); \
+    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    FINITE(a, 4); \
+    CHECK(API(coeffs_to_values, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    FINITE(a, 4); \
+    CHECK(API(values_first_to_coeffs, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    FINITE(a, 4); \
+    CHECK(API(coeffs_to_values_first, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    FINITE(a, 4); \
+    CHECK(API(barycentric_weights_first, S)(OUT(p, 5)) == RM_CHEB_OK); \
+    FINITE(p, 5); \
+    CHECK(API(barycentric_weights_second, S)(OUT(p, 5)) == RM_CHEB_OK); \
+    FINITE(p, 5); \
+    CHECK(API(barycentric_eval, S)(IN(samples, 3), 0.25, &y) == RM_CHEB_OK); \
+    CHECK(isfinite(y)); \
+    CHECK(API(barycentric_eval_first, S)(IN(samples, 3), 0.25, &y) == RM_CHEB_OK); \
+    CHECK(isfinite(y)); \
+    CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2)) == RM_CHEB_OK); \
+    CHECK(a[0] == 2 && a[1] == 0); \
+    CHECK(API(integral, S)(wide, IN(calc, 3), OUT(a, 4)) == RM_CHEB_OK); \
+    FINITE(a, 4); \
+    CHECK(API(definite_integral, S)(wide, IN(calc, 3), &y) == RM_CHEB_OK); \
+    CHECK(isfinite(y)); \
+    CHECK(API(series_add, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2)) == RM_CHEB_OK); \
+    CHECK(a[0] == 4 && a[1] == 2); \
+    CHECK(API(series_multiply, S)(IN(lhs, 2), IN(factor, 2), OUT(a, 3)) == RM_CHEB_OK); \
+    FINITE(a, 3); \
+    CHECK(API(hessenberg_eigenvalues, S)(OUT(h, 4), 2, OUT(re, 2), OUT(im, 2)) == RM_CHEB_OK); \
+    CHECK(re[0] == 0 && re[1] == 0 && im[0] == -1 && im[1] == 1); \
+    FINITE(h, 4); \
+    CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count) == RM_CHEB_OK); \
+    CHECK(count == 1 && fabs((double)roots[0] + 0.25) < (TOL)); \
+    CHECK(API(from_fn, S)(JOIN(line, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == RM_CHEB_OK); \
+    CHECK(coeffs[0] == 1 && coeffs[1] == 1); \
+    CHECK(API(from_fn_adaptive, S)(JOIN(square, S), NULL, unit, (T)(TOL), OUT(coeffs, 33), OUT(work, 33), &len) == RM_CHEB_OK); \
+    CHECK(len == 3); \
+    FINITE(coeffs, 33); \
+    y = 99; \
+    CHECK(API(eval_series, S)(IN(NULL, 0), 0, &y) == RM_CHEB_EMPTY_SLICE); \
+    CHECK(y == 99); error_is(RM_CHEB_EMPTY_SLICE, "coeffs"); \
+    CHECK(API(eval_series, S)(IN(NULL, 3), 0, &y) == RM_CHEB_NULL_POINTER); \
+    CHECK(y == 99); error_is(RM_CHEB_NULL_POINTER, "coeffs"); \
+    CHECK(API(eval_series_on, S)(invalid, IN(c, 3), 0, &y) == RM_CHEB_INVALID_INPUT); \
+    CHECK(y == 99); error_is(RM_CHEB_INVALID_INPUT, "b"); \
+    CHECK(API(eval_series, S)(IN(c, 3), 0, NULL) == RM_CHEB_NULL_POINTER); \
+    error_is(RM_CHEB_NULL_POINTER, "out"); \
+    CHECK(API(from_fn, S)(JOIN(bad, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == RM_CHEB_INVALID_INPUT); \
+    error_is(RM_CHEB_INVALID_INPUT, "f"); \
+    CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
+    error_is(RM_CHEB_OK, ""); \
+}
+NUMERIC_TESTS(double, , 1e-15)
+NUMERIC_TESTS(float, _f32, 1e-6)
+
+int main(void)
+{
+    const char *label = "layout and metadata";
+    const char *names[] = {"ok", "invalid_input", "too_large", "length_mismatch",
+        "slice_too_short", "empty_slice", "no_convergence", "null_pointer",
+        "panic", "unknown_error"};
+    CHECK(sizeof(rm_cheb_error) == 128);
+    CHECK(offsetof(rm_cheb_error, found) == 8);
+    CHECK(offsetof(rm_cheb_error, status) == 16);
+    CHECK(offsetof(rm_cheb_error, name) == 20);
+    CHECK(offsetof(rm_cheb_error, reason) == 48);
+    CHECK(sizeof(rm_cheb_interval) == 2 * sizeof(double));
+    CHECK(sizeof(rm_cheb_interval_f32) == 2 * sizeof(float));
+    CHECK(offsetof(rm_cheb_slice, len) == sizeof(void *));
+    /* Stop before ABI calls if the error record has the wrong layout. */
+    if (!failed) {
+        numeric();
+        numeric_f32();
+        for (int32_t i = 0; i < 10; ++i)
+            CHECK(strcmp(rm_cheb_status_name(i), names[i]) == 0);
+        CHECK(strcmp(rm_cheb_status_name(99), "unknown") == 0);
+        CHECK(rm_cheb_version()[0] != '\0');
+    }
+    printf("%u checks\n", checks);
+    return failed;
+}

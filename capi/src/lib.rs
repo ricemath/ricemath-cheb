@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 //! C boundary for the seed Chebyshev routines.
 use core::{cell::Cell, ffi::c_char, mem::size_of, panic::AssertUnwindSafe};
+=======
+//! C boundary for Chebyshev routines.
+use core::ffi::c_void;
+>>>>>>> origin/dev-001
 use ricemath_cheb::{Error, Float, Interval};
 use std::panic::catch_unwind;
 
@@ -38,6 +43,15 @@ macro_rules! structure {
 structure!(RmChebSlice<T>, "An input array.", ptr: *const T => "The input pointer.", len: usize => "The number of elements.");
 structure!(RmChebSliceMut<T>, "An output, work, or in-out array.", ptr: *mut T => "The writable pointer.", len: usize => "The number of elements.");
 structure!(RmChebInterval<T>, "The ends of an interval.", a: T => "The left end.", b: T => "The right end.");
+/// A function of the caller.
+///
+/// The library calls `f(t, ctx)` with the `ctx` of the call.
+/// `ctx` may be null.
+/// The function must not unwind.
+/// A value that is not finite stops the routine with [`RM_CHEB_INVALID_INPUT`] and the record name `f` (the rule of the core).
+/// The function may call the library again.
+/// The record of the thread is written at the end of the outer call.
+pub type RmChebFn<T> = Option<unsafe extern "C" fn(t: T, ctx: *mut c_void) -> T>;
 structure!(RmChebError, "An error record. Start with all zeros, then set status.
 `InvalidInput` sets name and reason; `TooLarge` sets name, expected=max, found=value;
 `LengthMismatch` sets name, expected, found; `SliceTooShort` sets name, expected=needed,
@@ -189,10 +203,102 @@ unsafe fn eval<T: Float>(
     // SAFETY: the export caller guarantees valid scalar storage.
     unsafe { scalar(out, value) }
 }
+unsafe fn interpolate<T: Float>(
+    f: fn(&[T], T) -> Core<T>,
+    values: RmChebSlice<T>,
+    x: T,
+    out: *mut T,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid input and scalar storage.
+    unsafe { scalar(out, || Ok(f(read(values, "values")?, x)?)) }
+}
+unsafe fn calculus<T: Float>(
+    f: fn(Interval<T>, &[T], &mut [T]) -> Core,
+    iv: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    out: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid disjoint slices.
+    let (c, o) = unsafe { (read(coeffs, "coeffs")?, write(out, "out")?) };
+    f(Interval::new(iv.a, iv.b)?, c, o).map_err(Into::into)
+}
+unsafe fn definite<T: Float>(
+    f: fn(Interval<T>, &[T]) -> Core<T>,
+    iv: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    out: *mut T,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid input and scalar storage.
+    unsafe {
+        scalar(out, || {
+            let c = read(coeffs, "coeffs")?;
+            Ok(f(Interval::new(iv.a, iv.b)?, c)?)
+        })
+    }
+}
+unsafe fn algebra<T: Float>(
+    f: fn(&[T], &[T], &mut [T]) -> Core,
+    a: RmChebSlice<T>,
+    b: RmChebSlice<T>,
+    out: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid disjoint slices.
+    unsafe { f(read(a, "a")?, read(b, "b")?, write(out, "out")?).map_err(Into::into) }
+}
+unsafe fn eigen<T: Float>(
+    f: fn(&mut [T], usize, &mut [T], &mut [T]) -> Core,
+    h: RmChebSliceMut<T>,
+    n: usize,
+    re: RmChebSliceMut<T>,
+    im: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid disjoint slices.
+    unsafe { f(write(h, "h")?, n, write(re, "re")?, write(im, "im")?).map_err(Into::into) }
+}
+type RootRoutine<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Core<usize>;
+unsafe fn roots<T: Float>(
+    f: RootRoutine<T>,
+    iv: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    out: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
+    count: *mut usize,
+) -> Boundary {
+    if count.is_null() {
+        return Err(Failure::Null("count"));
+    }
+    // SAFETY: the export caller guarantees valid disjoint slices.
+    let (c, o, w) = unsafe {
+        (
+            read(coeffs, "coeffs")?,
+            write(out, "out")?,
+            write(work, "work")?,
+        )
+    };
+    let n = f(Interval::new(iv.a, iv.b)?, c, o, w)?;
+    // SAFETY: the export caller guarantees writable count storage.
+    unsafe {
+        count.write(n);
+    }
+    Ok(())
+}
 macro_rules! exports {
+    (@length barycentric_weights_first) => { "Writes weights for out.len points." };
+    (@length barycentric_weights_second) => { "Writes weights for out.len points." };
+    (@length barycentric_eval) => { "Writes one scalar value." };
+    (@length barycentric_eval_first) => { "Writes one scalar value." };
+    (@length derivative) => { "Output length must be N = coeffs.len." };
+    (@length integral) => { "Output length must be N + 1, where N = coeffs.len." };
+    (@length definite_integral) => { "Writes one scalar value." };
+    (@length series_add) => { "Output length must be max(a.len, b.len)." };
+    (@length series_multiply) => { "Output length can be any length from 1 to 4097." };
+    (@length hessenberg_eigenvalues) => { "Requires h.len = n * n and re.len = im.len = n. Overwrites h." };
+    (@length roots) => { "For trimmed degree d, out needs at least d values and work needs at least d * d + 2 * d. Writes count only on success." };
+    (@length $core:ident) => { "" };
     (@call eval, $core:ident, $c:ident, $x:ident, $out:ident) => { eval(|c| ricemath_cheb::$core(c, $x), $c, $out) };
     (@call eval_on, $core:ident, $iv:ident, $c:ident, $x:ident, $out:ident) => { eval(|c| ricemath_cheb::$core(Interval::new($iv.a, $iv.b)?, c, $x), $c, $out) };
     (@call $helper:ident, $core:ident, $($arg:expr),*) => { $helper(ricemath_cheb::$core, $($arg),*) };
+    (@ty N, $t:ty) => { usize }; (@ty C, $t:ty) => { *mut usize };
     (@ty S, $t:ty) => { RmChebSlice<$t> }; (@ty M, $t:ty) => { RmChebSliceMut<$t> };
     (@ty I, $t:ty) => { RmChebInterval<$t> }; (@ty V, $t:ty) => { $t }; (@ty O, $t:ty) => { *mut $t };
     ($name:ident, $single:ident, $helper:ident, $core:ident, ($($arg:ident : $kind:ident),*) $(, $names:expr)?) => {
@@ -200,10 +306,10 @@ macro_rules! exports {
         exports!(@one $single, f32, $helper, $core, ($($arg:$kind),*) $(, $names)?);
     };
     (@one $name:ident, $t:ty, $helper:ident, $core:ident, ($($arg:ident:$kind:ident),*) $(, $names:expr)?) => {
-        #[doc = concat!("Call the core routine `", stringify!($core), "`.
+        #[doc = concat!("Call the core routine `", stringify!($core), "`. ", exports!(@length $core), "
 
 # Safety
-Nonempty arrays must be aligned, live, and valid for their lengths. Outputs must be writable and exclusive. Input and output storage must not overlap. Scalar outputs must be aligned and writable when nonnull.")]
+Each slice must point to len valid values; a null pointer is permitted for length zero. Nonempty slices must be aligned and live. Output, work, and in-out slices must be writable and must not overlap any other slice of the call. Scalar outputs must be aligned and writable when nonnull.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: exports!(@ty $kind, $t)),*) -> i32 {
             // SAFETY: the C caller guarantees the documented storage requirements.
@@ -219,6 +325,122 @@ exports!(rm_cheb_values_to_coeffs, rm_cheb_values_to_coeffs_f32, transform, valu
 exports!(rm_cheb_coeffs_to_values, rm_cheb_coeffs_to_values_f32, transform, coeffs_to_values, (coeffs:S, values:M), ("coeffs", "values"));
 exports!(rm_cheb_values_first_to_coeffs, rm_cheb_values_first_to_coeffs_f32, transform, values_first_to_coeffs, (values:S, coeffs:M), ("values", "coeffs"));
 exports!(rm_cheb_coeffs_to_values_first, rm_cheb_coeffs_to_values_first_f32, transform, coeffs_to_values_first, (coeffs:S, values:M), ("coeffs", "values"));
+exports!(rm_cheb_barycentric_weights_first, rm_cheb_barycentric_weights_first_f32, points, barycentric_weights_first, (out:M));
+exports!(rm_cheb_barycentric_weights_second, rm_cheb_barycentric_weights_second_f32, points, barycentric_weights_second, (out:M));
+exports!(rm_cheb_barycentric_eval, rm_cheb_barycentric_eval_f32, interpolate, barycentric_eval, (values:S, x:V, out:O));
+exports!(rm_cheb_barycentric_eval_first, rm_cheb_barycentric_eval_first_f32, interpolate, barycentric_eval_first, (values:S, x:V, out:O));
+exports!(rm_cheb_derivative, rm_cheb_derivative_f32, calculus, derivative, (interval:I, coeffs:S, out:M));
+exports!(rm_cheb_integral, rm_cheb_integral_f32, calculus, integral, (interval:I, coeffs:S, out:M));
+exports!(rm_cheb_definite_integral, rm_cheb_definite_integral_f32, definite, definite_integral, (interval:I, coeffs:S, out:O));
+exports!(rm_cheb_series_add, rm_cheb_series_add_f32, algebra, series_add, (a:S, b:S, out:M));
+exports!(rm_cheb_series_multiply, rm_cheb_series_multiply_f32, algebra, series_multiply, (a:S, b:S, out:M));
+exports!(rm_cheb_hessenberg_eigenvalues, rm_cheb_hessenberg_eigenvalues_f32, eigen, hessenberg_eigenvalues, (h:M, n:N, re:M, im:M));
+exports!(rm_cheb_roots, rm_cheb_roots_f32, roots, roots, (interval:I, coeffs:S, out:M, work:M, count:C));
+fn require_fn<T>(f: RmChebFn<T>) -> Result<unsafe extern "C" fn(T, *mut c_void) -> T, Failure> {
+    f.ok_or(Failure::Null("f"))
+}
+fn c_closure<T>(
+    f: unsafe extern "C" fn(T, *mut c_void) -> T,
+    ctx: *mut c_void,
+) -> impl FnMut(T) -> T {
+    move |t| {
+        // SAFETY: the C caller guarantees `f` is safe to call with `ctx` for each `t` in the interval.
+        unsafe { f(t, ctx) }
+    }
+}
+unsafe fn apply_fn<T, F, R>(
+    interval: RmChebInterval<T>,
+    coeffs: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
+    f: F,
+    call: impl FnOnce(F, Interval<T>, &mut [T], &mut [T]) -> Core<R>,
+) -> Boundary<R>
+where
+    T: Float,
+    F: FnMut(T) -> T,
+{
+    // SAFETY: the export caller guarantees writable slices that do not overlap.
+    let coeffs = unsafe { write(coeffs, "coeffs")? };
+    let work = unsafe { write(work, "work")? };
+    call(f, Interval::new(interval.a, interval.b)?, coeffs, work).map_err(Into::into)
+}
+macro_rules! callback_export {
+    ($name:ident, $t:ty, fixed) => {
+        /// Calls `construct::from_fn` with the closure `|t| f(t, ctx)`.
+        ///
+        /// A null `f` returns [`RM_CHEB_NULL_POINTER`] with the name `f`, before any call of `f`.
+        ///
+        /// # Safety
+        ///
+        /// `f` must be safe to call with `ctx` for each `t` in the interval.
+        /// `coeffs` and `work` must point to `len` values each and must not overlap.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            f: RmChebFn<$t>,
+            ctx: *mut c_void,
+            interval: RmChebInterval<$t>,
+            coeffs: RmChebSliceMut<$t>,
+            work: RmChebSliceMut<$t>,
+        ) -> i32 {
+            run(|| {
+                let f = require_fn(f)?;
+                let closure = c_closure(f, ctx);
+                // SAFETY: the C caller guarantees writable slices that do not overlap.
+                unsafe {
+                    apply_fn(interval, coeffs, work, closure, |g, iv, c, w| {
+                        ricemath_cheb::construct::from_fn(g, iv, c, w)
+                    })
+                }
+            })
+        }
+    };
+    ($name:ident, $t:ty, adaptive) => {
+        /// Calls `adaptive::from_fn_adaptive` with the closure `|t| f(t, ctx)`.
+        ///
+        /// A null `f` returns [`RM_CHEB_NULL_POINTER`] with the name `f`.
+        /// A null `len` returns [`RM_CHEB_NULL_POINTER`] with the name `len`.
+        /// Both checks run before any call of `f`.
+        /// The library writes `*len` with the length `L` only when the status is 0.
+        /// On [`RM_CHEB_NO_CONVERGENCE`], the coefficients of the largest size stay in `coeffs`.
+        ///
+        /// # Safety
+        ///
+        /// `f` must be safe to call with `ctx` for each `t` in the interval.
+        /// `coeffs` and `work` must point to `len` values each and must not overlap.
+        /// A nonnull `len` must be aligned and writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            f: RmChebFn<$t>,
+            ctx: *mut c_void,
+            interval: RmChebInterval<$t>,
+            tol: $t,
+            coeffs: RmChebSliceMut<$t>,
+            work: RmChebSliceMut<$t>,
+            len: *mut usize,
+        ) -> i32 {
+            run(|| {
+                let f = require_fn(f)?;
+                if len.is_null() {
+                    return Err(Failure::Null("len"));
+                }
+                let closure = c_closure(f, ctx);
+                // SAFETY: the C caller guarantees writable slices that do not overlap.
+                let n = unsafe {
+                    apply_fn(interval, coeffs, work, closure, |g, iv, c, w| {
+                        ricemath_cheb::adaptive::from_fn_adaptive(g, iv, tol, c, w)
+                    })?
+                };
+                // SAFETY: `len` is nonnull and the caller guarantees storage for one usize.
+                unsafe { len.write(n) };
+                Ok(())
+            })
+        }
+    };
+}
+callback_export!(rm_cheb_from_fn, f64, fixed);
+callback_export!(rm_cheb_from_fn_f32, f32, fixed);
+callback_export!(rm_cheb_from_fn_adaptive, f64, adaptive);
+callback_export!(rm_cheb_from_fn_adaptive_f32, f32, adaptive);
 /// Copy the calling thread's record without changing it. A null output returns 7.
 /// # Safety
 /// A nonnull output must be aligned and writable for one record.
@@ -321,6 +543,262 @@ mod tests {
     }
     cases!(double, f64, rm_cheb_chebyshev_points_first, rm_cheb_chebyshev_points_second, rm_cheb_eval_series, rm_cheb_eval_series_on, rm_cheb_values_to_coeffs => values_to_coeffs, rm_cheb_coeffs_to_values => coeffs_to_values, rm_cheb_values_first_to_coeffs => values_first_to_coeffs, rm_cheb_coeffs_to_values_first => coeffs_to_values_first);
     cases!(single, f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_chebyshev_points_second_f32, rm_cheb_eval_series_f32, rm_cheb_eval_series_on_f32, rm_cheb_values_to_coeffs_f32 => values_to_coeffs, rm_cheb_coeffs_to_values_f32 => coeffs_to_values, rm_cheb_values_first_to_coeffs_f32 => values_first_to_coeffs, rm_cheb_coeffs_to_values_first_f32 => coeffs_to_values_first);
+    // Given valid inputs, each C call must match all core output bits in both types.
+    macro_rules! extended_cases {
+        ($test:ident, $t:ty, $w1:ident, $w2:ident, $ev:ident, $ef:ident,
+         $der:ident, $int:ident, $def:ident, $add:ident, $mul:ident, $eig:ident, $roots:ident) => {
+            #[test]
+            fn $test() {
+                use ricemath_cheb as core;
+                let bits = |a: &[$t], b: &[$t]| {
+                    assert_eq!(a.len(), b.len());
+                    for (a, b) in a.iter().zip(b) {
+                        assert_eq!(a.to_bits(), b.to_bits());
+                    }
+                };
+                let iv = RmChebInterval {
+                    a: 0.0 as $t,
+                    b: 4.0,
+                };
+                let ci = Interval::new(iv.a, iv.b).unwrap();
+                let unit = RmChebInterval {
+                    a: -1.0 as $t,
+                    b: 1.0,
+                };
+                let c = [1.0 as $t, 4.0, 0.5];
+                let mut a = [19.0 as $t; 5];
+                let mut b = a;
+                // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
+                unsafe {
+                    for (export, reference) in [
+                        (
+                            $w1 as unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32,
+                            core::barycentric_weights_first::<$t> as fn(&mut [$t]) -> _,
+                        ),
+                        ($w2, core::barycentric_weights_second::<$t>),
+                    ] {
+                        assert_eq!(export(output(&mut a)), 0);
+                        reference(&mut b).unwrap();
+                        bits(&a, &b);
+                    }
+                    let values = [2.0 as $t, 5.0, 7.0];
+                    let mut value = 19.0 as $t;
+                    for (export, reference) in [
+                        (
+                            $ev as unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32,
+                            core::barycentric_eval::<$t> as fn(&[$t], $t) -> _,
+                        ),
+                        ($ef, core::barycentric_eval_first::<$t>),
+                    ] {
+                        assert_eq!(export(input(&values), 0.25, &mut value), 0);
+                        bits(&[value], &[reference(&values, 0.25).unwrap()]);
+                    }
+                    for (export, reference, n) in [
+                        (
+                            $der as unsafe extern "C" fn(
+                                RmChebInterval<$t>,
+                                RmChebSlice<$t>,
+                                RmChebSliceMut<$t>,
+                            ) -> i32,
+                            core::derivative::<$t> as fn(Interval<$t>, &[$t], &mut [$t]) -> _,
+                            3,
+                        ),
+                        ($int, core::integral::<$t>, 4),
+                    ] {
+                        assert_eq!(export(iv, input(&c), output(&mut a[..n])), 0);
+                        reference(ci, &c, &mut b[..n]).unwrap();
+                        bits(&a[..n], &b[..n]);
+                    }
+                    assert_eq!($def(iv, input(&c), &mut value), 0);
+                    bits(&[value], &[core::definite_integral(ci, &c).unwrap()]);
+                    for (export, reference, rhs, n) in [
+                        (
+                            $add as unsafe extern "C" fn(
+                                RmChebSlice<$t>,
+                                RmChebSlice<$t>,
+                                RmChebSliceMut<$t>,
+                            ) -> i32,
+                            core::series_add::<$t> as fn(&[$t], &[$t], &mut [$t]) -> _,
+                            &[3.0 as $t][..],
+                            2,
+                        ),
+                        ($mul, core::series_multiply::<$t>, &[3.0 as $t, 0.5][..], 3),
+                    ] {
+                        let lhs = [1.0 as $t, 2.0];
+                        assert_eq!(export(input(&lhs), input(rhs), output(&mut a[..n])), 0);
+                        reference(&lhs, rhs, &mut b[..n]).unwrap();
+                        bits(&a[..n], &b[..n]);
+                    }
+                    let mut h = [0.0 as $t, -1.0, 1.0, 0.0];
+                    let mut hc = h;
+                    let mut re = [19.0 as $t; 2];
+                    let mut im = re;
+                    let mut rc = re;
+                    let mut ic = re;
+                    assert_eq!($eig(output(&mut h), 2, output(&mut re), output(&mut im)), 0);
+                    core::hessenberg_eigenvalues(&mut hc, 2, &mut rc, &mut ic).unwrap();
+                    bits(&h, &hc);
+                    bits(&re, &rc);
+                    bits(&im, &ic);
+                    assert_eq!(re, [0.0, 0.0]);
+                    assert_eq!(im, [-1.0, 1.0]);
+                    let mut work = [19.0 as $t; 8];
+                    let mut wc = work;
+                    let mut count = 19;
+                    for (coeffs, expected) in
+                        [(&[0.25 as $t, 1.0][..], 1), (&[0.0 as $t, 0.0, 1.0][..], 2)]
+                    {
+                        assert_eq!(
+                            $roots(
+                                unit,
+                                input(coeffs),
+                                output(&mut a),
+                                output(&mut work),
+                                &mut count
+                            ),
+                            0
+                        );
+                        let n = core::roots(Interval::unit(), coeffs, &mut b, &mut wc).unwrap();
+                        assert_eq!(count, expected);
+                        assert_eq!(count, n);
+                        bits(&a[..n], &b[..n]);
+                        bits(&work, &wc);
+                    }
+                    // Given invalid inputs, the C status and record must match the core error.
+                    macro_rules! error {
+                        ($call:expr, $core:expr, $status:expr, $name:expr) => {
+                            assert_eq!($call, $status);
+                            assert_eq!(last(), error_record(&$core.unwrap_err()));
+                            assert_eq!(text(&last().name), ($name).as_bytes());
+                        };
+                    }
+                    error!(
+                        $der(iv, input(&c), output(&mut a[..2])),
+                        core::derivative(ci, &c, &mut b[..2]),
+                        3,
+                        "out"
+                    );
+                    assert_eq!((last().expected, last().found), (3, 2));
+                    let t2 = [0.0 as $t, 0.0, 1.0];
+                    error!(
+                        $roots(
+                            unit,
+                            input(&t2),
+                            output(&mut a),
+                            output(&mut work[..1]),
+                            &mut count
+                        ),
+                        core::roots(Interval::unit(), &t2, &mut b, &mut wc[..1]),
+                        4,
+                        "work"
+                    );
+                    assert_eq!(last().expected, 8);
+                    assert_eq!(count, 2);
+                    let zero = [0.0 as $t; 2];
+                    error!(
+                        $roots(
+                            unit,
+                            input(&zero),
+                            output(&mut a),
+                            output(&mut work),
+                            &mut count
+                        ),
+                        core::roots(Interval::unit(), &zero, &mut b, &mut wc),
+                        1,
+                        "coeffs"
+                    );
+                    let before = a;
+                    let wb = work;
+                    assert_eq!(
+                        $roots(
+                            unit,
+                            input(&t2),
+                            output(&mut a),
+                            output(&mut work),
+                            ptr::null_mut()
+                        ),
+                        7
+                    );
+                    assert_eq!(text(&last().name), b"count");
+                    bits(&a, &before);
+                    bits(&work, &wb);
+                    // Null count wins over an invalid input pointer and interval.
+                    assert_eq!(
+                        $roots(
+                            iv,
+                            RmChebSlice {
+                                ptr: ptr::null(),
+                                len: 3
+                            },
+                            output(&mut a),
+                            output(&mut work),
+                            ptr::null_mut()
+                        ),
+                        7
+                    );
+                    for n in [0, 257] {
+                        error!(
+                            $eig(output(&mut h), n, output(&mut re), output(&mut im)),
+                            core::hessenberg_eigenvalues(&mut hc, n, &mut rc, &mut ic),
+                            if n == 0 { 5 } else { 2 },
+                            if n == 0 { "h" } else { "n" }
+                        );
+                    }
+                    error!(
+                        $mul(
+                            input(&c),
+                            input(&c),
+                            RmChebSliceMut {
+                                ptr: ptr::null_mut(),
+                                len: 0
+                            }
+                        ),
+                        core::series_multiply(&c, &c, &mut []),
+                        5,
+                        "out"
+                    );
+                    value = 19.0;
+                    error!(
+                        $ev(input(&values), <$t>::NAN, &mut value),
+                        core::barycentric_eval(&values, <$t>::NAN),
+                        1,
+                        "x"
+                    );
+                    assert_eq!(value.to_bits(), (19.0 as $t).to_bits());
+                }
+            }
+        };
+    }
+    extended_cases!(
+        extended_double,
+        f64,
+        rm_cheb_barycentric_weights_first,
+        rm_cheb_barycentric_weights_second,
+        rm_cheb_barycentric_eval,
+        rm_cheb_barycentric_eval_first,
+        rm_cheb_derivative,
+        rm_cheb_integral,
+        rm_cheb_definite_integral,
+        rm_cheb_series_add,
+        rm_cheb_series_multiply,
+        rm_cheb_hessenberg_eigenvalues,
+        rm_cheb_roots
+    );
+    extended_cases!(
+        extended_single,
+        f32,
+        rm_cheb_barycentric_weights_first_f32,
+        rm_cheb_barycentric_weights_second_f32,
+        rm_cheb_barycentric_eval_f32,
+        rm_cheb_barycentric_eval_first_f32,
+        rm_cheb_derivative_f32,
+        rm_cheb_integral_f32,
+        rm_cheb_definite_integral_f32,
+        rm_cheb_series_add_f32,
+        rm_cheb_series_multiply_f32,
+        rm_cheb_hessenberg_eigenvalues_f32,
+        rm_cheb_roots_f32
+    );
     macro_rules! layout {
         ($ty:ty, $size:literal, $($field:ident: $offset:literal),+) => {
             assert_eq!(size_of::<$ty>(), $size);
@@ -352,4 +830,297 @@ mod tests {
         let version = unsafe { CStr::from_ptr(rm_cheb_version()) };
         assert_eq!(version.to_str().unwrap(), ricemath_cheb::VERSION);
     }
+    macro_rules! c_callbacks {
+        ($square:ident, $bad:ident, $re:ident, $t:ty, $eval:ident) => {
+            unsafe extern "C" fn $square(t: $t, ctx: *mut core::ffi::c_void) -> $t {
+                // SAFETY: the tests pass a writable u32 as ctx.
+                unsafe {
+                    *ctx.cast::<u32>() += 1;
+                }
+                t * t
+            }
+            unsafe extern "C" fn $bad(_t: $t, _ctx: *mut core::ffi::c_void) -> $t {
+                <$t>::NAN
+            }
+            unsafe extern "C" fn $re(t: $t, _ctx: *mut core::ffi::c_void) -> $t {
+                let mut y = 0.0 as $t;
+                // SAFETY: y is writable. The empty input has a null pointer and length zero.
+                unsafe {
+                    $eval(
+                        RmChebSlice {
+                            ptr: ptr::null(),
+                            len: 0,
+                        },
+                        0.0,
+                        &mut y,
+                    );
+                }
+                t * t
+            }
+        };
+    }
+    c_callbacks!(square_f64, nan_f64, reenter_f64, f64, rm_cheb_eval_series);
+    c_callbacks!(
+        square_f32,
+        nan_f32,
+        reenter_f32,
+        f32,
+        rm_cheb_eval_series_f32
+    );
+    macro_rules! callback_cases {
+        ($test:ident, $t:ty, $from:ident, $adaptive:ident, $tol:expr, $square:ident, $bad:ident, $re:ident) => {
+            #[test]
+            fn $test() {
+                let mut calls = 0_u32;
+                let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
+                let on = RmChebInterval {
+                    a: 0.0 as $t,
+                    b: 2.0,
+                };
+                let unit = RmChebInterval {
+                    a: -1.0 as $t,
+                    b: 1.0,
+                };
+                let on_iv = ricemath_cheb::Interval::new(on.a, on.b).unwrap();
+                let unit_iv = ricemath_cheb::Interval::new(unit.a, unit.b).unwrap();
+                let bits = |a: &[$t], b: &[$t]| {
+                    assert_eq!(a.len(), b.len());
+                    for (a, b) in a.iter().zip(b) {
+                        assert_eq!(a.to_bits(), b.to_bits());
+                    }
+                };
+                // SAFETY: every slice is live, aligned, and disjoint. ctx points at calls. len is writable.
+                unsafe {
+                    let mut coeffs = [19.0 as $t; 5];
+                    let mut work = [19.0 as $t; 5];
+                    let mut core_c = coeffs;
+                    let mut core_w = work;
+                    assert_eq!(
+                        $from(
+                            Some($square),
+                            ctx,
+                            on,
+                            output(&mut coeffs),
+                            output(&mut work)
+                        ),
+                        0
+                    );
+                    ricemath_cheb::from_fn(|t| t * t, on_iv, &mut core_c, &mut core_w).unwrap();
+                    bits(&coeffs, &core_c);
+                    assert_eq!(calls, 5);
+                    assert_eq!(last(), ZERO);
+
+                    calls = 0;
+                    let mut coeffs = [19.0 as $t; 33];
+                    let mut work = [19.0 as $t; 33];
+                    let mut core_c = coeffs;
+                    let mut core_w = work;
+                    let mut len = 19_usize;
+                    let mut core_calls = 0_u32;
+                    assert_eq!(
+                        $adaptive(
+                            Some($square),
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut coeffs),
+                            output(&mut work),
+                            &mut len
+                        ),
+                        0
+                    );
+                    let n = ricemath_cheb::from_fn_adaptive(
+                        |t| {
+                            core_calls += 1;
+                            t * t
+                        },
+                        unit_iv,
+                        $tol,
+                        &mut core_c,
+                        &mut core_w,
+                    )
+                    .unwrap();
+                    assert_eq!(len, 3);
+                    assert_eq!(len, n);
+                    bits(&coeffs, &core_c);
+                    assert_eq!(calls, core_calls);
+                    assert_eq!(last(), ZERO);
+
+                    calls = 0;
+                    len = 19;
+                    assert_eq!(
+                        $adaptive(
+                            None,
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut coeffs),
+                            output(&mut work),
+                            &mut len
+                        ),
+                        7
+                    );
+                    assert_eq!(last().status, 7);
+                    assert_eq!(text(&last().name), b"f");
+                    assert_eq!(len, 19);
+                    assert_eq!(calls, 0);
+                    assert_eq!(
+                        $adaptive(
+                            None,
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut coeffs),
+                            output(&mut work),
+                            ptr::null_mut()
+                        ),
+                        7
+                    );
+                    assert_eq!(text(&last().name), b"f");
+                    assert_eq!(calls, 0);
+                    assert_eq!(
+                        $adaptive(
+                            Some($square),
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut coeffs),
+                            output(&mut work),
+                            ptr::null_mut()
+                        ),
+                        7
+                    );
+                    assert_eq!(last().status, 7);
+                    assert_eq!(text(&last().name), b"len");
+                    assert_eq!(calls, 0);
+                    calls = 0;
+                    assert_eq!(
+                        $from(None, ctx, on, output(&mut coeffs), output(&mut work)),
+                        7
+                    );
+                    assert_eq!(text(&last().name), b"f");
+                    assert_eq!(calls, 0);
+
+                    let mut kept = [19.0 as $t, 18.0, 17.0, 16.0, 15.0];
+                    let saved = kept;
+                    let mut short_w = [7.0 as $t; 5];
+                    assert_eq!(
+                        $from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w)),
+                        1
+                    );
+                    assert_eq!(last().status, 1);
+                    assert_eq!(text(&last().name), b"f");
+                    bits(&kept, &saved);
+                    len = 19;
+                    calls = 0;
+                    assert_eq!(
+                        $adaptive(
+                            Some($bad),
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut coeffs),
+                            output(&mut work),
+                            &mut len
+                        ),
+                        1
+                    );
+                    assert_eq!(text(&last().name), b"f");
+                    assert_eq!(len, 19);
+                    assert_eq!(calls, 0);
+
+                    calls = 0;
+                    len = 19;
+                    let mut short = [19.0 as $t; 32];
+                    assert_eq!(
+                        $adaptive(
+                            Some($square),
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut short),
+                            output(&mut work),
+                            &mut len
+                        ),
+                        4
+                    );
+                    assert_eq!(last().status, 4);
+                    assert_eq!(text(&last().name), b"coeffs");
+                    assert_eq!(last().expected, 33);
+                    assert_eq!(calls, 0);
+                    assert_eq!(len, 19);
+                    calls = 0;
+                    assert_eq!(
+                        $adaptive(
+                            Some($square),
+                            ctx,
+                            unit,
+                            0.0,
+                            output(&mut coeffs),
+                            output(&mut work),
+                            &mut len
+                        ),
+                        1
+                    );
+                    assert_eq!(last().status, 1);
+                    assert_eq!(text(&last().name), b"tol");
+                    assert_eq!(calls, 0);
+                    assert_eq!(len, 19);
+                    calls = 0;
+                    let mut work17 = [19.0 as $t; 17];
+                    assert_eq!(
+                        $adaptive(
+                            Some($square),
+                            ctx,
+                            unit,
+                            $tol,
+                            output(&mut coeffs),
+                            output(&mut work17),
+                            &mut len
+                        ),
+                        4
+                    );
+                    assert_eq!(last().status, 4);
+                    assert_eq!(text(&last().name), b"work");
+                    assert_eq!(last().expected, 33);
+                    assert_eq!(calls, 0);
+                    assert_eq!(len, 19);
+
+                    let mut series = [19.0 as $t; 5];
+                    let mut series_w = [19.0 as $t; 5];
+                    assert_eq!(
+                        $from(
+                            Some($re),
+                            ctx,
+                            on,
+                            output(&mut series),
+                            output(&mut series_w)
+                        ),
+                        0
+                    );
+                    assert_eq!(last(), ZERO);
+                }
+            }
+        };
+    }
+    callback_cases!(
+        callback_double,
+        f64,
+        rm_cheb_from_fn,
+        rm_cheb_from_fn_adaptive,
+        1e-12,
+        square_f64,
+        nan_f64,
+        reenter_f64
+    );
+    callback_cases!(
+        callback_single,
+        f32,
+        rm_cheb_from_fn_f32,
+        rm_cheb_from_fn_adaptive_f32,
+        1e-6_f32,
+        square_f32,
+        nan_f32,
+        reenter_f32
+    );
 }

@@ -107,7 +107,6 @@ fn input(s: &[f64]) -> RmChebSlice<f64> {
 }
 #[test]
 fn threads_match_serial() {
-    let started = std::time::Instant::now();
     let mut cases = Vec::new();
     let mut counts = Vec::new();
     for (routine, text) in [
@@ -179,7 +178,7 @@ fn threads_match_serial() {
     }
     // Build the reference in one thread, with its own error record.
     let expected = std::thread::scope(|s| {
-        s.spawn(|| cases.iter().map(|c| run(c)).collect::<Vec<_>>())
+        s.spawn(|| cases.iter().map(run).collect::<Vec<_>>())
             .join()
             .unwrap()
     });
@@ -208,8 +207,5 @@ fn threads_match_serial() {
             });
         }
     });
-    println!(
-        "thread rows {counts:?}; 4 threads x 5 repeats; {:.3} seconds",
-        started.elapsed().as_secs_f64()
-    );
+    println!("thread rows {counts:?}; 4 threads x 5 repeats");
 }

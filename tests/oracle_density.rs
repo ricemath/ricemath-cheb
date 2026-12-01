@@ -10,7 +10,7 @@ from pathlib import Path
 __file__ = str(Path("tools/oracle/gen_fixtures.py").resolve())
 source = Path(__file__).read_text()
 tree = ast.parse(source)
-names = {"dense_grid", "dense_sets", "dense_pairs", "dense_intervals", "parse_args", "write"}
+names = {"dense_grid", "dense_sets", "dense_pairs", "dense_intervals", "parse_args", "write", "error_ratio"}
 selected = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
 assert len(selected) == len(names), "density helpers are missing"
 exec(compile(ast.Module(body=selected, type_ignores=[]), "generator", "exec"))
@@ -26,6 +26,14 @@ for values in ([1, 2, 3, 9], [-1.0, 0.0, 0.25, 1.0], [1], [0.0]):
         assert len(got) == expected, (values, density, got)
         if isinstance(values[0], int):
             assert all(isinstance(x, int) for x in got)
+assert error_ratio(0.0, 0.0) == 0.0
+assert error_ratio(1.0, 2.0) == 0.5
+try:
+    error_ratio(1.0, 0.0)
+except SystemExit:
+    pass
+else:
+    raise AssertionError("a zero tolerance accepted a nonzero error")
 DENSITY = 1
 cases = [("mixed", 1), ("mixed", 50), ("unit", 2), ("unit", 9)]
 assert dense_sets(cases) == cases

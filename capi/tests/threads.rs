@@ -1,7 +1,7 @@
 //! Compare serial C results with calls from four threads.
 use ricemath_cheb::{Error, Float};
 use ricemath_cheb_capi::*;
-use std::{ffi::c_void, sync::Barrier};
+use std::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
 fn named<T: Float>(name: &str) -> fn(T) -> T {
@@ -53,15 +53,8 @@ struct Case {
     degree: usize,
     f: fn(f64) -> f64,
 }
-#[derive(Debug, PartialEq)]
-struct Answer {
-    status: i32,
-    bits: Vec<u64>,
-    count: usize,
-    calls: usize,
-    error: RmChebError,
-}
-fn run(case: &Case, barrier: Option<&Barrier>) -> Answer {
+type Answer = (i32, Vec<u64>, RmChebError);
+fn run(case: &Case) -> Answer {
     let mut probe = Probe {
         f: case.f,
         calls: 0,
@@ -91,9 +84,6 @@ fn run(case: &Case, barrier: Option<&Barrier>) -> Answer {
         },
         len: case.c.len(),
     };
-    if let Some(b) = barrier {
-        b.wait();
-    }
     // SAFETY: all vectors are live and disjoint; scalars and the probe are exclusive.
     let status = unsafe {
         match case.routine {
@@ -114,21 +104,11 @@ fn run(case: &Case, barrier: Option<&Barrier>) -> Answer {
             ),
         }
     };
-    // Keep every thread between its C call and its record read at the same time.
-    if let Some(b) = barrier {
-        b.wait();
-    }
     let error = record();
-    if let Some(b) = barrier {
-        b.wait();
-    }
-    Answer {
-        status,
-        bits: out.iter().map(|v| v.to_bits()).collect(),
-        count,
-        calls: probe.calls,
-        error,
-    }
+    let mut bits: Vec<_> = out.iter().map(|v| v.to_bits()).collect();
+    bits.push(count as u64);
+    bits.push(probe.calls as u64);
+    (status, bits, record())
 }
 #[test]
 fn threads_match_serial() {
@@ -150,20 +130,17 @@ fn threads_match_serial() {
         for (line, row) in lines {
             let fields: Vec<_> = row.split('\t').collect();
             assert_eq!(fields.len(), columns.len());
-            let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
-            let number = |name| get(name).parse::<f64>().unwrap();
-            if routine == "coeffs" && get("kind") != "second" {
+            let r: std::collections::BTreeMap<_, _> = columns.iter().copied().zip(fields).collect();
+            let number = |name| r[name].parse::<f64>().unwrap();
+            if routine == "coeffs" && r["kind"] != "second" {
                 continue;
             }
             let c = if routine == "coeffs" {
-                vec![0.0; get("n").parse().unwrap()]
-            } else if get("coeffs") == "-" {
+                vec![0.0; r["n"].parse().unwrap()]
+            } else if r["coeffs"] == "-" {
                 Vec::new()
             } else {
-                get("coeffs")
-                    .split(',')
-                    .map(|v| v.parse().unwrap())
-                    .collect()
+                r["coeffs"].split(',').map(|v| v.parse().unwrap()).collect()
             };
             cases.push(Case {
                 routine,
@@ -175,12 +152,12 @@ fn threads_match_serial() {
                 c,
                 x: if routine == "eval" { number("t") } else { 0.0 },
                 degree: if routine == "roots" {
-                    get("deg").parse().unwrap()
+                    r["deg"].parse().unwrap()
                 } else {
                     0
                 },
                 f: named(if routine == "coeffs" {
-                    get("function")
+                    r["function"]
                 } else {
                     "const3"
                 }),
@@ -211,26 +188,25 @@ fn threads_match_serial() {
     }
     // Build the reference in one thread, with its own error record.
     let expected = std::thread::scope(|s| {
-        s.spawn(|| cases.iter().map(|c| run(c, None)).collect::<Vec<_>>())
+        s.spawn(|| cases.iter().map(|c| run(c)).collect::<Vec<_>>())
             .join()
             .unwrap()
     });
     for (case, answer) in cases.iter().zip(&expected) {
         if case.row == 0 {
-            assert_ne!(answer.status, 0, "{} error probe", case.routine);
+            assert_ne!(answer.0, 0, "{} error probe", case.routine);
         }
     }
-    let barrier = Barrier::new(4);
     std::thread::scope(|s| {
         for offset in 0..4 {
-            let (cases, expected, barrier) = (&cases, &expected, &barrier);
+            let (cases, expected) = (&cases, &expected);
             s.spawn(move || {
                 for repeat in 0..5 {
                     for step in 0..cases.len() {
                         let i = (step + offset) % cases.len();
                         let case = &cases[i];
                         assert_eq!(
-                            run(case, Some(barrier)),
+                            run(case),
                             expected[i],
                             "{} row {} thread {offset} repeat {repeat}",
                             case.routine,

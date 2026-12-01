@@ -1,10 +1,6 @@
 //! Adaptive construction of a Chebyshev series with the rule of `PLAN.md` C8.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-use crate::error::{Error, MAX_LEN, check_finite, check_min_len};
+use crate::error::{Error, MAX_LEN, check_finite, check_min_len, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -88,20 +84,23 @@ pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
     let mut n = 17;
     while n <= largest {
         let mut vscale = T::ZERO;
-        for (j, value) in work[..n].iter_mut().enumerate() {
+        let samples = prefix_mut("work", &mut *work, n)?;
+        for (j, value) in samples.iter_mut().enumerate() {
             *value = f(interval.from_unit(crate::points::point_second(j, n)));
             check_finite("f", *value)?;
             vscale = vscale.max(value.abs());
         }
-        crate::transform::values_to_coeffs(&work[..n], &mut coeffs[..n])?;
+        let head = prefix_mut("coeffs", &mut *coeffs, n)?;
+        crate::transform::values_to_coeffs(samples, head)?;
         let th = vscale * tol.max(T::from_f64(8.0) * T::from_usize(n).sqrt() * T::EPSILON);
-        let resolved = coeffs[n / 2..n].iter().all(|c| c.abs() <= th);
+        let resolved = head
+            .get(n / 2..)
+            .is_some_and(|tail| tail.iter().all(|c| c.abs() <= th));
         if resolved && previous_resolved {
-            let len = coeffs[..n]
-                .iter()
-                .rposition(|c| c.abs() > th)
-                .map_or(1, |k| k + 1);
-            coeffs[len..].fill(T::ZERO);
+            let len = head.iter().rposition(|c| c.abs() > th).map_or(1, |k| k + 1);
+            if let Some(rest) = coeffs.get_mut(len..) {
+                rest.fill(T::ZERO);
+            }
             return Ok(len);
         }
         previous_resolved = resolved;

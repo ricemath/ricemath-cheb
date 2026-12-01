@@ -3,11 +3,7 @@
 //! Sample at the mapped Chebyshev points of the second kind, then transform the samples
 //! to coefficients with the direct cosine sums. Spec: `spec/from_fn.yaml`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-use crate::error::{Error, check_finite, check_min_len, check_slice};
+use crate::error::{Error, check_finite, check_min_len, check_slice, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -62,9 +58,10 @@ pub fn from_fn<T: Float, F: FnMut(T) -> T>(
     check_slice("coeffs", coeffs.len())?;
     let n = coeffs.len();
     check_min_len("work", work.len(), n)?;
-    for (j, sample) in work[..n].iter_mut().enumerate() {
+    let work = prefix_mut("work", work, n)?;
+    for (j, sample) in work.iter_mut().enumerate() {
         *sample = f(interval.from_unit(crate::points::point_second(j, n)));
         check_finite("f", *sample)?;
     }
-    crate::transform::values_to_coeffs(&work[..n], coeffs)
+    crate::transform::values_to_coeffs(work, coeffs)
 }

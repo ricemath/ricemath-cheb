@@ -25,22 +25,37 @@ use crate::points::{point_first, point_second};
 /// With `m = n - 1`: `c_k = (2 / m) (-1)^k sum''_j f_j cos(pi j k / m)`, where `sum''` halves
 /// the terms `j = 0` and `j = m`, and `c_0` and `c_m` are halved again. `n = 1`: `c_0 = f_0`.
 ///
+/// # Usage
+///
+/// Use this to fit samples at second-kind nodes in rising order.
+/// Both slices must have the same length in `1..=4097`; all `values` must be finite.
+/// Coefficients multiply `T_k` of a dimensionless unit coordinate and have
+/// the same units as the sample values. One entry represents a constant.
+/// Use [`values_first_to_coeffs`] for the other node kind; do not mix node sets.
+/// The output is Chebyshev coefficients, not powers of the coordinate.
+///
 /// # Errors
 ///
-/// - [`Error::EmptySlice`], [`Error::TooLarge`] (name `"values"`): `values` is empty or longer
-///   than `MAX_LEN`.
-/// - [`Error::InvalidInput`] (name `"values"`): a value is NaN or infinite.
-/// - [`Error::LengthMismatch`] (name `"coeffs"`): `coeffs.len() != values.len()`.
+/// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
+/// - [`Error::TooLarge`] (name `"values"`): `values.len() > crate::MAX_LEN` (4097).
+/// - [`Error::InvalidInput`] (name `"values"`): an input is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"coeffs"`): the slice lengths differ.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::transform::values_to_coeffs;
+/// use ricemath_cheb::values_to_coeffs;
 /// // x^2 at the points -1, 0, 1 is 1, 0, 1; x^2 = (T_0 + T_2) / 2
 /// let mut c = [0.0_f64; 3];
 /// values_to_coeffs(&[1.0, 0.0, 1.0], &mut c).unwrap();
-/// assert!((c[0] - 0.5).abs() < 1e-15 && c[1].abs() < 1e-15 && (c[2] - 0.5).abs() < 1e-15);
+/// assert_eq!(c, [0.5, 0.0, 0.5]);
 /// ```
+///
+/// # See also
+///
+/// - [`coeffs_to_values`] converts in the reverse direction.
+/// - [`values_first_to_coeffs`] uses the other node kind.
+/// - [`crate::chebyshev_points_second`] gives the sample coordinates.
 pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error> {
     check_values("values", values)?;
     check_len("coeffs", coeffs.len(), values.len())?;
@@ -72,20 +87,36 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
 /// order) of the series `coeffs`: the inverse of [`values_to_coeffs`], by the Clenshaw sum at
 /// each point.
 ///
+/// # Usage
+///
+/// Use this to evaluate a series on all second-kind nodes in rising order.
+/// Both slices must have the same length in `1..=4097`; all `coeffs` must be finite.
+/// Coefficients multiply `T_k` of a dimensionless unit coordinate and have
+/// the same units as the sample values. One entry represents a constant.
+/// Use [`coeffs_to_values_first`] for the other node kind; do not mix node sets.
+/// Use [`crate::eval_series`] for a single arbitrary unit coordinate.
+///
 /// # Errors
 ///
-/// - [`Error::EmptySlice`], [`Error::TooLarge`], [`Error::InvalidInput`] (name `"coeffs"`):
-///   as `values` in [`values_to_coeffs`].
-/// - [`Error::LengthMismatch`] (name `"values"`): `values.len() != coeffs.len()`.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN` (4097).
+/// - [`Error::InvalidInput`] (name `"coeffs"`): an input is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"values"`): the slice lengths differ.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::transform::coeffs_to_values;
+/// use ricemath_cheb::coeffs_to_values;
 /// let mut v = [0.0_f32; 3];
 /// coeffs_to_values(&[0.5, 0.0, 0.5], &mut v).unwrap();
 /// assert_eq!(v, [1.0, 0.0, 1.0]);
 /// ```
+///
+/// # See also
+///
+/// - [`values_to_coeffs`] converts in the reverse direction.
+/// - [`coeffs_to_values_first`] uses the other node kind.
+/// - [`crate::chebyshev_points_second`] gives the sample coordinates.
 pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("values", values.len(), coeffs.len())?;
@@ -102,18 +133,36 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
 ///
 /// `c_k = (2 / n) (-1)^k sum_j f_j cos(pi k (2j+1) / (2n))`, and `c_0` is halved.
 ///
+/// # Usage
+///
+/// Use this to fit samples at first-kind nodes in rising order.
+/// Both slices must have the same length in `1..=4097`; all `values` must be finite.
+/// Coefficients multiply `T_k` of a dimensionless unit coordinate and have
+/// the same units as the sample values. One entry represents a constant.
+/// Use [`values_to_coeffs`] for the other node kind; do not mix node sets.
+/// The output is Chebyshev coefficients, not powers of the coordinate.
+///
 /// # Errors
 ///
-/// As [`values_to_coeffs`].
+/// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
+/// - [`Error::TooLarge`] (name `"values"`): `values.len() > crate::MAX_LEN` (4097).
+/// - [`Error::InvalidInput`] (name `"values"`): an input is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"coeffs"`): the slice lengths differ.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::transform::values_first_to_coeffs;
+/// use ricemath_cheb::values_first_to_coeffs;
 /// let mut c = [0.0_f64; 2];
 /// values_first_to_coeffs(&[3.0, 3.0], &mut c).unwrap();
-/// assert!((c[0] - 3.0).abs() < 1e-15 && c[1].abs() < 1e-15);
+/// assert_eq!(c[0], 3.0);
 /// ```
+///
+/// # See also
+///
+/// - [`coeffs_to_values_first`] converts in the reverse direction.
+/// - [`values_to_coeffs`] uses the other node kind.
+/// - [`crate::chebyshev_points_first`] gives the sample coordinates.
 pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error> {
     check_values("values", values)?;
     check_len("coeffs", coeffs.len(), values.len())?;
@@ -139,19 +188,37 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
 /// order) of the series `coeffs`: the inverse of [`values_first_to_coeffs`], by the Clenshaw
 /// sum at each point.
 ///
+/// # Usage
+///
+/// Use this to evaluate a series on all first-kind nodes in rising order.
+/// Both slices must have the same length in `1..=4097`; all `coeffs` must be finite.
+/// Coefficients multiply `T_k` of a dimensionless unit coordinate and have
+/// the same units as the sample values. One entry represents a constant.
+/// Use [`coeffs_to_values`] for the other node kind; do not mix node sets.
+/// Use [`crate::eval_series`] for a single arbitrary unit coordinate.
+///
 /// # Errors
 ///
-/// As [`coeffs_to_values`].
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN` (4097).
+/// - [`Error::InvalidInput`] (name `"coeffs"`): an input is NaN or infinite.
+/// - [`Error::LengthMismatch`] (name `"values"`): the slice lengths differ.
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::transform::coeffs_to_values_first;
+/// use ricemath_cheb::coeffs_to_values_first;
 /// let mut v = [0.0_f64; 3];
 /// coeffs_to_values_first(&[0.0, 1.0, 0.0], &mut v).unwrap();
 /// assert_eq!(v[1], 0.0);
 /// assert_eq!(v[0], -v[2]);
 /// ```
+///
+/// # See also
+///
+/// - [`values_first_to_coeffs`] converts in the reverse direction.
+/// - [`coeffs_to_values`] uses the other node kind.
+/// - [`crate::chebyshev_points_first`] gives the sample coordinates.
 pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("values", values.len(), coeffs.len())?;

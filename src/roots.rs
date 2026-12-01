@@ -25,18 +25,34 @@ use crate::interval::Interval;
 /// stay in `[-1, 1]`. Roots are then sorted and mapped with `interval.from_unit`.
 /// There is no accuracy or root count promise for a double root.
 ///
+/// # Usage
+///
+/// Use this to find real zeros on `[a, b]`; use [`crate::eval_series_on`]
+/// to evaluate a series at a known coordinate instead. Supply `1..=4097` finite
+/// Chebyshev coefficients, not all zero, with trimmed degree `d <= 256`.
+/// Reserve at least `d` output entries and `d * d + 2 * d` work entries.
+/// Read only `out[..count]`; roots have the interval's coordinate units.
+/// A nonzero constant returns zero roots. Double roots have no accuracy or
+/// count promise; do not assume a repeated root will occur twice.
+///
 /// # Errors
 ///
-/// Coefficients must be nonempty, finite, at most [`crate::MAX_LEN`] in number,
-/// and not all zero. The trimmed degree must be at most [`MAX_ORDER`].
-/// Short output or work slices give [`Error::SliceTooShort`]. The eigenvalue
-/// solver can return [`Error::NoConvergence`]. Checks use this order: coefficients,
-/// zero series, degree limit, output length, work length.
+/// - [`Error::EmptySlice`] (name `"coeffs"`): no coefficients.
+/// - [`Error::TooLarge`] (name `"coeffs"`): more than [`crate::MAX_LEN`]
+///   coefficients, or trimmed degree above [`MAX_ORDER`].
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite,
+///   or every coefficient is zero.
+/// - [`Error::SliceTooShort`] (name `"out"` or `"work"`): fewer than `d` or
+///   `d * d + 2 * d` entries, respectively.
+/// - [`Error::NoConvergence`]: the eigenvalue iteration does not finish.
 ///
-/// # Example
+/// Checks run in this order: coefficients, zero series, degree limit,
+/// output length, work length.
+///
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::{Interval, roots::roots};
+/// use ricemath_cheb::{Interval, roots};
 /// let mut out = [0.0_f64; 1];
 /// let mut work = [0.0; 3];
 /// let count = roots(Interval::unit(), &[0.25, 1.0], &mut out, &mut work)?;
@@ -44,6 +60,12 @@ use crate::interval::Interval;
 /// assert_eq!(out[0], -0.25);
 /// # Ok::<(), ricemath_cheb::Error>(())
 /// ```
+///
+/// # See also
+///
+/// - [`crate::eval_series_on`] evaluates the series on its interval.
+/// - [`crate::derivative`] forms a series for stationary-point searches.
+/// - [`crate::hessenberg_eigenvalues`] solves a supplied Hessenberg matrix.
 pub fn roots<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],

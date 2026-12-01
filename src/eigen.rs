@@ -4,10 +4,6 @@
 //! Matrix Computations, the Francis QR step, read: none. Spec:
 //! `spec/hessenberg_eigenvalues.yaml`. Design point C11 of `PLAN.md`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::error::{Error, MAX_ORDER, check_len};
 use crate::float::Float;
 
@@ -95,16 +91,16 @@ pub fn hessenberg_eigenvalues<T: Float>(
     check_len("re", re.len(), n)?;
     check_len("im", im.len(), n)?;
     check_finite_band(h, n)?;
-    clear_strict_lower(h, n);
-    let factor = scale_to_unit(h, n);
+    clear_strict_lower(h, n)?;
+    let factor = scale_to_unit(h, n)?;
     drive_qr(h, n, re, im)?;
     if factor != T::ONE {
         for k in 0..n {
-            re[k] = re[k] * factor;
-            im[k] = im[k] * factor;
+            *entry_mut(re, k)? = entry(re, k)? * factor;
+            *entry_mut(im, k)? = entry(im, k)? * factor;
         }
     }
-    sort_pairs(re, im);
+    sort_pairs(re, im)?;
     Ok(())
 }
 
@@ -113,7 +109,7 @@ fn check_finite_band<T: Float>(h: &[T], n: usize) -> Result<(), Error> {
     for i in 0..n {
         let j0 = i.saturating_sub(1);
         for j in j0..n {
-            if !h[i * n + j].is_finite() {
+            if !entry(h, i * n + j)?.is_finite() {
                 return Err(Error::InvalidInput {
                     name: "h",
                     reason: "must be finite",
@@ -125,59 +121,61 @@ fn check_finite_band<T: Float>(h: &[T], n: usize) -> Result<(), Error> {
 }
 
 /// Writes 0 under the first subdiagonal. Those entries are not read.
-fn clear_strict_lower<T: Float>(h: &mut [T], n: usize) {
+fn clear_strict_lower<T: Float>(h: &mut [T], n: usize) -> Result<(), Error> {
     for i in 2..n {
         for j in 0..(i - 1) {
-            h[i * n + j] = T::ZERO;
+            *entry_mut(h, i * n + j)? = T::ZERO;
         }
     }
+    Ok(())
 }
 
 /// Multiplies every Hessenberg entry by a power of two so the largest lies in `[1, 2)`.
 ///
 /// The returned factor is that power of two: each eigenvalue of the scaled matrix, times the
 /// factor, is an eigenvalue of the matrix that came in. A power of two keeps the scaling exact.
-fn scale_to_unit<T: Float>(h: &mut [T], n: usize) -> T {
-    let mut max_abs = band_max_abs(h, n);
+fn scale_to_unit<T: Float>(h: &mut [T], n: usize) -> Result<T, Error> {
+    let mut max_abs = band_max_abs(h, n)?;
     if max_abs == T::ZERO {
-        return T::ONE;
+        return Ok(T::ONE);
     }
     let mut factor = T::ONE;
     let mut guard = 0u16;
     while max_abs >= T::TWO && guard < 4096 {
-        scale_band(h, n, T::HALF);
+        scale_band(h, n, T::HALF)?;
         max_abs = max_abs * T::HALF;
         factor = factor * T::TWO;
         guard += 1;
     }
     while max_abs < T::ONE && max_abs > T::ZERO && guard < 8192 {
-        scale_band(h, n, T::TWO);
+        scale_band(h, n, T::TWO)?;
         max_abs = max_abs * T::TWO;
         factor = factor * T::HALF;
         guard += 1;
     }
-    factor
+    Ok(factor)
 }
 
-fn band_max_abs<T: Float>(h: &[T], n: usize) -> T {
+fn band_max_abs<T: Float>(h: &[T], n: usize) -> Result<T, Error> {
     let mut max_abs = T::ZERO;
     for i in 0..n {
         let j0 = i.saturating_sub(1);
         for j in j0..n {
-            max_abs = max_abs.max(h[i * n + j].abs());
+            max_abs = max_abs.max(entry(h, i * n + j)?.abs());
         }
     }
-    max_abs
+    Ok(max_abs)
 }
 
-fn scale_band<T: Float>(h: &mut [T], n: usize, factor: T) {
+fn scale_band<T: Float>(h: &mut [T], n: usize, factor: T) -> Result<(), Error> {
     for i in 0..n {
         let j0 = i.saturating_sub(1);
         for j in j0..n {
             let p = i * n + j;
-            h[p] = h[p] * factor;
+            *entry_mut(h, p)? = entry(h, p)? * factor;
         }
     }
+    Ok(())
 }
 
 /// QR steps until every block has deflated.
@@ -187,24 +185,24 @@ fn drive_qr<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Resu
     let mut high = n - 1;
     loop {
         let mut norm = None;
-        while high > 0 && subdiagonal_is_small(h, n, high, 0, high, &mut norm) {
-            re[high] = h[high * n + high];
-            im[high] = T::ZERO;
-            h[high * n + (high - 1)] = T::ZERO;
+        while high > 0 && subdiagonal_is_small(h, n, high, 0, high, &mut norm)? {
+            *entry_mut(re, high)? = entry(h, high * n + high)?;
+            *entry_mut(im, high)? = T::ZERO;
+            *entry_mut(h, high * n + (high - 1))? = T::ZERO;
             high -= 1;
             since_deflation = 0;
             norm = None;
         }
         if high == 0 {
-            re[0] = h[0];
-            im[0] = T::ZERO;
+            *entry_mut(re, 0)? = entry(h, 0)?;
+            *entry_mut(im, 0)? = T::ZERO;
             return Ok(());
         }
         norm = None;
-        if high == 1 || subdiagonal_is_small(h, n, high - 1, 0, high, &mut norm) {
-            write_quadratic(h, n, high - 1, re, im);
+        if high == 1 || subdiagonal_is_small(h, n, high - 1, 0, high, &mut norm)? {
+            write_quadratic(h, n, high - 1, re, im)?;
             if high >= 2 {
-                h[(high - 1) * n + (high - 2)] = T::ZERO;
+                *entry_mut(h, (high - 1) * n + (high - 2))? = T::ZERO;
             }
             if high == 1 {
                 return Ok(());
@@ -213,7 +211,7 @@ fn drive_qr<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Resu
             since_deflation = 0;
             continue;
         }
-        let low = unreduced_start(h, n, high);
+        let low = unreduced_start(h, n, high)?;
         if total >= 30 * n {
             return Err(Error::NoConvergence {
                 reason: "Francis QR",
@@ -221,8 +219,8 @@ fn drive_qr<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Resu
         }
         total += 1;
         since_deflation += 1;
-        let (sum, product) = shift_pair(h, n, high, since_deflation);
-        francis_step(h, n, low, high, sum, product);
+        let (sum, product) = shift_pair(h, n, high, since_deflation)?;
+        francis_step(h, n, low, high, sum, product)?;
     }
 }
 
@@ -234,93 +232,113 @@ fn subdiagonal_is_small<T: Float>(
     low: usize,
     high: usize,
     norm: &mut Option<T>,
-) -> bool {
-    let sub = h[i * n + (i - 1)].abs();
-    let diag = h[(i - 1) * n + (i - 1)].abs() + h[i * n + i].abs();
+) -> Result<bool, Error> {
+    let sub = entry(h, i * n + (i - 1))?.abs();
+    let diag = entry(h, (i - 1) * n + (i - 1))?.abs() + entry(h, i * n + i)?.abs();
     let scale = if diag == T::ZERO {
-        *norm.get_or_insert_with(|| block_frobenius(h, n, low, high))
+        if let Some(value) = *norm {
+            value
+        } else {
+            let value = block_frobenius(h, n, low, high)?;
+            *norm = Some(value);
+            value
+        }
     } else {
         diag
     };
-    sub <= T::EPSILON * scale
+    Ok(sub <= T::EPSILON * scale)
 }
 
-fn block_frobenius<T: Float>(h: &[T], n: usize, low: usize, high: usize) -> T {
+fn block_frobenius<T: Float>(h: &[T], n: usize, low: usize, high: usize) -> Result<T, Error> {
     let mut sum = T::ZERO;
     for i in low..=high {
         let j0 = i.saturating_sub(1).max(low);
         for j in j0..=high {
-            let a = h[i * n + j];
+            let a = entry(h, i * n + j)?;
             sum = sum + a * a;
         }
     }
-    sum.sqrt()
+    Ok(sum.sqrt())
 }
 
 /// Top index of the unreduced block that ends at `high`. Zeros the subdiagonal just above it.
-fn unreduced_start<T: Float>(h: &mut [T], n: usize, high: usize) -> usize {
+fn unreduced_start<T: Float>(h: &mut [T], n: usize, high: usize) -> Result<usize, Error> {
     let mut low = high;
     let mut norm = None;
-    while low > 0 && !subdiagonal_is_small(h, n, low, 0, high, &mut norm) {
+    while low > 0 && !subdiagonal_is_small(h, n, low, 0, high, &mut norm)? {
         low -= 1;
     }
     if low > 0 {
-        h[low * n + (low - 1)] = T::ZERO;
-        low
+        *entry_mut(h, low * n + (low - 1))? = T::ZERO;
+        Ok(low)
     } else {
-        0
+        Ok(0)
     }
 }
 
 /// Trace and determinant of the shift, or an exceptional double shift at steps 10 and 20.
-fn shift_pair<T: Float>(h: &[T], n: usize, high: usize, since_deflation: usize) -> (T, T) {
+fn shift_pair<T: Float>(
+    h: &[T],
+    n: usize,
+    high: usize,
+    since_deflation: usize,
+) -> Result<(T, T), Error> {
     if since_deflation == 10 || since_deflation == 20 {
         // Wilkinson's exceptional shift: the last diagonal plus the two subdiagonal magnitudes.
-        let ex = h[high * n + (high - 1)].abs() + h[(high - 1) * n + (high - 2)].abs();
-        let shift = h[high * n + high] + ex;
-        (shift + shift, shift * shift)
+        let ex =
+            entry(h, high * n + (high - 1))?.abs() + entry(h, (high - 1) * n + (high - 2))?.abs();
+        let shift = entry(h, high * n + high)? + ex;
+        Ok((shift + shift, shift * shift))
     } else {
-        let a = h[(high - 1) * n + (high - 1)];
-        let b = h[(high - 1) * n + high];
-        let c = h[high * n + (high - 1)];
-        let d = h[high * n + high];
-        (a + d, a * d - b * c)
+        let a = entry(h, (high - 1) * n + (high - 1))?;
+        let b = entry(h, (high - 1) * n + high)?;
+        let c = entry(h, high * n + (high - 1))?;
+        let d = entry(h, high * n + high)?;
+        Ok((a + d, a * d - b * c))
     }
 }
 
 /// One implicit double-shift step on the inclusive block `[low, high]` (size at least 3).
-fn francis_step<T: Float>(h: &mut [T], n: usize, low: usize, high: usize, sum: T, product: T) {
-    let h00 = h[low * n + low];
-    let h10 = h[(low + 1) * n + low];
-    let h01 = h[low * n + (low + 1)];
-    let h11 = h[(low + 1) * n + (low + 1)];
+fn francis_step<T: Float>(
+    h: &mut [T],
+    n: usize,
+    low: usize,
+    high: usize,
+    sum: T,
+    product: T,
+) -> Result<(), Error> {
+    let h00 = entry(h, low * n + low)?;
+    let h10 = entry(h, (low + 1) * n + low)?;
+    let h01 = entry(h, low * n + (low + 1))?;
+    let h11 = entry(h, (low + 1) * n + (low + 1))?;
     let mut x = h00 * h00 + h01 * h10 - sum * h00 + product;
     let mut y = h10 * (h00 + h11 - sum);
-    let mut z = h10 * h[(low + 2) * n + (low + 1)];
+    let mut z = h10 * entry(h, (low + 2) * n + (low + 1))?;
     for k in low..(high - 1) {
         if k > low {
             let col = k - 1;
-            x = h[k * n + col];
-            y = h[(k + 1) * n + col];
-            z = h[(k + 2) * n + col];
+            x = entry(h, k * n + col)?;
+            y = entry(h, (k + 1) * n + col)?;
+            z = entry(h, (k + 2) * n + col)?;
         }
         let refl = reflector(x, y, z, 3);
         let c0 = if k == low { k } else { k - 1 };
-        apply_left(h, n, k, refl, c0, high);
-        apply_right(h, n, k, refl, low, (k + 3).min(high));
+        apply_left(h, n, k, refl, c0, high)?;
+        apply_right(h, n, k, refl, low, (k + 3).min(high))?;
         // The reflector clears the bulge in the column just to its left.
         if k > low {
-            h[(k + 1) * n + (k - 1)] = T::ZERO;
-            h[(k + 2) * n + (k - 1)] = T::ZERO;
+            *entry_mut(h, (k + 1) * n + (k - 1))? = T::ZERO;
+            *entry_mut(h, (k + 2) * n + (k - 1))? = T::ZERO;
         }
     }
     let col = high - 2;
-    x = h[(high - 1) * n + col];
-    y = h[high * n + col];
+    x = entry(h, (high - 1) * n + col)?;
+    y = entry(h, high * n + col)?;
     let refl = reflector(x, y, T::ZERO, 2);
-    apply_left(h, n, high - 1, refl, col, high);
-    apply_right(h, n, high - 1, refl, low, high);
-    h[high * n + col] = T::ZERO;
+    apply_left(h, n, high - 1, refl, col, high)?;
+    apply_right(h, n, high - 1, refl, low, high)?;
+    *entry_mut(h, high * n + col)? = T::ZERO;
+    Ok(())
 }
 
 fn reflector<T: Float>(x: T, y: T, z: T, len: usize) -> Reflector<T> {
@@ -362,23 +380,24 @@ fn apply_left<T: Float>(
     refl: Reflector<T>,
     c0: usize,
     c1: usize,
-) {
+) -> Result<(), Error> {
     if refl.tau == T::ZERO {
-        return;
+        return Ok(());
     }
     for j in c0..=c1 {
-        let mut dot = h[row * n + j];
-        dot = dot + refl.v1 * h[(row + 1) * n + j];
+        let mut dot = entry(h, row * n + j)?;
+        dot = dot + refl.v1 * entry(h, (row + 1) * n + j)?;
         if refl.len == 3 {
-            dot = dot + refl.v2 * h[(row + 2) * n + j];
+            dot = dot + refl.v2 * entry(h, (row + 2) * n + j)?;
         }
         let step = refl.tau * dot;
-        h[row * n + j] = h[row * n + j] - step;
-        h[(row + 1) * n + j] = h[(row + 1) * n + j] - refl.v1 * step;
+        *entry_mut(h, row * n + j)? = entry(h, row * n + j)? - step;
+        *entry_mut(h, (row + 1) * n + j)? = entry(h, (row + 1) * n + j)? - refl.v1 * step;
         if refl.len == 3 {
-            h[(row + 2) * n + j] = h[(row + 2) * n + j] - refl.v2 * step;
+            *entry_mut(h, (row + 2) * n + j)? = entry(h, (row + 2) * n + j)? - refl.v2 * step;
         }
     }
+    Ok(())
 }
 
 fn apply_right<T: Float>(
@@ -388,37 +407,45 @@ fn apply_right<T: Float>(
     refl: Reflector<T>,
     r0: usize,
     r1: usize,
-) {
+) -> Result<(), Error> {
     if refl.tau == T::ZERO {
-        return;
+        return Ok(());
     }
     for i in r0..=r1 {
         let base = i * n + col;
-        let mut dot = h[base];
-        dot = dot + h[base + 1] * refl.v1;
+        let mut dot = entry(h, base)?;
+        dot = dot + entry(h, base + 1)? * refl.v1;
         if refl.len == 3 {
-            dot = dot + h[base + 2] * refl.v2;
+            dot = dot + entry(h, base + 2)? * refl.v2;
         }
         let step = refl.tau * dot;
-        h[base] = h[base] - step;
-        h[base + 1] = h[base + 1] - refl.v1 * step;
+        *entry_mut(h, base)? = entry(h, base)? - step;
+        *entry_mut(h, base + 1)? = entry(h, base + 1)? - refl.v1 * step;
         if refl.len == 3 {
-            h[base + 2] = h[base + 2] - refl.v2 * step;
+            *entry_mut(h, base + 2)? = entry(h, base + 2)? - refl.v2 * step;
         }
     }
+    Ok(())
 }
 
 /// Roots of `lambda^2 - (a+d) lambda + (ad - bc) = 0`, real pair or a conjugate pair.
-fn write_quadratic<T: Float>(h: &[T], n: usize, i: usize, re: &mut [T], im: &mut [T]) {
-    let a = h[i * n + i];
-    let b = h[i * n + (i + 1)];
-    let c = h[(i + 1) * n + i];
-    let d = h[(i + 1) * n + (i + 1)];
+fn write_quadratic<T: Float>(
+    h: &[T],
+    n: usize,
+    i: usize,
+    re: &mut [T],
+    im: &mut [T],
+) -> Result<(), Error> {
+    let a = entry(h, i * n + i)?;
+    let b = entry(h, i * n + (i + 1))?;
+    let c = entry(h, (i + 1) * n + i)?;
+    let d = entry(h, (i + 1) * n + (i + 1))?;
     let (r1, i1, r2, i2) = quadratic_roots(a, b, c, d);
-    re[i] = r1;
-    im[i] = i1;
-    re[i + 1] = r2;
-    im[i + 1] = i2;
+    *entry_mut(re, i)? = r1;
+    *entry_mut(im, i)? = i1;
+    *entry_mut(re, i + 1)? = r2;
+    *entry_mut(im, i + 1)? = i2;
+    Ok(())
 }
 
 fn quadratic_roots<T: Float>(a: T, b: T, c: T, d: T) -> (T, T, T, T) {
@@ -447,17 +474,39 @@ fn quadratic_roots<T: Float>(a: T, b: T, c: T, d: T) -> (T, T, T, T) {
 }
 
 /// Insertion sort by real part, then by imaginary part.
-fn sort_pairs<T: Float>(re: &mut [T], im: &mut [T]) {
+fn sort_pairs<T: Float>(re: &mut [T], im: &mut [T]) -> Result<(), Error> {
     for i in 1..re.len() {
-        let rr = re[i];
-        let ii = im[i];
+        let rr = entry(re, i)?;
+        let ii = entry(im, i)?;
         let mut j = i;
-        while j > 0 && (re[j - 1] > rr || (re[j - 1] == rr && im[j - 1] > ii)) {
-            re[j] = re[j - 1];
-            im[j] = im[j - 1];
+        while j > 0
+            && (entry(re, j - 1)? > rr || (entry(re, j - 1)? == rr && entry(im, j - 1)? > ii))
+        {
+            *entry_mut(re, j)? = entry(re, j - 1)?;
+            *entry_mut(im, j)? = entry(im, j - 1)?;
             j -= 1;
         }
-        re[j] = rr;
-        im[j] = ii;
+        *entry_mut(re, j)? = rr;
+        *entry_mut(im, j)? = ii;
     }
+    Ok(())
+}
+
+/// Checked access to the validated matrix and output slices.
+fn entry<T: Float>(values: &[T], index: usize) -> Result<T, Error> {
+    values.get(index).copied().ok_or(Error::SliceTooShort {
+        name: "eigen workspace",
+        needed: index + 1,
+        found: values.len(),
+    })
+}
+
+/// Checked write access; invalid internal indices return an error.
+fn entry_mut<T: Float>(values: &mut [T], index: usize) -> Result<&mut T, Error> {
+    let found = values.len();
+    values.get_mut(index).ok_or(Error::SliceTooShort {
+        name: "eigen workspace",
+        needed: index + 1,
+        found,
+    })
 }

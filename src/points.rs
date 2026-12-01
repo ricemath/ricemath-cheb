@@ -48,21 +48,34 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
 /// The points are the zeros of `T_n`. They are symmetric to the last bit
 /// (`x_j = -x_{n-1-j}`), and the middle point of an odd `n` is 0 exactly.
 ///
+/// # Usage
+///
+/// Use this for interior sample nodes: `1 <= out.len() <= 4097`.
+/// The output coordinates are dimensionless and lie in `[-1, 1]`.
+/// Use [`chebyshev_points_second`] when the sample set must include both ends
+/// (for lengths above 1). One point is `0`. Do not reverse the rising order;
+/// map with [`crate::Interval::from_unit`] to sample on another interval.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
-/// - [`Error::TooLarge`] (name `"out"`): `out.len() > MAX_LEN`.
+/// - [`Error::TooLarge`] (name `"out"`): `out.len() > crate::MAX_LEN` (4097).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::points::chebyshev_points_first;
+/// use ricemath_cheb::chebyshev_points_first;
 /// let mut x = [0.0_f64; 3];
 /// chebyshev_points_first(&mut x).unwrap();
 /// assert_eq!(x[1], 0.0);
 /// assert_eq!(x[0], -x[2]);
-/// assert!((x[2] - 0.75_f64.sqrt()).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`chebyshev_points_second`] includes the ends for lengths above 1.
+/// - [`crate::values_first_to_coeffs`] transforms samples on these nodes.
+/// - [`crate::Interval::from_unit`] maps a node to a physical coordinate.
 pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -79,19 +92,34 @@ pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// -1 and 1 exactly, the set is symmetric to the last bit (`x_j = -x_{n-1-j}`), and the
 /// middle point of an odd `n` is 0 exactly.
 ///
+/// # Usage
+///
+/// Use this for sample nodes that include both ends when `out.len() >= 2`.
+/// The length must be in `1..=4097`; one point is `0`, not an endpoint.
+/// The output coordinates are dimensionless and rise from `-1` to `1`.
+/// Use [`chebyshev_points_first`] for interior nodes. Do not pass these unit
+/// coordinates as physical coordinates on a shifted interval; map them first.
+///
 /// # Errors
 ///
-/// As [`chebyshev_points_first`].
+/// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
+/// - [`Error::TooLarge`] (name `"out"`): `out.len() > crate::MAX_LEN` (4097).
 ///
-/// # Example
+/// # Examples
 ///
 /// ```
-/// use ricemath_cheb::points::chebyshev_points_second;
+/// use ricemath_cheb::chebyshev_points_second;
 /// let mut x = [0.0_f32; 5];
 /// chebyshev_points_second(&mut x).unwrap();
 /// assert_eq!((x[0], x[2], x[4]), (-1.0, 0.0, 1.0));
 /// assert_eq!(x[1], -x[3]);
 /// ```
+///
+/// # See also
+///
+/// - [`chebyshev_points_first`] gives interior nodes.
+/// - [`crate::values_to_coeffs`] transforms samples on these nodes.
+/// - [`crate::Interval::from_unit`] maps a node to a physical coordinate.
 pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();

@@ -204,21 +204,22 @@ mod tests {
             routine(&mut out).unwrap();
             same::<T>(number, &[5.0], &out);
         }
+        macro_rules! scalar {
+            ($number:literal, $args:expr, $value:expr) => {
+                same::<T>($number, $args, &[$value.unwrap()]);
+            };
+        }
         let coeffs = [0.5, -0.25, 0.125].map(T::from_f64);
-        same::<T>(
+        scalar!(
             2,
             &[0.3, 0.5, -0.25, 0.125],
-            &[c::eval_series(&coeffs, T::from_f64(0.3)).unwrap()],
+            c::eval_series(&coeffs, T::from_f64(0.3))
         );
-        same::<T>(
+        let interval = Interval::new(T::ZERO, T::from_f64(2.0)).unwrap();
+        scalar!(
             3,
             &[0.0, 2.0, 1.5, 0.5, -0.25, 0.125],
-            &[c::eval_series_on(
-                Interval::new(T::ZERO, T::from_f64(2.0)).unwrap(),
-                &coeffs,
-                T::from_f64(1.5),
-            )
-            .unwrap()],
+            c::eval_series_on(interval, &coeffs, T::from_f64(1.5))
         );
         let input = [1.0, 2.0, 4.0, 3.0].map(T::from_f64);
         for (number, routine) in [
@@ -232,15 +233,15 @@ mod tests {
             same::<T>(number, &[1.0, 2.0, 4.0, 3.0], &out);
         }
         let values = [2.0, 5.0, 7.0].map(T::from_f64);
-        same::<T>(
+        scalar!(
             10,
             &[0.25, 2.0, 5.0, 7.0],
-            &[b::barycentric_eval(&values, T::from_f64(0.25)).unwrap()],
+            b::barycentric_eval(&values, T::from_f64(0.25))
         );
-        same::<T>(
+        scalar!(
             11,
             &[0.25, 2.0, 5.0, 7.0],
-            &[b::barycentric_eval_first(&values, T::from_f64(0.25)).unwrap()],
+            b::barycentric_eval_first(&values, T::from_f64(0.25))
         );
     }
     #[test]

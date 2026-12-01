@@ -1,10 +1,7 @@
 # PLAN: ricemath-cheb
 
-Status 2026-11-30: repository seeded (shared API, `points`, `clenshaw` and `transform` with tests, the
-oracle and the fixtures of every planned routine, stubs and specs, gate). The rows below are drafted for
-the SkyBuild project of this repository; a row key is written here by its tail (the service adds the project
-prefix `CHEB-`). Nothing is published. Plan source: the owner's `ricemathplan` directory
-(domains/num-numerics-core.md row NUM-6; 14-citations-and-validation.md; 10-catalog-strategy.md).
+Status 2026-11-30: all rows of release 0.1 are done. The owner publishes. Nothing is published yet.
+The crate keeps `publish = false`. See `docs/release-checklist-0.1.md` for the owner steps.
 
 ## Scope of release 0.1
 

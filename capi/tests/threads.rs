@@ -1,4 +1,14 @@
 //! Compare serial C results with calls from four threads.
+#![expect(
+    clippy::borrow_as_ptr,
+    clippy::indexing_slicing,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::panic,
+    clippy::std_instead_of_core,
+    clippy::too_many_lines,
+    trivial_casts,
+    reason = "test code from the base predates lint standard v1; recorded in the baseline"
+)]
 use ricemath_cheb::{Error, Float};
 use ricemath_cheb_capi::*;
 use std::ffi::c_void;

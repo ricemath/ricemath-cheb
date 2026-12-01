@@ -6,12 +6,35 @@
 //! is the number of sets. `max_route_o_units` is the largest `|computed - oracle| / bound`
 //! on the route O checks, printed with `{:.3e}`. `bound` is that row's fixture tolerance.
 //! A replay helper panics when a row fails, so a written file means that every row passed.
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    clippy::expect_used,
+    clippy::float_cmp,
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[path = "../tests/common/mod.rs"]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
-use common::planned::*;
-use common::seed::*;
+use common::planned::{
+    replay_adaptive, replay_add, replay_barycentric, replay_definite, replay_derivative,
+    replay_eigen, replay_from_fn, replay_integral, replay_multiply, replay_roots, replay_weights,
+    roots_work_len,
+};
+use common::seed::{
+    coeff_rows, eval_rows, point_sets, replay_coeffs_to_values, replay_eval_on, replay_eval_unit,
+    replay_points, replay_values_to_coeffs,
+};
 use common::{Table, eps, func, list, list_t, num};
-use ricemath_cheb::*;
+use ricemath_cheb::{
+    Error, Float, Interval, barycentric_eval, barycentric_eval_first, barycentric_weights_first,
+    barycentric_weights_second, chebyshev_points_first, chebyshev_points_second, coeffs_to_values,
+    coeffs_to_values_first, definite_integral, derivative, eval_series, eval_series_on, from_fn,
+    from_fn_adaptive, hessenberg_eigenvalues, integral, roots, series_add, series_multiply,
+    values_first_to_coeffs, values_to_coeffs,
+};
 fn main() {
     let path = std::env::args().nth(1).expect("give the output path");
     let mut lines = Vec::new();

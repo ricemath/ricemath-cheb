@@ -4,6 +4,13 @@
 //! Every function that is not exact in IEEE 754 arithmetic (`sqrt`, `exp`, `sin`, `cos`,
 //! `acos`) goes through the crate `libm`, so a routine gives the same bits on every platform.
 
+#![expect(
+    clippy::cast_lossless,
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use core::fmt::{Debug, Display};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
@@ -50,35 +57,50 @@ pub trait Float:
     const MANTISSA_DIGITS: u32;
 
     /// The value nearest to `v`.
+    #[must_use]
     fn from_f64(v: f64) -> Self;
     /// The value nearest to `n` (exact for `n <= 2^24`, so for every index product `j k` of a
     /// slice of at most [`crate::MAX_LEN`] entries).
+    #[must_use]
     fn from_usize(n: usize) -> Self;
     /// The value as `f64` (exact).
+    #[must_use]
     fn to_f64(self) -> f64;
     /// The absolute value.
+    #[must_use]
     fn abs(self) -> Self;
     /// The value with the sign of `sign`.
+    #[must_use]
     fn copysign(self, sign: Self) -> Self;
     /// The larger of two values (NaN is ignored).
+    #[must_use]
     fn max(self, other: Self) -> Self;
     /// The smaller of two values (NaN is ignored).
+    #[must_use]
     fn min(self, other: Self) -> Self;
     /// The square root (libm).
+    #[must_use]
     fn sqrt(self) -> Self;
     /// `e` raised to the power `self` (libm).
+    #[must_use]
     fn exp(self) -> Self;
     /// The sine (libm).
+    #[must_use]
     fn sin(self) -> Self;
     /// The cosine (libm).
+    #[must_use]
     fn cos(self) -> Self;
     /// The arc cosine, in `[0, pi]` (libm).
+    #[must_use]
     fn acos(self) -> Self;
     /// True for NaN.
+    #[must_use]
     fn is_nan(self) -> bool;
     /// True when the value is neither infinite nor NaN.
+    #[must_use]
     fn is_finite(self) -> bool;
     /// True when the sign bit is set (also for -0.0 and a negative NaN).
+    #[must_use]
     fn is_sign_negative(self) -> bool;
 }
 

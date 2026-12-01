@@ -1,6 +1,7 @@
 //! `chebyshev_points_first` and `chebyshev_points_second` against every set of
 //! `tests/fixtures/points.tsv` and its `_f32` twin (routes O and P; see `tests/common/seed.rs`).
 
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::points::{chebyshev_points_first, chebyshev_points_second};

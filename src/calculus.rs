@@ -4,6 +4,10 @@
 //! `x = interval.to_unit(t)`. Each routine checks its inputs before calculation.
 //! All output arrays belong to the caller. No work slice is needed.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, check_len, check_values};
 use crate::float::Float;
 use crate::interval::Interval;

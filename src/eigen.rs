@@ -4,6 +4,10 @@
 //! Matrix Computations, the Francis QR step, read: none. Spec:
 //! `spec/hessenberg_eigenvalues.yaml`. Design point C11 of `PLAN.md`.
 
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::error::{Error, MAX_ORDER, check_len};
 use crate::float::Float;
 

@@ -14,6 +14,19 @@
 //!   `|y - o| <= k * eps * (csum + dterm)`. Route S (`cos(k acos x)`) is checked by the
 //!   generator; route P is in `tests/clenshaw.rs`.
 
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::indexing_slicing,
+        clippy::unwrap_used,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN};
 
 use super::{Table, eps, expect_error, finish, list, list_t, nan, num, within};
@@ -53,7 +66,10 @@ pub(crate) fn point_sets<T: Float>(kind: &str) -> (String, Vec<PointSet>) {
 
 /// Replays every set of `kind` through `f(out)` (the points routine of that kind) with the
 /// checks of the module doc. Returns the number of sets.
-pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(kind: &str, f: F) -> usize {
+pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
+    kind: &str,
+    f: F,
+) -> usize {
     let (file, sets) = point_sets::<T>(kind);
     let e = eps::<T>();
     let mut fails = Vec::new();
@@ -150,7 +166,13 @@ pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
 
 /// Compares `y` with `o` entry by entry within `bound`; pushes a failure line for each entry
 /// that is off.
-pub(crate) fn compare_list<T: Float>(at: &str, y: &[T], o: &[f64], bound: f64, fails: &mut Vec<String>) {
+pub(crate) fn compare_list<T: Float>(
+    at: &str,
+    y: &[T],
+    o: &[f64],
+    bound: f64,
+    fails: &mut Vec<String>,
+) {
     if y.len() != o.len() {
         fails.push(format!("{at}: length {} vs {}", y.len(), o.len()));
         return;
@@ -269,7 +291,9 @@ pub(crate) fn eval_rows<T: Float>() -> (String, Vec<EvalRow>) {
 /// Replays every row through `f(interval, coeffs, t)` (`eval_series_on`): `|y - o| <= k *
 /// eps * (csum + dterm)`; errors: empty coeffs (`EmptySlice` "coeffs"), a NaN coefficient
 /// (`InvalidInput` "coeffs"), a NaN `t` (`InvalidInput` "t"). Returns the rows.
-pub(crate) fn replay_eval_on<T: Float, F: Fn(Interval<T>, &[T], T) -> Result<T, Error>>(f: F) -> usize {
+pub(crate) fn replay_eval_on<T: Float, F: Fn(Interval<T>, &[T], T) -> Result<T, Error>>(
+    f: F,
+) -> usize {
     let (file, rows) = eval_rows::<T>();
     let e = eps::<T>();
     let mut fails = Vec::new();

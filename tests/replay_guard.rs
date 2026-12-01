@@ -4,6 +4,11 @@
 //! crate code) or the oracle values of the fixture itself, so they prove that the fixtures, the
 //! bounds and the error probes of `tests/common/` hold for a correct result.
 
+#![expect(
+    clippy::needless_for_each,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::clenshaw::eval_series;

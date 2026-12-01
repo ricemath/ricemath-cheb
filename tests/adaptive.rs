@@ -1,5 +1,10 @@
 //! Replay and edge tests for adaptive construction and its chopping rule.
 
+#![expect(
+    clippy::large_stack_arrays,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::adaptive::from_fn_adaptive;

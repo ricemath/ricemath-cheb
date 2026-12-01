@@ -4,7 +4,7 @@
 # eps = 2^-52 (f64 file) or 2^-23 (f32 file); inputs of the f32 file are rounded to f32 and the oracle is computed at the rounded inputs; values are the nearest binary64 value of the oracle; lists are comma separated; points are in rising order
 # coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k with |c_k| > eps max |c|); count: the number of real roots in [a, b]; roots: rising order, in t; oracle: mpmath.polyroots of the power form at 60 digits (route S: the constructed roots, T_n roots cos((2j+1) pi / 2n))
 # unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; k: smallest power of two >= 4 * (largest error of the colleague matrix with numpy eigvals in the type), at least 64, per set; error: '-' or the name of the bad input (the zero series names coeffs)
-# note: largest straight-float error of the colleague roots (numpy eigvals in the type): 11.64 (units of eps * (sum|c| / |p'(r)| + 1))
+# note: largest straight-float error of the colleague roots (numpy eigvals in the type): 11.19 (units of eps * (sum|c| / |p'(r)| + 1))
 set	a	b	coeffs	deg	count	roots	units	k	error
 lin	-1.0	1.0	0.25,1.0	1	1	-0.25	7.216449660063518e-16	64	-
 lin	0.0	4.0	0.25,1.0	1	1	1.5	1.887379141862766e-15	64	-

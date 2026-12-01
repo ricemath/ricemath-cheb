@@ -1,23 +1,53 @@
 //! Construction of a series of fixed length from a function on an interval.
 //!
-//! Status: planned. Row `FIXED-LENGTH-CONSTRUCTION-FROM-A-CLOSURE` writes this module and its test file
-//! `tests/construct.rs`, and sets `status: implemented` in the spec file named below.
-//! Nothing else is in this file yet.
-//!
-//! Routines to write (keep each signature exactly; the spec file holds the formula, the
-//! method, the input rules, the citations and the routes):
-//!
-//! ```text
-//! pub fn from_fn<T: Float, F: FnMut(T) -> T>(f: F, interval: Interval<T>, coeffs: &mut [T], work: &mut [T]) -> Result<(), Error>
-//! ```
-//!
-//! | Spec | Routines | Fixture |
-//! |---|---|---|
-//! | `spec/from_fn.yaml` | `from_fn` | `coeffs.tsv` (kind second, column `k_f`) |
-//!
-//! Method: sample `f` at `interval.from_unit(x_j)` for the `n = coeffs.len()` points of the
-//! second kind (`work[..n]` holds the samples), then `crate::transform::values_to_coeffs`.
-//!
-//! Each routine checks its inputs first (design point C3 of `PLAN.md`) with the helpers of
-//! `crate::error` and computes nothing before they pass. It allocates nothing: every array is a
-//! slice of the caller.
+//! Sample at the mapped Chebyshev points of the second kind, then transform the samples
+//! to coefficients with the direct cosine sums. Spec: `spec/from_fn.yaml`.
+
+use crate::error::{Error, check_finite, check_min_len, check_slice};
+use crate::float::Float;
+use crate::interval::Interval;
+
+/// Writes the `n = coeffs.len()` coefficients of the interpolant of `f` on `interval`.
+///
+/// Samples `f` at the `n` mapped Chebyshev points of the second kind, in rising order.
+/// For `n = 1`, samples at the midpoint. On success, calls `f` exactly `n` times.
+/// Stores the samples in `work[..n]`, then calls [`crate::transform::values_to_coeffs`].
+/// Uses `O(n^2)` operations and allocates nothing. Entries of `work` after `n` are unchanged.
+///
+/// # Errors
+///
+/// Checks slice lengths before it calls `f`, in this order:
+///
+/// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
+/// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
+/// - [`Error::SliceTooShort`] (name `"work"`): `work.len() < coeffs.len()`.
+///
+/// Returns [`Error::InvalidInput`] (name `"f"`) at the first sample that is not finite.
+/// In that case, leaves `coeffs` unchanged and stops calls to `f`.
+///
+/// # Example
+///
+/// The series of `t` on `[0, 2]` has coefficients `[1, 1]`.
+///
+/// ```
+/// use ricemath_cheb::{Interval, construct::from_fn};
+/// let mut coeffs = [0.0_f64; 2];
+/// let mut work = [0.0; 2];
+/// from_fn(|t| t, Interval::new(0.0, 2.0).unwrap(), &mut coeffs, &mut work).unwrap();
+/// assert_eq!(coeffs, [1.0, 1.0]);
+/// ```
+pub fn from_fn<T: Float, F: FnMut(T) -> T>(
+    mut f: F,
+    interval: Interval<T>,
+    coeffs: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    check_slice("coeffs", coeffs.len())?;
+    let n = coeffs.len();
+    check_min_len("work", work.len(), n)?;
+    for (j, sample) in work[..n].iter_mut().enumerate() {
+        *sample = f(interval.from_unit(crate::points::point_second(j, n)));
+        check_finite("f", *sample)?;
+    }
+    crate::transform::values_to_coeffs(&work[..n], coeffs)
+}

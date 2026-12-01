@@ -1,11 +1,6 @@
 //! C boundary for the seed Chebyshev routines.
+use core::{cell::Cell, ffi::c_char, mem::size_of, panic::AssertUnwindSafe};
 use ricemath_cheb::{Error, Float, Interval};
-use core::{
-    cell::Cell,
-    ffi::c_char,
-    mem::size_of,
-    panic::AssertUnwindSafe,
-};
 use std::panic::catch_unwind;
 
 macro_rules! codes {
@@ -186,14 +181,13 @@ unsafe fn eval<T: Float>(
     coeffs: RmChebSlice<T>,
     out: *mut T,
 ) -> Boundary {
+    let value = || {
+        // SAFETY: the export caller guarantees valid input storage.
+        let coeffs = unsafe { read(coeffs, "coeffs")? };
+        Ok(f(coeffs)?)
+    };
     // SAFETY: the export caller guarantees valid scalar storage.
-    unsafe {
-        scalar(out, || {
-            // SAFETY: the export caller guarantees valid input storage.
-            let coeffs = unsafe { read(coeffs, "coeffs")? };
-            Ok(f(coeffs)?)
-        })
-    }
+    unsafe { scalar(out, value) }
 }
 macro_rules! exports {
     (@call eval, $core:ident, $c:ident, $x:ident, $out:ident) => { eval(|c| ricemath_cheb::$core(c, $x), $c, $out) };
@@ -242,16 +236,7 @@ pub unsafe extern "C" fn rm_cheb_last_error(out: *mut RmChebError) -> i32 {
 /// The static, zero-terminated core version string.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_cheb_version() -> *const c_char {
-    static VERSION: [u8; ricemath_cheb::VERSION.len() + 1] = const {
-        let mut out = [0; ricemath_cheb::VERSION.len() + 1];
-        let mut i = 0;
-        while i < ricemath_cheb::VERSION.len() {
-            out[i] = ricemath_cheb::VERSION.as_bytes()[i];
-            i += 1;
-        }
-        out
-    };
-    VERSION.as_ptr().cast()
+    concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast()
 }
 
 #[cfg(test)]
@@ -281,48 +266,55 @@ mod tests {
             .map(|&b| b.to_ne_bytes()[0])
             .collect()
     }
+    macro_rules! call {
+        ($call:expr) => {{
+            // SAFETY: test arrays are live, aligned, and disjoint. Scalar outputs are writable.
+            // Invalid pointers are used only on paths that reject them before access.
+            unsafe { $call }
+        }};
+    }
     macro_rules! cases {
         ($test:ident, $t:ty, $first:ident, $second:ident, $eval:ident, $on:ident, $( $c:ident => $r:ident ),+) => {
             #[test]
             fn $test() {
-                let mut a = [0.0 as $t; 5]; let mut b = a;
-                // SAFETY: all arrays are live, aligned, and disjoint; scalar outputs are writable.
-                unsafe {
-                    for (c, r) in [($first as unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32, ricemath_cheb::chebyshev_points_first::<$t> as fn(&mut [$t]) -> _), ($second, ricemath_cheb::chebyshev_points_second::<$t>)] {
-                        assert_eq!(c(output(&mut a)), 0); r(&mut b).unwrap();
+                let mut a: [$t; 5] = [0.0; 5]; let mut b = a;
+                {
+                    let pairs: [(unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32, fn(&mut [$t]) -> Core); 2] = [($first, ricemath_cheb::chebyshev_points_first::<$t>), ($second, ricemath_cheb::chebyshev_points_second::<$t>)];
+                    for (c, r) in pairs {
+                        assert_eq!(call!(c(output(&mut a))), 0); r(&mut b).unwrap();
                         assert_eq!(a.map(<$t>::to_bits), b.map(<$t>::to_bits));
                     }
-                    let coeffs = [0.5 as $t, -0.25, 0.125]; let mut y = 99.0 as $t;
-                    assert_eq!($eval(input(&coeffs), 0.3, &mut y), 0);
+                    let coeffs: [$t; 3] = [0.5, -0.25, 0.125]; let mut y: $t = 99.0;
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y)), 0);
                     assert_eq!(y.to_bits(), ricemath_cheb::eval_series(&coeffs, 0.3).unwrap().to_bits());
                     let iv = RmChebInterval { a: 0.0, b: 2.0 };
-                    assert_eq!($on(iv, input(&coeffs), 1.5, &mut y), 0);
+                    assert_eq!(call!($on(iv, input(&coeffs), 1.5, &raw mut y)), 0);
                     assert_eq!(y.to_bits(), ricemath_cheb::eval_series_on(ricemath_cheb::Interval::new(0.0, 2.0).unwrap(), &coeffs, 1.5).unwrap().to_bits());
-                    $(let values = [1.0 as $t, 2.0, 4.0, 3.0]; let mut a = [0.0 as $t; 4]; let mut b = a;
-                    assert_eq!($c(input(&values), output(&mut a)), 0); ricemath_cheb::$r(&values, &mut b).unwrap();
+                    $(let values: [$t; 4] = [1.0, 2.0, 4.0, 3.0]; let mut a: [$t; 4] = [0.0; 4]; let mut b = a;
+                    assert_eq!(call!($c(input(&values), output(&mut a))), 0); ricemath_cheb::$r(&values, &mut b).unwrap();
                     assert_eq!(a.map(<$t>::to_bits), b.map(<$t>::to_bits));
-                    assert_eq!($c(input(&values), output(&mut a[..3])), 3);
+                    assert_eq!(call!($c(input(&values), output(&mut a[..3]))), 3);
                     assert_eq!((last().expected, last().found), (4, 3));)+
                     for (len, status) in [(0, 5), (3, 7)] {
-                        y = 99.0; assert_eq!($eval(RmChebSlice { ptr: ptr::null(), len }, 0.3, &mut y), status);
+                        y = 99.0; assert_eq!(call!($eval(RmChebSlice { ptr: ptr::null(), len }, 0.3, &raw mut y)), status);
                         assert_eq!(y, 99.0); assert_eq!(text(&last().name), b"coeffs");
                     }
-                    assert_eq!($eval(RmChebSlice { ptr: coeffs.as_ptr(), len: usize::MAX }, 0.3, &mut y), 1);
+                    assert_eq!(call!($eval(RmChebSlice { ptr: coeffs.as_ptr(), len: usize::MAX }, 0.3, &raw mut y)), 1);
                     assert_eq!(text(&last().reason), b"is too long"); assert_eq!(text(&last().name), b"coeffs"); assert_eq!(y, 99.0);
-                    assert_eq!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&coeffs), 1.5, &mut y), 1);
+                    assert_eq!(call!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&coeffs), 1.5, &raw mut y)), 1);
                     assert_eq!(text(&last().name), b"b"); assert_eq!(y, 99.0);
-                    assert_eq!($on(iv, RmChebSlice { ptr: ptr::null(), len: 1 }, 1.0, ptr::null_mut()), 7);
+                    assert_eq!(call!($on(iv, RmChebSlice { ptr: ptr::null(), len: 1 }, 1.0, ptr::null_mut())), 7);
                     assert_eq!(text(&last().name), b"out");
-                    let saved = last(); assert_eq!(rm_cheb_last_error(ptr::null_mut()), 7); assert_eq!(last(), saved);
-                    assert_eq!($eval(input(&coeffs), 0.3, ptr::null_mut()), 7); assert_eq!(text(&last().name), b"out");
-                    let mut large = [0.0 as $t; 4098]; assert_eq!($first(output(&mut large)), 2);
+                    let saved = last(); assert_eq!(call!(rm_cheb_last_error(ptr::null_mut())), 7); assert_eq!(last(), saved);
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, ptr::null_mut())), 7); assert_eq!(text(&last().name), b"out");
+                    let mut large = vec![0.0; 4098]; assert_eq!(call!($first(output(&mut large))), 2);
                     assert_eq!((last().expected, last().found), (4097, 4098));
                     assert_eq!(run(|| panic!("boundary test")), 8);
                     assert_eq!(last(), RmChebError { status: 8, ..ZERO });
                     let e = error_record(&Error::InvalidInput { name: "abcdefghijklmnopqrstuvwxyz0123456789", reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789" });
                     assert_eq!((text(&e.name).len(), text(&e.reason).len()), (27, 79));
                     assert_eq!((e.name[27], e.reason[79]), (0, 0));
-                    assert_eq!($eval(input(&coeffs), 0.3, &mut y), 0); assert_eq!(last(), ZERO);
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y)), 0); assert_eq!(last(), ZERO);
                 }
             }
         };
@@ -344,23 +336,20 @@ mod tests {
         }
         layout!(RmChebInterval<f64>, 16, a: 0, b: 8);
         layout!(RmChebInterval<f32>, 8, a: 0, b: 4);
+    }
+    #[test]
+    fn metadata() {
         let names = "ok invalid_input too_large length_mismatch slice_too_short empty_slice no_convergence null_pointer panic unknown_error";
-        for (i, s) in names.split_whitespace().enumerate() {
+        for (i, s) in (0_i32..).zip(names.split_whitespace()) {
             // SAFETY: the function returns a static zero-terminated string.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_cheb_status_name(i as i32)) }
-                    .to_str()
-                    .unwrap(),
-                s
-            );
+            let name = unsafe { CStr::from_ptr(rm_cheb_status_name(i)) };
+            assert_eq!(name.to_str().unwrap(), s);
         }
-        // SAFETY: both functions return static zero-terminated strings.
-        unsafe {
-            assert_eq!(CStr::from_ptr(rm_cheb_status_name(99)), c"unknown");
-            assert_eq!(
-                CStr::from_ptr(rm_cheb_version()).to_str().unwrap(),
-                ricemath_cheb::VERSION
-            );
-        }
+        // SAFETY: the function returns a static zero-terminated string.
+        let unknown = unsafe { CStr::from_ptr(rm_cheb_status_name(99)) };
+        assert_eq!(unknown, c"unknown");
+        // SAFETY: the function returns a static zero-terminated string.
+        let version = unsafe { CStr::from_ptr(rm_cheb_version()) };
+        assert_eq!(version.to_str().unwrap(), ricemath_cheb::VERSION);
     }
 }

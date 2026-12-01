@@ -8,19 +8,28 @@ use std::{
 };
 
 macro_rules! codes {
-    ($($name:ident = $value:literal, $doc:literal;)*) => {$(#[doc = $doc] pub const $name: i32 = $value;)*};
+    ($($name:ident = $value:literal, $doc:literal, $text:literal $(, $pattern:pat)?;)*) => {
+        $(#[doc = $doc] pub const $name: i32 = $value;)*
+        /// The C status for a core error.
+        pub fn error_status(e: &Error) -> i32 { match e { $($($pattern => $name,)?) * _ => RM_CHEB_UNKNOWN_ERROR } }
+        /// The static, zero-terminated name of a status code.
+        #[unsafe(no_mangle)]
+        pub extern "C" fn rm_cheb_status_name(status: i32) -> *const c_char {
+            match status { $($name => $text,)* _ => c"unknown" }.as_ptr()
+        }
+    };
 }
 codes! {
-    RM_CHEB_OK = 0, "The call succeeded.";
-    RM_CHEB_INVALID_INPUT = 1, "An input is invalid.";
-    RM_CHEB_TOO_LARGE = 2, "A size exceeds the core limit.";
-    RM_CHEB_LENGTH_MISMATCH = 3, "Slice lengths differ.";
-    RM_CHEB_SLICE_TOO_SHORT = 4, "A slice is too short.";
-    RM_CHEB_EMPTY_SLICE = 5, "A slice is empty.";
-    RM_CHEB_NO_CONVERGENCE = 6, "An iteration did not converge.";
-    RM_CHEB_NULL_POINTER = 7, "A required pointer is null.";
-    RM_CHEB_PANIC = 8, "The core call panicked.";
-    RM_CHEB_UNKNOWN_ERROR = 9, "The core returned an unknown error.";
+    RM_CHEB_OK = 0, "The call succeeded.", c"ok";
+    RM_CHEB_INVALID_INPUT = 1, "An input is invalid.", c"invalid_input", Error::InvalidInput { .. };
+    RM_CHEB_TOO_LARGE = 2, "A size exceeds the core limit.", c"too_large", Error::TooLarge { .. };
+    RM_CHEB_LENGTH_MISMATCH = 3, "Slice lengths differ.", c"length_mismatch", Error::LengthMismatch { .. };
+    RM_CHEB_SLICE_TOO_SHORT = 4, "A slice is too short.", c"slice_too_short", Error::SliceTooShort { .. };
+    RM_CHEB_EMPTY_SLICE = 5, "A slice is empty.", c"empty_slice", Error::EmptySlice { .. };
+    RM_CHEB_NO_CONVERGENCE = 6, "An iteration did not converge.", c"no_convergence", Error::NoConvergence { .. };
+    RM_CHEB_NULL_POINTER = 7, "A required pointer is null.", c"null_pointer";
+    RM_CHEB_PANIC = 8, "The core call panicked.", c"panic";
+    RM_CHEB_UNKNOWN_ERROR = 9, "The core returned an unknown error.", c"unknown_error";
 }
 macro_rules! structure {
     ($name:ident $(<$t:ident>)?, $doc:literal, $($field:ident: $ty:ty => $help:literal),+) => {
@@ -52,18 +61,6 @@ std::thread_local! { static LAST: Cell<RmChebError> = const { Cell::new(ZERO) };
 fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
     for (dest, src) in out[..N - 1].iter_mut().zip(s.bytes()) {
         *dest = src as c_char;
-    }
-}
-/// The C status for a core error.
-pub fn error_status(e: &Error) -> i32 {
-    match e {
-        Error::InvalidInput { .. } => RM_CHEB_INVALID_INPUT,
-        Error::TooLarge { .. } => RM_CHEB_TOO_LARGE,
-        Error::LengthMismatch { .. } => RM_CHEB_LENGTH_MISMATCH,
-        Error::SliceTooShort { .. } => RM_CHEB_SLICE_TOO_SHORT,
-        Error::EmptySlice { .. } => RM_CHEB_EMPTY_SLICE,
-        Error::NoConvergence { .. } => RM_CHEB_NO_CONVERGENCE,
-        _ => RM_CHEB_UNKNOWN_ERROR,
     }
 }
 /// A zero-filled C record with the fields of a core error.
@@ -244,24 +241,6 @@ pub unsafe extern "C" fn rm_cheb_last_error(out: *mut RmChebError) -> i32 {
         out.write(LAST.get());
     }
     RM_CHEB_OK
-}
-/// The static, zero-terminated name of a status code.
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_cheb_status_name(status: i32) -> *const c_char {
-    match status {
-        0 => c"ok",
-        1 => c"invalid_input",
-        2 => c"too_large",
-        3 => c"length_mismatch",
-        4 => c"slice_too_short",
-        5 => c"empty_slice",
-        6 => c"no_convergence",
-        7 => c"null_pointer",
-        8 => c"panic",
-        9 => c"unknown_error",
-        _ => c"unknown",
-    }
-    .as_ptr()
 }
 /// The static, zero-terminated core version string.
 #[unsafe(no_mangle)]

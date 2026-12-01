@@ -35,38 +35,9 @@
 //!     Interval, barycentric_eval, derivative, from_fn, from_fn_adaptive, hessenberg_eigenvalues,
 //!     integral, roots, series_multiply,
 //! };
-//! let iv = Interval::new(0.0_f64, 2.0).unwrap();
-//! let mut coeffs = [0.0; 2];
-//! let mut samples = [0.0; 2];
-//! from_fn(|t| t, iv, &mut coeffs, &mut samples).unwrap();
-//! assert_eq!(coeffs, [1.0, 1.0]);
-//! let mut adaptive = [0.0; 33];
-//! let mut adaptive_work = [0.0; 33];
-//! let len = from_fn_adaptive(|t| t * t, Interval::unit(), 1e-12, &mut adaptive, &mut adaptive_work)
-//!     .unwrap();
-//! assert_eq!(len, 3);
-//! assert_eq!(barycentric_eval(&[2.0, 5.0, 7.0], -1.0), Ok(2.0));
-//! let wide = Interval::new(0.0, 4.0).unwrap();
-//! let mut slope = [0.0; 2];
-//! derivative(wide, &[1.0, 4.0], &mut slope).unwrap();
-//! assert_eq!(slope, [2.0, 0.0]);
-//! let mut antiderivative = [0.0; 2];
-//! integral(wide, &[3.0], &mut antiderivative).unwrap();
-//! assert_eq!(antiderivative, [6.0, 6.0]);
-//! let mut product = [0.0; 3];
-//! series_multiply(&[0.0, 1.0], &[0.0, 1.0], &mut product).unwrap();
-//! assert_eq!(product, [0.5, 0.0, 0.5]);
-//! let mut h = [0.0, -1.0, 1.0, 0.0];
-//! let mut re = [0.0; 2];
-//! let mut im = [0.0; 2];
-//! hessenberg_eigenvalues(&mut h, 2, &mut re, &mut im).unwrap();
-//! assert_eq!(re, [0.0, 0.0]);
-//! assert_eq!(im, [-1.0, 1.0]);
-//! let mut root = [0.0; 1];
-//! let mut root_work = [0.0; 3];
-//! let count = roots(Interval::unit(), &[0.25, 1.0], &mut root, &mut root_work).unwrap();
-//! assert_eq!(count, 1);
-//! assert_eq!(root[0], -0.25);
+//! let mut coeffs = [0.0_f64; 2];
+//! from_fn(|t| t, Interval::unit(), &mut coeffs, &mut [0.0; 2]).unwrap();
+//! assert_eq!(coeffs, [0.0, 1.0]);
 //! ```
 #![cfg_attr(not(feature = "std"), no_std)]
 

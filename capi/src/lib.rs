@@ -1,11 +1,12 @@
 //! C boundary for the seed Chebyshev routines.
 use ricemath_cheb::{Error, Float, Interval};
-use std::{
+use core::{
     cell::Cell,
     ffi::c_char,
     mem::size_of,
-    panic::{AssertUnwindSafe, catch_unwind},
+    panic::AssertUnwindSafe,
 };
+use std::panic::catch_unwind;
 
 macro_rules! codes {
     ($($name:ident = $value:literal, $doc:literal, $text:literal $(, [$pattern:pat])?;)*) => {
@@ -43,9 +44,9 @@ structure!(RmChebSlice<T>, "An input array.", ptr: *const T => "The input pointe
 structure!(RmChebSliceMut<T>, "An output, work, or in-out array.", ptr: *mut T => "The writable pointer.", len: usize => "The number of elements.");
 structure!(RmChebInterval<T>, "The ends of an interval.", a: T => "The left end.", b: T => "The right end.");
 structure!(RmChebError, "An error record. Start with all zeros, then set status.
-InvalidInput sets name and reason; TooLarge sets name, expected=max, found=value;
-LengthMismatch sets name, expected, found; SliceTooShort sets name, expected=needed,
-found; EmptySlice sets name; NoConvergence sets reason.
+`InvalidInput` sets name and reason; `TooLarge` sets name, expected=max, found=value;
+`LengthMismatch` sets name, expected, found; `SliceTooShort` sets name, expected=needed,
+found; `EmptySlice` sets name; `NoConvergence` sets reason.
 Text is cut at 27 or 79 bytes and ends with a zero byte.",
     expected: u64 => "The required size or limit.", found: u64 => "The supplied size.",
     status: i32 => "The status code.", name: [c_char; 28] => "The argument name, terminated by zero.",
@@ -60,10 +61,11 @@ const ZERO: RmChebError = RmChebError {
 std::thread_local! { static LAST: Cell<RmChebError> = const { Cell::new(ZERO) }; }
 fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
     for (dest, src) in out[..N - 1].iter_mut().zip(s.bytes()) {
-        *dest = src as c_char;
+        *dest = c_char::from_ne_bytes([src]);
     }
 }
 /// A zero-filled C record with the fields of a core error.
+#[must_use]
 pub fn error_record(e: &Error) -> RmChebError {
     let mut r = RmChebError {
         status: error_status(e),
@@ -162,8 +164,11 @@ unsafe fn transform<T: Float>(
     b: RmChebSliceMut<T>,
     names: (&'static str, &'static str),
 ) -> Boundary {
-    // SAFETY: the export caller guarantees live disjoint input and output storage.
-    unsafe { f(read(a, names.0)?, write(b, names.1)?).map_err(Into::into) }
+    // SAFETY: the export caller guarantees live input storage.
+    let a = unsafe { read(a, names.0)? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the input.
+    let b = unsafe { write(b, names.1)? };
+    f(a, b).map_err(Into::into)
 }
 unsafe fn scalar<T: Float>(out: *mut T, f: impl FnOnce() -> Boundary<T>) -> Boundary {
     if out.is_null() {
@@ -181,8 +186,14 @@ unsafe fn eval<T: Float>(
     coeffs: RmChebSlice<T>,
     out: *mut T,
 ) -> Boundary {
-    // SAFETY: the export caller guarantees valid input and scalar storage.
-    unsafe { scalar(out, || Ok(f(read(coeffs, "coeffs")?)?)) }
+    // SAFETY: the export caller guarantees valid scalar storage.
+    unsafe {
+        scalar(out, || {
+            // SAFETY: the export caller guarantees valid input storage.
+            let coeffs = unsafe { read(coeffs, "coeffs")? };
+            Ok(f(coeffs)?)
+        })
+    }
 }
 macro_rules! exports {
     (@call eval, $core:ident, $c:ident, $x:ident, $out:ident) => { eval(|c| ricemath_cheb::$core(c, $x), $c, $out) };
@@ -246,7 +257,7 @@ pub extern "C" fn rm_cheb_version() -> *const c_char {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
+    use core::{
         ffi::CStr,
         mem::{offset_of, size_of},
         ptr,
@@ -261,13 +272,13 @@ mod tests {
     fn last() -> RmChebError {
         let mut e = ZERO;
         // SAFETY: e is writable for one record.
-        assert_eq!(unsafe { rm_cheb_last_error(&mut e) }, 0);
+        assert_eq!(unsafe { rm_cheb_last_error(&raw mut e) }, 0);
         e
     }
     fn text(v: &[c_char]) -> Vec<u8> {
         v.iter()
             .take_while(|&&b| b != 0)
-            .map(|&b| b as u8)
+            .map(|&b| b.to_ne_bytes()[0])
             .collect()
     }
     macro_rules! cases {

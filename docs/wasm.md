@@ -8,7 +8,7 @@ The module is a thin layer over the Rust crate. It is not published.
 |---|---|---|
 | 1 | Crate wasm/: call exports, points, Clenshaw, transforms, barycentric | done |
 | 2 | Calculus, algebra, eigenvalues, roots, host callback | done |
-| 3 | JavaScript wrapper wasm/js/ with types | planned |
+| 3 | JavaScript wrapper wasm/js/ with types | done |
 | 4 | Gate step: build, types check, fixture replay under Node with equal bits | planned |
 | 5 | Document, Node example, README | planned |
 
@@ -51,3 +51,54 @@ For calls 12 to 14 and 18, `a, b` are the interval endpoints and `N` is the coef
 The exports `rm_cheb_wasm_test_function(index: u32, t: f64) -> f64` and `rm_cheb_wasm_test_function_f32(index: u32, t: f32) -> f32` evaluate the fixture test functions with the core math. Indices 0 to 8 name `const3`, `line`, `poly5`, `exp`, `runge`, `nearpole`, `abs`, `osc`, and `nan`. Unknown indices return NaN.
 
 A host callback may call the test function exports or a call export again. The outer call holds no state borrow while the core runs. The inner call sets the result list; the outer call replaces it when it ends.
+
+## JavaScript wrapper
+
+The ES module `wasm/js/cheb.js` exports `STATUS`, `ChebError`, and `load`. `wasm/js/cheb.d.ts` declares those exports and the type-only exports `Eigenvalues`, `Functions`, and `Cheb`. `wasm/js/package.json` is the private package `@ricemath/cheb`. It has no dependencies and no scripts. The `.wasm` file is not in the package. The wrapper computes no number. Every number comes from the module.
+
+`load(source)` instantiates `source` with the import object `{ env: { rm_cheb_host } }`. `source` is an `ArrayBuffer`, a typed array, or a `WebAssembly.Module`. The loaded object has exactly `version`, `exports`, `functionNames`, `testFunctionNames`, `testFunction`, `f64`, and `f32`. `version` is the text from `rm_cheb_wasm_version`. `exports` is `instance.exports`. `functionNames` is the frozen list of 21 names from `rm_cheb_wasm_function_count` and `rm_cheb_wasm_function_name`. The wrapper finds a function number by that name. It holds no table of numbers. `testFunctionNames` is the frozen list `const3`, `line`, `poly5`, `exp`, `runge`, `nearpole`, `abs`, `osc`, `nan`. `testFunction(name, type)` returns `(t) => rm_cheb_wasm_test_function(index, t)` when `type` is `"f64"`, or the `_f32` export when `type` is `"f32"`. `f64` and `f32` each have exactly `call` and the 21 members in the table.
+
+`call(name, args, fn)` takes a name from `functionNames`. `args` follows the module ABI table and omits the handle. Pass `fn` for `from_fn` and `from_fn_adaptive` only. Another name, a missing `fn`, or an extra `fn` throws `ChebError` with status 100 and makes no call. `call` writes the arguments at the address from `rm_cheb_wasm_args`. It then calls `rm_cheb_wasm_call` or `rm_cheb_wasm_call_f32`. Each memory view is made after the export that returned the address. Status 0 returns a new `Float64Array`, a copy of the results. Another status throws `ChebError` from the record at `rm_cheb_wasm_error_ptr`.
+
+| Member | Arguments | Result |
+|---|---|---|
+| call | name, args, fn | a copy of the result list |
+| chebyshevPointsFirst | n | n points |
+| chebyshevPointsSecond | n | n points |
+| valuesToCoeffs | values | the same count of coefficients |
+| coeffsToValues | coeffs | the same count of values |
+| valuesFirstToCoeffs | values | the same count of coefficients |
+| coeffsToValuesFirst | coeffs | the same count of values |
+| barycentricWeightsFirst | n | n weights |
+| barycentricWeightsSecond | n | n weights |
+| derivative | a, b, coeffs | N coefficients |
+| integral | a, b, coeffs | N + 1 coefficients |
+| seriesAdd | x, y | max(length of x, length of y) coefficients |
+| seriesMultiply | x, y, outLen | outLen coefficients |
+| roots | a, b, coeffs | the roots |
+| fromFn | fn, a, b, n | n coefficients |
+| fromFnAdaptive | fn, a, b, tol, cap = 4097 | L coefficients |
+| evalSeries | coeffs, x | one number |
+| evalSeriesOn | a, b, coeffs, t | one number |
+| barycentricEval | values, x | one number |
+| barycentricEvalFirst | values, x | one number |
+| definiteIntegral | a, b, coeffs | one number |
+| hessenbergEigenvalues | h, n | `{ re, im }`, two lists of length n |
+
+`fromFnAdaptive` sets both `coeffs_len` and `work_len` to `cap`. `seriesAdd` sends the length of `x` as `na`. `seriesMultiply` sends `outLen` and the length of `x` as `na`.
+
+The wrapper keeps an array of JavaScript functions. A call with a function pushes it, puts its index first in the argument list as `handle`, and removes it in a `finally` block. Nested calls keep each outer function. `rm_cheb_host(handle, t)` returns `Number(fn(t))`. The wrapper reads `handle >>> 0`. An exception of `fn` is caught and kept, and the host returns `NaN`. The core then stops with status 1 and input `f`. After the call, the wrapper throws the kept exception and does not throw `ChebError`.
+
+`ChebError` extends `Error`. The fields are `name` (`"ChebError"`), `status`, `code`, `input`, `reason`, `expected`, and `found`. `code` is the text of `rm_cheb_wasm_status_name`. `input` is the record field `name`, or `""`. `expected` and `found` are the two `u64` fields, read as `BigInt` and made into numbers. Text ends at its first 0 byte. The message is `` `${code} (status ${status})` ``. When `input` or `reason` is not empty, the message adds `: ` and those texts.
+
+`f32` calls `rm_cheb_wasm_call_f32`. The module rounds each float argument to `f32`. Each result is an `f32` value. A callback gets and returns `f32` values: the sample is an `f32` widened to `f64`, and the module rounds the return value to `f32`.
+
+`bytes` below is the module file as an `ArrayBuffer`.
+
+```js
+import { load } from "./cheb.js";
+
+const cheb = await load(bytes);
+const roots = cheb.f64.roots(-1, 1, [-0.5, 0, 1]);
+```
+

@@ -6,21 +6,21 @@
 //! is the number of sets. `max_route_o_units` is the largest `|computed - oracle| / bound`
 //! on the route O checks, printed with `{:.3e}`. `bound` is that row's fixture tolerance.
 //! A replay helper panics when a row fails, so a written file means that every row passed.
-
 #[path = "../tests/common/mod.rs"]
 mod common;
-
 use common::planned::*;
 use common::seed::*;
 use common::{Table, eps, func, list, list_t, num};
 use ricemath_cheb::*;
-
 fn main() {
     let path = std::env::args().nth(1).expect("give the output path");
     let mut lines = Vec::new();
     // Each entry names the public routine and its replay and measurement call.
     // Keep routine order fixed; each entry emits f64, then f32.
     macro_rules! entry {
+        ($name:ident => $run:ident($($arg:expr),*)) => {
+            entry!($name, $run($($arg,)* $name));
+        };
         ($name:ident, $run:ident($($arg:expr),*)) => {
             for (ty, (rows, max)) in [("f64", $run::<f64>($($arg),*)), ("f32", $run::<f32>($($arg),*))] {
                 assert!(max.is_finite() && (0.0..=1.0).contains(&max));
@@ -31,45 +31,18 @@ fn main() {
             }
         };
     }
-    entry!(
-        chebyshev_points_first,
-        grid("first", false, chebyshev_points_first)
-    );
-    entry!(
-        chebyshev_points_second,
-        grid("second", false, chebyshev_points_second)
-    );
-    entry!(
-        values_to_coeffs,
-        coeff_pair("second", true, values_to_coeffs)
-    );
-    entry!(
-        coeffs_to_values,
-        coeff_pair("second", false, coeffs_to_values)
-    );
-    entry!(
-        values_first_to_coeffs,
-        coeff_pair("first", true, values_first_to_coeffs)
-    );
-    entry!(
-        coeffs_to_values_first,
-        coeff_pair("first", false, coeffs_to_values_first)
-    );
+    entry!(chebyshev_points_first => grid("first", false));
+    entry!(chebyshev_points_second => grid("second", false));
+    entry!(values_to_coeffs => coeff_pair("second", true));
+    entry!(coeffs_to_values => coeff_pair("second", false));
+    entry!(values_first_to_coeffs => coeff_pair("first", true));
+    entry!(coeffs_to_values_first => coeff_pair("first", false));
     entry!(eval_series, run_eval(true));
     entry!(eval_series_on, run_eval(false));
-    entry!(
-        barycentric_weights_second,
-        grid("second", true, barycentric_weights_second)
-    );
-    entry!(
-        barycentric_weights_first,
-        grid("first", true, barycentric_weights_first)
-    );
-    entry!(barycentric_eval, run_bary("second", barycentric_eval));
-    entry!(
-        barycentric_eval_first,
-        run_bary("first", barycentric_eval_first)
-    );
+    entry!(barycentric_weights_second => grid("second", true));
+    entry!(barycentric_weights_first => grid("first", true));
+    entry!(barycentric_eval => run_bary("second"));
+    entry!(barycentric_eval_first => run_bary("first"));
     entry!(from_fn, run_from_fn());
     entry!(from_fn_adaptive, run_adaptive());
     entry!(derivative, run_calculus("derivative"));
@@ -81,25 +54,19 @@ fn main() {
     entry!(roots, run_roots());
     std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n"))).unwrap();
 }
-
 fn keep(max: &mut f64, err: f64, bound: f64) {
-    let units = if bound == 0.0 { 0.0 } else { err / bound };
-    if units > *max {
-        *max = units;
-    }
+    assert!(err.is_finite() && bound.is_finite() && err <= bound);
+    *max = max.max(if bound == 0.0 { 0.0 } else { err / bound });
 }
-
 fn keep_slice<T: Float>(max: &mut f64, got: &[T], oracle: &[f64], bound: f64) {
     assert_eq!(got.len(), oracle.len());
     for (y, o) in got.iter().zip(oracle) {
         keep(max, (y.to_f64() - o).abs(), bound);
     }
 }
-
 fn ends<T: Float>(a: &str, b: &str) -> Interval<T> {
     Interval::new(T::from_f64(num(a)), T::from_f64(num(b))).unwrap()
 }
-
 fn grid<T: Float>(
     kind: &str,
     weights: bool,
@@ -123,7 +90,6 @@ fn grid<T: Float>(
     }
     (rows, max)
 }
-
 fn coeff_pair<T: Float>(
     kind: &str,
     values_to_coeffs: bool,
@@ -155,7 +121,6 @@ fn coeff_pair<T: Float>(
     }
     (rows, max)
 }
-
 fn run_eval<T: Float>(unit_only: bool) -> (usize, f64) {
     let rows = if unit_only {
         replay_eval_unit::<T, _>(eval_series)
@@ -180,7 +145,6 @@ fn run_eval<T: Float>(unit_only: bool) -> (usize, f64) {
     }
     (rows, max)
 }
-
 fn run_bary<T: Float>(kind: &str, f: impl Fn(&[T], T) -> Result<T, Error> + Copy) -> (usize, f64) {
     let rows = replay_barycentric::<T, _>(kind, f);
     let t = Table::read::<T>("interp");
@@ -199,7 +163,6 @@ fn run_bary<T: Float>(kind: &str, f: impl Fn(&[T], T) -> Result<T, Error> + Copy
     }
     (rows, max)
 }
-
 fn run_from_fn<T: Float>() -> (usize, f64) {
     let rows = replay_from_fn::<T, _>(|name, iv, c, w| from_fn(func::<T>(name), iv, c, w));
     let (_file, table) = coeff_rows::<T>("second");
@@ -214,7 +177,6 @@ fn run_from_fn<T: Float>() -> (usize, f64) {
     }
     (rows, max)
 }
-
 fn run_adaptive<T: Float>() -> (usize, f64) {
     let rows = replay_adaptive::<T>(&|f, iv, tol, coeffs, work| {
         from_fn_adaptive(f, iv, tol, coeffs, work)
@@ -250,7 +212,6 @@ fn run_adaptive<T: Float>() -> (usize, f64) {
     }
     (rows, max)
 }
-
 fn run_calculus<T: Float>(op: &str) -> (usize, f64) {
     let rows = match op {
         "derivative" => replay_derivative::<T, _>(derivative),
@@ -278,7 +239,6 @@ fn run_calculus<T: Float>(op: &str) -> (usize, f64) {
     }
     (rows, max)
 }
-
 fn run_alg<T: Float>(op: &str, add: bool) -> (usize, f64) {
     let rows = if add {
         replay_add::<T, _>(series_add)
@@ -306,7 +266,6 @@ fn run_alg<T: Float>(op: &str, add: bool) -> (usize, f64) {
     }
     (rows, max)
 }
-
 fn run_eigen<T: Float>() -> (usize, f64) {
     let rows = replay_eigen::<T, _>(hessenberg_eigenvalues);
     let t = Table::read::<T>("eigen");
@@ -324,29 +283,25 @@ fn run_eigen<T: Float>() -> (usize, f64) {
         let mut re = vec![T::ZERO; n];
         let mut im = vec![T::ZERO; n];
         hessenberg_eigenvalues(&mut h, n, &mut re, &mut im).unwrap();
-        let got: Vec<(f64, f64)> = re
-            .iter()
-            .zip(&im)
-            .map(|(a, b)| (a.to_f64(), b.to_f64()))
-            .collect();
+        let distance =
+            |j: usize, i: usize| (re[j].to_f64() - ore[i]).hypot(im[j].to_f64() - oim[i]);
         let mut used = vec![false; n];
         for i in 0..n {
             let best = (0..n)
                 .filter(|&j| !used[j])
                 .min_by(|&p, &q| {
-                    let dp = (got[p].0 - ore[i]).hypot(got[p].1 - oim[i]);
-                    let dq = (got[q].0 - ore[i]).hypot(got[q].1 - oim[i]);
+                    let dp = distance(p, i);
+                    let dq = distance(q, i);
                     dp.total_cmp(&dq)
                 })
                 .unwrap();
             used[best] = true;
-            let d = (got[best].0 - ore[i]).hypot(got[best].1 - oim[i]);
+            let d = distance(best, i);
             keep(&mut max, d, k * units[i]);
         }
     }
     (rows, max)
 }
-
 fn run_roots<T: Float>() -> (usize, f64) {
     let rows = replay_roots::<T, _>(roots);
     let t = Table::read::<T>("roots");

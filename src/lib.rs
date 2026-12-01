@@ -9,7 +9,7 @@
 //! input.
 //!
 //! [`points`], [`clenshaw`], [`transform`], [`barycentric`], [`construct`], [`adaptive`],
-//! [`calculus`], [`algebra`], [`eigen`] and [`roots`] are written. Each public routine of
+//! [`calculus`], [`algebra`], [`eigen`] and [`mod@roots`] are written. Each public routine of
 //! those modules is re-exported at the crate root.
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: a routine

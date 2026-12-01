@@ -1,5 +1,5 @@
 [
-{"routine":"chebyshev_points_first","type":"f64","rows":16,"max_route_o_units":1.250e-1},
+{"routine":"chebyshev_points_first","type":"f64","rows":16,"max_route_o_units":1.251e-1},
 {"routine":"chebyshev_points_first","type":"f32","rows":16,"max_route_o_units":1.624e-1},
 {"routine":"chebyshev_points_second","type":"f64","rows":16,"max_route_o_units":1.250e-1},
 {"routine":"chebyshev_points_second","type":"f32","rows":16,"max_route_o_units":1.507e-1},

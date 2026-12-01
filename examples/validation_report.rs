@@ -52,6 +52,7 @@ fn main() {
     entry!(series_multiply, run_alg("multiply", false));
     entry!(hessenberg_eigenvalues, run_eigen());
     entry!(roots, run_roots());
+    assert_eq!(lines.len(), 42);
     std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n"))).unwrap();
 }
 fn keep(max: &mut f64, err: f64, bound: f64) {
@@ -67,11 +68,7 @@ fn keep_slice<T: Float>(max: &mut f64, got: &[T], oracle: &[f64], bound: f64) {
 fn ends<T: Float>(a: &str, b: &str) -> Interval<T> {
     Interval::new(T::from_f64(num(a)), T::from_f64(num(b))).unwrap()
 }
-fn grid<T: Float>(
-    kind: &str,
-    weights: bool,
-    f: impl Fn(&mut [T]) -> Result<(), Error> + Copy,
-) -> (usize, f64) {
+fn grid<T: Float>(kind: &str, weights: bool, f: fn(&mut [T]) -> Result<(), Error>) -> (usize, f64) {
     let rows = if weights {
         replay_weights::<T, _>(kind, f)
     } else {
@@ -90,11 +87,8 @@ fn grid<T: Float>(
     }
     (rows, max)
 }
-fn coeff_pair<T: Float>(
-    kind: &str,
-    values_to_coeffs: bool,
-    f: impl Fn(&[T], &mut [T]) -> Result<(), Error> + Copy,
-) -> (usize, f64) {
+type SlicePair<T> = fn(&[T], &mut [T]) -> Result<(), Error>;
+fn coeff_pair<T: Float>(kind: &str, values_to_coeffs: bool, f: SlicePair<T>) -> (usize, f64) {
     let rows = if values_to_coeffs {
         replay_values_to_coeffs::<T, _>(kind, f)
     } else {
@@ -104,12 +98,12 @@ fn coeff_pair<T: Float>(
     let e = eps::<T>();
     let mut max = 0.0;
     for r in &table {
-        let src_f64 = if values_to_coeffs {
+        let src = if values_to_coeffs {
             &r.values
         } else {
             &r.coeffs
         };
-        let src: Vec<T> = src_f64.iter().copied().map(T::from_f64).collect();
+        let src: Vec<T> = src.iter().copied().map(T::from_f64).collect();
         let mut y = vec![T::ZERO; r.n];
         f(&src, &mut y).unwrap();
         let (k, scale, oracle) = if values_to_coeffs {
@@ -230,12 +224,8 @@ fn run_calculus<T: Float>(op: &str) -> (usize, f64) {
             "integral" => integral(iv, &c, &mut y).unwrap(),
             _ => y = vec![definite_integral(iv, &c).unwrap()],
         }
-        keep_slice(
-            &mut max,
-            &y,
-            &list(&r[ix["o"]]),
-            num(&r[ix["k"]]) * num(&r[ix["unit"]]),
-        );
+        let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
+        keep_slice(&mut max, &y, &list(&r[ix["o"]]), bound);
     }
     (rows, max)
 }
@@ -257,12 +247,8 @@ fn run_alg<T: Float>(op: &str, add: bool) -> (usize, f64) {
         } else {
             series_multiply(&a, &b, &mut y).unwrap();
         }
-        keep_slice(
-            &mut max,
-            &y,
-            &list(&r[ix["o"]]),
-            num(&r[ix["k"]]) * num(&r[ix["unit"]]),
-        );
+        let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
+        keep_slice(&mut max, &y, &list(&r[ix["o"]]), bound);
     }
     (rows, max)
 }
@@ -274,11 +260,9 @@ fn run_eigen<T: Float>() -> (usize, f64) {
     for r in &t.rows {
         let n: usize = r[ix["n"]].parse().unwrap();
         let mut h: Vec<T> = list_t(&r[ix["h"]]);
-        let (ore, oim, units) = (
-            list(&r[ix["re"]]),
-            list(&r[ix["im"]]),
-            list(&r[ix["units"]]),
-        );
+        let ore = list(&r[ix["re"]]);
+        let oim = list(&r[ix["im"]]);
+        let units = list(&r[ix["units"]]);
         let k = num(&r[ix["k"]]);
         let mut re = vec![T::ZERO; n];
         let mut im = vec![T::ZERO; n];
@@ -286,18 +270,14 @@ fn run_eigen<T: Float>() -> (usize, f64) {
         let distance =
             |j: usize, i: usize| (re[j].to_f64() - ore[i]).hypot(im[j].to_f64() - oim[i]);
         let mut used = vec![false; n];
-        for i in 0..n {
+        for (i, unit) in units.iter().enumerate() {
             let best = (0..n)
                 .filter(|&j| !used[j])
-                .min_by(|&p, &q| {
-                    let dp = distance(p, i);
-                    let dq = distance(q, i);
-                    dp.total_cmp(&dq)
-                })
+                .min_by(|&p, &q| distance(p, i).total_cmp(&distance(q, i)))
                 .unwrap();
             used[best] = true;
             let d = distance(best, i);
-            keep(&mut max, d, k * units[i]);
+            keep(&mut max, d, k * unit);
         }
     }
     (rows, max)

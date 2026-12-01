@@ -4,7 +4,7 @@
 //! `x = interval.to_unit(t)`. Each routine checks its inputs before calculation.
 //! All output arrays belong to the caller. No work slice is needed.
 
-use crate::error::{Error, check_len, check_values};
+use crate::error::{Error, at, at_mut, check_len, check_values};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -53,12 +53,17 @@ pub fn derivative<T: Float>(
     let n = coeffs.len();
     check_len("out", out.len(), n)?;
 
-    out[n - 1] = T::ZERO;
+    *at_mut("out", out, n - 1)? = T::ZERO;
     for k in (1..n).rev() {
-        let higher = if k + 1 < n { out[k + 1] } else { T::ZERO };
-        out[k - 1] = higher + T::TWO * T::from_usize(k) * coeffs[k];
+        let higher = if k + 1 < n {
+            at("out", out, k + 1)?
+        } else {
+            T::ZERO
+        };
+        *at_mut("out", out, k - 1)? = higher + T::TWO * T::from_usize(k) * at("coeffs", coeffs, k)?;
     }
-    out[0] = out[0] * T::HALF;
+    let first = at_mut("out", out, 0)?;
+    *first = *first * T::HALF;
     let half = interval.half_width();
     for value in out {
         *value = *value / half;
@@ -113,20 +118,24 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
     let mut constant = T::ZERO;
     for k in 1..=n {
         let lower = if k == 1 {
-            T::TWO * coeffs[0]
+            T::TWO * at("coeffs", coeffs, 0)?
         } else {
-            coeffs[k - 1]
+            at("coeffs", coeffs, k - 1)?
         };
-        let higher = if k + 1 < n { coeffs[k + 1] } else { T::ZERO };
+        let higher = if k + 1 < n {
+            at("coeffs", coeffs, k + 1)?
+        } else {
+            T::ZERO
+        };
         let value = (lower - higher) / (T::TWO * T::from_usize(k));
-        out[k] = value;
+        *at_mut("out", out, k)? = value;
         constant = if k % 2 == 0 {
             constant - value
         } else {
             constant + value
         };
     }
-    out[0] = constant;
+    *at_mut("out", out, 0)? = constant;
     let half = interval.half_width();
     for value in out {
         *value = *value * half;
@@ -167,9 +176,9 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     let mut sum = T::ZERO;
-    for k in (0..coeffs.len()).step_by(2) {
+    for (k, &c) in coeffs.iter().enumerate().step_by(2) {
         let index = T::from_usize(k);
-        sum = sum + coeffs[k] * T::TWO / (T::ONE - index * index);
+        sum = sum + c * T::TWO / (T::ONE - index * index);
     }
     Ok(interval.half_width() * sum)
 }

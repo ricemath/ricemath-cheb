@@ -97,9 +97,25 @@ pub trait Float:
     fn is_sign_negative(self) -> bool;
 }
 
+/// Rounds to `f32`: the rounding is the contract of `Float::from_f64`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the rounding of the `f64` input to `f32` is the contract of `from_f64`"
+)]
+#[inline]
+fn f64_to_f32(v: f64) -> f32 {
+    v as f32
+}
+
+/// The identity: `from_f64` for `f64` is exact.
+#[inline]
+fn f64_to_f64(v: f64) -> f64 {
+    v
+}
+
 macro_rules! impl_float {
     ($t:ty, $bits:ty, $pi:expr, $copysign:path, $sqrt:path, $exp:path, $sin:path, $cos:path,
-     $acos:path) => {
+     $acos:path, $from_f64:path) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -114,15 +130,19 @@ macro_rules! impl_float {
 
             #[inline]
             fn from_f64(v: f64) -> Self {
-                v as $t
+                $from_f64(v)
             }
             #[inline]
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "the rounding of the count to the type is the contract of `from_usize`"
+            )]
             fn from_usize(n: usize) -> Self {
                 n as $t
             }
             #[inline]
             fn to_f64(self) -> f64 {
-                self as f64
+                f64::from(self)
             }
             #[inline]
             fn abs(self) -> Self {
@@ -193,7 +213,8 @@ impl_float!(
     libm::expf,
     libm::sinf,
     libm::cosf,
-    libm::acosf
+    libm::acosf,
+    f64_to_f32
 );
 impl_float!(
     f64,
@@ -204,7 +225,8 @@ impl_float!(
     libm::exp,
     libm::sin,
     libm::cos,
-    libm::acos
+    libm::acos,
+    f64_to_f64
 );
 
 #[cfg(test)]

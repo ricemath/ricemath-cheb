@@ -11,8 +11,6 @@ Run the body in a function that returns `Result<(), Box<dyn core::error::Error>>
 
 ```rust
 use ricemath_cheb::{series_add, series_multiply};
-use std::io::Write;
-// Dimensionless a = 1 + x and b = x.
 let a = [1.0_f64, 1.0];
 let b = [0.0, 1.0];
 let mut sum = [0.0; 2];
@@ -21,7 +19,6 @@ series_add(&a, &b, &mut sum)?;
 series_multiply(&a, &b, &mut product)?;
 assert_eq!(sum, [1.0, 2.0]);
 assert_eq!(product, [0.5, 1.0, 0.5]);
-writeln!(std::io::stdout(), "sum = {sum:?}; product = {product:?}")?;
 Ok(())
 ```
 

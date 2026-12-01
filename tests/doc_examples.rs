@@ -77,8 +77,6 @@ fn barycentric_interpolation_block_1() -> Result<(), Box<dyn core::error::Error>
 #[test]
 fn approximate_function_adaptive_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_cheb::{Interval, eval_series_on, from_fn, from_fn_adaptive};
-    use std::io::Write;
-    // Dimensionless f(t) = t^2 on [0, 2].
     let interval = Interval::new(0.0_f64, 2.0)?;
     let mut coeffs = [0.0; 33];
     let mut work = [0.0; 33];
@@ -90,15 +88,12 @@ fn approximate_function_adaptive_block_1() -> Result<(), Box<dyn core::error::Er
     let mut fixed = [0.0; 3];
     from_fn(|t| t * t, interval, &mut fixed, &mut work)?;
     assert!((eval_series_on(interval, &fixed, 1.5)? - 2.25).abs() < 1e-12);
-    writeln!(std::io::stdout(), "length = {len}; p(1.5) = {y}")?;
     Ok(())
 }
 
 #[test]
 fn derivative_and_integral_of_series_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_cheb::{Interval, definite_integral, derivative, integral};
-    use std::io::Write;
-    // Dimensionless p(t) = t on [0, 4].
     let interval = Interval::new(0.0_f64, 4.0)?;
     let coeffs = [2.0, 2.0];
     let mut slope = [0.0; 2];
@@ -109,18 +104,12 @@ fn derivative_and_integral_of_series_block_1() -> Result<(), Box<dyn core::error
     assert_eq!(slope, [1.0, 0.0]);
     assert_eq!(anti, [3.0, 4.0, 1.0]);
     assert_eq!(area, 8.0);
-    writeln!(
-        std::io::stdout(),
-        "derivative = {slope:?}; integral = {anti:?}; area = {area}"
-    )?;
     Ok(())
 }
 
 #[test]
 fn add_and_multiply_series_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_cheb::{series_add, series_multiply};
-    use std::io::Write;
-    // Dimensionless a = 1 + x and b = x.
     let a = [1.0_f64, 1.0];
     let b = [0.0, 1.0];
     let mut sum = [0.0; 2];
@@ -129,15 +118,12 @@ fn add_and_multiply_series_block_1() -> Result<(), Box<dyn core::error::Error>> 
     series_multiply(&a, &b, &mut product)?;
     assert_eq!(sum, [1.0, 2.0]);
     assert_eq!(product, [0.5, 1.0, 0.5]);
-    writeln!(std::io::stdout(), "sum = {sum:?}; product = {product:?}")?;
     Ok(())
 }
 
 #[test]
 fn real_roots_of_series_block_1() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_cheb::{Interval, roots};
-    use std::io::Write;
-    // Dimensionless x^2 - 1/4 mapped to [0, 4]; the roots are t = 1 and t = 3.
     let interval = Interval::new(0.0_f64, 4.0)?;
     let coeffs = [0.25, 0.0, 0.5];
     let mut out = [0.0; 2];
@@ -148,7 +134,6 @@ fn real_roots_of_series_block_1() -> Result<(), Box<dyn core::error::Error>> {
     for (root, expected) in found.iter().zip([1.0, 3.0]) {
         assert!((root - expected).abs() < 1e-12);
     }
-    writeln!(std::io::stdout(), "roots = {found:?}")?;
     Ok(())
 }
 
@@ -160,49 +145,28 @@ fn link_targets(page: &str) -> impl Iterator<Item = &str> {
 }
 
 #[test]
-fn readme_and_guide_links_resolve() -> Result<(), Box<dyn core::error::Error>> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut pages = vec![root.join("README.md")];
-    for entry in std::fs::read_dir(root.join("docs/guide"))? {
-        pages.push(entry?.path());
+fn links_resolve_and_index_maps_every_page() -> Result<(), Box<dyn core::error::Error>> {
+    let guide = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/guide");
+    let index = include_str!("../docs/guide/index.md");
+    let (listed, questions) = index.split_once("## Which function").ok_or("no map")?;
+    let mut pages = vec![guide.join("../../README.md")];
+    for entry in std::fs::read_dir(&guide)? {
+        let name = entry?.file_name();
+        let listed_here = link_targets(listed).any(|link| *link == *name);
+        assert!(name == "index.md" || listed_here, "{name:?}");
+        pages.push(guide.join(name));
     }
     for path in pages {
-        let folder = path.parent().ok_or("page has no folder")?;
         for target in link_targets(&std::fs::read_to_string(&path)?) {
-            if target.starts_with("https://") || target.starts_with("http://") {
-                continue;
-            }
             let file = target.split('#').next().unwrap_or(target);
-            assert!(
-                file.is_empty() || folder.join(file).is_file(),
-                "{}: broken link {target}",
-                path.display()
-            );
+            let found = file.is_empty() || path.with_file_name(file).is_file();
+            assert!(target.starts_with("https://") || found, "{path:?}: {target}");
         }
     }
-    Ok(())
-}
-
-#[test]
-fn guide_index_lists_every_page() -> Result<(), Box<dyn core::error::Error>> {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let index = std::fs::read_to_string(root.join("docs/guide/index.md"))?;
-    let (listed, questions) = index
-        .split_once("## Which function do I need?")
-        .ok_or("question map missing")?;
     for target in link_targets(include_str!("../README.md")) {
         if let Some(page) = target.strip_prefix("docs/guide/") {
-            assert!(link_targets(listed).any(|link| link == page), "{page}");
             assert!(link_targets(questions).any(|link| link == page), "{page}");
         }
-    }
-    for entry in std::fs::read_dir(root.join("docs/guide"))? {
-        let name = entry?.file_name();
-        let name = name.to_str().ok_or("page name")?;
-        assert!(
-            name == "index.md" || link_targets(listed).any(|link| link == name),
-            "{name}"
-        );
     }
     Ok(())
 }

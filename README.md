@@ -59,6 +59,11 @@ The C library `capi/` gives every routine to C with the bits of the Rust result.
 It uses `unsafe` only at the C boundary; the Rust crate has no unsafe code.
 It is not published; see [docs/c-api.md](docs/c-api.md).
 
+## JavaScript and WebAssembly
+
+The WebAssembly module gives every routine to JavaScript with the bits of the Rust result.
+Callbacks are plain JavaScript functions. The wrapper is not published; see [docs/wasm.md](docs/wasm.md).
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.

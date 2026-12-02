@@ -208,7 +208,11 @@ pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Erro
 /// ```
 /// # See also
 /// [`series_from_monomial`], [`series_multiply_x`].
-pub fn series_to_monomial<T: Float>(coeffs: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
+pub fn series_to_monomial<T: Float>(
+    coeffs: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
     use crate::error::{at, at_mut, check_min_len};
     let n = coeffs.len();
     check_values("coeffs", coeffs)?;
@@ -225,9 +229,17 @@ pub fn series_to_monomial<T: Float>(coeffs: &[T], out: &mut [T], work: &mut [T])
             *slot = *slot + c * power;
         }
         for j in (0..n).rev() {
-            let shifted = if j == 0 { T::ZERO } else { at("work", current, j - 1)? };
+            let shifted = if j == 0 {
+                T::ZERO
+            } else {
+                at("work", current, j - 1)?
+            };
             let old = at_mut("work", previous, j)?;
-            *old = if k == 0 { shifted } else { T::TWO * shifted - *old };
+            *old = if k == 0 {
+                shifted
+            } else {
+                T::TWO * shifted - *old
+            };
         }
         core::mem::swap(&mut previous, &mut current);
     }

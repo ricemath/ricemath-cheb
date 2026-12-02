@@ -61,14 +61,6 @@ fn replay<T: Float>(data: &str) {
         }
     }
 }
-#[test]
-fn generated_f64() {
-    replay::<f64>(include_str!("data/calculus2.tsv"));
-}
-#[test]
-fn generated_f32() {
-    replay::<f32>(include_str!("data/calculus2_f32.tsv"));
-}
 fn boundaries<T: Float>() {
     // Given invalid lengths, when called, then coefficient errors precede output errors without writes.
     let iv = Interval::unit();
@@ -102,7 +94,9 @@ fn boundaries<T: Float>() {
     assert_eq!(integral_between(iv, &c, -T::ONE, T::ONE), Ok(T::TWO));
 }
 #[test]
-fn input_boundaries() {
+fn generated_and_input_boundaries() {
+    replay::<f64>(include_str!("data/calculus2.tsv"));
+    replay::<f32>(include_str!("data/calculus2_f32.tsv"));
     boundaries::<f64>();
     boundaries::<f32>();
 }

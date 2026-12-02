@@ -273,7 +273,7 @@ if errors.As(err, &detail) {
 
 <!-- expected output of go/example_test.go -->
 ```text
-sum: 0.6
+sum: 0.5
 empty slice: true
 field: coeffs
 error: slice coeffs is empty

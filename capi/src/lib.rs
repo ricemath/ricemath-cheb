@@ -31,6 +31,152 @@ codes! {
     RM_CHEB_PANIC = 8, "The core call panicked.", c"panic";
     RM_CHEB_UNKNOWN_ERROR = 9, "The core returned an unknown error.", c"unknown_error";
 }
+/// The `expected` size is valid.
+pub const RM_CHEB_DETAIL_EXPECTED: u32 = 1;
+/// The `found` size is valid.
+pub const RM_CHEB_DETAIL_FOUND: u32 = 2;
+/// The `index` is valid.
+pub const RM_CHEB_DETAIL_INDEX: u32 = 4;
+/// The `expected_value` is valid.
+pub const RM_CHEB_DETAIL_EXPECTED_VALUE: u32 = 8;
+/// The `found_value` is valid.
+pub const RM_CHEB_DETAIL_FOUND_VALUE: u32 = 16;
+
+/// Error details for caller-owned storage, shared by f64 and f32 calls.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmChebErrorDetail {
+    /// The complete error code, including the argument position.
+    pub code: i32,
+    /// The bits that mark valid number fields. Other number fields are zero.
+    pub set: u32,
+    /// The expected size or size limit.
+    pub expected: u64,
+    /// The size given by the caller.
+    pub found: u64,
+    /// The element index, reserved for future use.
+    pub index: u64,
+    /// The expected value, reserved for future use.
+    pub expected_value: f64,
+    /// The value given, reserved for future use.
+    pub found_value: f64,
+    /// The core field name as zero-terminated UTF-8, at most 31 bytes.
+    pub field: [c_char; 32],
+    /// The core reason as zero-terminated UTF-8, at most 127 bytes.
+    pub reason: [c_char; 128],
+}
+
+/// A small error value with the core name, reason, and optional sizes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fault {
+    code: i32,
+    field: &'static str,
+    reason: &'static str,
+    expected: Option<u64>,
+    found: Option<u64>,
+}
+
+/// Convert a core error without changing its field name or reason.
+///
+/// # Usage
+/// Pass the C argument names in order, without the detail argument.
+///
+/// # Examples
+/// ```
+/// use ricemath_cheb::Error;
+/// use ricemath_cheb_capi::fault_of;
+/// let detail = fault_of(&Error::EmptySlice { name: "coeffs" }, &["coeffs"]).detail();
+/// assert_eq!(detail.code, 261);
+/// ```
+///
+/// # See also
+/// [`Fault::detail`], [`rm_cheb_error_kind`].
+pub fn fault_of(e: &Error, inputs: &[&str]) -> Fault {
+    let (field, reason, expected, found) = match *e {
+        Error::InvalidInput { name, reason } => (name, reason, None, None),
+        Error::TooLarge { name, value, max } => (name, "", Some(max), Some(value)),
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => (name, "", Some(expected), Some(found)),
+        Error::SliceTooShort {
+            name,
+            needed,
+            found,
+        } => (name, "", Some(needed), Some(found)),
+        Error::EmptySlice { name } => (name, "", None, None),
+        Error::NoConvergence { reason } => ("", reason, None, None),
+        _ => {
+            return Fault {
+                code: RM_CHEB_UNKNOWN_ERROR,
+                field: "",
+                reason: "",
+                expected: None,
+                found: None,
+            };
+        }
+    };
+    Fault {
+        code: error_code(error_status(e), field, inputs),
+        field,
+        reason,
+        expected: expected.and_then(|n| u64::try_from(n).ok()),
+        found: found.and_then(|n| u64::try_from(n).ok()),
+    }
+}
+
+fn detail_text_bytes<const N: usize>(text: &str) -> [c_char; N] {
+    let mut out = [0; N];
+    let len = text
+        .char_indices()
+        .map(|(i, _)| i)
+        .chain(core::iter::once(text.len()))
+        .take_while(|&i| i < N)
+        .last()
+        .unwrap_or(0);
+    for (slot, byte) in out.iter_mut().zip(text.bytes()).take(len) {
+        *slot = c_char::from_ne_bytes([byte]);
+    }
+    out
+}
+
+impl Fault {
+    /// Build a zero-filled C detail value with valid size bits and UTF-8 text.
+    ///
+    /// # Usage
+    /// Copy the returned value into caller-owned storage.
+    ///
+    /// # Examples
+    /// See [`fault_of`].
+    ///
+    /// # See also
+    /// [`RmChebErrorDetail`], [`fault_of`].
+    pub fn detail(&self) -> RmChebErrorDetail {
+        let mut detail = RmChebErrorDetail {
+            code: self.code,
+            set: 0,
+            expected: 0,
+            found: 0,
+            index: 0,
+            expected_value: 0.0,
+            found_value: 0.0,
+            field: [0; 32],
+            reason: [0; 128],
+        };
+        if let Some(n) = self.expected {
+            detail.expected = n;
+            detail.set |= RM_CHEB_DETAIL_EXPECTED;
+        }
+        if let Some(n) = self.found {
+            detail.found = n;
+            detail.set |= RM_CHEB_DETAIL_FOUND;
+        }
+        detail.field = detail_text_bytes(self.field);
+        detail.reason = detail_text_bytes(self.reason);
+        detail
+    }
+}
 macro_rules! structure {
     ($name:ident $(<$t:ident>)?, $doc:literal, $($field:ident: $ty:ty => $help:literal),+) => {
         #[doc = $doc]
@@ -457,15 +603,31 @@ mod tests {
 
     fn detail_text<const N: usize>(text: &[c_char; N], expected: &str) {
         let bytes = text.map(|b| u8::from_ne_bytes(b.to_ne_bytes()));
-        assert_eq!(core::str::from_utf8(&bytes).map(|s| s.trim_end_matches('\0')), Ok(expected));
+        assert_eq!(
+            core::str::from_utf8(&bytes).map(|s| s.trim_end_matches('\0')),
+            Ok(expected)
+        );
         assert!(bytes.iter().skip(expected.len()).all(|&b| b == 0));
         assert_eq!(bytes.last(), Some(&0));
     }
 
-    fn check_detail(error: Error, inputs: &[&str], code: i32, field: &str, reason: &str, numbers: Option<(u64, u64)>) {
+    fn check_detail(
+        error: Error,
+        inputs: &[&str],
+        code: i32,
+        field: &str,
+        reason: &str,
+        numbers: Option<(u64, u64)>,
+    ) {
         let fault = fault_of(&error, inputs);
-        assert_eq!((fault.code, fault.field, fault.reason), (code, field, reason));
-        assert_eq!((fault.expected, fault.found), (numbers.map(|n| n.0), numbers.map(|n| n.1)));
+        assert_eq!(
+            (fault.code, fault.field, fault.reason),
+            (code, field, reason)
+        );
+        assert_eq!(
+            (fault.expected, fault.found),
+            (numbers.map(|n| n.0), numbers.map(|n| n.1))
+        );
         let detail = fault.detail();
         assert_eq!(detail.code, code);
         assert_eq!(detail.set, if numbers.is_some() { 3 } else { 0 });
@@ -480,28 +642,131 @@ mod tests {
 
     #[test]
     fn core_error_details() {
-        check_detail(Error::InvalidInput { name: "b", reason: "must be greater than a" }, &["interval", "coeffs", "t", "out"], 257, "b", "must be greater than a", None);
-        check_detail(Error::LengthMismatch { name: "coeffs", expected: 4, found: 3 }, &["values", "coeffs"], 515, "coeffs", "", Some((4, 3)));
-        check_detail(Error::TooLarge { name: "out", value: 4098, max: 4097 }, &["out"], 258, "out", "", Some((4097, 4098)));
-        check_detail(Error::SliceTooShort { name: "work", needed: 8, found: 0 }, &["interval", "coeffs", "out", "work", "count"], 1028, "work", "", Some((8, 0)));
-        check_detail(Error::EmptySlice { name: "coeffs" }, &["coeffs", "x", "out"], 261, "coeffs", "", None);
-        check_detail(Error::NoConvergence { reason: "Francis QR" }, &["h", "n", "re", "im"], 6, "", "Francis QR", None);
-        check_detail(Error::InvalidInput { name: "f", reason: "must be finite" }, &["f", "ctx", "interval", "coeffs", "work"], 257, "f", "must be finite", None);
-        assert_eq!((RM_CHEB_DETAIL_EXPECTED, RM_CHEB_DETAIL_FOUND, RM_CHEB_DETAIL_INDEX, RM_CHEB_DETAIL_EXPECTED_VALUE, RM_CHEB_DETAIL_FOUND_VALUE), (1, 2, 4, 8, 16));
+        check_detail(
+            Error::InvalidInput {
+                name: "b",
+                reason: "must be greater than a",
+            },
+            &["interval", "coeffs", "t", "out"],
+            257,
+            "b",
+            "must be greater than a",
+            None,
+        );
+        check_detail(
+            Error::LengthMismatch {
+                name: "coeffs",
+                expected: 4,
+                found: 3,
+            },
+            &["values", "coeffs"],
+            515,
+            "coeffs",
+            "",
+            Some((4, 3)),
+        );
+        check_detail(
+            Error::TooLarge {
+                name: "out",
+                value: 4098,
+                max: 4097,
+            },
+            &["out"],
+            258,
+            "out",
+            "",
+            Some((4097, 4098)),
+        );
+        check_detail(
+            Error::SliceTooShort {
+                name: "work",
+                needed: 8,
+                found: 0,
+            },
+            &["interval", "coeffs", "out", "work", "count"],
+            1028,
+            "work",
+            "",
+            Some((8, 0)),
+        );
+        check_detail(
+            Error::EmptySlice { name: "coeffs" },
+            &["coeffs", "x", "out"],
+            261,
+            "coeffs",
+            "",
+            None,
+        );
+        check_detail(
+            Error::NoConvergence {
+                reason: "Francis QR",
+            },
+            &["h", "n", "re", "im"],
+            6,
+            "",
+            "Francis QR",
+            None,
+        );
+        check_detail(
+            Error::InvalidInput {
+                name: "f",
+                reason: "must be finite",
+            },
+            &["f", "ctx", "interval", "coeffs", "work"],
+            257,
+            "f",
+            "must be finite",
+            None,
+        );
+        assert_eq!(
+            (
+                RM_CHEB_DETAIL_EXPECTED,
+                RM_CHEB_DETAIL_FOUND,
+                RM_CHEB_DETAIL_INDEX,
+                RM_CHEB_DETAIL_EXPECTED_VALUE,
+                RM_CHEB_DETAIL_FOUND_VALUE
+            ),
+            (1, 2, 4, 8, 16)
+        );
     }
 
     #[test]
     fn detail_text_boundaries() {
         for (field, expected) in [
-            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
-            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            (
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            ),
+            (
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            ),
+            (
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            ),
+            (
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé",
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            ),
         ] {
-            let reason = concat!("rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr");
-            let detail = fault_of(&Error::InvalidInput { name: field, reason }, &[]).detail();
+            let reason = concat!(
+                "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+                "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr"
+            );
+            let detail = fault_of(
+                &Error::InvalidInput {
+                    name: field,
+                    reason,
+                },
+                &[],
+            )
+            .detail();
             detail_text(&detail.field, expected);
-            detail_text(&detail.reason, &reason.chars().take(127).collect::<String>());
+            detail_text(
+                &detail.reason,
+                &reason.chars().take(127).collect::<String>(),
+            );
             assert_eq!(detail.code, 1);
             assert_eq!(detail.set, 0);
         }

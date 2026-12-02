@@ -94,7 +94,7 @@ func eigenInputErrors[T Float](t *testing.T) {
 			if !errors.As(err, target.Interface()) || !reflect.DeepEqual(err, c.want) {
 				t.Fatalf("got %v, want %v", err, c.want)
 			}
-			if !(h[0] == c.bad || (isNaN(h[0]) && isNaN(c.bad))) {
+			if h[0] != c.bad && (!isNaN(h[0]) || !isNaN(c.bad)) {
 				t.Fatal("matrix changed")
 			}
 			for _, v := range re {

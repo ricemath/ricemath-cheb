@@ -3,11 +3,8 @@ import argparse
 import datetime as dt
 import platform
 from pathlib import Path
-
 import mpmath as mp
 import numpy as np
-
-
 def oracle(n: int, *, first: bool) -> list[mp.mpf]:
     """Integrate each cardinal polynomial at 60 digits (route O)."""
     nodes = [mp.mpf(0)] if n == 1 else [
@@ -16,8 +13,6 @@ def oracle(n: int, *, first: bool) -> list[mp.mpf]:
     return [mp.quad(lambda t, node=node, j=j: mp.fprod((t-x)/(node-x) for k, x in enumerate(nodes)
                                      if k != j), [-1, 1], method="gauss-legendre")
             for j, node in enumerate(nodes)]
-
-
 def mirror(n: int, dtype: type[np.float32] | type[np.float64], *, first: bool) -> list:
     """Typed direct transpose sum; used only to set k before crate tests."""
     d = n if first else max(1, n-1)
@@ -32,8 +27,6 @@ def mirror(n: int, dtype: type[np.float32] | type[np.float64], *, first: bool) -
         endpoint = not first and j in (0, n-1) and n > 1
         out.append(dtype(dtype(s*dtype(2))/dtype(d))*dtype(0.5 if endpoint else 1))
     return out
-
-
 def main() -> None:
     """Write both precision files after independent checks."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -75,7 +68,5 @@ def main() -> None:
                   "k power of two >=16 and >=4*typed mirror error/eps; f32 rounded f64\n")
         (Path(__file__).resolve().parents[2]/"tests"/"data"/f"quad_weights{suffix}.tsv").write_text(
             header+"\n".join(lines)+"\n", encoding="utf-8")
-
-
 if __name__ == "__main__":
     main()

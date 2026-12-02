@@ -282,12 +282,11 @@ pub fn integral_between<T: Float>(
 
 /// Writes Clenshaw-Curtis weights for second-kind points in rising order.
 /// # Usage
-/// Pass 1 to [`crate::MAX_LEN`] entries. The weighted samples integrate the
-/// degree `out.len()-1` interpolant on `[-1, 1]`. For `[a,b]`, multiply by
-/// the interval half width. Weights have unit-coordinate units.
+/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant
+/// on `[-1,1]`. Multiply by the interval half width for mapped nodes.
 /// # Errors
-/// Returns [`Error::EmptySlice`] or [`Error::TooLarge`] with name `"out"`
-/// for an empty or excessive length, before any write.
+/// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`]
+/// with name `"out"`, before any write.
 /// # Examples
 /// ```
 /// let mut w = [0.0_f64; 2];
@@ -295,19 +294,17 @@ pub fn integral_between<T: Float>(
 /// assert_eq!(w, [1.0, 1.0]);
 /// ```
 /// # See also
-/// [`crate::chebyshev_points_second`] gives the nodes; [`definite_integral`]
-/// integrates coefficients. [`fejer_weights`] uses first-kind points.
+/// [`crate::chebyshev_points_second`], [`definite_integral`], [`fejer_weights`].
 pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
     quadrature_weights(out, false)
 }
 /// Writes Fejer first-rule weights for first-kind points in rising order.
 /// # Usage
-/// Pass 1 to [`crate::MAX_LEN`] entries. The weighted samples integrate the
-/// degree `out.len()-1` interpolant on `[-1, 1]`. Multiply by the interval
-/// half width for mapped nodes. Do not use second-kind samples with this rule.
+/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant
+/// on `[-1,1]`. Multiply by the interval half width for mapped nodes.
 /// # Errors
-/// Returns [`Error::EmptySlice`] or [`Error::TooLarge`] with name `"out"`
-/// for an empty or excessive length, before any write.
+/// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`]
+/// with name `"out"`, before any write.
 /// # Examples
 /// ```
 /// let mut w = [0.0_f32; 1];
@@ -315,8 +312,7 @@ pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// assert_eq!(w, [2.0]);
 /// ```
 /// # See also
-/// [`crate::chebyshev_points_first`] gives the nodes; [`clenshaw_curtis_weights`]
-/// uses second-kind points. [`definite_integral`] integrates coefficients.
+/// [`crate::chebyshev_points_first`], [`clenshaw_curtis_weights`], [`definite_integral`].
 pub fn fejer_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
     quadrature_weights(out, true)
 }
@@ -333,12 +329,8 @@ fn quadrature_weights<T: Float>(out: &mut [T], first: bool) -> Result<(), Error>
             let angle = T::PI * T::from_usize(r) / T::from_usize(den);
             let index = T::from_usize(k);
             let term = T::TWO / (T::ONE - index * index) * angle.cos();
-            let factor = if !first && k == n - 1 {
-                T::HALF
-            } else {
-                T::ONE
-            };
-            sum = sum + term * factor;
+            let half = !first && k == n - 1;
+            sum = sum + term * if half { T::HALF } else { T::ONE };
         }
         let mut weight = sum * T::TWO / T::from_usize(m);
         if !first && n > 1 && j == 0 {

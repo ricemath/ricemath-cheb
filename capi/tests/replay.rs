@@ -88,6 +88,18 @@ fn arguments(routine: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
+fn result_matches<T: Bits>(
+    expected: &Result<usize, Error>,
+    actual: (i32, usize),
+    roots: bool,
+    routine: &str,
+    pairs: [(&[T], &[T]); 4],
+) -> bool {
+    match expected {
+        Ok(n) => actual.0 == 0 && same_all(pairs) && (!roots || actual.1 == *n),
+        Err(e) => actual.0 == expected_code(e, arguments(routine)),
+    }
+}
 fn parse_list<T: core::str::FromStr>(field: &str) -> Result<Vec<T>, T::Err> {
     if field == "-" {
         Ok(Vec::new())
@@ -314,14 +326,9 @@ macro_rules! replay {
                                 }
                                 let at = format!("{file} {routine} row {} probe {probe}", line + 1);
                                 if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
-                                if let Ok(expected_count) = expected {
-                                    let equal = same_all([(&y, &wanted.1), (&z, &wanted.2), (&w, &wanted.3), (&u, &wanted.0)]);
-                                    let count_ok = stringify!($d ret) != "roots" || count == expected_count;
-                                    if status != 0 || !equal || !count_ok { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
-                                } else if let Err(e) = expected {
-                                    if probe == 0 { errors += 1; } else { probe_errors += 1; }
-                                    if status != expected_code(&e, arguments(routine)) { failures.push(format!("{at}: status {status}, expected {e:?}")); }
-                                }
+                                if expected.is_err() { if probe == 0 { errors += 1; } else { probe_errors += 1; } }
+                                let pairs = [(&y[..], &wanted.1[..]), (&z[..], &wanted.2[..]), (&w[..], &wanted.3[..]), (&u[..], &wanted.0[..])];
+                                if !result_matches(&expected, (status, count), stringify!($d ret) == "roots", routine, pairs) { failures.push(format!("{at}: status {status}, count {count}, expected {expected:?}; value bits checked")); }
                                 if probe == 0 { calls += 1; *coverage.entry(routine).or_insert(0) += 1; } else { probe_calls += 1; }
                             }
                         }};

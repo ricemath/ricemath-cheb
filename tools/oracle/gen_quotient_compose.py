@@ -17,7 +17,7 @@ def points(n: int) -> list:
     return [mp.mpf(0)] if n == 1 else [-mp.cos(mp.pi * j / (n - 1)) for j in range(n)]
 
 
-def evaluate(c: list, x):
+def evaluate(c: list, x: object) -> object:
     """Evaluate a series with the Clenshaw recurrence at 60 digits."""
     b1 = b2 = mp.mpf(0)
     for v in reversed(c[1:]):
@@ -25,7 +25,7 @@ def evaluate(c: list, x):
     return x * b1 - b2 + c[0]
 
 
-def dct(values: list, xs: list, number=mp.mpf, cosine=mp.cos) -> list:
+def dct(values: list, number: object = mp.mpf, cosine: object = mp.cos) -> list:
     """Return the coefficients from the discrete cosine sums of the samples."""
     n = len(values)
     if n == 1:
@@ -42,7 +42,7 @@ def dct(values: list, xs: list, number=mp.mpf, cosine=mp.cos) -> list:
     return out
 
 
-def cell(values) -> str:
+def cell(values: object) -> str:
     """Write a list of numbers."""
     return ",".join(repr(float(v)) for v in values)
 
@@ -56,7 +56,7 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
         values = [evaluate(ma, x) / evaluate(mb, x) for x in xs]
     else:
         values = [evaluate(ma, evaluate(mb, x)) for x in xs]
-    oracle = dct(values, xs)
+    oracle = dct(values)
     eps = float(np.finfo(dtype).eps)
     unit = eps * float(sum(abs(c) for c in oracle) + max(abs(v) for v in values))
     # X: numpy float64 samples and a direct DCT-I
@@ -66,10 +66,11 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
         coarse = [ch.chebval(x, na) / ch.chebval(x, nb) for x in nx]
     else:
         coarse = [ch.chebval(ch.chebval(x, nb), na) for x in nx]
-    coarse = [float(c) for c in dct(coarse, nx, float, np.cos)]
+    coarse = [float(c) for c in dct(coarse, float, np.cos)]
     scale = float(sum(abs(c) for c in oracle)) + 1.0
     if max(abs(float(o) - x) for o, x in zip(oracle, coarse, strict=True)) > 1e-10 * scale:
-        raise SystemExit(f"mirror disagrees: {op} n={n}")
+        message = f"mirror disagrees: {op} n={n}"
+        raise SystemExit(message)
     # k: typed mirror, samples and sums in the row type
     ta, tb = np.array(a, dtype=dtype), np.array(b, dtype=dtype)
     tx = np.array([float(x) for x in xs], dtype=dtype)
@@ -77,7 +78,7 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
         typed = ch.chebval(tx, ta) / ch.chebval(tx, tb)
     else:
         typed = ch.chebval(ch.chebval(tx, tb), ta)
-    typed = [float(c) for c in dct(list(typed), nx, dtype, np.cos)]
+    typed = [float(c) for c in dct(list(typed), dtype, np.cos)]
     err = max(abs(float(o) - t) for o, t in zip(oracle, typed, strict=True))
     k = 16
     while k < 4 * err / unit:
@@ -88,9 +89,10 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
 def generate(dtype: type, root: Path, date: str) -> None:
     """Write one data file."""
     rng = np.random.default_rng(20261202)
-    lines = [f"# gen_quotient_compose.py v1; Python {platform.python_version()}; "
-             f"numpy {np.__version__}; mpmath {mp.__version__}; {date}; precision 60 digits",
-             "# unit: eps*(sum|c_O|+max|sample|); bound k*unit, k=2^p>=16 and >=4*typed mirror error/unit",
+    lines = [(f"# gen_quotient_compose.py v1; Python {platform.python_version()}; "
+              f"numpy {np.__version__}; mpmath {mp.__version__}; {date}; precision 60 digits"),
+             ("# unit: eps*(sum|c_O|+max|sample|); bound k*unit, "
+              "k=2^p>=16 and >=4*typed mirror error/unit"),
              "# columns: op a b n O X unit k; error rows: op a b n error Variant name work_len"]
     for n in NS:
         nb = int(rng.integers(1, 5))

@@ -1,0 +1,102 @@
+//! Generated reference, identity and boundary tests for the calculus extension.
+use ricemath_cheb::calculus::{
+    definite_integral, derivative, derivative_at, derivative_n, integral_between,
+};
+use ricemath_cheb::{Error, Float, Interval, MAX_LEN, eval_series_on};
+fn replay<T: Float>(data: &str) {
+    // Given generated rows, when each routine runs, then O, X and P agree within the bound.
+    for line in data.lines().filter(|s| !s.starts_with('#')) {
+        let f: Vec<_> = line.split('\t').collect();
+        let number = |s: &str| T::from_f64(s.parse().unwrap());
+        let list = |s: &str| {
+            s.split(',')
+                .filter(|x| !x.is_empty())
+                .map(number)
+                .collect::<Vec<_>>()
+        };
+        let iv = Interval::new(number(f[1]), number(f[2])).unwrap();
+        let c = list(f[3]);
+        let (u, v, m) = (number(f[4]), number(f[5]), f[6].parse().unwrap());
+        let mut out = vec![T::ONE; c.len()];
+        let result = match f[0] {
+            "derivative_at" => derivative_at(iv, &c, u).map(|y| vec![y]),
+            "derivative_n" => derivative_n(iv, &c, m, &mut out).map(|()| out.clone()),
+            "integral_between" => integral_between(iv, &c, u, v).map(|y| vec![y]),
+            _ => panic!("unknown operation"),
+        };
+        if f[7].contains(':') {
+            let error = match result.unwrap_err() {
+                Error::EmptySlice { name } => format!("EmptySlice:{name}"),
+                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
+                other => panic!("unexpected error {other:?}"),
+            };
+            assert_eq!(error, f[7]);
+            assert!(out.iter().all(|&x| x == T::ONE));
+            continue;
+        }
+        let actual = result.unwrap();
+        let bound = f[9].parse::<f64>().unwrap() * f[10].parse::<f64>().unwrap();
+        let close = |a: T, b: T| assert!((a.to_f64() - b.to_f64()).abs() <= bound);
+        assert_eq!(actual.len(), list(f[7]).len());
+        for ((&a, o), x) in actual.iter().zip(list(f[7])).zip(list(f[8])) {
+            close(a, o);
+            close(a, x);
+        }
+        let mut d = vec![T::ZERO; c.len()];
+        derivative(iv, &c, &mut d).unwrap();
+        if f[0] == "derivative_at" {
+            close(actual[0], eval_series_on(iv, &d, u).unwrap());
+        } else if f[0] == "derivative_n" {
+            if m == 1 {
+                for (&a, b) in actual.iter().zip(d) {
+                    close(a, b);
+                }
+            }
+        } else {
+            close(actual[0], -integral_between(iv, &c, v, u).unwrap());
+            close(
+                integral_between(iv, &c, iv.a(), iv.b()).unwrap(),
+                definite_integral(iv, &c).unwrap(),
+            );
+        }
+    }
+}
+fn boundaries<T: Float>() {
+    // Given invalid lengths, when called, then coefficient errors precede output errors without writes.
+    let iv = Interval::unit();
+    let mut out = [T::ONE];
+    for n in [0, MAX_LEN + 1] {
+        let c = vec![T::INFINITY; n];
+        for error in [
+            derivative_n(iv, &c, usize::MAX, &mut out).unwrap_err(),
+            derivative_at(iv, &c, T::INFINITY).unwrap_err(),
+            integral_between(iv, &c, T::INFINITY, T::INFINITY).unwrap_err(),
+        ] {
+            assert!(matches!(
+                error,
+                Error::EmptySlice { name: "coeffs" } | Error::TooLarge { name: "coeffs", .. }
+            ));
+        }
+        assert_eq!(out, [T::ONE]);
+    }
+    assert!(matches!(
+        derivative_n(iv, &[T::ONE; 2], 0, &mut out),
+        Err(Error::LengthMismatch { name: "out", .. })
+    ));
+    assert_eq!(out, [T::ONE]);
+    // Given a full-length constant and maximal order, when called, then all routines accept the boundary.
+    let mut c = vec![T::ZERO; MAX_LEN];
+    c[0] = T::ONE;
+    let mut d = vec![T::ONE; MAX_LEN];
+    derivative_n(iv, &c, usize::MAX, &mut d).unwrap();
+    assert!(d.iter().all(|&x| x == T::ZERO));
+    assert_eq!(derivative_at(iv, &c, T::ONE), Ok(T::ZERO));
+    assert_eq!(integral_between(iv, &c, -T::ONE, T::ONE), Ok(T::TWO));
+}
+#[test]
+fn generated_and_input_boundaries() {
+    replay::<f64>(include_str!("data/calculus2.tsv"));
+    replay::<f32>(include_str!("data/calculus2_f32.tsv"));
+    boundaries::<f64>();
+    boundaries::<f32>();
+}

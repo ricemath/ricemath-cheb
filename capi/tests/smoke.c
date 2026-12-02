@@ -42,13 +42,13 @@ static void JOIN(points_and_evaluation, S)(void) \
     T p[5] = {0}; \
     T c[3] = {1, 2, 3}; \
     T y = 99; \
-    CHECK(API(chebyshev_points_first, S)(OUT(p, 5)) == RM_CHEB_OK); \
+    CHECK(API(chebyshev_points_first, S)(OUT(p, 5), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(p, 5, label); \
-    CHECK(API(chebyshev_points_second, S)(OUT(p, 3)) == RM_CHEB_OK); \
+    CHECK(API(chebyshev_points_second, S)(OUT(p, 3), NULL) == RM_CHEB_OK); \
     CHECK(p[0] == -1 && p[1] == 0 && p[2] == 1); \
-    CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
+    CHECK(API(eval_series, S)(IN(c, 3), 1, &y, NULL) == RM_CHEB_OK); \
     CHECK(y == 6); \
-    CHECK(API(eval_series_on, S)(on, IN(c, 3), 1.5, &y) == RM_CHEB_OK); \
+    CHECK(API(eval_series_on, S)(on, IN(c, 3), 1.5, &y, NULL) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
 } \
 static void JOIN(transforms, S)(void) \
@@ -58,13 +58,13 @@ static void JOIN(transforms, S)(void) \
     typedef API(slice_mut, S) Mut; \
     T a[4] = {0}; \
     T values[4] = {1, 2, 4, 3}; \
-    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(a, 4), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
-    CHECK(API(coeffs_to_values, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    CHECK(API(coeffs_to_values, S)(IN(values, 4), OUT(a, 4), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
-    CHECK(API(values_first_to_coeffs, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    CHECK(API(values_first_to_coeffs, S)(IN(values, 4), OUT(a, 4), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
-    CHECK(API(coeffs_to_values_first, S)(IN(values, 4), OUT(a, 4)) == RM_CHEB_OK); \
+    CHECK(API(coeffs_to_values_first, S)(IN(values, 4), OUT(a, 4), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
 } \
 static void JOIN(barycentric, S)(void) \
@@ -75,13 +75,13 @@ static void JOIN(barycentric, S)(void) \
     T p[5] = {0}; \
     T samples[3] = {2, 5, 7}; \
     T y = 99; \
-    CHECK(API(barycentric_weights_first, S)(OUT(p, 5)) == RM_CHEB_OK); \
+    CHECK(API(barycentric_weights_first, S)(OUT(p, 5), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(p, 5, label); \
-    CHECK(API(barycentric_weights_second, S)(OUT(p, 5)) == RM_CHEB_OK); \
+    CHECK(API(barycentric_weights_second, S)(OUT(p, 5), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(p, 5, label); \
-    CHECK(API(barycentric_eval, S)(IN(samples, 3), 0.25, &y) == RM_CHEB_OK); \
+    CHECK(API(barycentric_eval, S)(IN(samples, 3), 0.25, &y, NULL) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
-    CHECK(API(barycentric_eval_first, S)(IN(samples, 3), 0.25, &y) == RM_CHEB_OK); \
+    CHECK(API(barycentric_eval_first, S)(IN(samples, 3), 0.25, &y, NULL) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
 } \
 static void JOIN(calculus_and_algebra, S)(void) \
@@ -98,15 +98,15 @@ static void JOIN(calculus_and_algebra, S)(void) \
     T rhs[1] = {3}; \
     T factor[2] = {3, 0.5}; \
     T y = 99; \
-    CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2)) == RM_CHEB_OK); \
+    CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2 && a[1] == 0); \
-    CHECK(API(integral, S)(wide, IN(calc, 3), OUT(a, 4)) == RM_CHEB_OK); \
+    CHECK(API(integral, S)(wide, IN(calc, 3), OUT(a, 4), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 4, label); \
-    CHECK(API(definite_integral, S)(wide, IN(calc, 3), &y) == RM_CHEB_OK); \
+    CHECK(API(definite_integral, S)(wide, IN(calc, 3), &y, NULL) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
-    CHECK(API(series_add, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2)) == RM_CHEB_OK); \
+    CHECK(API(series_add, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 4 && a[1] == 2); \
-    CHECK(API(series_multiply, S)(IN(lhs, 2), IN(factor, 2), OUT(a, 3)) == RM_CHEB_OK); \
+    CHECK(API(series_multiply, S)(IN(lhs, 2), IN(factor, 2), OUT(a, 3), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 3, label); \
 } \
 static void JOIN(eigenvalues_and_roots, S)(void) \
@@ -123,10 +123,10 @@ static void JOIN(eigenvalues_and_roots, S)(void) \
     T roots[2] = {0}; \
     T work[33] = {0}; \
     size_t count = 99; \
-    CHECK(API(hessenberg_eigenvalues, S)(OUT(h, 4), 2, OUT(re, 2), OUT(im, 2)) == RM_CHEB_OK); \
+    CHECK(API(hessenberg_eigenvalues, S)(OUT(h, 4), 2, OUT(re, 2), OUT(im, 2), NULL) == RM_CHEB_OK); \
     CHECK(re[0] == 0 && re[1] == 0 && im[0] == -1 && im[1] == 1); \
     JOIN(finite_array, S)(h, 4, label); \
-    CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count) == RM_CHEB_OK); \
+    CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count, NULL) == RM_CHEB_OK); \
     CHECK(count == 1 && fabs((double)roots[0] + 0.25) < (TOL)); \
 } \
 static void JOIN(construction, S)(void) \
@@ -139,9 +139,9 @@ static void JOIN(construction, S)(void) \
     T coeffs[33] = {0}; \
     T work[33] = {0}; \
     size_t len = 99; \
-    CHECK(API(from_fn, S)(JOIN(line, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == RM_CHEB_OK); \
+    CHECK(API(from_fn, S)(JOIN(line, S), NULL, on, OUT(coeffs, 2), OUT(work, 2), NULL) == RM_CHEB_OK); \
     CHECK(coeffs[0] == 1 && coeffs[1] == 1); \
-    CHECK(API(from_fn_adaptive, S)(JOIN(square, S), NULL, unit, (T)(TOL), OUT(coeffs, 33), OUT(work, 33), &len) == RM_CHEB_OK); \
+    CHECK(API(from_fn_adaptive, S)(JOIN(square, S), NULL, unit, (T)(TOL), OUT(coeffs, 33), OUT(work, 33), &len, NULL) == RM_CHEB_OK); \
     CHECK(len == 3); \
     JOIN(finite_array, S)(coeffs, 33, label); \
 } \
@@ -168,19 +168,19 @@ static void JOIN(numeric_errors, S)(void) \
     T large[4098] = {0}; \
     T values[4] = {1, 2, 3, 4}; \
     T y = 99; \
-    CHECK(API(eval_series, S)(IN(NULL, 0), 0, &y) == 261); \
+    CHECK(API(eval_series, S)(IN(NULL, 0), 0, &y, NULL) == 261); \
     CHECK(y == 99); \
-    CHECK(API(eval_series, S)(IN(NULL, 3), 0, &y) == 263); \
+    CHECK(API(eval_series, S)(IN(NULL, 3), 0, &y, NULL) == 263); \
     CHECK(y == 99); \
-    CHECK(API(eval_series_on, S)(invalid, IN(c, 3), 0, &y) == 257); \
+    CHECK(API(eval_series_on, S)(invalid, IN(c, 3), 0, &y, NULL) == 257); \
     CHECK(y == 99); \
-    CHECK(API(eval_series, S)(IN(c, 3), 0, NULL) == 775); \
-    CHECK(API(from_fn, S)(JOIN(bad, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 257); \
-    CHECK(API(from_fn, S)(NULL, NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 263); \
-    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(c, 3)) == 515); \
-    CHECK(API(chebyshev_points_first, S)(OUT(large, 4098)) == 258); \
-    CHECK(API(roots, S)(on, IN(c, 3), OUT(coeffs, 2), OUT(work, 2), NULL) == 1287); \
-    CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
+    CHECK(API(eval_series, S)(IN(c, 3), 0, NULL, NULL) == 775); \
+    CHECK(API(from_fn, S)(JOIN(bad, S), NULL, on, OUT(coeffs, 2), OUT(work, 2), NULL) == 257); \
+    CHECK(API(from_fn, S)(NULL, NULL, on, OUT(coeffs, 2), OUT(work, 2), NULL) == 263); \
+    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(c, 3), NULL) == 515); \
+    CHECK(API(chebyshev_points_first, S)(OUT(large, 4098), NULL) == 258); \
+    CHECK(API(roots, S)(on, IN(c, 3), OUT(coeffs, 2), OUT(work, 2), NULL, NULL) == 1287); \
+    CHECK(API(eval_series, S)(IN(c, 3), 1, &y, NULL) == RM_CHEB_OK); \
 }
 NUMERIC_TESTS(double, , 1e-15)
 NUMERIC_TESTS(float, _f32, 1e-6)

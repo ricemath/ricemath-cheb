@@ -23,7 +23,7 @@ def evaluate(c: list[Rat], x: Rat) -> Rat:
 def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
     """Return oracle and numpy values with independently measured bounds."""
     result = []
-    for i in range(6):
+    for i in range(7):
         n = (1, 2, 3, 7, 16, 30)[i % 6]
         a, b = map(Rat, ((-1, 1), (0, 4), (1000, 1001))[(i // 3 + i) % 3])
         half, mid = (b - a) / 2, (a + b) / 2

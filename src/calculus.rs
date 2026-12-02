@@ -182,7 +182,6 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
     }
     Ok(interval.half_width() * sum)
 }
-
 /// Returns `dp/dt` with one Clenshaw sum in the second-kind basis.
 /// # Usage
 /// Pass finite coefficients (1 to `MAX_LEN`) and finite `t`. Outside points have no accuracy promise. Units: `p/t`.
@@ -201,8 +200,7 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
     let (mut next, mut higher) = (T::ZERO, T::ZERO);
     for (k, &c) in coeffs.iter().enumerate().skip(1).rev() {
         let value = T::from_usize(k) * c + T::TWO * x * next - higher;
-        higher = next;
-        next = value;
+        (next, higher) = (value, next);
     }
     Ok(next / interval.half_width())
 }
@@ -272,8 +270,7 @@ pub fn integral_between<T: Float>(
             let lower = at("coeffs", coeffs, k - 1)? * if k == 1 { T::TWO } else { T::ONE };
             let upper = coeffs.get(k + 1).copied().unwrap_or(T::ZERO);
             let value = (lower - upper) / (T::TWO * T::from_usize(k)) + T::TWO * x * next - higher;
-            higher = next;
-            next = value;
+            (next, higher) = (value, next);
         }
         Ok(x * next - higher)
     };

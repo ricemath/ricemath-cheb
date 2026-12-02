@@ -653,9 +653,9 @@ mod tests {
             name: "abcdefghijklmnopqrstuvwxyz0123456789",
             reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789",
         });
-        assert_eq!(e.name[26], c_char::from_ne_bytes([b'0']));
+        assert_eq!(e.name[26], c_char::from_ne_bytes(*b"0"));
         assert_eq!(e.name[27], 0);
-        assert_eq!(e.reason[78], c_char::from_ne_bytes([b'0']));
+        assert_eq!(e.reason[78], c_char::from_ne_bytes(*b"0"));
         assert_eq!(e.reason[79], 0);
     }
     #[test]

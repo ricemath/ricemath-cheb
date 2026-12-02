@@ -74,4 +74,3 @@ func checkMonomialReport(t *testing.T, report replayReport) {
 		t.Errorf("want 9 numeric and 2 error rows: %+v", report)
 	}
 }
-

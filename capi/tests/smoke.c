@@ -185,17 +185,51 @@ static void JOIN(numeric_errors, S)(void) \
 NUMERIC_TESTS(double, , 1e-15)
 NUMERIC_TESTS(float, _f32, 1e-6)
 
+/* Given poisoned details, errors replace them and success clears every byte. */
+static void error_details(void)
+{
+    const char *label = "error details";
+    rm_cheb_error_detail detail;
+    double values[4] = {1, 2, 3, 4};
+    double coeffs[3] = {0};
+    double value = 99;
+    const rm_cheb_interval invalid = {2, 1};
+    memset(&detail, 0xA5, sizeof(detail));
+    CHECK(rm_cheb_eval_series_on(invalid, (rm_cheb_slice){values, 4}, 0, &value, &detail) == 257);
+    CHECK(detail.code == 257 && detail.set == 0);
+    CHECK(strcmp(detail.field, "b") == 0);
+    CHECK(strcmp(detail.reason, "must be greater than a") == 0);
+    CHECK(rm_cheb_values_to_coeffs((rm_cheb_slice){values, 4}, (rm_cheb_slice_mut){coeffs, 3}, &detail) == 515);
+    CHECK(detail.code == 515 && detail.expected == 4 && detail.found == 3);
+    CHECK(detail.set == (RM_CHEB_DETAIL_EXPECTED | RM_CHEB_DETAIL_FOUND));
+    CHECK(rm_cheb_eval_series((rm_cheb_slice){values, 4}, 0, &value, &detail) == 0);
+    for (size_t i = 0; i < sizeof(detail); ++i) {
+        CHECK(((const unsigned char *)&detail)[i] == 0);
+    }
+}
+
 int main(void)
 {
     const char *label = "layout and metadata";
     CHECK(sizeof(rm_cheb_interval) == 2 * sizeof(double));
     CHECK(sizeof(rm_cheb_interval_f32) == 2 * sizeof(float));
     CHECK(offsetof(rm_cheb_slice, len) == sizeof(void *));
+    CHECK(sizeof(rm_cheb_error_detail) == 208);
+    CHECK(offsetof(rm_cheb_error_detail, code) == 0);
+    CHECK(offsetof(rm_cheb_error_detail, set) == 4);
+    CHECK(offsetof(rm_cheb_error_detail, expected) == 8);
+    CHECK(offsetof(rm_cheb_error_detail, found) == 16);
+    CHECK(offsetof(rm_cheb_error_detail, index) == 24);
+    CHECK(offsetof(rm_cheb_error_detail, expected_value) == 32);
+    CHECK(offsetof(rm_cheb_error_detail, found_value) == 40);
+    CHECK(offsetof(rm_cheb_error_detail, field) == 48);
+    CHECK(offsetof(rm_cheb_error_detail, reason) == 80);
     /* Stop before ABI calls if a layout check fails. */
     if (!failed) {
         const char *names[] = {"ok", "invalid_input", "too_large", "length_mismatch",
             "slice_too_short", "empty_slice", "no_convergence", "null_pointer",
             "panic", "unknown_error"};
+        error_details();
         numeric();
         numeric_f32();
         numeric_errors();

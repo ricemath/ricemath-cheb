@@ -32,6 +32,19 @@ struct Probe<T> {
     f: fn(T) -> T,
     calls: usize,
 }
+fn filled_detail(byte: u8) -> RmChebErrorDetail {
+    RmChebErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: u32::from_ne_bytes([byte; 4]),
+        expected: u64::from_ne_bytes([byte; 8]),
+        found: u64::from_ne_bytes([byte; 8]),
+        index: u64::from_ne_bytes([byte; 8]),
+        expected_value: f64::from_ne_bytes([byte; 8]),
+        found_value: f64::from_ne_bytes([byte; 8]),
+        field: [core::ffi::c_char::from_ne_bytes([byte]); 32],
+        reason: [core::ffi::c_char::from_ne_bytes([byte]); 128],
+    }
+}
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
         ptr: if s.is_empty() {
@@ -117,12 +130,13 @@ macro_rules! replay {
                     let ctx = (&mut probe as *mut Probe<$t>).cast();
                     let interval = RmChebInterval { a: iv.a(), b: iv.b() };
                     let mut len = usize::MAX;
+                    let mut detail = filled_detail(0xA5);
                     // SAFETY: the probe, count, and disjoint vectors live through the call.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &mut len, core::ptr::null_mut())
+                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &mut len, &mut detail)
                         } else {
-                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch), core::ptr::null_mut())
+                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch), &mut detail)
                         }
                     };
                     let routine = if adaptive { "from_fn_adaptive" } else { "from_fn" };
@@ -133,6 +147,26 @@ macro_rules! replay {
                         Ok(n) => status == 0 && (!adaptive || len == *n),
                         Err(err) => status == expected_code(err, args) && (!adaptive || len == usize::MAX),
                     };
+                    let expected_detail = result.as_ref().err().map_or_else(|| filled_detail(0), |e| fault_of(e, args).detail());
+                    assert_eq!(detail, expected_detail, "{at}");
+                    assert_eq!(detail.expected_value.to_bits(), expected_detail.expected_value.to_bits());
+                    assert_eq!(detail.found_value.to_bits(), expected_detail.found_value.to_bits());
+                    if result.is_err() {
+                        let mut retry_probe = Probe { f, calls: 0 };
+                        let retry_ctx = (&mut retry_probe as *mut Probe<$t>).cast();
+                        let (mut retry, mut retry_work) = (vec![0.0; nc], vec![0.0; nw]);
+                        let mut retry_len = usize::MAX;
+                        // SAFETY: the fresh probe, count and disjoint vectors live through the call.
+                        let without_detail = unsafe {
+                            if adaptive {
+                                $adaptive(Some($trampoline), retry_ctx, interval, tol, output(&mut retry), output(&mut retry_work), &mut retry_len, core::ptr::null_mut())
+                            } else {
+                                $fixed(Some($trampoline), retry_ctx, interval, output(&mut retry), output(&mut retry_work), core::ptr::null_mut())
+                            }
+                        };
+                        assert_eq!(without_detail, status, "{at}");
+                        assert_eq!(retry_probe.calls, probe.calls, "{at}");
+                    }
                     if !status_ok { failures.push(format!("{at}: status/length {status}, {len}; core {result:?}")); }
                     if bits(&actual) != bits(&expected) { failures.push(format!("{at}: coefficient bits differ")); }
                     if probe.calls != calls || (!adaptive && result.is_ok() && probe.calls != nc) {
@@ -148,17 +182,20 @@ macro_rules! replay {
                     let mut probe = Probe { f: named::<$t>("nan"), calls: 0 };
                     let (mut c, mut w) = ([0.0; 33], [0.0; 33]);
                     let mut len = usize::MAX;
+                    let mut detail = filled_detail(0xA5);
                     let ctx = (&mut probe as *mut Probe<$t>).cast();
                     let f = (!null).then_some($trampoline as unsafe extern "C" fn($t, *mut c_void) -> $t);
                     let iv = RmChebInterval { a: -1.0, b: 1.0 };
                     // SAFETY: all buffers and the probe are live and exclusive.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(f, ctx, iv, 0.001, output(&mut c), output(&mut w), &mut len, core::ptr::null_mut())
+                            $adaptive(f, ctx, iv, 0.001, output(&mut c), output(&mut w), &mut len, &mut detail)
                         } else {
-                            $fixed(f, ctx, iv, output(&mut c), output(&mut w), core::ptr::null_mut())
+                            $fixed(f, ctx, iv, output(&mut c), output(&mut w), &mut detail)
                         }
                     };
+                    assert_eq!(detail.code, status);
+                    assert_eq!(detail.set, 0);
                     if status != if null { 263 } else { 257 }
                         || probe.calls != usize::from(!null)
                     {

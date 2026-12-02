@@ -3,6 +3,19 @@ use ricemath_cheb::{Error, Interval};
 use ricemath_cheb_capi::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+fn filled_detail(byte: u8) -> RmChebErrorDetail {
+    RmChebErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: u32::from_ne_bytes([byte; 4]),
+        expected: u64::from_ne_bytes([byte; 8]),
+        found: u64::from_ne_bytes([byte; 8]),
+        index: u64::from_ne_bytes([byte; 8]),
+        expected_value: f64::from_ne_bytes([byte; 8]),
+        found_value: f64::from_ne_bytes([byte; 8]),
+        field: [core::ffi::c_char::from_ne_bytes([byte]); 32],
+        reason: [core::ffi::c_char::from_ne_bytes([byte]); 128],
+    }
+}
 fn input<T>(s: &[T]) -> RmChebSlice<T> {
     RmChebSlice {
         ptr: if s.is_empty() {
@@ -45,6 +58,18 @@ fn expected_code(e: &Error, args: &[&str]) -> i32 {
             .and_then(|p| i32::try_from(p + 1).ok())
             .unwrap_or(0)
 }
+fn check_detail(detail: RmChebErrorDetail, expected: &Result<usize, Error>, routine: &str) {
+    let wanted = expected.as_ref().err().map_or_else(
+        || filled_detail(0),
+        |e| fault_of(e, arguments(routine)).detail(),
+    );
+    assert_eq!(detail, wanted, "{routine}");
+    assert_eq!(
+        detail.expected_value.to_bits(),
+        wanted.expected_value.to_bits()
+    );
+    assert_eq!(detail.found_value.to_bits(), wanted.found_value.to_bits());
+}
 fn arguments(routine: &str) -> &'static [&'static str] {
     match routine.rsplit("::").next().unwrap_or("").trim() {
         "chebyshev_points_first"
@@ -61,6 +86,18 @@ fn arguments(routine: &str) -> &'static [&'static str] {
         "hessenberg_eigenvalues" => &["h", "n", "re", "im"],
         "roots" => &["interval", "coeffs", "out", "work", "count"],
         _ => &[],
+    }
+}
+fn result_matches<T: Bits>(
+    expected: &Result<usize, Error>,
+    actual: (i32, usize),
+    roots: bool,
+    routine: &str,
+    pairs: [(&[T], &[T]); 4],
+) -> bool {
+    match expected {
+        Ok(n) => actual.0 == 0 && same_all(pairs) && (!roots || actual.1 == *n),
+        Err(e) => actual.0 == expected_code(e, arguments(routine)),
     }
 }
 fn parse_list<T: core::str::FromStr>(field: &str) -> Result<Vec<T>, T::Err> {
@@ -227,9 +264,9 @@ macro_rules! result {
     };
 }
 macro_rules! foreign {
-    (unit, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* core::ptr::null_mut()) }};
-    (scalar, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0], core::ptr::null_mut()) }};
-    (roots, $f:expr, $y:ident, $count:ident, $($a:expr),*) => { ($f)($($a,)* &mut $count, core::ptr::null_mut()) };
+    (unit, $f:expr, $y:ident, $count:ident, $detail:expr, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* $detail) }};
+    (scalar, $f:expr, $y:ident, $count:ident, $detail:expr, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0], $detail) }};
+    (roots, $f:expr, $y:ident, $count:ident, $detail:expr, $($a:expr),*) => { ($f)($($a,)* &mut $count, $detail) };
 }
 macro_rules! replay {
     ($test:ident, $t:ty, $choose:ident, $suffix:literal, $d:tt) => {
@@ -273,24 +310,25 @@ macro_rules! replay {
                                 let initial = (u.clone(), y.clone(), z.clone(), w.clone());
                                 let expected = result!($d ret, $d core($d(arg!(core $d k $d a)),*), y);
                                 let wanted = (u.clone(), y.clone(), z.clone(), w.clone());
-                                (u, y, z, w) = initial;
+                                (u, y, z, w) = initial.clone();
+                                let mut detail = filled_detail(0xA5);
                                 let mut count = usize::MAX;
                                 // SAFETY: all slices refer to live disjoint vectors; empty slices use null.
                                 // Scalar and count pointers refer to live, exclusive storage.
-                                let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, $d(arg!(c $d k $d a)),*) };
+                                let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, &mut detail, $d(arg!(c $d k $d a)),*) };
+                                check_detail(detail, &expected, routine);
+                                if expected.is_err() {
+                                    // Reset h as well as outputs: the eigenvalue call changes h.
+                                    (u, y, z, w) = initial;
+                                    // SAFETY: reset vectors and scalar storage are live and disjoint.
+                                    let without_detail = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, core::ptr::null_mut(), $d(arg!(c $d k $d a)),*) };
+                                    assert_eq!(without_detail, status);
+                                }
                                 let at = format!("{file} {routine} row {} probe {probe}", line + 1);
                                 if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
-                                match expected {
-                                    Ok(expected_count) => {
-                                        let equal = same_all([(&y, &wanted.1), (&z, &wanted.2), (&w, &wanted.3), (&u, &wanted.0)]);
-                                        let count_ok = stringify!($d ret) != "roots" || count == expected_count;
-                                        if status != 0 || !equal || !count_ok { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
-                                    }
-                                    Err(e) => {
-                                        if probe == 0 { errors += 1; } else { probe_errors += 1; }
-                                        if status != expected_code(&e, arguments(routine)) { failures.push(format!("{at}: status {status}, expected {e:?}")); }
-                                    }
-                                }
+                                if expected.is_err() { if probe == 0 { errors += 1; } else { probe_errors += 1; } }
+                                let pairs = [(&y[..], &wanted.1[..]), (&z[..], &wanted.2[..]), (&w[..], &wanted.3[..]), (&u[..], &wanted.0[..])];
+                                if !result_matches(&expected, (status, count), stringify!($d ret) == "roots", routine, pairs) { failures.push(format!("{at}: status {status}, count {count}, expected {expected:?}; value bits checked")); }
                                 if probe == 0 { calls += 1; *coverage.entry(routine).or_insert(0) += 1; } else { probe_calls += 1; }
                             }
                         }};

@@ -34,8 +34,9 @@ The Rust core supports `no_std`.
 
 The name is `rm_cheb_<routine>` for f64 (`double`). Add `_f32` for f32 (`float`).
 The arguments of the Rust routine stay in the same order. The C callback is
-followed by its `ctx`. A scalar result uses a final output pointer; roots use
+followed by its `ctx`. A scalar result uses an output pointer; roots use
 `size_t *count`, and adaptive construction uses `size_t *len`.
+Each numeric function has a final `rm_cheb_error_detail *detail` argument.
 Each numeric function returns an `int32_t` error code.
 
 The header defines these structs, passed by value:
@@ -54,6 +55,7 @@ Slice lengths count elements, not bytes. An interval requires finite ends,
 
 The table lists all 21 routines by module. Each function name below has the
 prefix `rm_cheb_`; each also has an `_f32` form. Arguments are in C order.
+The table omits the final `detail` argument.
 Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 `rm_cheb_interval`. For `_f32`, use their `_f32` forms, replace `double` with
 `float`, and use `rm_cheb_fn_f32`. `N` is `coeffs.len`.
@@ -189,6 +191,57 @@ The order of null checks stays the same.
 The code does not carry which interval end is wrong. It does not carry
 `expected` (limit or needed size), `found` (supplied size), or the reason text.
 
+## Error details
+
+The last argument of all 42 numeric functions is `rm_cheb_error_detail *detail`.
+It may be null. A null detail does not change the returned code.
+`rm_cheb_status_name`, `rm_cheb_error_kind`, `rm_cheb_error_kind_name`, and
+`rm_cheb_version` have no detail argument.
+
+The C layout is the same for f64 and f32. Its size is 208 bytes.
+
+| Member | C type | Byte offset |
+|---|---|---|
+| `code` | `int32_t` | 0 |
+| `set` | `uint32_t` | 4 |
+| `expected` | `uint64_t` | 8 |
+| `found` | `uint64_t` | 16 |
+| `index` | `uint64_t` | 24 |
+| `expected_value` | `double` | 32 |
+| `found_value` | `double` | 40 |
+| `field` | `char[32]` | 48 |
+| `reason` | `char[128]` | 80 |
+
+`code` equals the returned code. `set` marks valid number fields:
+
+| Bit constant | Value | Member |
+|---|---|---|
+| `RM_CHEB_DETAIL_EXPECTED` | 1 | `expected` |
+| `RM_CHEB_DETAIL_FOUND` | 2 | `found` |
+| `RM_CHEB_DETAIL_INDEX` | 4 | `index` |
+| `RM_CHEB_DETAIL_EXPECTED_VALUE` | 8 | `expected_value` |
+| `RM_CHEB_DETAIL_FOUND_VALUE` | 16 | `found_value` |
+
+Only `expected` and `found` are used in this version. `TooLarge` gives
+`found = value` and `expected = max`. `LengthMismatch` gives both sizes.
+`SliceTooShort` gives `expected = needed` and `found` as the supplied size.
+All unused number fields are zero.
+
+The code selects the C argument. `field` keeps the core name. For example,
+an invalid interval end can give code 257 for `interval` and field `b`.
+`reason` keeps the core reason. Both text arrays contain zero-terminated
+UTF-8, with at most 31 and 127 text bytes. Unused text bytes are zero.
+
+The library writes the whole struct on every outcome, once at the end of
+the call. It does not read the previous contents. Success makes every byte
+zero. The detail write follows all result writes and the panic check.
+
+Use one struct per call in progress. A nested call from a callback uses its
+own struct. A nonnull detail pointer must be aligned, live, and writable.
+It must not overlap any other argument storage. These conditions are not
+checked. Keep the storage valid until return. The library stores no error
+state. Each thread uses its own storage.
+
 ## Example
 
 [`capi/examples/example.c`](../capi/examples/example.c) constructs a series for
@@ -205,4 +258,5 @@ integral: 1.7182818284590451
 roots: 2 -0.86602540378443871 0.8660254037844386
 points: -1 -0.707106769 0 0.707106769 1
 error: 261 empty_slice 0 (kind 5)
+field: coeffs
 ```

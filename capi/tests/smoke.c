@@ -179,15 +179,12 @@ static void JOIN(numeric_errors, S)(void) \
     CHECK(API(eval_series_on, S)(invalid, IN(c, 3), 0, &y) == 257); \
     CHECK(y == 99); \
     CHECK(API(eval_series, S)(IN(c, 3), 0, NULL) == 775); \
-    \
     CHECK(API(from_fn, S)(JOIN(bad, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 257); \
-    \
     CHECK(API(from_fn, S)(NULL, NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 263); \
     CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(c, 3)) == 515); \
     CHECK(API(chebyshev_points_first, S)(OUT(large, 4098)) == 258); \
     CHECK(API(roots, S)(on, IN(c, 3), OUT(coeffs, 2), OUT(work, 2), NULL) == 1287); \
     CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
-    \
 }
 NUMERIC_TESTS(double, , 1e-15)
 NUMERIC_TESTS(float, _f32, 1e-6)

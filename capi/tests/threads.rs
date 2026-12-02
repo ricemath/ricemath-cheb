@@ -224,14 +224,14 @@ fn code_moves_between_threads() {
     .unwrap();
     std::thread::spawn(move || {
         let mut out = 99.0;
-        // SAFETY: the empty input and scalar output are valid.
         assert_eq!(
+            // SAFETY: the empty input and scalar output are valid.
             unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out) },
             261
         );
         assert_eq!(rm_cheb_error_kind(code), 7);
-        // SAFETY: the name is a static zero-terminated string.
         assert_eq!(
+            // SAFETY: the name is a static zero-terminated string.
             unsafe { core::ffi::CStr::from_ptr(rm_cheb_error_kind_name(code)) },
             c"null_pointer"
         );

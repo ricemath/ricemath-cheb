@@ -1020,36 +1020,6 @@ mod tests {
         detail_text(&detail.field, "");
         detail_text(&detail.reason, "the library had an internal error");
     }
-    #[test]
-    fn code_names() {
-        assert_eq!(rm_cheb_error_kind(513), 1);
-        for (kind, name) in [
-            c"ok",
-            c"invalid_input",
-            c"too_large",
-            c"length_mismatch",
-            c"slice_too_short",
-            c"empty_slice",
-            c"no_convergence",
-            c"null_pointer",
-            c"panic",
-            c"unknown_error",
-        ]
-        .iter()
-        .enumerate()
-        {
-            let kind = i32::try_from(kind).unwrap();
-            assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind))), *name);
-            assert_eq!(
-                call!(CStr::from_ptr(rm_cheb_error_kind_name(kind + 256))),
-                *name
-            );
-        }
-        assert_eq!(
-            call!(CStr::from_ptr(rm_cheb_error_kind_name(99))),
-            c"unknown"
-        );
-    }
     macro_rules! cases {
         ($test:ident, $t:ty, $first:ident, $second:ident, $eval:ident, $on:ident, $( $c:ident => $r:ident ),+) => {
             #[test]

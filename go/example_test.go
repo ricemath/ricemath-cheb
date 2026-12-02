@@ -3,8 +3,6 @@ package cheb_test
 import (
 	"errors"
 	"fmt"
-
-	"github.com/ricemath/ricemath-cheb-rust/go"
 )
 
 func ExampleSeriesAdd() {
@@ -17,6 +15,7 @@ func ExampleSeriesAdd() {
 	}
 	fmt.Printf("sum: %.10g\n", out[0])
 	// docs:end
+
 	// Output:
 	// sum: 0.5
 }
@@ -64,6 +63,7 @@ func Example_errors() {
 		fmt.Printf("field: %s\nerror: %s\n", detail.Name, detail)
 	}
 	// docs:end
+
 	// Output:
 	// empty slice: true
 	// field: coeffs

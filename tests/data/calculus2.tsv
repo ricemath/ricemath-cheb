@@ -1,5 +1,5 @@
 # generator: tools/oracle/gen_calculus2.py 1.0; Python 3.14.4; numpy 2.5.5; date 2026-12-01; precision: exact Fractions
-# unit: eps*sum(k^2|c_k|)/half plus C7 map term for point derivative; eps*max(sum|c|,sum|d_m|) for order m; eps*half*sum|c| for integral
+# unit: point eps*(sum(k^2|c_k|)/half + |p_second(u)|*(|u|+|mid|+half)); eps*max(sum|c|,sum|d_m|) for order m; eps*half*sum|c| for integral
 # bound: k is a power of two >= 4 times numpy error/unit, at least 16
 # O: Fractions; X: numpy. Rounded inputs; columns: op a b coeffs u v m O X unit k
 derivative_at	-1.0	1.0	-0.5294117647058824	-1.0	1.0	0	0.0	-0.0	2.220446049250313e-16	16

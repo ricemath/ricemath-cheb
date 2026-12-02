@@ -36,9 +36,7 @@ fn replay<T: Float>(data: &str) {
         }
         let actual = result.unwrap();
         let bound = f[9].parse::<f64>().unwrap() * f[10].parse::<f64>().unwrap();
-        let close = |a: T, b: T| {
-            assert!((a.to_f64() - b.to_f64()).abs() <= bound, "{a} != {b}");
-        };
+        let close = |a: T, b: T| assert!((a.to_f64() - b.to_f64()).abs() <= bound);
         assert_eq!(actual.len(), list(f[7]).len());
         for ((&a, o), x) in actual.iter().zip(list(f[7])).zip(list(f[8])) {
             close(a, o);

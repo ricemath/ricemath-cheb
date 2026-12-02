@@ -185,8 +185,7 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
 
 /// Returns `dp/dt` with one Clenshaw sum in the second-kind basis.
 /// # Usage
-/// Pass 1 to `MAX_LEN` finite coefficients and a finite point in interval units.
-/// Outside points have no accuracy promise. Units are `p/t`.
+/// Pass finite coefficients (1 to `MAX_LEN`) and finite `t`. Outside points have no accuracy promise. Units: `p/t`.
 /// # Errors
 /// Checks `coeffs` as [`derivative`] does, then rejects nonfinite `t` (`InvalidInput`, name `t`).
 /// # Examples
@@ -209,15 +208,13 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
 }
 /// Writes the `m`-th derivative series without work space.
 /// # Usage
-/// Pass finite coefficients and an equal-length output. Units are `p/t^m`.
-/// Order zero copies; `m >= coeffs.len()` gives zeros.
+/// Pass finite coefficients and an equal-length output. Order zero copies; `m >= coeffs.len()` gives zeros. Units: `p/t^m`.
 /// # Errors
 /// Checks `coeffs` and output length as [`derivative`] does. Errors leave `out` unchanged.
 /// # Examples
 /// ```
 /// use ricemath_cheb::{Interval, calculus::derivative_n};
-/// let mut out = [0.0; 2];
-/// derivative_n(Interval::unit(), &[1.0_f64, 2.0], 1, &mut out).unwrap();
+/// let mut out = [0.0; 2]; derivative_n(Interval::unit(), &[1.0_f64, 2.0], 1, &mut out).unwrap();
 /// assert_eq!(out, [2.0, 0.0]);
 /// ```
 /// # See also
@@ -249,11 +246,10 @@ pub fn derivative_n<T: Float>(
 }
 /// Returns the oriented integral from `u` to `v`, without an output slice.
 /// # Usage
-/// Pass 1 to `MAX_LEN` finite coefficients and finite limits in interval units.
-/// Reversed limits change the sign. Outside limits have no accuracy promise. Units are `p*t`.
+/// Pass finite coefficients (1 to `MAX_LEN`) and finite limits in interval units. Units: `p*t`.
+/// Reversed limits change the sign. Outside limits have no accuracy promise.
 /// # Errors
-/// Checks `coeffs` as [`derivative`] does, then rejects nonfinite `u`, then `v`
-/// (`InvalidInput` with that name).
+/// Checks `coeffs` as [`derivative`] does, then nonfinite `u`, then `v` (`InvalidInput` with that name).
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_cheb::calculus::integral_between(ricemath_cheb::Interval::unit(), &[2.0_f64], -0.5, 0.5), Ok(2.0));

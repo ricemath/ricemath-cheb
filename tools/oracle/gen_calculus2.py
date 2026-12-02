@@ -32,14 +32,12 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         v = Rat(float(dtype(float(mid + half * (Rat(1), Rat(-1, 3), Rat(1, 3))[i % 3]))))
         x, y = (u - mid) / half, (v - mid) / half
         m = (0, 1, 2, n)[i % 4]
-        d = differentiate(c, half)
-        dm = c
+        d, dm = differentiate(c, half), c
         for _ in range(min(m, n)):
             dm = differentiate(dm, half)
-        primitive = [Rat(0)] + [
-            (c[k - 1] * (2 if k == 1 else 1) - (c[k + 1] if k + 1 < n else 0)) / (2 * k)
-            for k in range(1, n + 1)
-        ]
+        padded = c + [Rat(0), Rat(0)]
+        primitive = [Rat(0)] + [(padded[k - 1] * (2 if k == 1 else 1) - padded[k + 1])
+                               / (2 * k) for k in range(1, n + 1)]
         nc = np.array(list(map(float, c)), dtype=dtype)
         nx = dtype((dtype(float(u)) - dtype(float(mid))) / dtype(float(half)))
         ny = dtype(float(y))
@@ -89,7 +87,7 @@ def main() -> None:
         header = (
             f"# generator: tools/oracle/gen_calculus2.py 1.0; Python {platform.python_version()}; "
             f"numpy {np.__version__}; date {args.date}; precision: exact Fractions\n"
-            "# unit: eps*sum(k^2|c_k|)/half plus C7 map term for point derivative; "
+            "# unit: point eps*(sum(k^2|c_k|)/half + |p_second(u)|*(|u|+|mid|+half)); "
             "eps*max(sum|c|,sum|d_m|) for order m; eps*half*sum|c| for integral\n"
             "# bound: k is a power of two >= 4 times numpy error/unit, at least 16\n"
             "# O: Fractions; X: numpy. Rounded inputs; columns: op a b coeffs u v m O X unit k\n"

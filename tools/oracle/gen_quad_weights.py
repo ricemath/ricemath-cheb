@@ -18,8 +18,7 @@ def oracle(n: int, *, first: bool) -> list[mp.mpf]:
             for j, node in enumerate(nodes)]
 def mirror(n: int, dtype: type[np.float32] | type[np.float64], *, first: bool) -> np.ndarray:
     """Typed direct transpose sum; used only to set k before crate tests."""
-    d = n if first else max(1, n-1)
-    j, s = np.arange(n), np.ones(n, dtype=dtype)
+    d, j, s = n if first else max(1, n-1), np.arange(n), np.ones(n, dtype=dtype)
     for k in range(2, n, 2):
         r = (k*(2*j+1)) % (4*n) if first else (k*j) % (2*d)
         angle = dtype(np.pi)*r.astype(dtype)/dtype(2*n if first else d)
@@ -33,8 +32,7 @@ def main() -> None:
     """Write both precision files after independent checks."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
-    args = parser.parse_args()
-    mp.mp.dps = 60
+    args, mp.mp.dps = parser.parse_args(), 60
     rows = {suffix: [] for suffix in ("", "_f32")}
     for n in [*range(1, 34), 64, 129]:
         values = []

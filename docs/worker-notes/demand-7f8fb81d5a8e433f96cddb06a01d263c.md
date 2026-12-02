@@ -6,3 +6,5 @@ The inherited implementation is present. The C smoke source has error checks in 
 Focused Rust tests pass. The gate rejects a large stack array in the inherited unit tests. Use a vector in that test; no library allocation or lint exception is added.
 Clippy and C lint pass after the test fixes. Identifier checks are empty. The gate is running the workspace tests next.
 Workspace tests pass, including fixture replay, cross-thread decoding, and WebAssembly layout checks. The gate is checking the validation report and remaining build modes.
+The no-default-features tests and documentation checks pass. All unrelated C header declarations match the earlier interface. The gate is building the microcontroller target next.
+The C smoke test passes 279 checks. Static and shared examples match; the document block was copied from the run. The WebAssembly build and type checks pass; Node replay is in progress.

@@ -46,10 +46,6 @@ static void JOIN(points_and_evaluation, S)(void) \
     JOIN(finite_array, S)(p, 5, label); \
     CHECK(API(chebyshev_points_second, S)(OUT(p, 3)) == RM_CHEB_OK); \
     CHECK(p[0] == -1 && p[1] == 0 && p[2] == 1); \
-    CHECK(API(from_fn, S)(NULL, NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 263); \
-    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(c, 3)) == 515); \
-    CHECK(API(chebyshev_points_first, S)(OUT(large, 4098)) == 258); \
-    CHECK(API(roots, S)(on, IN(c, 3), OUT(coeffs, 2), OUT(work, 2), NULL) == 1287); \
     CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
     CHECK(y == 6); \
     CHECK(API(eval_series_on, S)(on, IN(c, 3), 1.5, &y) == RM_CHEB_OK); \

@@ -2,3 +2,4 @@ Implement the stateless C error code task in its named files.
 Write tests first and verify that they fail on the base.
 Move the error record to WebAssembly and keep its bytes and API.
 Run focused tests and the project gate. Keep fixtures and the plan unchanged.
+The inherited implementation is present. The C smoke source has error checks in the success function with undeclared arrays; compile it to prove the failure, then remove only those duplicate checks.

@@ -28,40 +28,36 @@ def mirror(n: int, dtype: type[np.float32] | type[np.float64], *, first: bool) -
     if not first and n > 1:
         out[[0, -1]] *= dtype(0.5)
     return out
-def main() -> None:
-    """Write both precision files after independent checks."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
-    args, mp.mp.dps = parser.parse_args(), 60
-    rows = {suffix: [] for suffix in ("", "_f32")}
-    for n in [*range(1, 34), 64, 129]:
-        values = []
-        for first in (False, True):
-            o = list(map(float, oracle(n, first=first)))
-            x = np.array([0.0]) if n == 1 else -np.cos(np.pi*(
-                (np.arange(n)+0.5)/n if first else np.arange(n)/(n-1)))
-            moments = np.array([2/(1-k*k) if k % 2 == 0 else 0 for k in range(n)])
-            check = np.linalg.solve(np.polynomial.chebyshev.chebvander(x, n-1).T, moments)
-            assert max(abs(check-np.array(o))) <= 1e-10, "route X disagrees"
-            values.extend([o, check])
-        for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
-            eps = float(np.finfo(dtype).eps)
-            error = max(abs(float(a)-b)/eps
-                        for first, o in zip((False, True), values[::2], strict=True)
-                        for a, b in zip(mirror(n, dtype, first=first), o, strict=True))
-            factor = 2**max(4, int(np.ceil(np.log2(max(1, 4*error)))))
-            fields = ["clenshaw_curtis_weights", str(n)] + [
-                ",".join(str(float(dtype(v))) for v in column) for column in values]
-            rows[suffix].append("\t".join([*fields, str(eps), str(factor)]))
-    for suffix, lines in rows.items():
-        lines.extend(f"clenshaw_curtis_weights\t{n}\t{error}\t-\t-\t-\t0\t0"
-                     for n, error in ((0, "EmptySlice:out"), (4098, "TooLarge:out")))
-        header = (f"# gen_quad_weights.py v1; Python {platform.python_version()}; "
-                  f"mpmath {mp.__version__}; numpy {np.__version__}; sympy unused; {args.date}; "
-                  "60 dps; O=mp.quad Lagrange; X=numpy moment solve; f32=rounded f64; "
-                  "key n CC_O CC_X Fejer_O Fejer_X eps k; bound=k*eps; "
-                  "k=2^ceil(log2(max(16,4*typed_mirror_error/eps)))\n")
-        (Path(__file__).resolve().parents[2]/"tests"/"data"/f"quad_weights{suffix}.tsv").write_text(
-            header+"\n".join(lines)+"\n", encoding="utf-8")
-if __name__ == "__main__":
-    main()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
+args, mp.mp.dps = parser.parse_args(), 60
+rows = {suffix: [] for suffix in ("", "_f32")}
+for n in [*range(1, 34), 64, 129]:
+    values = []
+    for first in (False, True):
+        o = list(map(float, oracle(n, first=first)))
+        x = np.array([0.0]) if n == 1 else -np.cos(np.pi*(
+            (np.arange(n)+0.5)/n if first else np.arange(n)/(n-1)))
+        moments = np.array([2/(1-k*k) if k % 2 == 0 else 0 for k in range(n)])
+        check = np.linalg.solve(np.polynomial.chebyshev.chebvander(x, n-1).T, moments)
+        assert max(abs(check-np.array(o))) <= 1e-10, "route X disagrees"
+        values.extend([o, check])
+    for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
+        eps = float(np.finfo(dtype).eps)
+        error = max(abs(float(a)-b)/eps
+                    for first, o in zip((False, True), values[::2], strict=True)
+                    for a, b in zip(mirror(n, dtype, first=first), o, strict=True))
+        factor = 2**max(4, int(np.ceil(np.log2(max(1, 4*error)))))
+        fields = ["clenshaw_curtis_weights", str(n)] + [
+            ",".join(str(float(dtype(v))) for v in column) for column in values]
+        rows[suffix].append("\t".join([*fields, str(eps), str(factor)]))
+for suffix, lines in rows.items():
+    lines.extend(f"clenshaw_curtis_weights\t{n}\t{error}\t-\t-\t-\t0\t0"
+                 for n, error in ((0, "EmptySlice:out"), (4098, "TooLarge:out")))
+    header = (f"# gen_quad_weights.py v1; Python {platform.python_version()}; "
+              f"mpmath {mp.__version__}; numpy {np.__version__}; sympy unused; {args.date}; "
+              "60 dps; O=mp.quad Lagrange; X=numpy moment solve; f32=rounded f64; "
+              "key n CC_O CC_X Fejer_O Fejer_X eps k; bound=k*eps; "
+              "k=2^ceil(log2(max(16,4*typed_mirror_error/eps)))\n")
+    (Path(__file__).resolve().parents[2]/"tests"/"data"/f"quad_weights{suffix}.tsv").write_text(
+        header+"\n".join(lines)+"\n", encoding="utf-8")

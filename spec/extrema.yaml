@@ -1,0 +1,23 @@
+name: extrema
+module: roots
+status: implemented
+row: SERIES-EXTREMA-ON-INTERVAL
+functions: [series_extrema]
+signatures: |
+  pub fn series_extrema<T: Float>(interval: Interval<T>, coeffs: &[T], work: &mut [T]) -> Result<[T; 4], Error>
+summary: "Smallest and largest series value and their coordinates."
+fixture: ../data/extrema.tsv series_extrema
+formula: "Evaluate the ends and the real roots of the derivative of the trimmed series; ties use the smallest coordinate."
+range_note: "Finite coefficients; trimmed degree d <= 256; work length >= n + d*d + 2*d. Zero is allowed. Repeated stationary roots have no count promise."
+citations:
+  - source: "Definitions of Chebyshev polynomials; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    test: tests/extrema.rs
+  - route: X
+    test: tests/extrema.rs
+  - route: P
+    test: tests/extrema.rs
+types: [f32, f64]

@@ -1,3 +1,4 @@
+//! Generated reference, identity and boundary tests for the calculus extension.
 use ricemath_cheb::calculus::{
     definite_integral, derivative, derivative_at, derivative_n, integral_between,
 };
@@ -26,15 +27,15 @@ fn replay<T: Float>(data: &str) {
             "derivative_at" => derivative_at(iv, &c, u).map(|y| vec![y]),
             "derivative_n" => derivative_n(iv, &c, m, &mut out).map(|()| out.clone()),
             "integral_between" => integral_between(iv, &c, u, v).map(|y| vec![y]),
-            _ => unreachable!(),
+            _ => panic!("unknown operation"),
         };
         if let Some((variant, name)) = f[7].split_once(':') {
             match result.unwrap_err() {
                 Error::EmptySlice { name: actual } => {
-                    assert_eq!((variant, name), ("EmptySlice", actual))
+                    assert_eq!((variant, name), ("EmptySlice", actual));
                 }
                 Error::InvalidInput { name: actual, .. } => {
-                    assert_eq!((variant, name), ("InvalidInput", actual))
+                    assert_eq!((variant, name), ("InvalidInput", actual));
                 }
                 other => panic!("unexpected error {other:?}"),
             }
@@ -47,7 +48,7 @@ fn replay<T: Float>(data: &str) {
             assert!(
                 (a.to_f64() - b.to_f64()).abs() <= bound,
                 "{line}: {a} != {b}"
-            )
+            );
         };
         for ((&a, o), x) in actual.iter().zip(list(f[7])).zip(list(f[8])) {
             close(a, o);

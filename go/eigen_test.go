@@ -51,7 +51,6 @@ func replayEigen[T Float](t *testing.T) replayReport {
 	return r
 }
 
-// Given invalid inputs, validation must preserve buffers and return the first Rust error.
 func testEigen[T Float](t *testing.T) {
 	t.Helper()
 	logReport(t, "eigen", replayEigen[T](t), 18)

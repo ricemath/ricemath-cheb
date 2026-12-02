@@ -1,0 +1,24 @@
+name: quad_weights
+module: calculus
+status: implemented
+row: CLENSHAW-CURTIS-FEJER-WEIGHTS
+functions: [clenshaw_curtis_weights, fejer_weights]
+signatures: |
+  pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error>
+  pub fn fejer_weights<T: Float>(out: &mut [T]) -> Result<(), Error>
+summary: "Integrate sampled interpolants on second-kind or first-kind points."
+fixture: ../data/quad_weights.tsv clenshaw_curtis_weights
+formula: "Transpose of the values-to-coefficients map applied to moments 2/(1-k*k) for even k and zero for odd k; O(n^2), no allocation."
+range_note: "1 <= out.len() <= MAX_LEN; rising nodes on [-1,1]. Length errors name out and cause no writes. One node has weight 2."
+citations:
+  - source: "Definitions of Chebyshev polynomials; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    test: tests/quad_weights.rs
+  - route: X
+    test: tests/quad_weights.rs
+  - route: P
+    test: tests/quad_weights.rs
+types: [f32, f64]

@@ -2,9 +2,12 @@
 //!
 //! The recurrences use the coefficients of `p(t) = sum_k c_k T_k(x)`, where
 //! `x = interval.to_unit(t)`. Each routine checks its inputs before calculation.
+//! Quadrature weights apply the transpose of the values-to-coefficients map to
+//! moments m_k = 2/(1-k*k) for even k and zero for odd k. The direct sums
+//! take O(n^2) time and no allocation. Mirrored nodes share one sum.
 //! All output arrays belong to the caller. No work slice is needed.
 
-use crate::error::{Error, at, at_mut, check_finite, check_len, check_values};
+use crate::error::{Error, at, at_mut, check_finite, check_len, check_slice, check_values};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -275,4 +278,76 @@ pub fn integral_between<T: Float>(
         Ok(x * next - higher)
     };
     Ok(interval.half_width() * (primitive(v)? - primitive(u)?))
+}
+
+/// Writes Clenshaw-Curtis weights for second-kind points in rising order.
+/// # Usage
+/// Pass 1 to [`crate::MAX_LEN`] entries. The weighted samples integrate the
+/// degree `out.len()-1` interpolant on `[-1, 1]`. For `[a,b]`, multiply by
+/// the interval half width. Weights have unit-coordinate units.
+/// # Errors
+/// Returns [`Error::EmptySlice`] or [`Error::TooLarge`] with name `"out"`
+/// for an empty or excessive length, before any write.
+/// # Examples
+/// ```
+/// let mut w = [0.0_f64; 2];
+/// ricemath_cheb::calculus::clenshaw_curtis_weights(&mut w).unwrap();
+/// assert_eq!(w, [1.0, 1.0]);
+/// ```
+/// # See also
+/// [`crate::chebyshev_points_second`] gives the nodes; [`definite_integral`]
+/// integrates coefficients. [`fejer_weights`] uses first-kind points.
+pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
+    quadrature_weights(out, false)
+}
+/// Writes Fejer first-rule weights for first-kind points in rising order.
+/// # Usage
+/// Pass 1 to [`crate::MAX_LEN`] entries. The weighted samples integrate the
+/// degree `out.len()-1` interpolant on `[-1, 1]`. Multiply by the interval
+/// half width for mapped nodes. Do not use second-kind samples with this rule.
+/// # Errors
+/// Returns [`Error::EmptySlice`] or [`Error::TooLarge`] with name `"out"`
+/// for an empty or excessive length, before any write.
+/// # Examples
+/// ```
+/// let mut w = [0.0_f32; 1];
+/// ricemath_cheb::calculus::fejer_weights(&mut w).unwrap();
+/// assert_eq!(w, [2.0]);
+/// ```
+/// # See also
+/// [`crate::chebyshev_points_first`] gives the nodes; [`clenshaw_curtis_weights`]
+/// uses second-kind points. [`definite_integral`] integrates coefficients.
+pub fn fejer_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
+    quadrature_weights(out, true)
+}
+fn quadrature_weights<T: Float>(out: &mut [T], first: bool) -> Result<(), Error> {
+    let n = out.len();
+    check_slice("out", n)?;
+    let m = if first { n } else { (n - 1).max(1) };
+    for j in 0..n.div_ceil(2) {
+        let mut sum = T::ONE;
+        for k in (2..n).step_by(2) {
+            let r = if first {
+                (k * (2 * j + 1)) % (4 * n)
+            } else {
+                (k * j) % (2 * m)
+            };
+            let angle = T::PI * T::from_usize(r) / T::from_usize(if first { 2 * n } else { m });
+            let index = T::from_usize(k);
+            let term = T::TWO / (T::ONE - index * index) * angle.cos();
+            sum = sum
+                + if !first && k == n - 1 {
+                    term * T::HALF
+                } else {
+                    term
+                };
+        }
+        let mut weight = sum * T::TWO / T::from_usize(m);
+        if !first && n > 1 && j == 0 {
+            weight = weight * T::HALF;
+        }
+        *at_mut("out", out, j)? = weight;
+        *at_mut("out", out, n - 1 - j)? = weight;
+    }
+    Ok(())
 }

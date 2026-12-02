@@ -11,7 +11,7 @@
 )]
 use ricemath_cheb::{Error, Float, Interval};
 use ricemath_cheb_capi::*;
-use std::ffi::{CStr, c_void};
+use std::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
 fn named<T: Float>(name: &str) -> fn(T) -> T {
@@ -42,11 +42,18 @@ fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
         len: s.len(),
     }
 }
-fn record() -> RmChebError {
-    let mut e = error_record(&Error::EmptySlice { name: "sentinel" });
-    // SAFETY: e is live, aligned, and writable.
-    assert_eq!(unsafe { rm_cheb_last_error(&mut e) }, 0);
-    e
+fn expected_code(e: &Error, args: &[&str]) -> i32 {
+    let (kind, name) = match e {
+        Error::InvalidInput { name, .. } => (1, *name),
+        Error::TooLarge { name, .. } => (2, *name),
+        Error::LengthMismatch { name, .. } => (3, *name),
+        Error::SliceTooShort { name, .. } => (4, *name),
+        Error::EmptySlice { name } => (5, *name),
+        Error::NoConvergence { .. } => (6, ""),
+        _ => (9, ""),
+    };
+    let name = if matches!(name, "a" | "b") && args.contains(&"interval") { "interval" } else { name };
+    kind + 256 * args.iter().position(|&arg| arg == name).map_or(0, |p| i32::try_from(p + 1).unwrap())
 }
 macro_rules! replay {
     ($test:ident, $t:ty, $suffix:literal, $trampoline:ident, $fixed:ident, $adaptive:ident, $d:tt) => {
@@ -109,16 +116,15 @@ macro_rules! replay {
                             $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch))
                         }
                     };
-                    let e = record();
                     let routine = if adaptive { "from_fn_adaptive" } else { "from_fn" };
                     let at = format!("{file} {routine} {} row {}", get("function"), line + 1);
                     let bits = |v: &[$t]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
-                    let zero = RmChebError { expected: 0, found: 0, status: 0, name: [0; 28], reason: [0; 80] };
+                    let args: &[&str] = if adaptive { &["f", "ctx", "interval", "tol", "coeffs", "work", "len"] } else { &["f", "ctx", "interval", "coeffs", "work"] };
                     let status_ok = match &result {
-                        Ok(n) => status == 0 && e == zero && (!adaptive || len == *n),
-                        Err(err) => status == error_status(err) && e == error_record(err) && (!adaptive || len == usize::MAX),
+                        Ok(n) => status == 0 && (!adaptive || len == *n),
+                        Err(err) => status == expected_code(err, args) && (!adaptive || len == usize::MAX),
                     };
-                    if !status_ok { failures.push(format!("{at}: status/length/record {status}, {len}, {e:?}; core {result:?}")); }
+                    if !status_ok { failures.push(format!("{at}: status/length {status}, {len}; core {result:?}")); }
                     if bits(&actual) != bits(&expected) { failures.push(format!("{at}: coefficient bits differ")); }
                     if probe.calls != calls || (!adaptive && result.is_ok() && probe.calls != nc) {
                         failures.push(format!("{at}: callback calls {} vs {calls}", probe.calls));
@@ -144,16 +150,11 @@ macro_rules! replay {
                             $fixed(f, ctx, iv, output(&mut c), output(&mut w))
                         }
                     };
-                    let e = record();
-                    // SAFETY: the record name is a zero-terminated array.
-                    let name = unsafe { CStr::from_ptr(e.name.as_ptr()) };
-                    if status != if null { 7 } else { 1 }
-                        || e.status != status
-                        || name != c"f"
+                    if status != if null { 263 } else { 257 }
                         || probe.calls != usize::from(!null)
                     {
                         failures.push(format!(
-                            "probe adaptive={adaptive} null={null}: {status}, {e:?}, calls {}",
+                            "probe adaptive={adaptive} null={null}: {status}, calls {}",
                             probe.calls
                         ));
                     }

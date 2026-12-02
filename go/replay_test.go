@@ -19,7 +19,6 @@ func num(field string) float64 {
 	return v
 }
 
-func list(field string) []float64 { return listT[float64](field) }
 func listT[T Float](field string) []T {
 	values, err := fixture.Floats(field, ",")
 	if err != nil {
@@ -31,22 +30,27 @@ func listT[T Float](field string) []T {
 	}
 	return out
 }
-func nan[T Float]() T { return T(math.NaN()) }
 
 func errorName(err error) string {
-	switch e := err.(type) {
-	case *InvalidInputError:
-		return e.Name
-	case *TooLargeError:
-		return e.Name
-	case *LengthMismatchError:
-		return e.Name
-	case *SliceTooShortError:
-		return e.Name
-	case *EmptySliceError:
-		return e.Name
+	var invalid *InvalidInputError
+	var large *TooLargeError
+	var length *LengthMismatchError
+	var short *SliceTooShortError
+	var empty *EmptySliceError
+	switch {
+	case errors.As(err, &invalid):
+		return invalid.Name
+	case errors.As(err, &large):
+		return large.Name
+	case errors.As(err, &length):
+		return length.Name
+	case errors.As(err, &short):
+		return short.Name
+	case errors.As(err, &empty):
+		return empty.Name
+	default:
+		return ""
 	}
-	return ""
 }
 
 type replayReport struct {
@@ -70,9 +74,7 @@ func (r *replayReport) compare(at string, value, oracle, bound float64) {
 	}
 }
 
-func (r replayReport) message() string {
-	return fmt.Sprintf("failed rows: %d\n%s", len(r.Failures), strings.Join(r.Failures, "\n"))
-}
+func (r replayReport) message() string { return "failed rows: " + strings.Join(r.Failures, "\n") }
 
 func (r *replayReport) requireRows(op string) {
 	if r.Rows == 0 {
@@ -108,15 +110,15 @@ func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error
 			report.Failures = append(report.Failures, fmt.Sprintf("%s: %v", at, err))
 			continue
 		}
-		for i, oracle := range list(field("o")) {
+		for i, oracle := range listT[float64](field("o")) {
 			report.compare(fmt.Sprintf("%s [%d]", at, i), float64(out[i]), oracle, num(field("k"))*num(field("unit")))
 		}
 	}
 	one, zero := []T{1}, make([]T, 1)
 	report.expectError(op, f(nil, one, zero), "a")
 	report.expectError(op, f(one, nil, zero), "b")
-	report.expectError(op, f([]T{nan[T]()}, one, zero), "a")
-	report.expectError(op, f(one, []T{1, nan[T]()}, make([]T, 2)), "b")
+	report.expectError(op, f([]T{T(math.NaN())}, one, zero), "a")
+	report.expectError(op, f(one, []T{1, T(math.NaN())}, make([]T, 2)), "b")
 	if op == "add" {
 		report.expectError(op, f([]T{1, 1}, one, zero), "out")
 	}
@@ -151,10 +153,10 @@ func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) erro
 			continue
 		}
 		report.Rows++
-		a, oracle, units, coarse := listT[T](row[1]), list(row[2]), list(row[3]), list(row[5])
+		a, oracle, units, coarse := listT[T](row[1]), listT[float64](row[2]), listT[float64](row[3]), listT[float64](row[5])
 		out, work := make([]T, len(oracle)), make([]T, 2*len(a)+1)
 		for i := range out {
-			out[i] = nan[T]()
+			out[i] = T(math.NaN())
 		}
 		for i := range work {
 			work[i] = 1
@@ -177,7 +179,7 @@ func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) erro
 func monomialError[T Float](r *replayReport, at string, row []string, f func([]T, []T, []T) error) {
 	var a []T
 	if row[2] != "empty" {
-		a = []T{nan[T]()}
+		a = []T{T(math.NaN())}
 	}
 	out, work := []T{1, 1}, []T{1, 1}
 	err := f(a, out, work)

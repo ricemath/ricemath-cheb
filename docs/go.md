@@ -14,7 +14,7 @@ The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go st
 | 6 | Hessenberg eigenvalues, roots, extrema | done |
 | 7 | Transforms, adaptive and fixed construction, quotient and composition | done |
 | 8 | Document, checked examples, README | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -192,3 +192,37 @@ empty slice: true
 field: coeffs
 error: slice coeffs is empty
 ```
+
+## cgo package
+
+Import `github.com/ricemath/ricemath-cheb-rust/go/cgo` as `chebcgo`.
+Build the static library from the repository root first:
+
+```sh
+cargo build --release -p ricemath-cheb-capi
+```
+
+The package needs cgo and a C compiler. It returns the Rust results through
+the C library. It covers the 21 numeric C routines in both precisions.
+Use the pure Go interval and error types. The float64 names match `cheb`;
+the float32 names have the `F32` suffix. See the package comment for the
+13 routines that have no C entry point. Slices in one call must not overlap.
+Callback panics return through C first, then panic again in Go.
+With `CGO_ENABLED=0`, this package builds its package comment only.
+
+One run used the first good row of `interp.tsv` (one sample) for each
+benchmark. The command was `cd go && go test -run '^$' -bench . -benchtime 1x ./cgo/`.
+The CPU model was Intel Xeon E5-2650 v4 @ 2.20GHz.
+
+| Benchmark | ns/op |
+|---|---:|
+| ValuesToCoeffsGo | 978 |
+| ValuesToCoeffsCgo | 36063 |
+| SeriesAddGo | 1491 |
+| SeriesAddCgo | 9169 |
+
+A single iteration includes cold-call costs. These results do not predict
+throughput for larger arrays. Choose `cheb` by default for simple builds,
+all 34 routines, and cross builds without C. Choose `chebcgo` when results
+must use the Rust implementation and its `libm` operations. A callback still
+computes its own sample values in Go.

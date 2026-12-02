@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"math"
 	"reflect"
-	"runtime"
-	"strings"
 	"sync"
 	"testing"
 
@@ -71,7 +69,6 @@ func TestConcurrentCalls(t *testing.T) {
 	wg.Wait()
 }
 
-// A replay call has fresh input and output storage for each implementation.
 type replayCase[T cheb.Float] struct {
 	args   []any
 	output []T
@@ -108,7 +105,6 @@ func epsilon[T cheb.Float]() float64 {
 	return 0x1p-52
 }
 
-// These cases check every header signature in both precisions. Oracle replay is below.
 func smokeCase[T cheb.Float](op int) replayCase[T] {
 	iv := cheb.IntervalUnit[T]()
 	c := []T{2, 1}
@@ -223,7 +219,7 @@ func replayAll[T cheb.Float](t *testing.T, single bool, cfuncs []any) {
 	}
 
 	for i, op := range ops {
-		t.Run(fmt.Sprintf("%s/f32=%v", strings.TrimPrefix(runtime.FuncForPC(reflect.ValueOf(op).Pointer()).Name(), "github.com/ricemath/ricemath-cheb-rust/go."), single), func(t *testing.T) {
+		t.Run(fmt.Sprintf("signature=%d/f32=%v", i, single), func(t *testing.T) {
 			a, b := smokeCase[T](i), smokeCase[T](i)
 			x, e := a.invoke(cfuncs[i])
 			y, d := b.invoke(op)

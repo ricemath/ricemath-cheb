@@ -15,18 +15,13 @@ type docBlock struct {
 
 func goDocBlocks(text string) []docBlock {
 	var blocks []docBlock
-	var current *docBlock
-	for i, line := range strings.Split(text, "\n") {
-		if current != nil {
-			if line == "```" {
-				blocks = append(blocks, *current)
-				current = nil
-			} else {
-				current.text += line + "\n"
-			}
-		} else if strings.HasPrefix(line, "```") {
-			current = &docBlock{language: strings.TrimPrefix(line, "```"), line: i + 2}
-		}
+	fences := regexp.MustCompile("(?m)^```([^\\n]*)\\n([\\s\\S]*?)^```$")
+	for _, match := range fences.FindAllStringSubmatchIndex(text, -1) {
+		blocks = append(blocks, docBlock{
+			language: text[match[2]:match[3]],
+			text:     text[match[4]:match[5]],
+			line:     strings.Count(text[:match[4]], "\n") + 1,
+		})
 	}
 	return blocks
 }

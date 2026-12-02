@@ -9,7 +9,7 @@
     trivial_casts,
     reason = "test code from the base predates lint standard v1; recorded in the baseline"
 )]
-use ricemath_cheb::{Error, Float};
+use ricemath_cheb::Float;
 use ricemath_cheb_capi::*;
 use std::ffi::c_void;
 
@@ -42,12 +42,6 @@ fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
         len: s.len(),
     }
 }
-fn record() -> RmChebError {
-    let mut e = error_record(&Error::EmptySlice { name: "sentinel" });
-    // SAFETY: e is live, aligned, and writable.
-    assert_eq!(unsafe { rm_cheb_last_error(&mut e) }, 0);
-    e
-}
 unsafe extern "C" fn trampoline(t: f64, ctx: *mut c_void) -> f64 {
     // SAFETY: each caller passes its exclusive live Probe<f64>.
     let probe = unsafe { &mut *ctx.cast::<Probe<f64>>() };
@@ -65,7 +59,7 @@ struct Case {
     iv: RmChebInterval<f64>,
     call: Call,
 }
-type Answer = (i32, Vec<u64>, RmChebError);
+type Answer = (i32, Vec<u64>);
 fn run(case: &Case) -> Answer {
     let mut count = usize::MAX;
     let mut out = Vec::new();
@@ -103,7 +97,7 @@ fn run(case: &Case) -> Answer {
     };
     let mut bits: Vec<_> = out.iter().map(|v| v.to_bits()).collect();
     bits.push(count as u64);
-    (status, bits, record())
+    (status, bits)
 }
 fn input(s: &[f64]) -> RmChebSlice<f64> {
     RmChebSlice {
@@ -186,7 +180,7 @@ fn threads_match_serial() {
             });
         }
     }
-    // Build the reference in one thread, with its own error record.
+    // Build the reference in one thread, with separate writable storage.
     let expected = std::thread::scope(|s| {
         s.spawn(|| cases.iter().map(run).collect::<Vec<_>>())
             .join()
@@ -218,4 +212,31 @@ fn threads_match_serial() {
         }
     });
     println!("thread rows {counts:?}; 4 threads x 5 repeats");
+}
+
+#[test]
+fn code_moves_between_threads() {
+    let code = std::thread::spawn(|| {
+        // SAFETY: the null output is rejected before access.
+        unsafe { rm_cheb_eval_series(input(&[1.0]), 0.0, core::ptr::null_mut()) }
+    })
+    .join()
+    .unwrap();
+    std::thread::spawn(move || {
+        let mut out = 99.0;
+        assert_eq!(
+            // SAFETY: the empty input and scalar output are valid.
+            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out) },
+            261
+        );
+        assert_eq!(rm_cheb_error_kind(code), 7);
+        assert_eq!(
+            // SAFETY: the name is a static zero-terminated string.
+            unsafe { core::ffi::CStr::from_ptr(rm_cheb_error_kind_name(code)) },
+            c"null_pointer"
+        );
+        assert_eq!((code >> 8) - 1, 2);
+    })
+    .join()
+    .unwrap();
 }

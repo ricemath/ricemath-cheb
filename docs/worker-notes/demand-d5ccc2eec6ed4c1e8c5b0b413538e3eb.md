@@ -7,3 +7,4 @@ Reproduced all four lint failures. Replaced error assertions with errors.As, pre
 Lint now reports zero issues. Full Go race tests exposed an existing replay-count mismatch: calculus2 reports 21 value rows, but the test expects 20. Checking the data and Rust replay before correction.
 Confirmed calculus2 has 21 value rows and six error rows; fixed the stale expected count and added an error-row count assertion. Fixture files remain unchanged.
 All Go race tests now pass, including both calculus fixture replays and boundary checks. golangci-lint reports zero issues. The full project gate is still running.
+The gate passed Rust, C, and WebAssembly checks, then staticcheck failed because its default cache is read-only. Rerunning the unchanged gate with writable temporary tool caches.

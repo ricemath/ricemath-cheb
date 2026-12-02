@@ -455,7 +455,11 @@ macro_rules! exports {
         #[doc = concat!("Call the core routine `", stringify!($core), "`. ", exports!(@length $core), "
 
 # Safety
-Each slice must point to len valid values; a null pointer is permitted for length zero. Nonempty slices must be aligned and live. Output, work, and in-out slices must be writable and must not overlap any other slice of the call. Scalar outputs must be aligned and writable when nonnull.")]
+Each slice must point to len valid values; a null pointer is permitted for length zero. Nonempty slices must be aligned and live. Output, work, and in-out slices must be writable and must not overlap any other slice of the call. Scalar outputs must be aligned and writable when nonnull.
+`detail` is null, or aligned and valid for a write of one struct, and it does not overlap another argument (not checked).
+A thread or task uses its own struct for each call in progress.
+A callback that calls the library again uses a different struct.
+The outer struct is written once, at the end of the outer call.")]
         #[unsafe(no_mangle)]
         pub unsafe extern "C" fn $name($($arg: exports!(@ty $kind, $t),)* detail: *mut RmChebErrorDetail) -> i32 {
             // SAFETY: the C caller guarantees the documented storage requirements.
@@ -1016,6 +1020,36 @@ mod tests {
         detail_text(&detail.field, "");
         detail_text(&detail.reason, "the library had an internal error");
     }
+    #[test]
+    fn code_names() {
+        assert_eq!(rm_cheb_error_kind(513), 1);
+        for (kind, name) in [
+            c"ok",
+            c"invalid_input",
+            c"too_large",
+            c"length_mismatch",
+            c"slice_too_short",
+            c"empty_slice",
+            c"no_convergence",
+            c"null_pointer",
+            c"panic",
+            c"unknown_error",
+        ]
+        .iter()
+        .enumerate()
+        {
+            let kind = i32::try_from(kind).unwrap();
+            assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind))), *name);
+            assert_eq!(
+                call!(CStr::from_ptr(rm_cheb_error_kind_name(kind + 256))),
+                *name
+            );
+        }
+        assert_eq!(
+            call!(CStr::from_ptr(rm_cheb_error_kind_name(99))),
+            c"unknown"
+        );
+    }
     macro_rules! code_cases {
         ($test:ident, $t:ty, $eval:ident, $on:ident, $transform:ident, $points:ident, $from:ident, $roots:ident) => {
             #[test]
@@ -1023,31 +1057,20 @@ mod tests {
                 unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
                     <$t>::NAN
                 }
+                let detail = ptr::null_mut();
                 let mut y: $t = 99.0;
                 let c: [$t; 4] = [1.0; 4];
                 let mut out = [0.0; 3];
                 let mut work = [0.0; 3];
                 let iv = RmChebInterval { a: 2.0, b: 1.0 };
-                assert_eq!(
-                    call!($eval(input(&[]), 0.0, &raw mut y, ptr::null_mut())),
-                    261
-                );
+                assert_eq!(call!($eval(input(&[]), 0.0, &raw mut y, detail)), 261);
                 assert_eq!(y, 99.0);
-                assert_eq!(
-                    call!($eval(input(&c), 0.0, ptr::null_mut(), ptr::null_mut())),
-                    775
-                );
-                assert_eq!(
-                    call!($on(iv, input(&c), 0.0, &raw mut y, ptr::null_mut())),
-                    257
-                );
+                assert_eq!(call!($eval(input(&c), 0.0, ptr::null_mut(), detail)), 775);
+                assert_eq!(call!($on(iv, input(&c), 0.0, &raw mut y, detail)), 257);
                 assert_eq!(y, 99.0);
-                assert_eq!(
-                    call!($transform(input(&c), output(&mut out), ptr::null_mut())),
-                    515
-                );
+                assert_eq!(call!($transform(input(&c), output(&mut out), detail)), 515);
                 let mut large: Vec<$t> = vec![0.0; 4098];
-                assert_eq!(call!($points(output(&mut large), ptr::null_mut())), 258);
+                assert_eq!(call!($points(output(&mut large), detail)), 258);
                 assert_eq!(
                     call!($from(
                         None,
@@ -1055,7 +1078,7 @@ mod tests {
                         iv,
                         output(&mut out),
                         output(&mut work),
-                        ptr::null_mut()
+                        detail
                     )),
                     263
                 );
@@ -1067,7 +1090,7 @@ mod tests {
                         iv,
                         output(&mut out),
                         output(&mut work),
-                        ptr::null_mut()
+                        detail
                     )),
                     257
                 );
@@ -1078,36 +1101,9 @@ mod tests {
                         output(&mut out),
                         output(&mut work),
                         ptr::null_mut(),
-                        ptr::null_mut()
+                        detail
                     )),
                     1287
-                );
-                assert_eq!(rm_cheb_error_kind(513), 1);
-                for (kind, name) in [
-                    c"ok",
-                    c"invalid_input",
-                    c"too_large",
-                    c"length_mismatch",
-                    c"slice_too_short",
-                    c"empty_slice",
-                    c"no_convergence",
-                    c"null_pointer",
-                    c"panic",
-                    c"unknown_error",
-                ]
-                .iter()
-                .enumerate()
-                {
-                    let kind = i32::try_from(kind).unwrap();
-                    assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind))), *name);
-                    assert_eq!(
-                        call!(CStr::from_ptr(rm_cheb_error_kind_name(kind + 256))),
-                        *name
-                    );
-                }
-                assert_eq!(
-                    call!(CStr::from_ptr(rm_cheb_error_kind_name(99))),
-                    c"unknown"
                 );
             }
         };

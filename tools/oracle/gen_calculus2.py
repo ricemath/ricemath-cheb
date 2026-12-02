@@ -35,7 +35,7 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         d, dm = differentiate(c, half), c
         for _ in range(min(m, n)):
             dm = differentiate(dm, half)
-        padded = c + [Rat(0), Rat(0)]
+        padded = [*c, Rat(0), Rat(0)]
         primitive = [Rat(0)] + [(padded[k - 1] * (2 if k == 1 else 1) - padded[k + 1])
                                / (2 * k) for k in range(1, n + 1)]
         nc = np.array(list(map(float, c)), dtype=dtype)
@@ -43,8 +43,7 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         ny = dtype(float(y))
         nd = ch.chebder(nc, scl=dtype(1 / float(half)))
         ni = ch.chebint(nc, scl=dtype(float(half)))
-        eps = Rat(float(np.finfo(dtype).eps))
-        scale = sum(map(abs, c))
+        eps, scale = Rat(float(np.finfo(dtype).eps)), sum(map(abs, c))
         dscale = sum((k * k * abs(c[k]) for k in range(n)), Rat(0)) / half
         map_term = abs(evaluate(differentiate(d, half), x)) * (abs(u) + abs(mid) + half)
         cases = [

@@ -511,6 +511,40 @@ mod tests {
             unsafe { $call }
         }};
     }
+    macro_rules! code_cases {
+        ($test:ident, $t:ty, $eval:ident, $on:ident, $transform:ident, $points:ident, $from:ident, $roots:ident) => {
+            #[test]
+            fn $test() {
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                let mut y: $t = 99.0;
+                let c: [$t; 4] = [1.0; 4];
+                let mut out = [0.0; 3];
+                let mut work = [0.0; 3];
+                let iv = RmChebInterval { a: 2.0, b: 1.0 };
+                assert_eq!(call!($eval(input(&[]), 0.0, &raw mut y)), 261);
+                assert_eq!(y, 99.0);
+                assert_eq!(call!($eval(input(&c), 0.0, ptr::null_mut())), 775);
+                assert_eq!(call!($on(iv, input(&c), 0.0, &raw mut y)), 257);
+                assert_eq!(y, 99.0);
+                assert_eq!(call!($transform(input(&c), output(&mut out))), 515);
+                let mut large: [$t; 4098] = [0.0; 4098];
+                assert_eq!(call!($points(output(&mut large))), 258);
+                assert_eq!(call!($from(None, ptr::null_mut(), iv, output(&mut out), output(&mut work))), 263);
+                let iv = RmChebInterval { a: -1.0, b: 1.0 };
+                assert_eq!(call!($from(Some(nan), ptr::null_mut(), iv, output(&mut out), output(&mut work))), 257);
+                assert_eq!(call!($roots(iv, input(&c), output(&mut out), output(&mut work), ptr::null_mut())), 1287);
+                assert_eq!(rm_cheb_error_kind(513), 1);
+                for (kind, name) in [c"ok", c"invalid_input", c"too_large", c"length_mismatch", c"slice_too_short", c"empty_slice", c"no_convergence", c"null_pointer", c"panic", c"unknown_error"].iter().enumerate() {
+                    let kind = i32::try_from(kind).unwrap();
+                    assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind))), *name);
+                    assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind + 256))), *name);
+                }
+                assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(99))), c"unknown");
+            }
+        };
+    }
+    code_cases!(codes_f64, f64, rm_cheb_eval_series, rm_cheb_eval_series_on, rm_cheb_values_to_coeffs, rm_cheb_chebyshev_points_first, rm_cheb_from_fn, rm_cheb_roots);
+    code_cases!(codes_f32, f32, rm_cheb_eval_series_f32, rm_cheb_eval_series_on_f32, rm_cheb_values_to_coeffs_f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_from_fn_f32, rm_cheb_roots_f32);
     macro_rules! cases {
         ($test:ident, $t:ty, $first:ident, $second:ident, $eval:ident, $on:ident, $( $c:ident => $r:ident ),+) => {
             #[test]

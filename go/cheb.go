@@ -1,7 +1,7 @@
 // Package cheb ports the Rust crate ricemath-cheb in this repository.
-// It provides Chebyshev points, transforms, Clenshaw evaluation, interpolation,
-// series construction, calculus, algebra, eigenvalues, and roots for float32 and
-// float64. Series use caller-owned coefficient slices. On an interval [a, b],
+// It covers the src/lib.rs units: points, transforms, evaluation, interpolation,
+// construction, calculus, algebra, eigenvalues, and roots. Series use caller-owned
+// float32 or float64 slices. On an interval [a, b],
 // x = (t - mid) / half maps the input to [-1, 1]; coefficients multiply T_k(x).
 package cheb
 

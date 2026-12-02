@@ -4,6 +4,7 @@ package fixture
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -47,12 +48,7 @@ func Read(path string) (*Table, error) {
 
 // Col returns the index of name, or -1 when it is absent.
 func (t *Table) Col(name string) int {
-	for i, col := range t.Columns {
-		if col == name {
-			return i
-		}
-	}
-	return -1
+	return slices.Index(t.Columns, name)
 }
 
 // Float parses a number. A dash denotes an absent value.

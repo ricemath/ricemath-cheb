@@ -1,5 +1,7 @@
 //! Real roots of a Chebyshev series by the upper Hessenberg colleague matrix.
 //!
+//! Extrema use the ends and real roots of the derivative, then evaluate each
+//! candidate with `eval_series_on`. Degrees zero and one use the ends only.
 //! The caller supplies all output and work space. No routine allocates memory.
 
 use crate::eigen::hessenberg_eigenvalues;
@@ -191,16 +193,14 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
 ///
 /// Candidates are the ends and real roots of the derivative of the trimmed
 /// series. The derivative uses the first `n` work entries; roots use the rest.
-/// Each candidate is evaluated with [`crate::eval_series_on`]. Equal values
-/// keep the smallest coordinate. Degrees zero and one use only the ends.
+/// Equal values keep the smallest coordinate.
 ///
 /// # Usage
 ///
 /// Supply finite coefficients and `n + d*d + 2*d` work entries, where `n` is
 /// the coefficient count and `d` is the degree after the trim rule of [`roots`].
 /// The degree limit is [`MAX_ORDER`]. A zero series is allowed.
-/// Positions have the interval's units. Repeated stationary roots have the
-/// same accuracy and count limits as [`roots`]. Spec: `spec/extrema.yaml`.
+/// Repeated stationary roots have the limits of [`roots`]. Spec: `spec/extrema.yaml`.
 ///
 /// # Errors
 ///
@@ -222,8 +222,6 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
 /// # See also
 ///
 /// - [`roots`] finds zeros of a series.
-/// - [`crate::derivative`] forms the derivative series.
-/// - [`crate::eval_series_on`] evaluates a series at one coordinate.
 pub fn series_extrema<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],

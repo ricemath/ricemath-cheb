@@ -1,3 +1,4 @@
+//! Extrema oracle replay and independent bounds on a grid.
 use ricemath_cheb::{Interval, roots::series_extrema};
 
 #[test]
@@ -18,7 +19,7 @@ fn constant_and_ties() {
 }
 
 fn replay<T: ricemath_cheb::Float>(data: &str) {
-    use ricemath_cheb::{Error, Float, eval_series_on};
+    use ricemath_cheb::{Error, eval_series_on};
     let mut count = 0;
     for line in data.lines().filter(|s| !s.starts_with('#')) {
         count += 1;
@@ -80,7 +81,7 @@ fn replay<T: ricemath_cheb::Float>(data: &str) {
         assert!((neg[3] + got[1]).abs().to_f64() <= vb);
         if c.len() > 1 && c[..c.len() - 1].iter().all(|&x| x == T::ZERO) {
             for value in [got[1] + T::ONE, got[3] - T::ONE] {
-                assert!(value.abs() <= T::from_usize(16) * T::EPSILON);
+                assert!(value.abs() <= T::from_usize(16) * T::EPSILON, "{line}: {got:?}, delta {value:?}");
             }
         }
     }

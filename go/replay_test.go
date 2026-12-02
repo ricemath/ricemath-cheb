@@ -20,16 +20,12 @@ func num(field string) float64 {
 	return v
 }
 
-func list(field string) []float64 {
+func list(field string) []float64 { return listT[float64](field) }
+func listT[T Float](field string) []T {
 	values, err := fixture.Floats(field, ",")
 	if err != nil {
 		panic(err)
 	}
-	return values
-}
-
-func listT[T Float](field string) []T {
-	values := list(field)
 	out := make([]T, len(values))
 	for i, v := range values {
 		out[i] = T(v)
@@ -41,25 +37,19 @@ func eps[T Float]() float64          { return float64(epsilon[T]()) }
 func nan[T Float]() T                { return T(math.NaN()) }
 
 func errorName(err error) string {
-	var invalid *InvalidInputError
-	var large *TooLargeError
-	var length *LengthMismatchError
-	var short *SliceTooShortError
-	var empty *EmptySliceError
-	switch {
-	case errors.As(err, &invalid):
-		return invalid.Name
-	case errors.As(err, &large):
-		return large.Name
-	case errors.As(err, &length):
-		return length.Name
-	case errors.As(err, &short):
-		return short.Name
-	case errors.As(err, &empty):
-		return empty.Name
-	default:
-		return ""
+	switch e := err.(type) {
+	case *InvalidInputError:
+		return e.Name
+	case *TooLargeError:
+		return e.Name
+	case *LengthMismatchError:
+		return e.Name
+	case *SliceTooShortError:
+		return e.Name
+	case *EmptySliceError:
+		return e.Name
 	}
+	return ""
 }
 
 // replayReport records all failures, numeric rows, error probes, and the largest
@@ -85,16 +75,6 @@ func (r *replayReport) compare(at string, value, oracle, bound float64) {
 	}
 }
 
-func compareList[T Float](r *replayReport, at string, values []T, oracle []float64, bound float64) {
-	if len(values) != len(oracle) {
-		r.Failures = append(r.Failures, fmt.Sprintf("%s: length %d vs %d", at, len(values), len(oracle)))
-		return
-	}
-	for i, v := range values {
-		r.compare(fmt.Sprintf("%s [%d]", at, i), float64(v), oracle[i], bound)
-	}
-}
-
 func (r replayReport) message() string {
 	return fmt.Sprintf("failed rows: %d\n%s", len(r.Failures), strings.Join(r.Failures, "\n"))
 }
@@ -112,23 +92,21 @@ func (r *replayReport) requireRows(op string) {
 	}
 }
 
-func readReplay[T Float](t *testing.T, base string) *fixture.Table {
-	t.Helper()
+func replayPath[T Float](base string) string {
 	if is32[T]() {
 		base += "_f32"
 	}
-	table, err := fixture.Read("../tests/fixtures/" + base + ".tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return table
+	return "../tests/" + base + ".tsv"
 }
 
 // replayAlgebra uses |y_i-o_i| <= k*unit, with the input and output error
 // probes of replay_alg, replay_add, and replay_multiply in tests/common/planned.rs.
 func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error) replayReport {
 	t.Helper()
-	table := readReplay[T](t, "algebra")
+	table, err := fixture.Read(replayPath[T]("fixtures/algebra"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	report := replayReport{}
 	for _, row := range table.Rows {
 		field := func(name string) string { return row[table.Col(name)] }
@@ -143,7 +121,9 @@ func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error
 			report.Failures = append(report.Failures, fmt.Sprintf("%s: %v", at, err))
 			continue
 		}
-		compareList(&report, at, out, list(field("o")), num(field("k"))*num(field("unit")))
+		for i, oracle := range list(field("o")) {
+			report.compare(fmt.Sprintf("%s [%d]", at, i), float64(out[i]), oracle, num(field("k"))*num(field("unit")))
+		}
 	}
 	one, zero := []T{1}, make([]T, 1)
 	report.expectError(op, f(nil, one, zero), "a")
@@ -165,17 +145,12 @@ func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error
 // its reader separate from fixture.Read, which requires a rectangular table.
 func monomialRows[T Float](t *testing.T) [][]string {
 	t.Helper()
-	suffix := ""
-	if is32[T]() {
-		suffix = "_f32"
-	}
-	text, err := os.ReadFile("../tests/data/monomial" + suffix + ".tsv")
+	text, err := os.ReadFile(replayPath[T]("data/monomial"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(strings.TrimSpace(string(text)), "\n")
-	rows := make([][]string, 0, len(lines))
-	for _, line := range lines {
+	var rows [][]string
+	for _, line := range strings.Split(strings.TrimSpace(string(text)), "\n") {
 		if !strings.HasPrefix(line, "#") {
 			rows = append(rows, strings.Split(line, "\t"))
 		}
@@ -210,9 +185,7 @@ func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) erro
 			report.Failures = append(report.Failures, fmt.Sprintf("%s: %v", at, err))
 			continue
 		}
-		if work[len(work)-1] != 1 {
-			report.Failures = append(report.Failures, at+": extra work changed")
-		}
+		report.compare(at+" extra work", float64(work[len(work)-1]), 1, 0)
 		for i, v := range out {
 			bound := num(row[4]) * units[i]
 			report.compare(at, float64(v), oracle[i], bound)
@@ -238,7 +211,7 @@ func monomialError[T Float](r *replayReport, at string, row []string, f func([]T
 	if !errors.Is(err, expected) {
 		r.Failures = append(r.Failures, fmt.Sprintf("%s: expected %s, got %v", at, row[3], err))
 	}
-	if out[0] != 1 || out[1] != 1 || work[0] != 1 || work[1] != 1 {
-		r.Failures = append(r.Failures, at+": error changed buffers")
+	for _, v := range append(out, work...) {
+		r.compare(at+" error buffer", float64(v), 1, 0)
 	}
 }

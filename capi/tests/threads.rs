@@ -78,7 +78,8 @@ fn run(case: &Case) -> Answer {
                     input(c),
                     output(&mut out),
                     output(&mut work),
-                    &mut count, core::ptr::null_mut(),
+                    &mut count,
+                    core::ptr::null_mut(),
                 )
             }
             Call::From(n, f) => {
@@ -90,7 +91,8 @@ fn run(case: &Case) -> Answer {
                     (&mut probe as *mut Probe<f64>).cast(),
                     case.iv,
                     output(&mut out),
-                    output(&mut work), core::ptr::null_mut(),
+                    output(&mut work),
+                    core::ptr::null_mut(),
                 )
             }
         }
@@ -218,7 +220,14 @@ fn threads_match_serial() {
 fn code_moves_between_threads() {
     let code = std::thread::spawn(|| {
         // SAFETY: the null output is rejected before access.
-        unsafe { rm_cheb_eval_series(input(&[1.0]), 0.0, core::ptr::null_mut(), core::ptr::null_mut()) }
+        unsafe {
+            rm_cheb_eval_series(
+                input(&[1.0]),
+                0.0,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            )
+        }
     })
     .join()
     .unwrap();

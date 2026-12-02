@@ -272,7 +272,11 @@ fn run(args: &[&str], f: impl FnOnce() -> Boundary) -> Result<(), Fault> {
 }
 fn finish(result: Result<(), Fault>, detail: *mut RmChebErrorDetail) -> i32 {
     let fault = result.err().unwrap_or(Fault {
-        code: RM_CHEB_OK, field: "", reason: "", expected: None, found: None,
+        code: RM_CHEB_OK,
+        field: "",
+        reason: "",
+        expected: None,
+        found: None,
     });
     if !detail.is_null() {
         // SAFETY: the export caller guarantees aligned, writable, disjoint detail storage.
@@ -818,13 +822,26 @@ mod tests {
     }
     fn dirty_detail() -> RmChebErrorDetail {
         RmChebErrorDetail {
-            code: -1, set: u32::MAX, expected: u64::MAX, found: u64::MAX,
-            index: u64::MAX, expected_value: 19.0, found_value: 19.0,
-            field: [1; 32], reason: [1; 128],
+            code: -1,
+            set: u32::MAX,
+            expected: u64::MAX,
+            found: u64::MAX,
+            index: u64::MAX,
+            expected_value: 19.0,
+            found_value: 19.0,
+            field: [1; 32],
+            reason: [1; 128],
         }
     }
     fn zero_detail() -> RmChebErrorDetail {
-        Fault { code: 0, field: "", reason: "", expected: None, found: None }.detail()
+        Fault {
+            code: 0,
+            field: "",
+            reason: "",
+            expected: None,
+            found: None,
+        }
+        .detail()
     }
     fn assert_call_detail(detail: &RmChebErrorDetail, case: usize) {
         let (code, field, reason) = [
@@ -835,7 +852,10 @@ mod tests {
         ][case];
         assert_eq!(detail.code, code);
         assert_eq!(detail.set, if case == 1 { 3 } else { 0 });
-        assert_eq!((detail.expected, detail.found), if case == 1 { (4, 3) } else { (0, 0) });
+        assert_eq!(
+            (detail.expected, detail.found),
+            if case == 1 { (4, 3) } else { (0, 0) }
+        );
         assert_eq!(detail.index, 0);
         assert_eq!(detail.expected_value.to_bits(), 0);
         assert_eq!(detail.found_value.to_bits(), 0);
@@ -846,7 +866,9 @@ mod tests {
         ($module:ident, $t:ty, $on:ident, $transform:ident, $roots:ident, $from:ident, $eval:ident) => {
             mod $module {
                 use super::*;
-                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
+                    <$t>::NAN
+                }
                 fn failed(case: usize, detail: *mut RmChebErrorDetail) -> i32 {
                     let c: [$t; 4] = [1.0; 4];
                     let mut out = [19.0; 3];
@@ -854,10 +876,30 @@ mod tests {
                     let mut value: $t = 99.0;
                     let iv = RmChebInterval { a: -1.0, b: 1.0 };
                     let code = match case {
-                        0 => call!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&c), 0.0, &raw mut value, detail)),
+                        0 => call!($on(
+                            RmChebInterval { a: 2.0, b: 1.0 },
+                            input(&c),
+                            0.0,
+                            &raw mut value,
+                            detail
+                        )),
                         1 => call!($transform(input(&c), output(&mut out), detail)),
-                        2 => call!($roots(iv, input(&c), output(&mut out), output(&mut work), ptr::null_mut(), detail)),
-                        _ => call!($from(Some(nan), ptr::null_mut(), iv, output(&mut out), output(&mut work), detail)),
+                        2 => call!($roots(
+                            iv,
+                            input(&c),
+                            output(&mut out),
+                            output(&mut work),
+                            ptr::null_mut(),
+                            detail
+                        )),
+                        _ => call!($from(
+                            Some(nan),
+                            ptr::null_mut(),
+                            iv,
+                            output(&mut out),
+                            output(&mut work),
+                            detail
+                        )),
                     };
                     assert_eq!(value, 99.0);
                     code
@@ -870,7 +912,10 @@ mod tests {
                         assert_eq!(failed(case, &raw mut detail), failed(case, ptr::null_mut()));
                         assert_call_detail(&detail, case);
                         let mut value: $t = 99.0;
-                        assert_eq!(call!($eval(input(&[1.0]), 0.0, &raw mut value, &raw mut detail)), 0);
+                        assert_eq!(
+                            call!($eval(input(&[1.0]), 0.0, &raw mut value, &raw mut detail)),
+                            0
+                        );
                         assert_eq!(value, 1.0);
                         assert_eq!(detail, zero_detail());
                     }
@@ -883,7 +928,10 @@ mod tests {
                     // SAFETY: the test passes exclusive live Nested storage.
                     let ctx = unsafe { &mut *ctx.cast::<Nested>() };
                     let mut value: $t = 99.0;
-                    assert_eq!(call!($eval(input(&[]), 0.0, &raw mut value, &raw mut ctx.inner)), 261);
+                    assert_eq!(
+                        call!($eval(input(&[]), 0.0, &raw mut value, &raw mut ctx.inner)),
+                        261
+                    );
                     assert_eq!(value, 99.0);
                     // SAFETY: the outer detail is live and is not written until the outer call ends.
                     assert_eq!(unsafe { ctx.outer.read() }, dirty_detail());
@@ -893,10 +941,23 @@ mod tests {
                 #[test]
                 fn nested_details() {
                     let mut outer = dirty_detail();
-                    let mut ctx = Nested { inner: dirty_detail(), outer: &raw mut outer };
+                    let mut ctx = Nested {
+                        inner: dirty_detail(),
+                        outer: &raw mut outer,
+                    };
                     let mut out: [$t; 3] = [19.0; 3];
                     let mut work = out;
-                    assert_eq!(call!($from(Some(nested), (&raw mut ctx).cast(), RmChebInterval { a: -1.0, b: 1.0 }, output(&mut out), output(&mut work), &raw mut outer)), 0);
+                    assert_eq!(
+                        call!($from(
+                            Some(nested),
+                            (&raw mut ctx).cast(),
+                            RmChebInterval { a: -1.0, b: 1.0 },
+                            output(&mut out),
+                            output(&mut work),
+                            &raw mut outer
+                        )),
+                        0
+                    );
                     assert_eq!(ctx.inner.code, 261);
                     detail_text(&ctx.inner.field, "coeffs");
                     assert_eq!(outer, zero_detail());
@@ -905,11 +966,18 @@ mod tests {
                 #[test]
                 fn thread_details() {
                     std::thread::scope(|scope| {
-                        let handles: Vec<_> = (0..4).map(|case| scope.spawn(move || {
-                            let mut detail = dirty_detail();
-                            assert_eq!(failed(case, &raw mut detail), [257, 515, 1287, 257][case]);
-                            detail
-                        })).collect();
+                        let handles: Vec<_> = (0..4)
+                            .map(|case| {
+                                scope.spawn(move || {
+                                    let mut detail = dirty_detail();
+                                    assert_eq!(
+                                        failed(case, &raw mut detail),
+                                        [257, 515, 1287, 257][case]
+                                    );
+                                    detail
+                                })
+                            })
+                            .collect();
                         for (case, handle) in handles.into_iter().enumerate() {
                             assert_call_detail(&handle.join().unwrap(), case);
                         }
@@ -918,13 +986,32 @@ mod tests {
             }
         };
     }
-    detail_cases!(details_f64, f64, rm_cheb_eval_series_on, rm_cheb_values_to_coeffs, rm_cheb_roots, rm_cheb_from_fn, rm_cheb_eval_series);
-    detail_cases!(details_f32, f32, rm_cheb_eval_series_on_f32, rm_cheb_values_to_coeffs_f32, rm_cheb_roots_f32, rm_cheb_from_fn_f32, rm_cheb_eval_series_f32);
+    detail_cases!(
+        details_f64,
+        f64,
+        rm_cheb_eval_series_on,
+        rm_cheb_values_to_coeffs,
+        rm_cheb_roots,
+        rm_cheb_from_fn,
+        rm_cheb_eval_series
+    );
+    detail_cases!(
+        details_f32,
+        f32,
+        rm_cheb_eval_series_on_f32,
+        rm_cheb_values_to_coeffs_f32,
+        rm_cheb_roots_f32,
+        rm_cheb_from_fn_f32,
+        rm_cheb_eval_series_f32
+    );
     // Given a panic, finish writes the panic detail after run catches the unwind.
     #[test]
     fn panic_detail() {
         let mut detail = dirty_detail();
-        assert_eq!(finish(run(&[], || panic!("boundary test")), &raw mut detail), 8);
+        assert_eq!(
+            finish(run(&[], || panic!("boundary test")), &raw mut detail),
+            8
+        );
         assert_eq!(detail.code, 8);
         detail_text(&detail.field, "");
         detail_text(&detail.reason, "the library had an internal error");
@@ -941,12 +1028,24 @@ mod tests {
                 let mut out = [0.0; 3];
                 let mut work = [0.0; 3];
                 let iv = RmChebInterval { a: 2.0, b: 1.0 };
-                assert_eq!(call!($eval(input(&[]), 0.0, &raw mut y, ptr::null_mut())), 261);
+                assert_eq!(
+                    call!($eval(input(&[]), 0.0, &raw mut y, ptr::null_mut())),
+                    261
+                );
                 assert_eq!(y, 99.0);
-                assert_eq!(call!($eval(input(&c), 0.0, ptr::null_mut(), ptr::null_mut())), 775);
-                assert_eq!(call!($on(iv, input(&c), 0.0, &raw mut y, ptr::null_mut())), 257);
+                assert_eq!(
+                    call!($eval(input(&c), 0.0, ptr::null_mut(), ptr::null_mut())),
+                    775
+                );
+                assert_eq!(
+                    call!($on(iv, input(&c), 0.0, &raw mut y, ptr::null_mut())),
+                    257
+                );
                 assert_eq!(y, 99.0);
-                assert_eq!(call!($transform(input(&c), output(&mut out), ptr::null_mut())), 515);
+                assert_eq!(
+                    call!($transform(input(&c), output(&mut out), ptr::null_mut())),
+                    515
+                );
                 let mut large: Vec<$t> = vec![0.0; 4098];
                 assert_eq!(call!($points(output(&mut large), ptr::null_mut())), 258);
                 assert_eq!(
@@ -955,7 +1054,8 @@ mod tests {
                         ptr::null_mut(),
                         iv,
                         output(&mut out),
-                        output(&mut work), ptr::null_mut()
+                        output(&mut work),
+                        ptr::null_mut()
                     )),
                     263
                 );
@@ -966,7 +1066,8 @@ mod tests {
                         ptr::null_mut(),
                         iv,
                         output(&mut out),
-                        output(&mut work), ptr::null_mut()
+                        output(&mut work),
+                        ptr::null_mut()
                     )),
                     257
                 );
@@ -976,7 +1077,8 @@ mod tests {
                         input(&c),
                         output(&mut out),
                         output(&mut work),
-                        ptr::null_mut(), ptr::null_mut()
+                        ptr::null_mut(),
+                        ptr::null_mut()
                     )),
                     1287
                 );
@@ -1410,7 +1512,8 @@ mod tests {
                             len: 0,
                         },
                         0.0,
-                        &mut y, ptr::null_mut(),
+                        &mut y,
+                        ptr::null_mut(),
                     );
                 }
                 t * t

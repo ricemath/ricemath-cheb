@@ -8,3 +8,4 @@ Clippy and C lint pass after the test fixes. Identifier checks are empty. The ga
 Workspace tests pass, including fixture replay, cross-thread decoding, and WebAssembly layout checks. The gate is checking the validation report and remaining build modes.
 The no-default-features tests and documentation checks pass. All unrelated C header declarations match the earlier interface. The gate is building the microcontroller target next.
 The C smoke test passes 279 checks. Static and shared examples match; the document block was copied from the run. The WebAssembly build and type checks pass; Node replay is in progress.
+Complete: tools/gate.sh exits 0 and ends with GATE GREEN. Node replays 4163 calls with equal bits and passes 17 wrapper checks. No work remains.

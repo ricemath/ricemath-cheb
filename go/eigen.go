@@ -1,13 +1,12 @@
 package cheb
 
-// HessenbergEigenvalues computes lambda from det(h-lambda*I)=0 with Francis QR.
-// The eigenvalues re+i*im have the units of h. They are sorted by real part,
-// then imaginary part. The row-major n*n matrix h is overwritten. Entries below
-// the first subdiagonal are ignored and cleared. The outputs must have length n.
-// Errors, in order: EmptySliceError (h) for n=0, InvalidInputError (n) for n<0,
-// TooLargeError (n) for n>256, LengthMismatchError (h, re, im), and
-// InvalidInputError (h) for a nonfinite band entry. NoConvergenceError reports
-// reason "Francis QR" after 30*n steps. Validation errors preserve the buffers.
+// HessenbergEigenvalues solves det(h-lambda*I)=0 by Francis QR. Results re+i*im
+// have the units of h and sort by real, then imaginary part. The row-major n*n
+// h is overwritten; entries below the first subdiagonal are ignored.
+// Errors in order: EmptySliceError (h, n=0), InvalidInputError (n, n<0),
+// TooLargeError (n>256), LengthMismatchError (h, re, im), InvalidInputError
+// (h, nonfinite band). Validation preserves buffers. After 30*n QR steps,
+// NoConvergenceError reports reason "Francis QR". Both outputs have length n.
 func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	if n == 0 {
 		return &EmptySliceError{Name: "h"}
@@ -69,18 +68,14 @@ func eigenScaleToUnit[T Float](h []T, largest T) T {
 			}
 			multiplier, inverse = inverse, multiplier
 		}
-		eigenScaleBand(h, multiplier)
+		// The strict lower entries were cleared before scaling.
+		for i := range h {
+			h[i] *= multiplier
+		}
 		largest *= multiplier
 		factor *= inverse
 	}
 	return factor
-}
-
-// The strict lower entries were cleared before scaling.
-func eigenScaleBand[T Float](h []T, factor T) {
-	for i := range h {
-		h[i] *= factor
-	}
 }
 
 func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
@@ -88,10 +83,8 @@ func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
 	for {
 		norm := T(-1)
 		for high > 0 && eigenSubdiagonalSmall(h, n, high, high, &norm) {
-			re[high], im[high] = h[high*n+high], 0
-			h[high*n+high-1] = 0
-			high--
-			since, norm = 0, -1
+			re[high], im[high], h[high*n+high-1] = h[high*n+high], 0, 0
+			high, since, norm = high-1, 0, -1
 		}
 		if high == 0 {
 			re[0], im[0] = h[0], 0
@@ -101,12 +94,10 @@ func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
 		if high == 1 || eigenSubdiagonalSmall(h, n, high-1, high, &norm) {
 			i := high - 1
 			re[i], im[i], re[i+1], im[i+1] = eigenQuadratic(h[i*n+i], h[i*n+i+1], h[(i+1)*n+i], h[(i+1)*n+i+1])
-			if high >= 2 {
-				h[(high-1)*n+high-2] = 0
-			}
 			if high == 1 {
 				return nil
 			}
+			h[(high-1)*n+high-2] = 0
 			high -= 2
 			since = 0
 			continue
@@ -130,7 +121,6 @@ func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
 }
 
 func eigenSubdiagonalSmall[T Float](h []T, n, i, high int, norm *T) bool {
-	sub := abs(h[i*n+i-1])
 	scale := abs(h[(i-1)*n+i-1]) + abs(h[i*n+i])
 	if scale == 0 {
 		if *norm < 0 {
@@ -138,7 +128,7 @@ func eigenSubdiagonalSmall[T Float](h []T, n, i, high int, norm *T) bool {
 		}
 		scale = *norm
 	}
-	return sub <= T(epsilon[T]()*scale)
+	return abs(h[i*n+i-1]) <= T(epsilon[T]()*scale)
 }
 
 func eigenBlockFrobenius[T Float](h []T, n, high int) T {
@@ -243,8 +233,7 @@ func eigenApply[T Float](h []T, base, count, stride, component int, r eigenRefle
 func eigenQuadratic[T Float](a, b, c, d T) (T, T, T, T) {
 	scale := fmax(fmax(fmax(fmax(abs(a), abs(b)), abs(c)), abs(d)), 1)
 	a, b, c, d = a/scale, b/scale, c/scale, d/scale
-	trace := a + d
-	det := T(a*d) - T(b*c)
+	trace, det := a+d, T(a*d)-T(b*c)
 	disc := T(trace*trace) - T(T(T(2)*T(2))*det)
 	if disc >= 0 {
 		root := sqrt(disc)

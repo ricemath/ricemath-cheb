@@ -32,11 +32,7 @@ require github.com/ricemath/ricemath-cheb-rust/go v0.0.0
 replace github.com/ricemath/ricemath-cheb-rust/go => /path/to/clone/go
 ```
 
-Import the package in your Go source:
-
-```go
-import cheb "github.com/ricemath/ricemath-cheb-rust/go"
-```
+Import `github.com/ricemath/ricemath-cheb-rust/go` as `cheb` in your Go source.
 
 ## API
 
@@ -160,12 +156,6 @@ CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...
 ```
 
 The gate uses the race detector when a C compiler is installed. Otherwise, it runs the tests and benchmarks with `CGO_ENABLED=0` and no race detector. The cross builds include big-endian linux/s390x.
-
-Run only the examples and document checks from `go/`:
-
-```sh
-go test -race -run 'Example|Docs' -v ./...
-```
 
 ## Example
 

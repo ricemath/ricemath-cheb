@@ -20,8 +20,63 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
-use ricemath_cheb::{Float, Interval};
-use ricemath_cheb_capi::{RmChebError, error_record, error_status};
+use ricemath_cheb::{Error, Float, Interval};
+use ricemath_cheb_capi::error_status;
+
+/// An error record. Start with all zeros, then set status.
+/// `InvalidInput` sets name and reason; `TooLarge` sets name, expected=max, found=value;
+/// `LengthMismatch` sets name, expected, found; `SliceTooShort` sets name, expected=needed,
+/// found; `EmptySlice` sets name; `NoConvergence` sets reason.
+/// Text is cut at 27 or 79 bytes and ends with a zero byte.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmChebError {
+    /// The required size or limit.
+    pub expected: u64,
+    /// The supplied size.
+    pub found: u64,
+    /// The status code.
+    pub status: i32,
+    /// The argument name, terminated by zero.
+    pub name: [c_char; 28],
+    /// The reason, terminated by zero.
+    pub reason: [c_char; 80],
+}
+fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
+    for (dest, src) in out[..N - 1].iter_mut().zip(s.bytes()) {
+        *dest = c_char::from_ne_bytes([src]);
+    }
+}
+/// A zero-filled C record with the fields of a core error.
+#[must_use]
+pub fn error_record(e: &Error) -> RmChebError {
+    let mut r = RmChebError {
+        status: error_status(e),
+        ..ZERO
+    };
+    let (name, reason, expected, found) = match *e {
+        Error::InvalidInput { name, reason } => (name, reason, 0, 0),
+        Error::TooLarge { name, value, max } => (name, "", max, value),
+        Error::LengthMismatch {
+            name,
+            expected,
+            found,
+        } => (name, "", expected, found),
+        Error::SliceTooShort {
+            name,
+            needed,
+            found,
+        } => (name, "", needed, found),
+        Error::EmptySlice { name } => (name, "", 0, 0),
+        Error::NoConvergence { reason } => ("", reason, 0, 0),
+        _ => ("", "", 0, 0),
+    };
+    text(&mut r.name, name);
+    text(&mut r.reason, reason);
+    r.expected = expected as u64;
+    r.found = found as u64;
+    r
+}
 
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
@@ -584,6 +639,24 @@ mod tests {
             }
             (status, s.error)
         })
+    }
+    #[test]
+    fn record_layout_and_text() {
+        use core::mem::{offset_of, size_of};
+        assert_eq!(size_of::<RmChebError>(), 128);
+        assert_eq!(offset_of!(RmChebError, expected), 0);
+        assert_eq!(offset_of!(RmChebError, found), 8);
+        assert_eq!(offset_of!(RmChebError, status), 16);
+        assert_eq!(offset_of!(RmChebError, name), 20);
+        assert_eq!(offset_of!(RmChebError, reason), 48);
+        let e = error_record(&Error::InvalidInput {
+            name: "abcdefghijklmnopqrstuvwxyz0123456789",
+            reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789",
+        });
+        assert_eq!(e.name[26], c_char::from_ne_bytes(*b"0"));
+        assert_eq!(e.name[27], 0);
+        assert_eq!(e.reason[78], c_char::from_ne_bytes(*b"0"));
+        assert_eq!(e.reason[79], 0);
     }
     #[test]
     fn errors_and_reset() {

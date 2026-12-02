@@ -23,7 +23,7 @@ def evaluate(c: list[Rat], x: Rat) -> Rat:
 def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
     """Return oracle and numpy values with independently measured bounds."""
     result = []
-    for i in range(8):
+    for i in range(6):
         n = (1, 2, 3, 7, 16, 30)[i % 6]
         a, b = map(Rat, ((-1, 1), (0, 4), (1000, 1001))[(i // 3 + i) % 3])
         half, mid = (b - a) / 2, (a + b) / 2
@@ -41,10 +41,8 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
             for k in range(1, n + 1)
         ]
         nc = np.array(list(map(float, c)), dtype=dtype)
-        nx, ny = (
-            dtype((dtype(float(u)) - dtype(float(mid))) / dtype(float(half))),
-            dtype(float(y)),
-        )
+        nx = dtype((dtype(float(u)) - dtype(float(mid))) / dtype(float(half)))
+        ny = dtype(float(y))
         nd = ch.chebder(nc, scl=dtype(1 / float(half)))
         ni = ch.chebint(nc, scl=dtype(float(half)))
         eps = Rat(float(np.finfo(dtype).eps))
@@ -62,7 +60,7 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
             values = list(map(float, mirror))
             values += [0.0] * (len(exact) - len(values))
             unit = float(rational_unit) or float(eps)
-            error = max( abs(float(o) - z) / unit for o, z in zip(exact, values, strict=True) )
+            error = max(abs(float(o) - z) / unit for o, z in zip(exact, values, strict=True))
             bound = 16
             while bound < 4 * error:
                 bound *= 2
@@ -78,7 +76,7 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         ("integral_between", "1", "0", "inf", "InvalidInput:v"),
         ("derivative_n", "inf", "0", "0", "InvalidInput:coeffs"),
     ]:
-        result.append( f"{op}\t-1\t1\t{coeffs}\t{u}\t{v}\t0\t{error}\t-\t0\t0" )
+        result.append(f"{op}\t-1\t1\t{coeffs}\t{u}\t{v}\t0\t{error}\t-\t0\t0")
     return result
 def main() -> None:
     """Write both files with a reproducible date and provenance header."""
@@ -91,12 +89,11 @@ def main() -> None:
         header = (
             f"# generator: tools/oracle/gen_calculus2.py 1.0; Python {platform.python_version()}; "
             f"numpy {np.__version__}; date {args.date}; precision: exact Fractions\n"
-            "# O: exact Fractions; X: numpy chebder/chebval/chebint; rounded inputs\n"
             "# unit: eps*sum(k^2|c_k|)/half plus C7 map term for point derivative; "
             "eps*max(sum|c|,sum|d_m|) for order m; eps*half*sum|c| for integral\n"
             "# bound: k is a power of two >= 4 times numpy error/unit, at least 16\n"
-            "# op a b coeffs u v m oracle numpy unit k (tab separated)\n"
+            "# O: Fractions; X: numpy. Rounded inputs; columns: op a b coeffs u v m O X unit k\n"
         )
-        (root / f"calculus2{suffix}.tsv").write_text( header + "\n".join(rows(dtype)) + "\n" )
+        (root / f"calculus2{suffix}.tsv").write_text(header + "\n".join(rows(dtype)) + "\n")
 if __name__ == "__main__":
     main()

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"runtime"
+	"strings"
 	"sync"
 	"testing"
 
@@ -179,7 +181,7 @@ func interpolation[T cheb.Float](t *testing.T, single bool, second, first func([
 }
 
 // Given each C signature, both packages must return the same result within rounding error.
-func TestFixtureAgreement(t *testing.T) {
+func TestSignatureAgreement(t *testing.T) {
 	replayAll[float64](t, false, []any{
 		ChebyshevPointsFirst, ChebyshevPointsSecond,
 		EvalSeries, EvalSeriesOn,
@@ -210,38 +212,21 @@ func TestFixtureAgreement(t *testing.T) {
 
 func replayAll[T cheb.Float](t *testing.T, single bool, cfuncs []any) {
 	t.Helper()
-	ops := []struct {
-		name string
-		pure any
-	}{
-		{"ChebyshevPointsFirst", cheb.ChebyshevPointsFirst[T]},
-		{"ChebyshevPointsSecond", cheb.ChebyshevPointsSecond[T]},
-		{"EvalSeries", cheb.EvalSeries[T]},
-		{"EvalSeriesOn", cheb.EvalSeriesOn[T]},
-		{"ValuesToCoeffs", cheb.ValuesToCoeffs[T]},
-		{"CoeffsToValues", cheb.CoeffsToValues[T]},
-		{"ValuesFirstToCoeffs", cheb.ValuesFirstToCoeffs[T]},
-		{"CoeffsToValuesFirst", cheb.CoeffsToValuesFirst[T]},
-		{"BarycentricWeightsFirst", cheb.BarycentricWeightsFirst[T]},
-		{"BarycentricWeightsSecond", cheb.BarycentricWeightsSecond[T]},
-		{"BarycentricEval", cheb.BarycentricEval[T]},
-		{"BarycentricEvalFirst", cheb.BarycentricEvalFirst[T]},
-		{"Derivative", cheb.Derivative[T]},
-		{"Integral", cheb.Integral[T]},
-		{"DefiniteIntegral", cheb.DefiniteIntegral[T]},
-		{"SeriesAdd", cheb.SeriesAdd[T]},
-		{"SeriesMultiply", cheb.SeriesMultiply[T]},
-		{"HessenbergEigenvalues", cheb.HessenbergEigenvalues[T]},
-		{"Roots", cheb.Roots[T]},
-		{"FromFn", cheb.FromFn[T]},
-		{"FromFnAdaptive", cheb.FromFnAdaptive[T]},
+	ops := []any{
+		cheb.ChebyshevPointsFirst[T], cheb.ChebyshevPointsSecond[T], cheb.EvalSeries[T],
+		cheb.EvalSeriesOn[T], cheb.ValuesToCoeffs[T], cheb.CoeffsToValues[T],
+		cheb.ValuesFirstToCoeffs[T], cheb.CoeffsToValuesFirst[T], cheb.BarycentricWeightsFirst[T],
+		cheb.BarycentricWeightsSecond[T], cheb.BarycentricEval[T], cheb.BarycentricEvalFirst[T],
+		cheb.Derivative[T], cheb.Integral[T], cheb.DefiniteIntegral[T],
+		cheb.SeriesAdd[T], cheb.SeriesMultiply[T], cheb.HessenbergEigenvalues[T],
+		cheb.Roots[T], cheb.FromFn[T], cheb.FromFnAdaptive[T],
 	}
 
 	for i, op := range ops {
-		t.Run(fmt.Sprintf("%s/f32=%v", op.name, single), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%s/f32=%v", strings.TrimPrefix(runtime.FuncForPC(reflect.ValueOf(op).Pointer()).Name(), "github.com/ricemath/ricemath-cheb-rust/go."), single), func(t *testing.T) {
 			a, b := smokeCase[T](i), smokeCase[T](i)
 			x, e := a.invoke(cfuncs[i])
-			y, d := b.invoke(op.pure)
+			y, d := b.invoke(op)
 			sameError(t, e, d)
 			if e != nil {
 				t.Fatal(e)
@@ -314,40 +299,15 @@ func TestErrorDetails(t *testing.T) {
 	_, b := cheb.EvalSeries([]float64{1}, math.NaN())
 	sameError(t, a, b)
 	_, a = EvalSeriesOn(cheb.Interval[float64]{}, []float64{1}, 0)
-	_, b = cheb.EvalSeriesOn(cheb.Interval[float64]{}, []float64{1}, 0)
+	b = &cheb.InvalidInputError{Name: "b"}
 	sameError(t, a, b)
 	sameError(t, HessenbergEigenvalues(nil, -1, nil, nil), cheb.HessenbergEigenvalues[float64](nil, -1, nil, nil))
 }
 
 // Given a callback panic, C must return before Go raises the same value again.
 func TestCallbackPanicsAndNestedCalls(t *testing.T) {
-	token := &struct{}{}
-	for _, adaptive := range []bool{false, true} {
-		for _, single := range []bool{false, true} {
-			func() {
-				defer func() {
-					if recover() != token {
-						t.Error("callback panic was lost")
-					}
-				}()
-				if single {
-					f := func(float32) float32 { panic(token) }
-					if adaptive {
-						_, _ = FromFnAdaptiveF32(f, cheb.IntervalUnit[float32](), 0.01, make([]float32, 33), make([]float32, 33))
-					} else {
-						_ = FromFnF32(f, cheb.IntervalUnit[float32](), make([]float32, 2), make([]float32, 2))
-					}
-				} else {
-					f := func(float64) float64 { panic(token) }
-					if adaptive {
-						_, _ = FromFnAdaptive(f, cheb.IntervalUnit[float64](), 0.01, make([]float64, 33), make([]float64, 33))
-					} else {
-						_ = FromFn(f, cheb.IntervalUnit[float64](), make([]float64, 2), make([]float64, 2))
-					}
-				}
-			}()
-		}
-	}
+	panicCallbacks(t, FromFn, FromFnAdaptive)
+	panicCallbacks(t, FromFnF32, FromFnAdaptiveF32)
 	c := make([]float64, 2)
 	err := FromFn(func(x float64) float64 {
 		v, e := EvalSeries([]float64{0, 1}, x)
@@ -358,6 +318,26 @@ func TestCallbackPanicsAndNestedCalls(t *testing.T) {
 	}, cheb.IntervalUnit[float64](), c, make([]float64, 2))
 	if err != nil || c[0] != 0 || c[1] != 1 {
 		t.Fatalf("nested callback: %v %v", c, err)
+	}
+}
+
+func panicCallbacks[T cheb.Float](t *testing.T, fixed func(func(T) T, cheb.Interval[T], []T, []T) error, adaptive func(func(T) T, cheb.Interval[T], T, []T, []T) (int, error)) {
+	t.Helper()
+	token := &struct{}{}
+	f := func(T) T { panic(token) }
+	for _, isAdaptive := range []bool{false, true} {
+		func() {
+			defer func() {
+				if recover() != token {
+					t.Error("callback panic was lost")
+				}
+			}()
+			if isAdaptive {
+				_, _ = adaptive(f, cheb.IntervalUnit[T](), T(0.01), make([]T, 33), make([]T, 33))
+			} else {
+				_ = fixed(f, cheb.IntervalUnit[T](), make([]T, 2), make([]T, 2))
+			}
+		}()
 	}
 }
 

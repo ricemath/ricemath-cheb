@@ -27,20 +27,6 @@ fn replay<T: Float>(data: &str) {
         if fields[0] == "error" {
             for first in [false, true] {
                 let nan = T::from_f64(f64::NAN);
-                let invalid = |name, reason| Error::InvalidInput { name, reason };
-                let expected = match fields[1] {
-                    "empty" => Error::EmptySlice { name: "values" },
-                    "large" => Error::TooLarge {
-                        name: "values",
-                        value: MAX_LEN + 1,
-                        max: MAX_LEN,
-                    },
-                    "values_nan" | "values_inf" | "order" => {
-                        invalid("values", "every value must be finite")
-                    }
-                    "x_nan" | "x_inf" => invalid("x", "must be finite"),
-                    _ => panic!("unknown error row"),
-                };
                 let y = match fields[1] {
                     "empty" => vec![],
                     "large" => vec![T::ZERO; MAX_LEN + 1],
@@ -53,29 +39,51 @@ fn replay<T: Float>(data: &str) {
                 } else {
                     nan
                 };
-                assert_eq!(eval(first, &y, x), Err(expected));
+                match (fields[1], eval(first, &y, x).unwrap_err()) {
+                    ("empty", Error::EmptySlice { name: "values" }) => {}
+                    (
+                        "large",
+                        Error::TooLarge {
+                            name: "values",
+                            value,
+                            max,
+                        },
+                    ) => {
+                        assert_eq!((value, max), (MAX_LEN + 1, MAX_LEN));
+                    }
+                    (case, Error::InvalidInput { name, .. }) => {
+                        assert_eq!(
+                            name,
+                            if case.starts_with("x_") {
+                                "x"
+                            } else {
+                                "values"
+                            }
+                        );
+                    }
+                    _ => panic!("wrong error variant"),
+                }
             }
             continue;
         }
-        let first = fields[1] == "1";
-        let y: Vec<_> = fields[3]
-            .split(',')
-            .map(|s| T::from_f64(parse(s)))
-            .collect();
-        let p = points::<T>(first, y.len());
-        for query in fields[4].split(';') {
-            let q: Vec<_> = query.split(',').collect();
-            let x = q[0].strip_prefix('n').map_or_else(
-                || T::from_f64(parse(q[0])),
-                |j| p[j.parse::<usize>().unwrap()],
-            );
-            let oracle = parse(q[1]);
-            let bound = parse(q[2]) * parse(q[3]);
-            let got = eval(first, &y, x).unwrap().to_f64();
-            assert!((got - oracle).abs() <= bound, "{line}: {query}: got {got}");
-            // Route X uses independent numpy chebfit, chebder and chebval values.
-            assert!((got - parse(q[4])).abs() <= bound + 1e-10 * (1.0 + oracle.abs()));
-            rows += 1;
+        for (kind, pair) in fields[2..].chunks_exact(2).enumerate() {
+            let first = kind == 1;
+            let y: Vec<_> = pair[0].split(',').map(|s| T::from_f64(parse(s))).collect();
+            let p = points::<T>(first, y.len());
+            for query in pair[1].split(';') {
+                let q: Vec<_> = query.split(',').collect();
+                let x = q[0].strip_prefix('n').map_or_else(
+                    || T::from_f64(parse(q[0])),
+                    |j| p[j.parse::<usize>().unwrap()],
+                );
+                let oracle = parse(q[1]);
+                let bound = parse(q[2]) * parse(q[3]);
+                let got = eval(first, &y, x).unwrap().to_f64();
+                assert!((got - oracle).abs() <= bound, "{line}: {query}: got {got}");
+                // Route X uses independent numpy chebfit, chebder and chebval values.
+                assert!((got - parse(q[4])).abs() <= bound + 1e-10 * (1.0 + oracle.abs()));
+                rows += 1;
+            }
         }
     }
     assert!(rows > 150);

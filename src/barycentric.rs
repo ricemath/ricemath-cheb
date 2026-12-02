@@ -223,26 +223,22 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
     if n == 1 {
         return Ok(T::ZERO);
     }
-    let point = |j| {
-        if first {
-            point_first::<T>(j, n)
-        } else {
-            point_second::<T>(j, n)
-        }
+    let point = if first {
+        point_first::<T>
+    } else {
+        point_second::<T>
     };
-    let weight = |j| {
-        if first {
-            weight_first::<T>(j, n)
-        } else {
-            weight_second::<T>(j, n)
-        }
+    let weight = if first {
+        weight_first::<T>
+    } else {
+        weight_second::<T>
     };
-    if let Some(k) = (0..n).find(|&j| x == point(j)) {
+    if let Some(k) = (0..n).find(|&j| x == point(j, n)) {
         let mut sum = T::ZERO;
         let center = values.get(k).copied().unwrap_or(T::ZERO);
         for (j, &value) in values.iter().enumerate() {
             if j != k {
-                sum = sum + (weight(j) / weight(k)) * (value - center) / (x - point(j));
+                sum = sum + (weight(j, n) / weight(k, n)) * (value - center) / (x - point(j, n));
             }
         }
         return Ok(sum);
@@ -251,8 +247,8 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
     let mut numerator = T::ZERO;
     let mut denominator = T::ZERO;
     for (j, &value) in values.iter().enumerate() {
-        let delta = x - point(j);
-        let term = weight(j) / delta;
+        let delta = x - point(j, n);
+        let term = weight(j, n) / delta;
         numerator = numerator + term * (p - value) / delta;
         denominator = denominator + term;
     }

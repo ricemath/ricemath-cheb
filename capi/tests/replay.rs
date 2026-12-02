@@ -23,11 +23,33 @@ fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
         len: s.len(),
     }
 }
-fn record() -> RmChebError {
-    let mut e = error_record(&Error::EmptySlice { name: "sentinel" });
-    // SAFETY: e is live, aligned, and writable.
-    assert_eq!(unsafe { rm_cheb_last_error(&raw mut e) }, 0);
-    e
+fn expected_code(e: &Error, args: &[&str]) -> i32 {
+    let (kind, name) = match e {
+        Error::InvalidInput { name, .. } => (1, *name),
+        Error::TooLarge { name, .. } => (2, *name),
+        Error::LengthMismatch { name, .. } => (3, *name),
+        Error::SliceTooShort { name, .. } => (4, *name),
+        Error::EmptySlice { name } => (5, *name),
+        Error::NoConvergence { .. } => (6, ""),
+        _ => (9, ""),
+    };
+    let name = if matches!(name, "a" | "b") && args.contains(&"interval") { "interval" } else { name };
+    kind + 256 * args.iter().position(|&arg| arg == name).map_or(0, |p| i32::try_from(p + 1).unwrap())
+}
+fn arguments(routine: &str) -> &'static [&'static str] {
+    match routine.rsplit("::").next().unwrap() {
+        "chebyshev_points_first" | "chebyshev_points_second" | "barycentric_weights_first" | "barycentric_weights_second" => &["out"],
+        "eval_series" => &["coeffs", "x", "out"],
+        "eval_series_on" => &["interval", "coeffs", "t", "out"],
+        "values_to_coeffs" | "values_first_to_coeffs" => &["values", "coeffs"],
+        "coeffs_to_values" | "coeffs_to_values_first" => &["coeffs", "values"],
+        "barycentric_eval" | "barycentric_eval_first" => &["values", "x", "out"],
+        "derivative" | "integral" | "definite_integral" => &["interval", "coeffs", "out"],
+        "series_add" | "series_multiply" => &["a", "b", "out"],
+        "hessenberg_eigenvalues" => &["h", "n", "re", "im"],
+        "roots" => &["interval", "coeffs", "out", "work", "count"],
+        _ => panic!("unknown routine"),
+    }
 }
 fn parse_list<T: core::str::FromStr>(field: &str) -> Result<Vec<T>, T::Err> {
     if field == "-" {
@@ -245,17 +267,16 @@ macro_rules! replay {
                                 // Scalar and count pointers refer to live, exclusive storage.
                                 let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, $d(arg!(c $d k $d a)),*) };
                                 let at = format!("{file} {routine} row {} probe {probe}", line + 1);
-                                let got_record = record();
                                 if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
                                 match expected {
                                     Ok(expected_count) => {
                                         let equal = same_all([(&y, &wanted.1), (&z, &wanted.2), (&w, &wanted.3), (&u, &wanted.0)]);
                                         let count_ok = stringify!($d ret) != "roots" || count == expected_count;
-                                        if status != 0 || !equal || !count_ok || got_record.status != 0 { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
+                                        if status != 0 || !equal || !count_ok { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
                                     }
                                     Err(e) => {
                                         if probe == 0 { errors += 1; } else { probe_errors += 1; }
-                                        if status != error_status(&e) || got_record != error_record(&e) { failures.push(format!("{at}: status {status}, record {got_record:?}, expected {e:?}")); }
+                                        if status != expected_code(&e, arguments(routine)) { failures.push(format!("{at}: status {status}, expected {e:?}")); }
                                     }
                                 }
                                 if probe == 0 { calls += 1; *coverage.entry(routine).or_insert(0) += 1; } else { probe_calls += 1; }

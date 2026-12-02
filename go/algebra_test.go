@@ -45,8 +45,8 @@ func TestReplayRejectsChangedSeriesAdd(t *testing.T) {
 		}
 		return err
 	})
-	if len(report.Failures) == 0 || len(replayAlgebra(t, "missing", SeriesAdd[float64]).Failures) == 0 || !strings.HasPrefix(report.message(), "failed rows") {
-		t.Fatalf("replay accepted changed values: %+v", report)
+	if errorName(checkLen("coeffs", 2, 3)) != "coeffs" || len(report.Failures) == 0 || len(replayAlgebra(t, "missing", SeriesAdd[float64]).Failures) == 0 || !strings.HasPrefix(report.message(), "failed rows") {
+		t.Fatalf("invalid error name or replay accepted changed values: %+v", report)
 	}
 	t.Logf("changed SeriesAdd rejected: %d failed checks; prefix verified", len(report.Failures))
 }

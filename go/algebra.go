@@ -1,8 +1,7 @@
 package cheb
 
 // SeriesAdd writes out[k] = a[k]+b[k] with zero padding in the unit coordinate.
-// Checks: a, b (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch,
-// needs max(len(a), len(b)) entries). Errors leave out unchanged.
+// Checks: a, b (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch, max input length). Errors leave out unchanged.
 func SeriesAdd[T Float](a, b, out []T) error {
 	if err := checkValues("a", a); err != nil {
 		return err
@@ -27,8 +26,7 @@ func SeriesAdd[T Float](a, b, out []T) error {
 }
 
 // SeriesMultiply writes the truncated unit-coordinate product T_i*T_j =
-// (T_(i+j)+T_|i-j|)/2, with zero padding. Checks: a, b (EmptySlice, TooLarge,
-// InvalidInput), out (EmptySlice, TooLarge). Errors leave out unchanged.
+// (T_(i+j)+T_|i-j|)/2. Checks: a, b (EmptySlice, TooLarge, InvalidInput), out (EmptySlice, TooLarge). Errors leave out unchanged.
 func SeriesMultiply[T Float](a, b, out []T) error {
 	if err := checkValues("a", a); err != nil {
 		return err
@@ -56,8 +54,7 @@ func SeriesMultiply[T Float](a, b, out []T) error {
 }
 
 // SeriesMultiplyX uses x*T_0 = T_1, x*T_k = (T_(k-1)+T_(k+1))/2 at x=(t-mid)/half.
-// Checks: coeffs (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch,
-// needs len(coeffs)+1 entries). Errors leave out unchanged.
+// Checks: coeffs (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch, len(coeffs)+1). Errors leave out unchanged.
 func SeriesMultiplyX[T Float](coeffs, out []T) error {
 	if err := checkValues("coeffs", coeffs); err != nil {
 		return err
@@ -88,8 +85,7 @@ func multiplyXInPlace[T Float](out []T) {
 }
 
 // SeriesFromMonomial converts sum(a[k]*x^k) to sum(out[k]*T_k(x)) at x=(t-mid)/half.
-// Large lengths can lose precision. Checks: a (EmptySlice, TooLarge, InvalidInput),
-// out (LengthMismatch, needs len(a) entries). Errors leave out unchanged.
+// Checks: a (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch, len(a)). Errors leave out unchanged. Large n can lose precision.
 func SeriesFromMonomial[T Float](a, out []T) error {
 	if err := checkValues("a", a); err != nil {
 		return err
@@ -106,8 +102,7 @@ func SeriesFromMonomial[T Float](a, out []T) error {
 }
 
 // SeriesToMonomial converts sum(coeffs[k]*T_k(x)) to sum(out[k]*x^k) at x=(t-mid)/half
-// using T_(k+1)=2*x*T_k-T_(k-1). Large lengths can lose precision. Checks: coeffs
-// (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch, needs n=len(coeffs)),
+// using T_(k+1)=2*x*T_k-T_(k-1). Checks: coeffs (EmptySlice, TooLarge, InvalidInput), out (LengthMismatch, n=len(coeffs)),
 // work (SliceTooShort, needs 2*n). Extra work and buffers on error stay unchanged.
 func SeriesToMonomial[T Float](coeffs, out, work []T) error {
 	n := len(coeffs)

@@ -33,7 +33,20 @@ export const STATUS = Object.freeze({
  * A failed module call, or a rejected call that did not enter the module.
  */
 export class ChebError extends Error {
+  /** @override */
   name = "ChebError";
+  /** @type {number} */
+  status;
+  /** @type {string} */
+  code;
+  /** @type {string} */
+  input;
+  /** @type {string} */
+  reason;
+  /** @type {number} */
+  expected;
+  /** @type {number} */
+  found;
   /**
    * @param {number} status
    * @param {string} code
@@ -56,6 +69,59 @@ export class ChebError extends Error {
     this.found = found;
   }
 }
+
+/**
+ * The exports of the module, typed once.
+ * @typedef {{
+ *   memory: WebAssembly.Memory,
+ *   rm_cheb_wasm_error_ptr: () => number,
+ *   rm_cheb_wasm_status_name: (status: number) => number,
+ *   rm_cheb_wasm_result_len: () => number,
+ *   rm_cheb_wasm_result_ptr: () => number,
+ *   rm_cheb_wasm_args: (count: number) => number,
+ *   rm_cheb_wasm_call: (number: number) => number,
+ *   rm_cheb_wasm_call_f32: (number: number) => number,
+ *   rm_cheb_wasm_function_count: () => number,
+ *   rm_cheb_wasm_function_name: (index: number) => number,
+ *   rm_cheb_wasm_version: () => number,
+ *   rm_cheb_wasm_test_function: (index: number, t: number) => number,
+ *   rm_cheb_wasm_test_function_f32: (index: number, t: number) => number,
+ * }} Raw
+ */
+
+/**
+ * @typedef {ArrayLike<number>} Nums
+ * @typedef {(value: number) => number} Host
+ * @typedef {{ callbacks: Host[], caught: unknown }} Slot
+ */
+
+/**
+ * The named functions of one float type.
+ * @typedef {{
+ *   call: (name: string, args: Nums, fn?: Host) => Float64Array,
+ *   chebyshevPointsFirst: (n: number) => Float64Array,
+ *   chebyshevPointsSecond: (n: number) => Float64Array,
+ *   valuesToCoeffs: (values: Nums) => Float64Array,
+ *   coeffsToValues: (coeffs: Nums) => Float64Array,
+ *   valuesFirstToCoeffs: (values: Nums) => Float64Array,
+ *   coeffsToValuesFirst: (coeffs: Nums) => Float64Array,
+ *   barycentricWeightsFirst: (n: number) => Float64Array,
+ *   barycentricWeightsSecond: (n: number) => Float64Array,
+ *   derivative: (a: number, b: number, coeffs: Nums) => Float64Array,
+ *   integral: (a: number, b: number, coeffs: Nums) => Float64Array,
+ *   seriesAdd: (x: Nums, y: Nums) => Float64Array,
+ *   seriesMultiply: (x: Nums, y: Nums, outLen: number) => Float64Array,
+ *   roots: (a: number, b: number, coeffs: Nums) => Float64Array,
+ *   fromFn: (fn: Host, a: number, b: number, n: number) => Float64Array,
+ *   fromFnAdaptive: (fn: Host, a: number, b: number, tol: number, cap?: number) => Float64Array,
+ *   evalSeries: (coeffs: Nums, x: number) => number,
+ *   evalSeriesOn: (a: number, b: number, coeffs: Nums, t: number) => number,
+ *   barycentricEval: (values: Nums, x: number) => number,
+ *   barycentricEvalFirst: (values: Nums, x: number) => number,
+ *   definiteIntegral: (a: number, b: number, coeffs: Nums) => number,
+ *   hessenbergEigenvalues: (h: Nums, n: number) => { re: Float64Array, im: Float64Array },
+ * }} Api
+ */
 
 /** Names of the fixture test functions, in index order. Typed once. */
 const testFunctionNames = Object.freeze([
@@ -96,44 +162,44 @@ function textAt(memory, address, max = 256) {
 }
 
 /**
- * @param {WebAssembly.Exports} wasm
+ * @param {Raw} wasm
  * @returns {ChebError}
  */
 function readError(wasm) {
-  const memory = /** @type {WebAssembly.Memory} */ (wasm.memory);
-  const address = /** @type {number} */ (wasm.rm_cheb_wasm_error_ptr());
+  const memory = wasm.memory;
+  const address = wasm.rm_cheb_wasm_error_ptr();
   const view = new DataView(memory.buffer, address);
   const expected = Number(view.getBigUint64(0, true));
   const found = Number(view.getBigUint64(8, true));
   const status = view.getInt32(16, true);
   const input = textAt(memory, address + 20, 28);
   const reason = textAt(memory, address + 48, 80);
-  const codeAddress = /** @type {number} */ (wasm.rm_cheb_wasm_status_name(status));
+  const codeAddress = wasm.rm_cheb_wasm_status_name(status);
   const code = textAt(memory, codeAddress);
   return new ChebError(status, code, input, reason, expected, found);
 }
 
 /**
- * @param {WebAssembly.Exports} wasm
+ * @param {Raw} wasm
  * @returns {Float64Array}
  */
 function copyResult(wasm) {
-  const length = /** @type {number} */ (wasm.rm_cheb_wasm_result_len());
+  const length = wasm.rm_cheb_wasm_result_len();
   if (length === 0) return new Float64Array(0);
-  const address = /** @type {number} */ (wasm.rm_cheb_wasm_result_ptr());
-  const memory = /** @type {WebAssembly.Memory} */ (wasm.memory);
+  const address = wasm.rm_cheb_wasm_result_ptr();
+  const memory = wasm.memory;
   const view = new Float64Array(memory.buffer, address, length);
   return new Float64Array(view);
 }
 
 /**
- * @param {WebAssembly.Exports} wasm
- * @param {{ callbacks: Function[], caught: unknown }} slot
+ * @param {Raw} wasm
+ * @param Slot slot
  * @param {readonly string[]} names
  * @param {"f64" | "f32"} kind
  * @param {string} name
  * @param {ArrayLike<number>} args
- * @param {((value: number) => number) | undefined} fn
+ * @param {Host | undefined} fn
  * @returns {Float64Array}
  */
 function callWasm(wasm, slot, names, kind, name, args, fn) {
@@ -150,21 +216,20 @@ function callWasm(wasm, slot, names, kind, name, args, fn) {
   try {
     let count = input.length;
     if (needsFn) {
-      slot.callbacks.push(fn);
+      slot.callbacks.push(/** @type {Host} */ (fn));
       pushed = true;
       count += 1;
     }
-    const memory = /** @type {WebAssembly.Memory} */ (wasm.memory);
-    const address = /** @type {number} */ (wasm.rm_cheb_wasm_args(count));
+    const memory = wasm.memory;
+    const address = wasm.rm_cheb_wasm_args(count);
     if (count > 0) {
       const view = new Float64Array(memory.buffer, address, count);
       if (needsFn) view[0] = slot.callbacks.length - 1;
       view.set(input, needsFn ? 1 : 0);
     }
     slot.caught = null;
-    const status = /** @type {number} */ (
-      kind === "f32" ? wasm.rm_cheb_wasm_call_f32(number) : wasm.rm_cheb_wasm_call(number)
-    );
+    const status =
+      kind === "f32" ? wasm.rm_cheb_wasm_call_f32(number) : wasm.rm_cheb_wasm_call(number);
     if (slot.caught !== null) {
       const error = slot.caught;
       slot.caught = null;
@@ -178,13 +243,19 @@ function callWasm(wasm, slot, names, kind, name, args, fn) {
 }
 
 /**
- * @param {WebAssembly.Exports} wasm
- * @param {{ callbacks: Function[], caught: unknown }} slot
+ * @param {Raw} wasm
+ * @param Slot slot
  * @param {readonly string[]} names
  * @param {"f64" | "f32"} kind
  */
 function functions(wasm, slot, names, kind) {
+  /** @type {Api["call"]} */
   const call = (name, args, fn) => callWasm(wasm, slot, names, kind, name, args, fn);
+  /**
+   * @param {string} name
+   * @param {Nums} args
+   * @returns {number}
+   */
   const one = (name, args) => call(name, args)[0];
   return Object.freeze({
     call,
@@ -234,12 +305,12 @@ function functions(wasm, slot, names, kind) {
  *   functionNames: readonly string[],
  *   testFunctionNames: readonly string[],
  *   testFunction: (name: string, type: "f64" | "f32") => (t: number) => number,
- *   f64: ReturnType<typeof functions>,
- *   f32: ReturnType<typeof functions>,
+ *   f64: Api,
+ *   f32: Api,
  * }>}
  */
 export async function load(source) {
-  /** @type {{ callbacks: Function[], caught: unknown }} */
+  /** @type Slot */
   const slot = { callbacks: [], caught: null };
   const imports = {
     env: {
@@ -260,21 +331,26 @@ export async function load(source) {
   };
   const compiled = await WebAssembly.instantiate(source, imports);
   const instance = compiled instanceof WebAssembly.Instance ? compiled : compiled.instance;
-  const wasm = instance.exports;
-  const memory = /** @type {WebAssembly.Memory} */ (wasm.memory);
-  const count = /** @type {number} */ (wasm.rm_cheb_wasm_function_count());
+  const wasm = /** @type {Raw} */ (/** @type {unknown} */ (instance.exports));
+  const memory = wasm.memory;
+  const count = wasm.rm_cheb_wasm_function_count();
   const functionNames = [];
   for (let index = 0; index < count; index += 1) {
-    const address = /** @type {number} */ (wasm.rm_cheb_wasm_function_name(index));
+    const address = wasm.rm_cheb_wasm_function_name(index);
     functionNames.push(textAt(memory, address));
   }
   const names = Object.freeze(functionNames);
-  const version = textAt(memory, /** @type {number} */ (wasm.rm_cheb_wasm_version()));
+  const version = textAt(memory, wasm.rm_cheb_wasm_version());
   return Object.freeze({
     version,
-    exports: wasm,
+    exports: instance.exports,
     functionNames: names,
     testFunctionNames,
+    /**
+     * @param {string} name
+     * @param {"f64" | "f32"} type
+     * @returns {(t: number) => number}
+     */
     testFunction(name, type) {
       const index = testFunctionNames.indexOf(name);
       if (index < 0 || (type !== "f64" && type !== "f32")) throw badCall("unknown test function");

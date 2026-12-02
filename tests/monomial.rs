@@ -1,14 +1,15 @@
 //! Given generated rational rows, conversions meet their bounds in both float formats.
 use ricemath_cheb::algebra::{
-    series_from_monomial, series_multiply, series_multiply_x, series_to_monomial,
+    series_from_monomial as from_power, series_multiply as multiply,
+    series_multiply_x as multiply_x, series_to_monomial as to_power,
 };
 use ricemath_cheb::{Error, Float, MAX_LEN};
 
 fn run<T: Float>(op: &str, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
     match op {
-        "series_multiply_x" => series_multiply_x(a, out),
-        "series_from_monomial" => series_from_monomial(a, out),
-        _ => series_to_monomial(a, out, work),
+        "series_multiply_x" => multiply_x(a, out),
+        "series_from_monomial" => from_power(a, out),
+        _ => to_power(a, out, work),
     }
 }
 
@@ -33,7 +34,7 @@ fn replay<T: Float>(text: &str) {
             let mut work = [T::ONE; 2];
             let error = run(op, &a, &mut out, &mut work).unwrap_err();
             assert!(format!("{error:?}").starts_with(unit));
-            assert!(format!("{error:?}").contains(k));
+            assert!(format!("{error:?}").contains(&format!("name: {k:?}")));
             assert!(out.iter().chain(&work).all(|&x| x == T::ONE));
             continue;
         }
@@ -48,10 +49,8 @@ fn replay<T: Float>(text: &str) {
         assert_eq!(work.last(), Some(&T::ONE));
         for (((actual, reference), unit), numpy) in out.iter().zip(expected).zip(units).zip(coarse)
         {
-            assert!(
-                (actual.to_f64() - reference).abs() <= k * unit,
-                "{op}: {actual} vs {reference}"
-            );
+            let error = (actual.to_f64() - reference).abs();
+            assert!(error <= k * unit, "{op}: {actual} vs {reference}");
             assert!((actual.to_f64() - numpy).abs() <= k * unit + 1e-8 * (1.0 + numpy.abs()));
         }
         count += 1;
@@ -71,15 +70,15 @@ fn identities_and_integer_polynomials() {
         let mut c = vec![0.0_f64; n];
         *c.last_mut().unwrap() = 1.0;
         let mut a = vec![0.0; n];
-        series_to_monomial(&c, &mut a, &mut vec![0.0; 2 * n]).unwrap();
+        to_power(&c, &mut a, &mut vec![0.0; 2 * n]).unwrap();
         assert!(a.iter().all(|x| x.fract() == 0.0));
         let mut back = vec![0.0; n];
-        series_from_monomial(&a, &mut back).unwrap();
+        from_power(&a, &mut back).unwrap();
         assert_eq!(back, c);
         let mut x = vec![0.0; n + 1];
         let mut product = vec![0.0; n + 1];
-        series_multiply_x(&c, &mut x).unwrap();
-        series_multiply(&c, &[0.0, 1.0], &mut product).unwrap();
+        multiply_x(&c, &mut x).unwrap();
+        multiply(&c, &[0.0, 1.0], &mut product).unwrap();
         assert_eq!(x, product);
     }
 }
@@ -105,12 +104,12 @@ fn errors_precede_writes_and_work_check() {
         assert_eq!(work, [8.0]);
     }
     assert_eq!(
-        series_to_monomial(&[1.0], &mut [7.0], &mut [8.0]),
+        to_power(&[1.0], &mut [7.0], &mut [8.0]),
         Err(Error::SliceTooShort {
             name: "work",
             needed: 2,
             found: 1
         })
     );
-    series_multiply_x(&vec![0.0; MAX_LEN], &mut vec![0.0; MAX_LEN + 1]).unwrap();
+    multiply_x(&vec![0.0; MAX_LEN], &mut vec![0.0; MAX_LEN + 1]).unwrap();
 }

@@ -139,10 +139,8 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
 pub fn series_multiply_x<T: Float>(coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("out", out.len(), coeffs.len() + 1)?;
-    out.fill(T::ZERO);
-    for (slot, &c) in out.iter_mut().zip(coeffs) {
-        *slot = c;
-    }
+    crate::error::prefix_mut("out", out, coeffs.len())?.copy_from_slice(coeffs);
+    *out.last_mut().ok_or(Error::EmptySlice { name: "out" })? = T::ZERO;
     multiply_x_in_place(out)
 }
 
@@ -193,12 +191,11 @@ pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Erro
 /// # Usage
 /// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite coefficients,
 /// exactly `coeffs.len()` output slots, and at least `2 * coeffs.len()` work slots.
-/// Two work rows hold consecutive polynomials in `T_{k+1} = 2 x T_k - T_{k-1}`.
 /// Conversion is ill-conditioned for large lengths. Extra work slots are unchanged.
 /// # Errors
 /// Checks `coeffs` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
 /// `out` for `LengthMismatch`; then `work` for `SliceTooShort`.
-/// No output or work changes on error. Errors name the argument that failed.
+/// No output or work changes on error.
 /// # Examples
 /// ```
 /// use ricemath_cheb::algebra::series_to_monomial;
@@ -213,7 +210,7 @@ pub fn series_to_monomial<T: Float>(
     out: &mut [T],
     work: &mut [T],
 ) -> Result<(), Error> {
-    use crate::error::{at, at_mut, check_min_len};
+    use crate::error::{at_mut, check_min_len};
     let n = coeffs.len();
     check_values("coeffs", coeffs)?;
     check_len("out", out.len(), n)?;
@@ -228,18 +225,9 @@ pub fn series_to_monomial<T: Float>(
         for (slot, &power) in out.iter_mut().zip(current.iter()) {
             *slot = *slot + c * power;
         }
-        for j in (0..n).rev() {
-            let shifted = if j == 0 {
-                T::ZERO
-            } else {
-                at("work", current, j - 1)?
-            };
-            let old = at_mut("work", previous, j)?;
-            *old = if k == 0 {
-                shifted
-            } else {
-                T::TWO * shifted - *old
-            };
+        let shifted = core::iter::once(T::ZERO).chain(current.iter().copied().take(n - 1));
+        for (old, power) in previous.iter_mut().zip(shifted) {
+            *old = if k == 0 { power } else { T::TWO * power - *old };
         }
         core::mem::swap(&mut previous, &mut current);
     }

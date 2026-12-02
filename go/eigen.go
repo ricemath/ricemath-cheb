@@ -41,8 +41,8 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	}
 	if factor != 1 {
 		for k := range n {
-			re[k] = re[k] * factor
-			im[k] = im[k] * factor
+			re[k] *= factor
+			im[k] *= factor
 		}
 	}
 	eigenSortPairs(re, im)
@@ -74,14 +74,14 @@ func eigenScaleToUnit[T Float](h []T, n int) T {
 	factor, guard := T(1), 0
 	for largest >= 2 && guard < 4096 {
 		eigenScaleBand(h, n, T(0.5))
-		largest = largest * T(0.5)
-		factor = factor * 2
+		largest *= T(0.5)
+		factor *= 2
 		guard++
 	}
 	for largest < 1 && largest > 0 && guard < 8192 {
 		eigenScaleBand(h, n, T(2))
-		largest = largest * 2
-		factor = factor * T(0.5)
+		largest *= 2
+		factor *= T(0.5)
 		guard++
 	}
 	return factor
@@ -90,7 +90,7 @@ func eigenScaleToUnit[T Float](h []T, n int) T {
 func eigenScaleBand[T Float](h []T, n int, factor T) {
 	for i := range n {
 		for j := max(i-1, 0); j < n; j++ {
-			h[i*n+j] = h[i*n+j] * factor
+			h[i*n+j] *= factor
 		}
 	}
 }
@@ -152,7 +152,7 @@ func eigenBlockFrobenius[T Float](h []T, n, high int) T {
 	for i := 0; i <= high; i++ {
 		for j := max(i-1, 0); j <= high; j++ {
 			a := h[i*n+j]
-			sum = sum + T(a*a)
+			sum += T(a * a)
 		}
 	}
 	return sqrt(sum)
@@ -220,7 +220,7 @@ func eigenReflector[T Float](x, y, z T, length int) eigenReflection[T] {
 	r := eigenReflection[T]{length: length}
 	sigma := y * y
 	if length == 3 {
-		sigma = sigma + T(z*z)
+		sigma += T(z * z)
 	}
 	if sigma == 0 {
 		return r
@@ -247,15 +247,15 @@ func eigenApplyLeft[T Float](h []T, n, row int, r eigenReflection[T], c0, c1 int
 	}
 	for j := c0; j <= c1; j++ {
 		dot := h[row*n+j]
-		dot = dot + T(r.v1*h[(row+1)*n+j])
+		dot += T(r.v1 * h[(row+1)*n+j])
 		if r.length == 3 {
-			dot = dot + T(r.v2*h[(row+2)*n+j])
+			dot += T(r.v2 * h[(row+2)*n+j])
 		}
 		step := r.tau * dot
-		h[row*n+j] = h[row*n+j] - step
-		h[(row+1)*n+j] = h[(row+1)*n+j] - T(r.v1*step)
+		h[row*n+j] -= step
+		h[(row+1)*n+j] -= T(r.v1 * step)
 		if r.length == 3 {
-			h[(row+2)*n+j] = h[(row+2)*n+j] - T(r.v2*step)
+			h[(row+2)*n+j] -= T(r.v2 * step)
 		}
 	}
 }
@@ -267,15 +267,15 @@ func eigenApplyRight[T Float](h []T, n, col int, r eigenReflection[T], r0, r1 in
 	for i := r0; i <= r1; i++ {
 		base := i*n + col
 		dot := h[base]
-		dot = dot + T(h[base+1]*r.v1)
+		dot += T(h[base+1] * r.v1)
 		if r.length == 3 {
-			dot = dot + T(h[base+2]*r.v2)
+			dot += T(h[base+2] * r.v2)
 		}
 		step := r.tau * dot
-		h[base] = h[base] - step
-		h[base+1] = h[base+1] - T(r.v1*step)
+		h[base] -= step
+		h[base+1] -= T(r.v1 * step)
 		if r.length == 3 {
-			h[base+2] = h[base+2] - T(r.v2*step)
+			h[base+2] -= T(r.v2 * step)
 		}
 	}
 }
@@ -299,9 +299,9 @@ func eigenQuadratic[T Float](a, b, c, d T) (T, T, T, T) {
 		}
 		return r1 * scale, 0, r2 * scale, 0
 	}
-	real := T(trace*T(0.5)) * scale
-	imag := T(sqrt(-disc)*T(0.5)) * scale
-	return real, -imag, real, imag
+	realPart := T(trace*T(0.5)) * scale
+	imagPart := T(sqrt(-disc)*T(0.5)) * scale
+	return realPart, -imagPart, realPart, imagPart
 }
 
 func eigenSortPairs[T Float](re, im []T) {

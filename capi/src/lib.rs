@@ -691,6 +691,10 @@ mod tests {
             "",
             Some((8, 0)),
         );
+    }
+
+    #[test]
+    fn core_text_error_details() {
         check_detail(
             Error::EmptySlice { name: "coeffs" },
             &["coeffs", "x", "out"],

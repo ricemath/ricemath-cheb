@@ -6,3 +6,4 @@ Read core detail conversion and all C tests; added poisoned detail storage and c
 Focused replay and callback tests pass; C smoke checks, example output line, and detail documentation are written. Next run lint and the full gate.
 Gate found the replay function exceeded the existing line lint. Extracted detail comparison and simplified result checks without a lint exception.
 Mutation artifact skips the detail write: both replay and callback tests fail as required. No core source was changed. Full gate runs after replay helper extraction.
+Reviewed the diff against session base ab9fb14: only the seven task files and required worker notes changed; 34 added smoke lines. Rust lint and C lint pass; gate is compiling workspace tests.

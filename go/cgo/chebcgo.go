@@ -68,128 +68,129 @@ func finish(code C.int32_t, d *C.rm_cheb_error_detail) error {
 	}
 }
 
+func status(f func(*C.rm_cheb_error_detail) C.int32_t) error {
+	var d C.rm_cheb_error_detail
+	return finish(f(&d), &d)
+}
+
+func result[T cheb.Float | ~int, U cheb.Float | ~uint32 | ~uint64](f func(*U, *C.rm_cheb_error_detail) C.int32_t) (T, error) {
+	var out U
+	var d C.rm_cheb_error_detail
+	code := f(&out, &d)
+	return T(out), finish(code, &d)
+}
+
 // ChebyshevPointsFirst calls the Rust chebyshev_points_first routine; see cheb for its inputs and errors.
 func ChebyshevPointsFirst(out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_chebyshev_points_first(write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t { return C.rm_cheb_chebyshev_points_first(write64(out), d) })
 }
 
 // ChebyshevPointsSecond calls the Rust chebyshev_points_second routine; see cheb for its inputs and errors.
 func ChebyshevPointsSecond(out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_chebyshev_points_second(write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t { return C.rm_cheb_chebyshev_points_second(write64(out), d) })
 }
 
 // EvalSeries calls the Rust eval_series routine; see cheb for its inputs and errors.
 func EvalSeries(coeffs []float64, x float64) (float64, error) {
-	var out C.double
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_eval_series(read64(coeffs), C.double(x), &out, &d)
-	return float64(out), finish(code, &d)
+	return result[float64](func(out *C.double, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_eval_series(read64(coeffs), C.double(x), out, d)
+	})
 }
 
 // EvalSeriesOn calls the Rust eval_series_on routine; see cheb for its inputs and errors.
 func EvalSeriesOn(interval cheb.Interval[float64], coeffs []float64, x float64) (float64, error) {
-	var out C.double
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_eval_series_on(interval64(interval), read64(coeffs), C.double(x), &out, &d)
-	return float64(out), finish(code, &d)
+	return result[float64](func(out *C.double, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_eval_series_on(interval64(interval), read64(coeffs), C.double(x), out, d)
+	})
 }
 
 // ValuesToCoeffs calls the Rust values_to_coeffs routine; see cheb for its inputs and errors.
 func ValuesToCoeffs(input, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_values_to_coeffs(read64(input), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_values_to_coeffs(read64(input), write64(out), d)
+	})
 }
 
 // CoeffsToValues calls the Rust coeffs_to_values routine; see cheb for its inputs and errors.
 func CoeffsToValues(input, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_coeffs_to_values(read64(input), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_coeffs_to_values(read64(input), write64(out), d)
+	})
 }
 
 // ValuesFirstToCoeffs calls the Rust values_first_to_coeffs routine; see cheb for its inputs and errors.
 func ValuesFirstToCoeffs(input, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_values_first_to_coeffs(read64(input), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_values_first_to_coeffs(read64(input), write64(out), d)
+	})
 }
 
 // CoeffsToValuesFirst calls the Rust coeffs_to_values_first routine; see cheb for its inputs and errors.
 func CoeffsToValuesFirst(input, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_coeffs_to_values_first(read64(input), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_coeffs_to_values_first(read64(input), write64(out), d)
+	})
 }
 
 // BarycentricWeightsFirst calls the Rust barycentric_weights_first routine; see cheb for its inputs and errors.
 func BarycentricWeightsFirst(out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_weights_first(write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t { return C.rm_cheb_barycentric_weights_first(write64(out), d) })
 }
 
 // BarycentricWeightsSecond calls the Rust barycentric_weights_second routine; see cheb for its inputs and errors.
 func BarycentricWeightsSecond(out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_weights_second(write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_weights_second(write64(out), d)
+	})
 }
 
 // BarycentricEval calls the Rust barycentric_eval routine; see cheb for its inputs and errors.
 func BarycentricEval(values []float64, x float64) (float64, error) {
-	var out C.double
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_eval(read64(values), C.double(x), &out, &d)
-	return float64(out), finish(code, &d)
+	return result[float64](func(out *C.double, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_eval(read64(values), C.double(x), out, d)
+	})
 }
 
 // BarycentricEvalFirst calls the Rust barycentric_eval_first routine; see cheb for its inputs and errors.
 func BarycentricEvalFirst(values []float64, x float64) (float64, error) {
-	var out C.double
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_eval_first(read64(values), C.double(x), &out, &d)
-	return float64(out), finish(code, &d)
+	return result[float64](func(out *C.double, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_eval_first(read64(values), C.double(x), out, d)
+	})
 }
 
 // Derivative calls the Rust derivative routine; see cheb for its inputs and errors.
 func Derivative(interval cheb.Interval[float64], coeffs, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_derivative(interval64(interval), read64(coeffs), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_derivative(interval64(interval), read64(coeffs), write64(out), d)
+	})
 }
 
 // Integral calls the Rust integral routine; see cheb for its inputs and errors.
 func Integral(interval cheb.Interval[float64], coeffs, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_integral(interval64(interval), read64(coeffs), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_integral(interval64(interval), read64(coeffs), write64(out), d)
+	})
 }
 
 // DefiniteIntegral calls the Rust definite_integral routine; see cheb for its inputs and errors.
 func DefiniteIntegral(interval cheb.Interval[float64], coeffs []float64) (float64, error) {
-	var out C.double
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_definite_integral(interval64(interval), read64(coeffs), &out, &d)
-	return float64(out), finish(code, &d)
+	return result[float64](func(out *C.double, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_definite_integral(interval64(interval), read64(coeffs), out, d)
+	})
 }
 
 // SeriesAdd calls the Rust series_add routine; see cheb for its inputs and errors.
 func SeriesAdd(a, b, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_series_add(read64(a), read64(b), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_series_add(read64(a), read64(b), write64(out), d)
+	})
 }
 
 // SeriesMultiply calls the Rust series_multiply routine; see cheb for its inputs and errors.
 func SeriesMultiply(a, b, out []float64) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_series_multiply(read64(a), read64(b), write64(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_series_multiply(read64(a), read64(b), write64(out), d)
+	})
 }
 
 // HessenbergEigenvalues calls the Rust hessenberg_eigenvalues routine; see cheb for its inputs and errors.
@@ -204,10 +205,9 @@ func HessenbergEigenvalues(h []float64, n int, re, im []float64) error {
 
 // Roots calls the Rust roots routine; see cheb for its inputs and errors.
 func Roots(interval cheb.Interval[float64], coeffs, out, work []float64) (int, error) {
-	var count C.size_t
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_roots(interval64(interval), read64(coeffs), write64(out), write64(work), &count, &d)
-	return int(count), finish(code, &d)
+	return result[int](func(out *C.size_t, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_roots(interval64(interval), read64(coeffs), write64(out), write64(work), out, d)
+	})
 }
 
 // FromFn calls the Rust from_fn routine; see cheb for its inputs and errors.
@@ -216,8 +216,9 @@ func FromFn(f func(float64) float64, interval cheb.Interval[float64], coeffs, wo
 	h := cgo.NewHandle(state)
 	defer h.Delete()
 	var d C.rm_cheb_error_detail
+	ctx := unsafe.Pointer(&h)
 	callback := C.rm_cheb_fn(C.chebCallback)
-	code := C.rm_cheb_from_fn(callback, unsafe.Pointer(&h), interval64(interval), write64(coeffs), write64(work), &d)
+	code := C.rm_cheb_from_fn(callback, ctx, interval64(interval), write64(coeffs), write64(work), &d)
 	state.repanic()
 	return finish(code, &d)
 }
@@ -229,134 +230,130 @@ func FromFnAdaptive(f func(float64) float64, interval cheb.Interval[float64], to
 	defer h.Delete()
 	var count C.size_t
 	var d C.rm_cheb_error_detail
+	ctx := unsafe.Pointer(&h)
 	callback := C.rm_cheb_fn(C.chebCallback)
-	code := C.rm_cheb_from_fn_adaptive(callback, unsafe.Pointer(&h), interval64(interval), C.double(tol), write64(coeffs), write64(work), &count, &d)
+	code := C.rm_cheb_from_fn_adaptive(callback, ctx, interval64(interval), C.double(tol), write64(coeffs), write64(work), &count, &d)
 	state.repanic()
 	return int(count), finish(code, &d)
 }
 
 // ChebyshevPointsFirstF32 calls the Rust chebyshev_points_first routine; see cheb for its inputs and errors.
 func ChebyshevPointsFirstF32(out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_chebyshev_points_first_f32(write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_chebyshev_points_first_f32(write32(out), d)
+	})
 }
 
 // ChebyshevPointsSecondF32 calls the Rust chebyshev_points_second routine; see cheb for its inputs and errors.
 func ChebyshevPointsSecondF32(out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_chebyshev_points_second_f32(write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_chebyshev_points_second_f32(write32(out), d)
+	})
 }
 
 // EvalSeriesF32 calls the Rust eval_series routine; see cheb for its inputs and errors.
 func EvalSeriesF32(coeffs []float32, x float32) (float32, error) {
-	var out C.float
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_eval_series_f32(read32(coeffs), C.float(x), &out, &d)
-	return float32(out), finish(code, &d)
+	return result[float32](func(out *C.float, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_eval_series_f32(read32(coeffs), C.float(x), out, d)
+	})
 }
 
 // EvalSeriesOnF32 calls the Rust eval_series_on routine; see cheb for its inputs and errors.
 func EvalSeriesOnF32(interval cheb.Interval[float32], coeffs []float32, x float32) (float32, error) {
-	var out C.float
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_eval_series_on_f32(interval32(interval), read32(coeffs), C.float(x), &out, &d)
-	return float32(out), finish(code, &d)
+	return result[float32](func(out *C.float, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_eval_series_on_f32(interval32(interval), read32(coeffs), C.float(x), out, d)
+	})
 }
 
 // ValuesToCoeffsF32 calls the Rust values_to_coeffs routine; see cheb for its inputs and errors.
 func ValuesToCoeffsF32(input, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_values_to_coeffs_f32(read32(input), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_values_to_coeffs_f32(read32(input), write32(out), d)
+	})
 }
 
 // CoeffsToValuesF32 calls the Rust coeffs_to_values routine; see cheb for its inputs and errors.
 func CoeffsToValuesF32(input, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_coeffs_to_values_f32(read32(input), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_coeffs_to_values_f32(read32(input), write32(out), d)
+	})
 }
 
 // ValuesFirstToCoeffsF32 calls the Rust values_first_to_coeffs routine; see cheb for its inputs and errors.
 func ValuesFirstToCoeffsF32(input, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_values_first_to_coeffs_f32(read32(input), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_values_first_to_coeffs_f32(read32(input), write32(out), d)
+	})
 }
 
 // CoeffsToValuesFirstF32 calls the Rust coeffs_to_values_first routine; see cheb for its inputs and errors.
 func CoeffsToValuesFirstF32(input, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_coeffs_to_values_first_f32(read32(input), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_coeffs_to_values_first_f32(read32(input), write32(out), d)
+	})
 }
 
 // BarycentricWeightsFirstF32 calls the Rust barycentric_weights_first routine; see cheb for its inputs and errors.
 func BarycentricWeightsFirstF32(out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_weights_first_f32(write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_weights_first_f32(write32(out), d)
+	})
 }
 
 // BarycentricWeightsSecondF32 calls the Rust barycentric_weights_second routine; see cheb for its inputs and errors.
 func BarycentricWeightsSecondF32(out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_weights_second_f32(write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_weights_second_f32(write32(out), d)
+	})
 }
 
 // BarycentricEvalF32 calls the Rust barycentric_eval routine; see cheb for its inputs and errors.
 func BarycentricEvalF32(values []float32, x float32) (float32, error) {
-	var out C.float
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_eval_f32(read32(values), C.float(x), &out, &d)
-	return float32(out), finish(code, &d)
+	return result[float32](func(out *C.float, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_eval_f32(read32(values), C.float(x), out, d)
+	})
 }
 
 // BarycentricEvalFirstF32 calls the Rust barycentric_eval_first routine; see cheb for its inputs and errors.
 func BarycentricEvalFirstF32(values []float32, x float32) (float32, error) {
-	var out C.float
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_barycentric_eval_first_f32(read32(values), C.float(x), &out, &d)
-	return float32(out), finish(code, &d)
+	return result[float32](func(out *C.float, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_barycentric_eval_first_f32(read32(values), C.float(x), out, d)
+	})
 }
 
 // DerivativeF32 calls the Rust derivative routine; see cheb for its inputs and errors.
 func DerivativeF32(interval cheb.Interval[float32], coeffs, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_derivative_f32(interval32(interval), read32(coeffs), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_derivative_f32(interval32(interval), read32(coeffs), write32(out), d)
+	})
 }
 
 // IntegralF32 calls the Rust integral routine; see cheb for its inputs and errors.
 func IntegralF32(interval cheb.Interval[float32], coeffs, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_integral_f32(interval32(interval), read32(coeffs), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_integral_f32(interval32(interval), read32(coeffs), write32(out), d)
+	})
 }
 
 // DefiniteIntegralF32 calls the Rust definite_integral routine; see cheb for its inputs and errors.
 func DefiniteIntegralF32(interval cheb.Interval[float32], coeffs []float32) (float32, error) {
-	var out C.float
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_definite_integral_f32(interval32(interval), read32(coeffs), &out, &d)
-	return float32(out), finish(code, &d)
+	return result[float32](func(out *C.float, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_definite_integral_f32(interval32(interval), read32(coeffs), out, d)
+	})
 }
 
 // SeriesAddF32 calls the Rust series_add routine; see cheb for its inputs and errors.
 func SeriesAddF32(a, b, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_series_add_f32(read32(a), read32(b), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_series_add_f32(read32(a), read32(b), write32(out), d)
+	})
 }
 
 // SeriesMultiplyF32 calls the Rust series_multiply routine; see cheb for its inputs and errors.
 func SeriesMultiplyF32(a, b, out []float32) error {
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_series_multiply_f32(read32(a), read32(b), write32(out), &d)
-	return finish(code, &d)
+	return status(func(d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_series_multiply_f32(read32(a), read32(b), write32(out), d)
+	})
 }
 
 // HessenbergEigenvaluesF32 calls the Rust hessenberg_eigenvalues routine; see cheb for its inputs and errors.
@@ -371,10 +368,9 @@ func HessenbergEigenvaluesF32(h []float32, n int, re, im []float32) error {
 
 // RootsF32 calls the Rust roots routine; see cheb for its inputs and errors.
 func RootsF32(interval cheb.Interval[float32], coeffs, out, work []float32) (int, error) {
-	var count C.size_t
-	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_roots_f32(interval32(interval), read32(coeffs), write32(out), write32(work), &count, &d)
-	return int(count), finish(code, &d)
+	return result[int](func(out *C.size_t, d *C.rm_cheb_error_detail) C.int32_t {
+		return C.rm_cheb_roots_f32(interval32(interval), read32(coeffs), write32(out), write32(work), out, d)
+	})
 }
 
 // FromFnF32 calls the Rust from_fn routine; see cheb for its inputs and errors.
@@ -383,8 +379,9 @@ func FromFnF32(f func(float32) float32, interval cheb.Interval[float32], coeffs,
 	h := cgo.NewHandle(state)
 	defer h.Delete()
 	var d C.rm_cheb_error_detail
+	ctx := unsafe.Pointer(&h)
 	callback := C.rm_cheb_fn_f32(C.chebCallbackF32)
-	code := C.rm_cheb_from_fn_f32(callback, unsafe.Pointer(&h), interval32(interval), write32(coeffs), write32(work), &d)
+	code := C.rm_cheb_from_fn_f32(callback, ctx, interval32(interval), write32(coeffs), write32(work), &d)
 	state.repanic()
 	return finish(code, &d)
 }
@@ -396,8 +393,9 @@ func FromFnAdaptiveF32(f func(float32) float32, interval cheb.Interval[float32],
 	defer h.Delete()
 	var count C.size_t
 	var d C.rm_cheb_error_detail
+	ctx := unsafe.Pointer(&h)
 	callback := C.rm_cheb_fn_f32(C.chebCallbackF32)
-	code := C.rm_cheb_from_fn_adaptive_f32(callback, unsafe.Pointer(&h), interval32(interval), C.float(tol), write32(coeffs), write32(work), &count, &d)
+	code := C.rm_cheb_from_fn_adaptive_f32(callback, ctx, interval32(interval), C.float(tol), write32(coeffs), write32(work), &count, &d)
 	state.repanic()
 	return int(count), finish(code, &d)
 }

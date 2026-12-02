@@ -12,6 +12,16 @@ from numpy.polynomial import chebyshev as ch
 mp: Any = import_module("mpmath")
 NS = (1, 2, 3, 5, 8, 16, 33, 64)
 
+ERRORS = (
+    ("series_quotient", [1.0], [1.0, -1.0], 5, "InvalidInput", "b", 10),
+    ("series_quotient", [1.0], [0.0], 3, "InvalidInput", "b", 6),
+    ("series_quotient", [1.0], [float("nan")], 3, "InvalidInput", "b", 6),
+    ("series_quotient", [float("inf")], [1.0], 3, "InvalidInput", "a", 6),
+    ("series_quotient", [1.0], [1.0], 3, "SliceTooShort", "work", 5),
+    ("series_compose", [1.0, 1.0], [0.0, 1.5], 4, "InvalidInput", "g", 8),
+    ("series_compose", [1.0], [0.0, 1.0], 0, "EmptySlice", "coeffs", 8),
+)
+
 
 def evaluate(c: list, x: Any) -> Any:
     """Evaluate a series with the Clenshaw recurrence at 60 digits."""
@@ -43,25 +53,24 @@ def cell(values: Any) -> str:
     return ",".join(repr(float(v)) for v in values)
 
 
+def sample(op: str, a: Any, b: Any, x: Any, val: Any) -> Any:
+    """Evaluate a/b or a(b) at x with the evaluator val."""
+    return (val(a, x) / val(b, x), val(a, val(b, x)))[op == "series_compose"]
+
+
 def row(op: str, a: list, b: list, n: int, dtype: Any) -> str:
     """Return one data row: O, X, unit and k."""
     a, b = ([float(dtype(v)) for v in s] for s in (a, b))
     xs = [mp.mpf(0)] if n == 1 else [-mp.cos(mp.pi * j / (n - 1)) for j in range(n)]
     ma, mb = ([mp.mpf(v) for v in s] for s in (a, b))
-    if op == "series_quotient":
-        values = [evaluate(ma, x) / evaluate(mb, x) for x in xs]
-    else:
-        values = [evaluate(ma, evaluate(mb, x)) for x in xs]
+    values = [sample(op, ma, mb, x, evaluate) for x in xs]
     oracle = dct(values)
     eps = float(np.finfo(dtype).eps)
     unit = eps * float(sum(abs(c) for c in oracle) + max(abs(v) for v in values))
     # X: numpy float64 samples and a direct DCT-I
     nx = [float(x) for x in xs]
     na, nb = np.array(a), np.array(b)
-    if op == "series_quotient":
-        coarse = [ch.chebval(x, na) / ch.chebval(x, nb) for x in nx]
-    else:
-        coarse = [ch.chebval(ch.chebval(x, nb), na) for x in nx]
+    coarse = [sample(op, na, nb, x, lambda c, t: ch.chebval(t, c)) for x in nx]
     coarse = [float(c) for c in dct(coarse, float, np.cos, np.pi)]
     scale = float(sum(abs(c) for c in oracle)) + 1.0
     if max(abs(float(o) - x) for o, x in zip(oracle, coarse, strict=True)) > 1e-10 * scale:
@@ -70,10 +79,7 @@ def row(op: str, a: list, b: list, n: int, dtype: Any) -> str:
     # k: typed mirror, samples and sums in the row type
     ta, tb = np.array(a, dtype=dtype), np.array(b, dtype=dtype)
     tx = np.array([float(x) for x in xs], dtype=dtype)
-    if op == "series_quotient":
-        typed = ch.chebval(tx, ta) / ch.chebval(tx, tb)
-    else:
-        typed = ch.chebval(ch.chebval(tx, tb), ta)
+    typed = sample(op, ta, tb, tx, lambda c, t: ch.chebval(t, c))
     typed = [float(c) for c in dct(list(typed), dtype, np.cos, np.pi)]
     err = max(abs(float(o) - t) for o, t in zip(oracle, typed, strict=True))
     k = 16
@@ -111,15 +117,7 @@ def generate(dtype: Any, root: Path, date: str) -> None:
     for n in (3, 9):
         lines.extend((row("series_compose", [0.5, 0.25, -0.125], [0.0, 1.0], n, dtype),
                       row("series_quotient", [1.0, 0.5], [1.0], n, dtype)))
-    for op, a, b, n, variant, name, wl in (
-        ("series_quotient", [1.0], [1.0, -1.0], 5, "InvalidInput", "b", 10),
-        ("series_quotient", [1.0], [0.0], 3, "InvalidInput", "b", 6),
-        ("series_quotient", [1.0], [float("nan")], 3, "InvalidInput", "b", 6),
-        ("series_quotient", [float("inf")], [1.0], 3, "InvalidInput", "a", 6),
-        ("series_quotient", [1.0], [1.0], 3, "SliceTooShort", "work", 5),
-        ("series_compose", [1.0, 1.0], [0.0, 1.5], 4, "InvalidInput", "g", 8),
-        ("series_compose", [1.0], [0.0, 1.0], 0, "EmptySlice", "coeffs", 8),
-    ):
+    for op, a, b, n, variant, name, wl in ERRORS:
         lines.append("\t".join((op, cell(a), cell(b), str(n), "error", variant, name, str(wl))))
     suffix = "_f32" if dtype is np.float32 else ""
     (root / f"quotient_compose{suffix}.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")

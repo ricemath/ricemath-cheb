@@ -10,3 +10,5 @@ The gate passed WebAssembly and Go formatting, then staticcheck could not write 
 Go lint exposed six retained test issues. Extracted adaptive capacity parsing, used a directory-scoped Rust source reader, replaced padding appends with zero lookup, and preallocated the port-name slice. No lint exceptions or baseline changes.
 Focused race tests still pass after the test refactor. Five lint issues cleared; removed one redundant local to meet the replay helper statement limit. Full gate is running again with writable temporary caches.
 The full gate now reports zero Go lint issues. Rust, C, WebAssembly, and Go formatting checks pass; Go race tests, benchmarks, and cross builds are the remaining gate steps.
+All Go race tests pass in 3.858 seconds and the benchmark step passes. Cross builds are still running; no further source change is needed.
+Complete: the full gate exits 0 and ends with GATE GREEN using temporary writable lint caches. Focused race tests, all Go race tests, formatting, lint, and cross builds pass. Fixtures and numerical code are unchanged.

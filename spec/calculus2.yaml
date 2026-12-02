@@ -17,12 +17,9 @@ citations:
     read: none
 validation:
   - route: O
-    what: "Exact Fractions at rounded inputs; eps calculus units and C7 map term; power-of-two k >= 16 and >= 4 times numpy error."
     test: tests/calculus2.rs
   - route: X
-    what: "Stored numpy chebder, chebval and chebint values, checked within the generated bound."
     test: tests/calculus2.rs
   - route: P
-    what: "Point derivative agrees with derivative series; order one agrees with derivative; whole integral agrees with definite_integral; reversed limits negate."
     test: tests/calculus2.rs
 types: [f32, f64]

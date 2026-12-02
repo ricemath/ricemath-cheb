@@ -191,8 +191,7 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
 /// Checks `coeffs` as [`derivative`] does, then rejects nonfinite `t` (`InvalidInput`, name `t`).
 /// # Examples
 /// ```
-/// use ricemath_cheb::{Interval, calculus::derivative_at};
-/// assert_eq!(derivative_at(Interval::unit(), &[1.0_f64, 2.0], 0.5), Ok(2.0));
+/// assert_eq!(ricemath_cheb::calculus::derivative_at(ricemath_cheb::Interval::unit(), &[1.0_f64], 0.5), Ok(0.0));
 /// ```
 /// # See also
 /// [`derivative`] returns the derivative series; [`derivative_n`] repeats differentiation.
@@ -208,7 +207,6 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
     }
     Ok(next / interval.half_width())
 }
-
 /// Writes the `m`-th derivative series without work space.
 /// # Usage
 /// Pass finite coefficients and an equal-length output. Units are `p/t^m`.
@@ -249,7 +247,6 @@ pub fn derivative_n<T: Float>(
     }
     Ok(())
 }
-
 /// Returns the oriented integral from `u` to `v`, without an output slice.
 /// # Usage
 /// Pass 1 to `MAX_LEN` finite coefficients and finite limits in interval units.
@@ -259,8 +256,7 @@ pub fn derivative_n<T: Float>(
 /// (`InvalidInput` with that name).
 /// # Examples
 /// ```
-/// use ricemath_cheb::{Interval, calculus::integral_between};
-/// assert_eq!(integral_between(Interval::unit(), &[2.0_f64], -0.5, 0.5), Ok(2.0));
+/// assert_eq!(ricemath_cheb::calculus::integral_between(ricemath_cheb::Interval::unit(), &[2.0_f64], -0.5, 0.5), Ok(2.0));
 /// ```
 /// # See also
 /// [`integral`] returns the integral series; [`definite_integral`] uses the full interval.

@@ -3,7 +3,6 @@ use ricemath_cheb::calculus::{
     definite_integral, derivative, derivative_at, derivative_n, integral_between,
 };
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN, eval_series_on};
-
 fn replay<T: Float>(data: &str) {
     // Given generated rows, when each routine runs, then O, X and P agree within the bound.
     for line in data.lines().filter(|s| !s.starts_with('#')) {
@@ -64,7 +63,6 @@ fn replay<T: Float>(data: &str) {
         }
     }
 }
-
 #[test]
 fn generated_f64() {
     replay::<f64>(include_str!("data/calculus2.tsv"));
@@ -73,7 +71,6 @@ fn generated_f64() {
 fn generated_f32() {
     replay::<f32>(include_str!("data/calculus2_f32.tsv"));
 }
-
 fn boundaries<T: Float>() {
     // Given invalid lengths, when called, then coefficient errors precede output errors without writes.
     let iv = Interval::unit();

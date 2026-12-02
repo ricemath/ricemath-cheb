@@ -8,10 +8,11 @@ package chebcgo
 import "C"
 
 import (
-	cheb "github.com/ricemath/ricemath-cheb-rust/go"
 	"math"
 	"runtime/cgo"
 	"unsafe"
+
+	cheb "github.com/ricemath/ricemath-cheb-rust/go"
 )
 
 type callbackState[T cheb.Float] struct {
@@ -37,6 +38,7 @@ func (s *callbackState[T]) call(x T) (out T) {
 	done = true
 	return out
 }
+
 func (s *callbackState[T]) repanic() {
 	if s.panicked {
 		panic(s.value)

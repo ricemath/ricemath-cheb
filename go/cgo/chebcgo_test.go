@@ -116,7 +116,7 @@ func fixedCase[T cheb.Float](f func(string) string, op string) replayCase[T] {
 		r.scalar = true
 		r.bounds[0] = number(f("k")) * (number(f("csum")) + number(f("dterm"))) * epsilon[T]()
 	}
-	if !r.scalar {
+	if !strings.HasPrefix(op, "EvalSeries") {
 		r.bounds[0] = number(f("k")) * number(f("unit"))
 	}
 	return r
@@ -190,49 +190,29 @@ func specialCase[T cheb.Float](f func(string) string, op string) replayCase[T] {
 // Given the shared fixtures, every wrapped routine must pass the oracle checks in both packages.
 func TestFixtureAgreement(t *testing.T) {
 	replayAll[float64](t, false, []any{
-		ChebyshevPointsFirst,
-		ChebyshevPointsSecond,
-		EvalSeries,
-		EvalSeriesOn,
-		ValuesToCoeffs,
-		CoeffsToValues,
-		ValuesFirstToCoeffs,
-		CoeffsToValuesFirst,
-		BarycentricWeightsFirst,
-		BarycentricWeightsSecond,
-		BarycentricEval,
-		BarycentricEvalFirst,
-		Derivative,
-		Integral,
-		DefiniteIntegral,
-		SeriesAdd,
-		SeriesMultiply,
-		HessenbergEigenvalues,
-		Roots,
-		FromFn,
+		ChebyshevPointsFirst, ChebyshevPointsSecond,
+		EvalSeries, EvalSeriesOn,
+		ValuesToCoeffs, CoeffsToValues,
+		ValuesFirstToCoeffs, CoeffsToValuesFirst,
+		BarycentricWeightsFirst, BarycentricWeightsSecond,
+		BarycentricEval, BarycentricEvalFirst,
+		Derivative, Integral,
+		DefiniteIntegral, SeriesAdd,
+		SeriesMultiply, HessenbergEigenvalues,
+		Roots, FromFn,
 		FromFnAdaptive,
 	})
 	replayAll[float32](t, true, []any{
-		ChebyshevPointsFirstF32,
-		ChebyshevPointsSecondF32,
-		EvalSeriesF32,
-		EvalSeriesOnF32,
-		ValuesToCoeffsF32,
-		CoeffsToValuesF32,
-		ValuesFirstToCoeffsF32,
-		CoeffsToValuesFirstF32,
-		BarycentricWeightsFirstF32,
-		BarycentricWeightsSecondF32,
-		BarycentricEvalF32,
-		BarycentricEvalFirstF32,
-		DerivativeF32,
-		IntegralF32,
-		DefiniteIntegralF32,
-		SeriesAddF32,
-		SeriesMultiplyF32,
-		HessenbergEigenvaluesF32,
-		RootsF32,
-		FromFnF32,
+		ChebyshevPointsFirstF32, ChebyshevPointsSecondF32,
+		EvalSeriesF32, EvalSeriesOnF32,
+		ValuesToCoeffsF32, CoeffsToValuesF32,
+		ValuesFirstToCoeffsF32, CoeffsToValuesFirstF32,
+		BarycentricWeightsFirstF32, BarycentricWeightsSecondF32,
+		BarycentricEvalF32, BarycentricEvalFirstF32,
+		DerivativeF32, IntegralF32,
+		DefiniteIntegralF32, SeriesAddF32,
+		SeriesMultiplyF32, HessenbergEigenvaluesF32,
+		RootsF32, FromFnF32,
 		FromFnAdaptiveF32,
 	})
 }
@@ -378,13 +358,19 @@ func compare(t *testing.T, x, y, w, b []float64) {
 	if len(x) != len(w) || len(y) != len(w) {
 		t.Fatalf("lengths %d %d want %d", len(x), len(y), len(w))
 	}
-	for i, oracle := range w {
+	for i, a := range x {
+		if i >= len(y) || i >= len(w) {
+			t.Fatal("short result")
+			return
+		}
+		oracle := w[i]
+		v := y[i]
 		bound := b[0]
 		if len(b) > 1 {
 			bound = b[i]
 		}
-		if !(math.Abs(x[i]-oracle) <= bound && math.Abs(y[i]-oracle) <= bound && math.Abs(x[i]-y[i]) <= 2*bound) {
-			t.Fatalf("index %d: %g / %g oracle %g bound %g", i, x[i], y[i], oracle, bound)
+		if !(math.Abs(a-oracle) <= bound && math.Abs(v-oracle) <= bound && math.Abs(a-v) <= 2*bound) {
+			t.Fatalf("index %d: %g / %g oracle %g bound %g", i, a, v, oracle, bound)
 		}
 	}
 }

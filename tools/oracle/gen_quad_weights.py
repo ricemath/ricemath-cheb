@@ -2,13 +2,16 @@
 import argparse
 import datetime as dt
 import platform
+from importlib import import_module
 from pathlib import Path
+from typing import Any
 
-import mpmath as mp
 import numpy as np
 
+mp: Any = import_module("mpmath")
 
-def oracle(n: int, *, first: bool) -> list[mp.mpf]:
+
+def oracle(n: int, *, first: bool) -> list:
     """Integrate each cardinal polynomial at 60 digits (route O)."""
     nodes = [mp.mpf(0)] if n == 1 else [
         -mp.cos(mp.pi * ((2*j+1)/(mp.mpf(2)*n) if first else mp.mpf(j)/(n-1)))
@@ -32,7 +35,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
 args, mp.mp.dps = parser.parse_args(), 60
 rows = {suffix: [] for suffix in ("", "_f32")}
-for n in [*range(1, 34), 64, 129]:
+for n in (*range(1, 34), 64, 129):
     values = []
     for first in (False, True):
         o = list(map(float, oracle(n, first=first)))
@@ -56,7 +59,7 @@ for suffix, lines in rows.items():
                  for n, error in ((0, "EmptySlice:out"), (4098, "TooLarge:out")))
     header = (f"# gen_quad_weights.py v1; Python {platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy {np.__version__}; sympy unused; {args.date}; "
-              "60 dps; O=mp.quad Lagrange; X=numpy moment solve; f32=rounded f64; "
+              f"{mp.mp.dps} dps; O=mp.quad Lagrange; X=numpy moment solve; f32=rounded f64; "
               "key n CC_O CC_X Fejer_O Fejer_X eps k; bound=k*eps; "
               "k=2^ceil(log2(max(16,4*typed_mirror_error/eps)))\n")
     (Path(__file__).resolve().parents[2]/"tests"/"data"/f"quad_weights{suffix}.tsv").write_text(

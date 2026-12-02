@@ -64,10 +64,10 @@ func TestHessenbergEigenvaluesReplaysTheFixtures(t *testing.T) {
 func eigenInputErrors[T Float](t *testing.T) {
 	t.Helper()
 	cases := []struct {
-		name string
+		name         string
 		n, h, re, im int
-		bad T
-		want error
+		bad          T
+		want         error
 	}{
 		{"empty", 0, 1, 1, 1, 1, &EmptySliceError{Name: "h"}},
 		{"negative", -1, 1, 1, 1, 1, &InvalidInputError{Name: "n", Reason: "must be nonnegative"}},
@@ -83,16 +83,30 @@ func eigenInputErrors[T Float](t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			h, re, im := make([]T, c.h), make([]T, c.re), make([]T, c.im)
 			h[0] = c.bad
-			for i := range re { re[i] = 7 }
-			for i := range im { im[i] = 9 }
+			for i := range re {
+				re[i] = 7
+			}
+			for i := range im {
+				im[i] = 9
+			}
 			err := HessenbergEigenvalues(h, c.n, re, im)
 			target := reflect.New(reflect.TypeOf(c.want))
 			if !errors.As(err, target.Interface()) || !reflect.DeepEqual(err, c.want) {
 				t.Fatalf("got %v, want %v", err, c.want)
 			}
-			if !(h[0] == c.bad || (isNaN(h[0]) && isNaN(c.bad))) { t.Fatal("matrix changed") }
-			for _, v := range re { if v != 7 { t.Fatal("re changed") } }
-			for _, v := range im { if v != 9 { t.Fatal("im changed") } }
+			if !(h[0] == c.bad || (isNaN(h[0]) && isNaN(c.bad))) {
+				t.Fatal("matrix changed")
+			}
+			for _, v := range re {
+				if v != 7 {
+					t.Fatal("re changed")
+				}
+			}
+			for _, v := range im {
+				if v != 9 {
+					t.Fatal("im changed")
+				}
+			}
 		})
 	}
 }
@@ -109,14 +123,24 @@ func eigenBoundaries[T Float](t *testing.T) {
 		for _, scale := range []T{0, T(0x1p-120), 1, T(0x1p120)} {
 			h, re, im := make([]T, n*n), make([]T, n), make([]T, n)
 			for i := range n {
-				h[i*n+i] = T(T(n-i)/T(n))*scale
-				for j := 0; j < i-1; j++ { h[i*n+j] = T(math.NaN()) }
+				h[i*n+i] = T(T(n-i)/T(n)) * scale
+				for j := 0; j < i-1; j++ {
+					h[i*n+j] = T(math.NaN())
+				}
 			}
-			if err := HessenbergEigenvalues(h, n, re, im); err != nil { t.Fatal(err) }
+			if err := HessenbergEigenvalues(h, n, re, im); err != nil {
+				t.Fatal(err)
+			}
 			for i := range n {
-				want := T(T(i+1)/T(n))*scale
-				if re[i] != want || im[i] != 0 { t.Fatalf("n=%d: got (%g,%g), want (%g,0)", n, re[i], im[i], want) }
-				for j := 0; j < i-1; j++ { if h[i*n+j] != 0 { t.Fatal("lower entry not cleared") } }
+				want := T(T(i+1)/T(n)) * scale
+				if re[i] != want || im[i] != 0 {
+					t.Fatalf("n=%d: got (%g,%g), want (%g,0)", n, re[i], im[i], want)
+				}
+				for j := 0; j < i-1; j++ {
+					if h[i*n+j] != 0 {
+						t.Fatal("lower entry not cleared")
+					}
+				}
 			}
 		}
 	}

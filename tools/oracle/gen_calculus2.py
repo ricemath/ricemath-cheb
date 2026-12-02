@@ -1,41 +1,27 @@
 """Generate calculus extension rows from exact rational definitions."""
-
 import argparse
 import datetime as dt
 import platform
 from fractions import Fraction as Rat
 from pathlib import Path
-
 import numpy as np
 from numpy.polynomial import chebyshev as ch
-
-
 def differentiate(c: list[Rat], half: Rat) -> list[Rat]:
     """Sum the coefficients of k U_(k-1), independently of the C9 recurrence."""
-    return [
-        sum(
-            (
-                Rat(k * (1 if j == 0 else 2)) * c[k] / half
-                for k in range(j + 1, len(c), 2)
-            ),
-            Rat(0),
-        )
-        for j in range(len(c))
-    ]
-
-
+    return [sum((k * (1 if j == 0 else 2) * c[k] / half
+                 for k in range(j + 1, len(c), 2)), Rat(0)) for j in range(len(c))]
 def evaluate(c: list[Rat], x: Rat) -> Rat:
     """Evaluate by forward Chebyshev polynomials in exact arithmetic."""
     previous, current, result = Rat(1), x, c[0]
-    for k in range(1, len(c)): result += c[k] * current
+    for k in range(1, len(c)):
+        result += c[k] * current
         previous, current = current, 2 * x * current - previous
     return result
-
-
 def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
     """Return oracle and numpy values with independently measured bounds."""
     result = []
-    for i in range(8): n = (1, 2, 3, 7, 16, 30)[i % 6]
+    for i in range(8):
+        n = (1, 2, 3, 7, 16, 30)[i % 6]
         a, b = map(Rat, ((-1, 1), (0, 4), (1000, 1001))[(i // 3 + i) % 3])
         half, mid = (b - a) / 2, (a + b) / 2
         c = [Rat(float(dtype(((k * 7 + i) % 19 - 9) / 17))) for k in range(n)]
@@ -45,7 +31,8 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         m = (0, 1, 2, n)[i % 4]
         d = differentiate(c, half)
         dm = c
-        for _ in range(min(m, n)): dm = differentiate(dm, half)
+        for _ in range(min(m, n)):
+            dm = differentiate(dm, half)
         primitive = [Rat(0)] + [
             (c[k - 1] * (2 if k == 1 else 1) - (c[k + 1] if k + 1 < n else 0)) / (2 * k)
             for k in range(1, n + 1)
@@ -62,39 +49,23 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         dscale = sum((k * k * abs(c[k]) for k in range(n)), Rat(0)) / half
         map_term = abs(evaluate(differentiate(d, half), x)) * (abs(u) + abs(mid) + half)
         cases = [
-            ( "derivative_at", [evaluate(d, x)], [ch.chebval(nx, nd)], eps * (dscale + map_term), ),
-            (
-                "derivative_n",
-                dm,
-                ch.chebder(nc, m=m, scl=dtype(1 / float(half))),
-                eps * max(scale, sum(map(abs, dm))),
-            ),
-            (
-                "integral_between",
-                [half * (evaluate(primitive, y) - evaluate(primitive, x))],
-                [ch.chebval(ny, ni) - ch.chebval(nx, ni)],
-                eps * half * scale,
-            ),
+            ("derivative_at", [evaluate(d, x)], [ch.chebval(nx, nd)], eps * (dscale + map_term)),
+            ("derivative_n", dm, ch.chebder(nc, m=m, scl=dtype(1 / float(half))),
+             eps * max(scale, sum(map(abs, dm)))),
+            ("integral_between", [half * (evaluate(primitive, y) - evaluate(primitive, x))],
+             [ch.chebval(ny, ni) - ch.chebval(nx, ni)], eps * half * scale),
         ]
-        for op, exact, mirror, rational_unit in cases: values = list(map(float, mirror))
+        for op, exact, mirror, rational_unit in cases:
+            values = list(map(float, mirror))
             values += [0.0] * (len(exact) - len(values))
             unit = float(rational_unit) or float(eps)
             error = max( abs(float(o) - z) / unit for o, z in zip(exact, values, strict=True) )
             bound = 16
-            while bound < 4 * error: bound *= 2
-            fields = [
-                op,
-                str(float(a)),
-                str(float(b)),
-                ",".join(map(str, map(float, c))),
-                str(float(u)),
-                str(float(v)),
-                str(m),
-                ",".join(map(str, map(float, exact))),
-                ",".join(map(str, values)),
-                str(unit),
-                str(bound),
-            ]
+            while bound < 4 * error:
+                bound *= 2
+            fields = [op, str(float(a)), str(float(b)), ",".join(map(str, map(float, c))),
+                      str(float(u)), str(float(v)), str(m), ",".join(map(str, map(float, exact))),
+                      ",".join(map(str, values)), str(unit), str(bound)]
             result.append("\t".join(fields))
     for op, coeffs, u, v, error in [
         ("derivative_at", "", "nan", "0", "EmptySlice:coeffs"),
@@ -106,9 +77,8 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
     ]:
         result.append( f"{op}\t-1\t1\t{coeffs}\t{u}\t{v}\t0\t{error}\t-\t0\t0" )
     return result
-
-
-def main() -> None: """Write both files with a reproducible date and provenance header."""
+def main() -> None:
+    """Write both files with a reproducible date and provenance header."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
     args = parser.parse_args()
@@ -117,14 +87,13 @@ def main() -> None: """Write both files with a reproducible date and provenance 
     for dtype, suffix in [(np.float64, ""), (np.float32, "_f32")]:
         header = (
             f"# generator: tools/oracle/gen_calculus2.py 1.0; Python {platform.python_version()}; "
-            f"numpy {np.__version__}; date {args.date}; precision: exact Rats\n"
-            "# O: exact Rats; X: numpy chebder/chebval/chebint; rounded inputs\n"
+            f"numpy {np.__version__}; date {args.date}; precision: exact Fractions\n"
+            "# O: exact Fractions; X: numpy chebder/chebval/chebint; rounded inputs\n"
             "# unit: eps*sum(k^2|c_k|)/half plus C7 map term for point derivative; "
             "eps*max(sum|c|,sum|d_m|) for order m; eps*half*sum|c| for integral\n"
             "# bound: k is a power of two >= 4 times numpy error/unit, at least 16\n"
             "# op a b coeffs u v m oracle numpy unit k (tab separated)\n"
         )
         (root / f"calculus2{suffix}.tsv").write_text( header + "\n".join(rows(dtype)) + "\n" )
-
-
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()

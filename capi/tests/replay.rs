@@ -227,9 +227,9 @@ macro_rules! result {
     };
 }
 macro_rules! foreign {
-    (unit, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a),*) }};
-    (scalar, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0]) }};
-    (roots, $f:expr, $y:ident, $count:ident, $($a:expr),*) => { ($f)($($a,)* &mut $count) };
+    (unit, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* core::ptr::null_mut()) }};
+    (scalar, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0], core::ptr::null_mut()) }};
+    (roots, $f:expr, $y:ident, $count:ident, $($a:expr),*) => { ($f)($($a,)* &mut $count, core::ptr::null_mut()) };
 }
 macro_rules! replay {
     ($test:ident, $t:ty, $choose:ident, $suffix:literal, $d:tt) => {

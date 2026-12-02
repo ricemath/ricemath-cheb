@@ -120,9 +120,9 @@ macro_rules! replay {
                     // SAFETY: the probe, count, and disjoint vectors live through the call.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &mut len)
+                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &mut len, core::ptr::null_mut())
                         } else {
-                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch))
+                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch), core::ptr::null_mut())
                         }
                     };
                     let routine = if adaptive { "from_fn_adaptive" } else { "from_fn" };
@@ -154,9 +154,9 @@ macro_rules! replay {
                     // SAFETY: all buffers and the probe are live and exclusive.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(f, ctx, iv, 0.001, output(&mut c), output(&mut w), &mut len)
+                            $adaptive(f, ctx, iv, 0.001, output(&mut c), output(&mut w), &mut len, core::ptr::null_mut())
                         } else {
-                            $fixed(f, ctx, iv, output(&mut c), output(&mut w))
+                            $fixed(f, ctx, iv, output(&mut c), output(&mut w), core::ptr::null_mut())
                         }
                     };
                     if status != if null { 263 } else { 257 }

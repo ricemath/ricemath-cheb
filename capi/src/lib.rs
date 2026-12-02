@@ -250,23 +250,35 @@ fn error_code(kind: i32, name: &str, args: &[&str]) -> i32 {
         .unwrap_or(0)
         * 256
 }
-fn run(args: &[&str], f: impl FnOnce() -> Boundary) -> i32 {
+fn run(args: &[&str], f: impl FnOnce() -> Boundary) -> Result<(), Fault> {
     match catch_unwind(AssertUnwindSafe(f)) {
-        Ok(Ok(())) => RM_CHEB_OK,
-        Ok(Err(Failure::Core(e))) => {
-            let name = match &e {
-                Error::InvalidInput { name, .. }
-                | Error::TooLarge { name, .. }
-                | Error::LengthMismatch { name, .. }
-                | Error::SliceTooShort { name, .. }
-                | Error::EmptySlice { name } => *name,
-                _ => "",
-            };
-            error_code(error_status(&e), name, args)
-        }
-        Ok(Err(Failure::Null(name))) => error_code(RM_CHEB_NULL_POINTER, name, args),
-        Err(_) => RM_CHEB_PANIC,
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(Failure::Core(e))) => Err(fault_of(&e, args)),
+        Ok(Err(Failure::Null(name))) => Err(Fault {
+            code: error_code(RM_CHEB_NULL_POINTER, name, args),
+            field: name,
+            reason: "the pointer is null",
+            expected: None,
+            found: None,
+        }),
+        Err(_) => Err(Fault {
+            code: RM_CHEB_PANIC,
+            field: "",
+            reason: "the library had an internal error",
+            expected: None,
+            found: None,
+        }),
     }
+}
+fn finish(result: Result<(), Fault>, detail: *mut RmChebErrorDetail) -> i32 {
+    let fault = result.err().unwrap_or(Fault {
+        code: RM_CHEB_OK, field: "", reason: "", expected: None, found: None,
+    });
+    if !detail.is_null() {
+        // SAFETY: the export caller guarantees aligned, writable, disjoint detail storage.
+        unsafe { detail.write(fault.detail()) };
+    }
+    fault.code
 }
 /// Return the kind carried by a complete error code.
 #[unsafe(no_mangle)]
@@ -441,9 +453,10 @@ macro_rules! exports {
 # Safety
 Each slice must point to len valid values; a null pointer is permitted for length zero. Nonempty slices must be aligned and live. Output, work, and in-out slices must be writable and must not overlap any other slice of the call. Scalar outputs must be aligned and writable when nonnull.")]
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name($($arg: exports!(@ty $kind, $t)),*) -> i32 {
+        pub unsafe extern "C" fn $name($($arg: exports!(@ty $kind, $t),)* detail: *mut RmChebErrorDetail) -> i32 {
             // SAFETY: the C caller guarantees the documented storage requirements.
-            run(&[$(stringify!($arg)),*], || unsafe { exports!(@call $helper, $core, $($arg),* $(, $names)?) })
+            let result = run(&[$(stringify!($arg)),*], || unsafe { exports!(@call $helper, $core, $($arg),* $(, $names)?) });
+            finish(result, detail)
         }
     };
 }
@@ -503,6 +516,10 @@ macro_rules! callback_export {
         ///
         /// # Safety
         ///
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not overlap another argument (not checked).
+        /// A thread or task uses its own struct for each call in progress.
+        /// A callback that calls the library again uses a different struct.
+        /// The outer struct is written once, at the end of the outer call.
         /// `f` must be safe to call with `ctx` for each `t` in the interval.
         /// `coeffs` and `work` must point to `len` values each and must not overlap.
         #[unsafe(no_mangle)]
@@ -512,8 +529,9 @@ macro_rules! callback_export {
             interval: RmChebInterval<$t>,
             coeffs: RmChebSliceMut<$t>,
             work: RmChebSliceMut<$t>,
+            detail: *mut RmChebErrorDetail,
         ) -> i32 {
-            run(&["f", "ctx", "interval", "coeffs", "work"], || {
+            let result = run(&["f", "ctx", "interval", "coeffs", "work"], || {
                 let f = require_fn(f)?;
                 let closure = c_closure(f, ctx);
                 // SAFETY: the C caller guarantees writable slices that do not overlap.
@@ -522,7 +540,8 @@ macro_rules! callback_export {
                         ricemath_cheb::construct::from_fn(g, iv, c, w)
                     })
                 }
-            })
+            });
+            finish(result, detail)
         }
     };
     ($name:ident, $t:ty, adaptive) => {
@@ -536,6 +555,10 @@ macro_rules! callback_export {
         ///
         /// # Safety
         ///
+        /// `detail` is null, or aligned and valid for a write of one struct, and it does not overlap another argument (not checked).
+        /// A thread or task uses its own struct for each call in progress.
+        /// A callback that calls the library again uses a different struct.
+        /// The outer struct is written once, at the end of the outer call.
         /// `f` must be safe to call with `ctx` for each `t` in the interval.
         /// `coeffs` and `work` must point to `len` values each and must not overlap.
         /// A nonnull `len` must be aligned and writable.
@@ -548,8 +571,9 @@ macro_rules! callback_export {
             coeffs: RmChebSliceMut<$t>,
             work: RmChebSliceMut<$t>,
             len: *mut usize,
+            detail: *mut RmChebErrorDetail,
         ) -> i32 {
-            run(
+            let result = run(
                 &["f", "ctx", "interval", "tol", "coeffs", "work", "len"],
                 || {
                     let f = require_fn(f)?;
@@ -567,7 +591,8 @@ macro_rules! callback_export {
                     unsafe { len.write(n) };
                     Ok(())
                 },
-            )
+            );
+            finish(result, detail)
         }
     };
 }
@@ -916,21 +941,21 @@ mod tests {
                 let mut out = [0.0; 3];
                 let mut work = [0.0; 3];
                 let iv = RmChebInterval { a: 2.0, b: 1.0 };
-                assert_eq!(call!($eval(input(&[]), 0.0, &raw mut y)), 261);
+                assert_eq!(call!($eval(input(&[]), 0.0, &raw mut y, ptr::null_mut())), 261);
                 assert_eq!(y, 99.0);
-                assert_eq!(call!($eval(input(&c), 0.0, ptr::null_mut())), 775);
-                assert_eq!(call!($on(iv, input(&c), 0.0, &raw mut y)), 257);
+                assert_eq!(call!($eval(input(&c), 0.0, ptr::null_mut(), ptr::null_mut())), 775);
+                assert_eq!(call!($on(iv, input(&c), 0.0, &raw mut y, ptr::null_mut())), 257);
                 assert_eq!(y, 99.0);
-                assert_eq!(call!($transform(input(&c), output(&mut out))), 515);
+                assert_eq!(call!($transform(input(&c), output(&mut out), ptr::null_mut())), 515);
                 let mut large: Vec<$t> = vec![0.0; 4098];
-                assert_eq!(call!($points(output(&mut large))), 258);
+                assert_eq!(call!($points(output(&mut large), ptr::null_mut())), 258);
                 assert_eq!(
                     call!($from(
                         None,
                         ptr::null_mut(),
                         iv,
                         output(&mut out),
-                        output(&mut work)
+                        output(&mut work), ptr::null_mut()
                     )),
                     263
                 );
@@ -941,7 +966,7 @@ mod tests {
                         ptr::null_mut(),
                         iv,
                         output(&mut out),
-                        output(&mut work)
+                        output(&mut work), ptr::null_mut()
                     )),
                     257
                 );
@@ -951,7 +976,7 @@ mod tests {
                         input(&c),
                         output(&mut out),
                         output(&mut work),
-                        ptr::null_mut()
+                        ptr::null_mut(), ptr::null_mut()
                     )),
                     1287
                 );
@@ -1011,37 +1036,37 @@ mod tests {
             fn $test() {
                 let mut a: [$t; 5] = [0.0; 5]; let mut b = a;
                 {
-                    let pairs: [(unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32, fn(&mut [$t]) -> Core); 2] = [($first, ricemath_cheb::chebyshev_points_first::<$t>), ($second, ricemath_cheb::chebyshev_points_second::<$t>)];
+                    let pairs: [(unsafe extern "C" fn(RmChebSliceMut<$t>, *mut RmChebErrorDetail) -> i32, fn(&mut [$t]) -> Core); 2] = [($first, ricemath_cheb::chebyshev_points_first::<$t>), ($second, ricemath_cheb::chebyshev_points_second::<$t>)];
                     for (c, r) in pairs {
-                        assert_eq!(call!(c(output(&mut a))), 0); r(&mut b).unwrap();
+                        assert_eq!(call!(c(output(&mut a), ptr::null_mut())), 0); r(&mut b).unwrap();
                         assert_eq!(a.map(<$t>::to_bits), b.map(<$t>::to_bits));
                     }
                     let coeffs: [$t; 3] = [0.5, -0.25, 0.125]; let mut y: $t = 99.0;
-                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y)), 0);
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y, ptr::null_mut())), 0);
                     assert_eq!(y.to_bits(), ricemath_cheb::eval_series(&coeffs, 0.3).unwrap().to_bits());
                     let iv = RmChebInterval { a: 0.0, b: 2.0 };
-                    assert_eq!(call!($on(iv, input(&coeffs), 1.5, &raw mut y)), 0);
+                    assert_eq!(call!($on(iv, input(&coeffs), 1.5, &raw mut y, ptr::null_mut())), 0);
                     assert_eq!(y.to_bits(), ricemath_cheb::eval_series_on(ricemath_cheb::Interval::new(0.0, 2.0).unwrap(), &coeffs, 1.5).unwrap().to_bits());
                     $(let values: [$t; 4] = [1.0, 2.0, 4.0, 3.0]; let mut a: [$t; 4] = [0.0; 4]; let mut b = a;
-                    assert_eq!(call!($c(input(&values), output(&mut a))), 0); ricemath_cheb::$r(&values, &mut b).unwrap();
+                    assert_eq!(call!($c(input(&values), output(&mut a), ptr::null_mut())), 0); ricemath_cheb::$r(&values, &mut b).unwrap();
                     assert_eq!(a.map(<$t>::to_bits), b.map(<$t>::to_bits));
-                    assert_eq!(call!($c(input(&values), output(&mut a[..3]))), 515);)+
+                    assert_eq!(call!($c(input(&values), output(&mut a[..3]), ptr::null_mut())), 515);)+
                     for (len, status) in [(0, 261), (3, 263)] {
-                        y = 99.0; assert_eq!(call!($eval(RmChebSlice { ptr: ptr::null(), len }, 0.3, &raw mut y)), status);
+                        y = 99.0; assert_eq!(call!($eval(RmChebSlice { ptr: ptr::null(), len }, 0.3, &raw mut y, ptr::null_mut())), status);
                         assert_eq!(y, 99.0);
                     }
-                    assert_eq!(call!($eval(RmChebSlice { ptr: coeffs.as_ptr(), len: usize::MAX }, 0.3, &raw mut y)), 257);
+                    assert_eq!(call!($eval(RmChebSlice { ptr: coeffs.as_ptr(), len: usize::MAX }, 0.3, &raw mut y, ptr::null_mut())), 257);
                       assert_eq!(y, 99.0);
-                    assert_eq!(call!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&coeffs), 1.5, &raw mut y)), 257);
+                    assert_eq!(call!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&coeffs), 1.5, &raw mut y, ptr::null_mut())), 257);
                      assert_eq!(y, 99.0);
-                    assert_eq!(call!($on(iv, RmChebSlice { ptr: ptr::null(), len: 1 }, 1.0, ptr::null_mut())), 1031);
+                    assert_eq!(call!($on(iv, RmChebSlice { ptr: ptr::null(), len: 1 }, 1.0, ptr::null_mut(), ptr::null_mut())), 1031);
 
-                    assert_eq!(call!($eval(input(&coeffs), 0.3, ptr::null_mut())), 775);
-                    let mut large = vec![0.0; 4098]; assert_eq!(call!($first(output(&mut large))), 258);
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, ptr::null_mut(), ptr::null_mut())), 775);
+                    let mut large = vec![0.0; 4098]; assert_eq!(call!($first(output(&mut large), ptr::null_mut())), 258);
 
-                    assert_eq!(run(&[], || panic!("boundary test")), 8);
+                    assert_eq!(finish(run(&[], || panic!("boundary test")), ptr::null_mut()), 8);
 
-                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y)), 0);
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y, ptr::null_mut())), 0);
                 }
             }
         };
@@ -1065,12 +1090,12 @@ mod tests {
                 type Calc = unsafe extern "C" fn(
                     RmChebInterval<$t>,
                     RmChebSlice<$t>,
-                    RmChebSliceMut<$t>,
+                    RmChebSliceMut<$t>, *mut RmChebErrorDetail,
                 ) -> i32;
                 type Alg = unsafe extern "C" fn(
                     RmChebSlice<$t>,
                     RmChebSlice<$t>,
-                    RmChebSliceMut<$t>,
+                    RmChebSliceMut<$t>, *mut RmChebErrorDetail,
                 ) -> i32;
                 fn bits(a: &[$t], b: &[$t]) {
                     assert_eq!(a.len(), b.len());
@@ -1102,38 +1127,38 @@ mod tests {
                     // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
                     unsafe {
                         let weights: [(
-                            unsafe extern "C" fn(RmChebSliceMut<$t>) -> i32,
+                            unsafe extern "C" fn(RmChebSliceMut<$t>, *mut RmChebErrorDetail) -> i32,
                             fn(&mut [$t]) -> _,
                         ); 2] = [
                             ($w1, cheb::barycentric_weights_first::<$t>),
                             ($w2, cheb::barycentric_weights_second::<$t>),
                         ];
                         for (export, reference) in weights {
-                            assert_eq!(export(output(&mut a)), 0);
+                            assert_eq!(export(output(&mut a), ptr::null_mut()), 0);
                             reference(&mut b).unwrap();
                             bits(&a, &b);
                         }
                         let values = [<$t>::from(2.0f32), 5.0, 7.0];
                         let mut value = <$t>::from(19.0f32);
                         let evals: [(
-                            unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t) -> i32,
+                            unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t, *mut RmChebErrorDetail) -> i32,
                             fn(&[$t], $t) -> _,
                         ); 2] = [
                             ($ev, cheb::barycentric_eval::<$t>),
                             ($ef, cheb::barycentric_eval_first::<$t>),
                         ];
                         for (export, reference) in evals {
-                            assert_eq!(export(input(&values), 0.25, &mut value), 0);
+                            assert_eq!(export(input(&values), 0.25, &mut value, ptr::null_mut()), 0);
                             bits(&[value], &[reference(&values, 0.25).unwrap()]);
                         }
                         let calculus: [(Calc, fn(Interval<$t>, &[$t], &mut [$t]) -> _, usize); 2] =
                             [($der, cheb::derivative::<$t>, 3), ($int, cheb::integral::<$t>, 4)];
                         for (export, reference, n) in calculus {
-                            assert_eq!(export(iv, input(&c), output(&mut a[..n])), 0);
+                            assert_eq!(export(iv, input(&c), output(&mut a[..n]), ptr::null_mut()), 0);
                             reference(ci, &c, &mut b[..n]).unwrap();
                             bits(&a[..n], &b[..n]);
                         }
-                        assert_eq!($def(iv, input(&c), &mut value), 0);
+                        assert_eq!($def(iv, input(&c), &mut value, ptr::null_mut()), 0);
                         bits(&[value], &[cheb::definite_integral(ci, &c).unwrap()]);
                     }
                 }
@@ -1150,7 +1175,7 @@ mod tests {
                         ];
                         for (export, reference, rhs, n) in algebra {
                             let lhs = [<$t>::from(1.0f32), 2.0];
-                            assert_eq!(export(input(&lhs), input(rhs), output(&mut a[..n])), 0);
+                            assert_eq!(export(input(&lhs), input(rhs), output(&mut a[..n]), ptr::null_mut()), 0);
                             reference(&lhs, rhs, &mut b[..n]).unwrap();
                             bits(&a[..n], &b[..n]);
                         }
@@ -1160,7 +1185,7 @@ mod tests {
                         let mut im = re;
                         let mut rc = re;
                         let mut ic = re;
-                        assert_eq!($eig(output(&mut h), 2, output(&mut re), output(&mut im)), 0);
+                        assert_eq!($eig(output(&mut h), 2, output(&mut re), output(&mut im), ptr::null_mut()), 0);
                         cheb::hessenberg_eigenvalues(&mut hc, 2, &mut rc, &mut ic).unwrap();
                         bits(&h, &hc);
                         bits(&re, &rc);
@@ -1175,7 +1200,7 @@ mod tests {
                         for (coeffs, expected) in root_cases {
                             let out = output(&mut a);
                             assert_eq!(
-                                $roots(unit, input(coeffs), out, output(&mut work), &mut count),
+                                $roots(unit, input(coeffs), out, output(&mut work), &mut count, ptr::null_mut()),
                                 0
                             );
                             let n = cheb::roots(Interval::unit(), coeffs, &mut b, &mut wc).unwrap();
@@ -1204,7 +1229,7 @@ mod tests {
                                 input(&t2),
                                 output(&mut a),
                                 output(&mut work[..1]),
-                                &mut count
+                                &mut count, ptr::null_mut()
                             ),
                             cheb::roots(Interval::unit(), &t2, &mut b, &mut wc[..1]),
                             4,
@@ -1218,7 +1243,7 @@ mod tests {
                                 input(&zero),
                                 output(&mut a),
                                 output(&mut work),
-                                &mut count
+                                &mut count, ptr::null_mut()
                             ),
                             cheb::roots(Interval::unit(), &zero, &mut b, &mut wc),
                             1,
@@ -1232,7 +1257,7 @@ mod tests {
                                 input(&t2),
                                 output(&mut a),
                                 output(&mut work),
-                                ptr::null_mut()
+                                ptr::null_mut(), ptr::null_mut()
                             ),
                             1287
                         );
@@ -1245,7 +1270,7 @@ mod tests {
                             len: 3,
                         };
                         assert_eq!(
-                            $roots(iv, bad, output(&mut a), output(&mut work), ptr::null_mut()),
+                            $roots(iv, bad, output(&mut a), output(&mut work), ptr::null_mut(), ptr::null_mut()),
                             1287
                         );
                     }
@@ -1267,7 +1292,7 @@ mod tests {
                     // SAFETY: all slices are valid and disjoint; scalar outputs are writable.
                     unsafe {
                         error!(
-                            $der(iv, input(&c), output(&mut a[..2])),
+                            $der(iv, input(&c), output(&mut a[..2]), ptr::null_mut()),
                             cheb::derivative(ci, &c, &mut b[..2]),
                             3,
                             2
@@ -1275,7 +1300,7 @@ mod tests {
 
                         for n in [0, 257] {
                             error!(
-                                $eig(output(&mut h), n, output(&mut re), output(&mut im)),
+                                $eig(output(&mut h), n, output(&mut re), output(&mut im), ptr::null_mut()),
                                 cheb::hessenberg_eigenvalues(&mut hc, n, &mut rc, &mut ic),
                                 if n == 0 { 5 } else { 2 },
                                 if n == 0 { 0 } else { 1 }
@@ -1286,13 +1311,13 @@ mod tests {
                             len: 0,
                         };
                         error!(
-                            $mul(input(&c), input(&c), empty),
+                            $mul(input(&c), input(&c), empty, ptr::null_mut()),
                             cheb::series_multiply(&c, &c, &mut []),
                             5,
                             2
                         );
                         error!(
-                            $ev(input(&values), <$t>::NAN, &mut value),
+                            $ev(input(&values), <$t>::NAN, &mut value, ptr::null_mut()),
                             cheb::barycentric_eval(&values, <$t>::NAN),
                             1,
                             1
@@ -1385,7 +1410,7 @@ mod tests {
                             len: 0,
                         },
                         0.0,
-                        &mut y,
+                        &mut y, ptr::null_mut(),
                     );
                 }
                 t * t
@@ -1437,7 +1462,7 @@ mod tests {
                             ctx,
                             on,
                             output(&mut coeffs),
-                            output(&mut work)
+                            output(&mut work), ptr::null_mut()
                         ),
                         0
                     );
@@ -1461,7 +1486,7 @@ mod tests {
                             $tol,
                             output(&mut coeffs),
                             output(&mut work),
-                            &mut len
+                            &mut len, ptr::null_mut()
                         ),
                         0
                     );
@@ -1492,7 +1517,7 @@ mod tests {
                             $tol,
                             output(&mut coeffs),
                             output(&mut work),
-                            &mut len
+                            &mut len, ptr::null_mut()
                         ), 263);
 
 
@@ -1505,7 +1530,7 @@ mod tests {
                             $tol,
                             output(&mut coeffs),
                             output(&mut work),
-                            ptr::null_mut()
+                            ptr::null_mut(), ptr::null_mut()
                         ), 263);
 
                     assert_eq!(calls, 0);
@@ -1516,20 +1541,20 @@ mod tests {
                             $tol,
                             output(&mut coeffs),
                             output(&mut work),
-                            ptr::null_mut()
+                            ptr::null_mut(), ptr::null_mut()
                         ), 1799);
 
 
                     assert_eq!(calls, 0);
                     calls = 0;
-                    assert_eq!($from(None, ctx, on, output(&mut coeffs), output(&mut work)), 263);
+                    assert_eq!($from(None, ctx, on, output(&mut coeffs), output(&mut work), ptr::null_mut()), 263);
 
                     assert_eq!(calls, 0);
 
                     let mut kept = [<$t>::from(19.0f32), 18.0, 17.0, 16.0, 15.0];
                     let saved = kept;
                     let mut short_w = [<$t>::from(7.0f32); 5];
-                    assert_eq!($from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w)), 257);
+                    assert_eq!($from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w), ptr::null_mut()), 257);
 
 
                     bits(&kept, &saved);
@@ -1542,7 +1567,7 @@ mod tests {
                             $tol,
                             output(&mut coeffs),
                             output(&mut work),
-                            &mut len
+                            &mut len, ptr::null_mut()
                         ), 257);
 
                     assert_eq!(len, 19);
@@ -1558,7 +1583,7 @@ mod tests {
                             $tol,
                             output(&mut short),
                             output(&mut work),
-                            &mut len
+                            &mut len, ptr::null_mut()
                         ), 1284);
 
 
@@ -1573,7 +1598,7 @@ mod tests {
                             0.0,
                             output(&mut coeffs),
                             output(&mut work),
-                            &mut len
+                            &mut len, ptr::null_mut()
                         ), 1025);
 
 
@@ -1588,7 +1613,7 @@ mod tests {
                             $tol,
                             output(&mut coeffs),
                             output(&mut work17),
-                            &mut len
+                            &mut len, ptr::null_mut()
                         ), 1540);
 
 
@@ -1604,7 +1629,7 @@ mod tests {
                             ctx,
                             on,
                             output(&mut series),
-                            output(&mut series_w)
+                            output(&mut series_w), ptr::null_mut()
                         ),
                         0
                     );

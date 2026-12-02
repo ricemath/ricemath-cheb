@@ -8,7 +8,7 @@ import mpmath as mp
 import numpy as np
 
 
-def oracle(n: int, first: bool) -> list[mp.mpf]:
+def oracle(n: int, *, first: bool) -> list[mp.mpf]:
     """Integrate each cardinal polynomial at 60 digits (route O)."""
     nodes = [mp.mpf(0)] if n == 1 else [
         -mp.cos(mp.pi * ((2*j+1)/(mp.mpf(2)*n) if first else mp.mpf(j)/(n-1)))
@@ -18,7 +18,7 @@ def oracle(n: int, first: bool) -> list[mp.mpf]:
             for j, node in enumerate(nodes)]
 
 
-def mirror(n: int, first: bool, dtype: type[np.float32] | type[np.float64]) -> list:
+def mirror(n: int, dtype: type[np.float32] | type[np.float64], *, first: bool) -> list:
     """Typed direct transpose sum; used only to set k before crate tests."""
     d = n if first else max(1, n-1)
     out = []
@@ -44,7 +44,7 @@ def main() -> None:
     for n in [*range(1, 34), 64, 129]:
         values = []
         for first in (False, True):
-            o = list(map(float, oracle(n, first)))
+            o = list(map(float, oracle(n, first=first)))
             x = np.array([0.0]) if n == 1 else -np.cos(np.pi*(
                 (np.arange(n)+0.5)/n if first else np.arange(n)/(n-1)))
             moments = np.array([2/(1-k*k) if k % 2 == 0 else 0 for k in range(n)])
@@ -57,7 +57,7 @@ def main() -> None:
             eps, factor = float(np.finfo(dtype).eps), 16
             error = max(abs(float(a)-b)/eps
                         for first, o in zip((False, True), values[::2], strict=True)
-                        for a, b in zip(mirror(n, first, dtype), o, strict=True))
+                        for a, b in zip(mirror(n, dtype, first=first), o, strict=True))
             while factor < 4*error:
                 factor *= 2
             fields = ["clenshaw_curtis_weights", str(n)] + [

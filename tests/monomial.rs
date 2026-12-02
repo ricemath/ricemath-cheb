@@ -4,7 +4,6 @@ use ricemath_cheb::algebra::{
     series_multiply_x as multiply_x, series_to_monomial as to_power,
 };
 use ricemath_cheb::{Error, Float, MAX_LEN};
-
 fn run<T: Float>(op: &str, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
     match op {
         "series_multiply_x" => multiply_x(a, out),
@@ -12,11 +11,9 @@ fn run<T: Float>(op: &str, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(),
         _ => to_power(a, out, work),
     }
 }
-
 fn numbers(s: &str) -> Vec<f64> {
     s.split(',').map(|v| v.parse().unwrap()).collect()
 }
-
 fn replay<T: Float>(text: &str) {
     let mut count = 0;
     for line in text.lines().filter(|s| !s.starts_with('#')) {
@@ -57,15 +54,10 @@ fn replay<T: Float>(text: &str) {
     }
     assert_eq!(count, 27);
 }
-
 #[test]
-fn rational_and_numpy_rows() {
+fn rational_numpy_properties_and_errors() {
     replay::<f64>(include_str!("data/monomial.tsv"));
     replay::<f32>(include_str!("data/monomial_f32.tsv"));
-}
-
-#[test]
-fn identities_and_integer_polynomials() {
     for n in 1..=21 {
         let mut c = vec![0.0_f64; n];
         *c.last_mut().unwrap() = 1.0;
@@ -81,10 +73,6 @@ fn identities_and_integer_polynomials() {
         multiply(&c, &[0.0, 1.0], &mut product).unwrap();
         assert_eq!(x, product);
     }
-}
-
-#[test]
-fn errors_precede_writes_and_work_check() {
     for op in [
         "series_multiply_x",
         "series_from_monomial",

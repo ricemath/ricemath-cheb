@@ -120,7 +120,6 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
 }
 
 /// Multiplies a Chebyshev series by the unit coordinate `x = to_unit(t)`.
-///
 /// # Usage
 /// Pass 1 to `MAX_LEN` finite coefficients and exactly `coeffs.len() + 1` output slots.
 /// The output may have `MAX_LEN + 1` slots. No interval scale is applied.
@@ -143,7 +142,6 @@ pub fn series_multiply_x<T: Float>(coeffs: &[T], out: &mut [T]) -> Result<(), Er
     *out.last_mut().ok_or(Error::EmptySlice { name: "out" })? = T::ZERO;
     multiply_x_in_place(out)
 }
-
 // The old left coefficient and the unchanged right coefficient give each new slot.
 fn multiply_x_in_place<T: Float>(out: &mut [T]) -> Result<(), Error> {
     use crate::error::{at, at_mut};
@@ -156,9 +154,7 @@ fn multiply_x_in_place<T: Float>(out: &mut [T]) -> Result<(), Error> {
     }
     Ok(())
 }
-
 /// Converts ascending power coefficients to Chebyshev coefficients by Horner steps.
-///
 /// # Usage
 /// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite values in `a` and
 /// exactly `a.len()` output slots. Conversion is ill-conditioned for large lengths.
@@ -185,9 +181,7 @@ pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Erro
     }
     Ok(())
 }
-
 /// Converts Chebyshev coefficients to ascending power coefficients.
-///
 /// # Usage
 /// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite coefficients,
 /// exactly `coeffs.len()` output slots, and at least `2 * coeffs.len()` work slots.

@@ -44,9 +44,9 @@ def generate(dtype: type, date: str) -> None:
     """Write exact values, condition units, mirror bounds and independent numpy values."""
     rng = np.random.default_rng(65053)
     lines = [
-        f"# gen_monomial.py v1; Python {platform.python_version()}; numpy {np.__version__}; {date}",
-        "# O: Fraction exact; unit=eps*abs(matrix)*abs(input); k=2^p >=16, >=4*mirror error/unit",
-        "# function input oracle unit k numpy_float64; errors: function error kind variant name",
+        f"# gen_monomial.py v1; Python {platform.python_version()}; numpy {np.__version__}; {date}; "
+        "O: Fraction; unit=eps*abs(matrix)*abs(input); k=2^p >=16, >=4*mirror error/unit; "
+        "columns: function input oracle unit k numpy; errors: function error kind variant name"
     ]
     for op, (name, mirror) in enumerate(zip(OPS, MIRRORS, strict=True)):
         sets = [[rng.uniform(-1, 1) for _ in range(n)] for n in (1, 2, 3, 5, 9, 16, 24)]
@@ -102,14 +102,9 @@ def generate(dtype: type, date: str) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def main() -> None:
-    """Generate both float formats with a required reproducible date."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True)
     args = parser.parse_args()
     for dtype in (np.float64, np.float32):
         generate(dtype, args.date)
-
-
-if __name__ == "__main__":
-    main()

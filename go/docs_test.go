@@ -14,9 +14,10 @@ type docBlock struct {
 }
 
 func goDocBlocks(text string) []docBlock {
-	var blocks []docBlock
 	fences := regexp.MustCompile("(?m)^```([^\\n]*)\\n([\\s\\S]*?)^```$")
-	for _, match := range fences.FindAllStringSubmatchIndex(text, -1) {
+	matches := fences.FindAllStringSubmatchIndex(text, -1)
+	blocks := make([]docBlock, 0, len(matches))
+	for _, match := range matches {
 		blocks = append(blocks, docBlock{
 			language: text[match[2]:match[3]],
 			text:     text[match[4]:match[5]],

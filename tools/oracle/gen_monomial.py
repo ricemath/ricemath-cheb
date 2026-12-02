@@ -45,8 +45,8 @@ def generate(dtype: type, date: str) -> None:
     rng = np.random.default_rng(65053)
     lines = [
         f"# gen_monomial.py v1; Python {platform.python_version()}; numpy {np.__version__}; {date}",
-        "# O: Fraction exact; unit=eps*abs(matrix)*abs(input); k=power of two >=16, >=4*mirror error/unit",
-        "# function input oracle unit k numpy_float64; error rows: function error kind variant name",
+        "# O: Fraction exact; unit=eps*abs(matrix)*abs(input); k=2^p >=16, >=4*mirror error/unit",
+        "# function input oracle unit k numpy_float64; errors: function error kind variant name",
     ]
     for op, (name, mirror) in enumerate(zip(OPS, MIRRORS, strict=True)):
         sets = [[rng.uniform(-1, 1) for _ in range(n)] for n in (1, 2, 3, 5, 9, 16, 24)]

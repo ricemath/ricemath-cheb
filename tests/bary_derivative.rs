@@ -54,7 +54,7 @@ fn replay<T: Float>(data: &str) {
                         nan,
                         Error::InvalidInput {
                             name: "values",
-                            reason: "must be finite",
+                            reason: "every value must be finite",
                         },
                     ),
                     "values_inf" => (
@@ -62,7 +62,7 @@ fn replay<T: Float>(data: &str) {
                         T::ZERO,
                         Error::InvalidInput {
                             name: "values",
-                            reason: "must be finite",
+                            reason: "every value must be finite",
                         },
                     ),
                     "x_nan" => (

@@ -83,11 +83,10 @@ func eigenInputErrors[T Float](t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			h, re, im := make([]T, c.h), make([]T, c.re), make([]T, c.im)
 			h[0] = c.bad
-			for i := range re {
-				re[i] = 7
-			}
-			for i := range im {
-				im[i] = 9
+			for _, buffer := range [][]T{re, im} {
+				for i := range buffer {
+					buffer[i] = 7
+				}
 			}
 			err := HessenbergEigenvalues(h, c.n, re, im)
 			target := reflect.New(reflect.TypeOf(c.want))
@@ -97,14 +96,11 @@ func eigenInputErrors[T Float](t *testing.T) {
 			if h[0] != c.bad && (!isNaN(h[0]) || !isNaN(c.bad)) {
 				t.Fatal("matrix changed")
 			}
-			for _, v := range re {
-				if v != 7 {
-					t.Fatal("re changed")
-				}
-			}
-			for _, v := range im {
-				if v != 9 {
-					t.Fatal("im changed")
+			for _, buffer := range [][]T{re, im} {
+				for _, v := range buffer {
+					if v != 7 {
+						t.Fatal("output changed")
+					}
 				}
 			}
 		})

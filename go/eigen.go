@@ -18,16 +18,18 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	if n > 256 {
 		return &TooLargeError{Name: "n", Value: n, Max: 256}
 	}
-	if err := checkLen("h", len(h), n*n); err != nil {
-		return err
+	for _, c := range []struct {
+		name            string
+		found, expected int
+	}{
+		{"h", len(h), n * n}, {"re", len(re), n}, {"im", len(im), n},
+	} {
+		if err := checkLen(c.name, c.found, c.expected); err != nil {
+			return err
+		}
 	}
-	if err := checkLen("re", len(re), n); err != nil {
-		return err
-	}
-	if err := checkLen("im", len(im), n); err != nil {
-		return err
-	}
-	if err := eigenCheckBand(h, n); err != nil {
+	largest, err := eigenCheckBand(h, n)
+	if err != nil {
 		return err
 	}
 	for i := 2; i < n; i++ {
@@ -35,7 +37,7 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 			h[i*n+j] = 0
 		}
 	}
-	factor := eigenScaleToUnit(h, n)
+	factor := eigenScaleToUnit(h, n, largest)
 	if err := eigenDriveQR(h, n, re, im); err != nil {
 		return err
 	}
@@ -49,25 +51,22 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	return nil
 }
 
-func eigenCheckBand[T Float](h []T, n int) error {
-	for i := range n {
-		for j := max(i-1, 0); j < n; j++ {
-			if err := checkFinite("h", h[i*n+j]); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// Powers of two preserve the entries exactly during normalization.
-func eigenScaleToUnit[T Float](h []T, n int) T {
+// Validate the band and find its largest absolute entry in the same scan.
+func eigenCheckBand[T Float](h []T, n int) (T, error) {
 	var largest T
 	for i := range n {
 		for j := max(i-1, 0); j < n; j++ {
+			if err := checkFinite("h", h[i*n+j]); err != nil {
+				return 0, err
+			}
 			largest = fmax(largest, abs(h[i*n+j]))
 		}
 	}
+	return largest, nil
+}
+
+// Powers of two preserve the entries exactly during normalization.
+func eigenScaleToUnit[T Float](h []T, n int, largest T) T {
 	if largest == 0 {
 		return 1
 	}
@@ -197,8 +196,8 @@ func eigenFrancisStep[T Float](h []T, n, low, high int, sum, product T) {
 		if k > low {
 			c0--
 		}
-		eigenApplyLeft(h, n, k, r, c0, high)
-		eigenApplyRight(h, n, k, r, low, min(k+3, high))
+		eigenApply(h, k*n+c0, high-c0+1, 1, n, r)
+		eigenApply(h, low*n+k, min(k+3, high)-low+1, n, 1, r)
 		if k > low {
 			h[(k+1)*n+k-1], h[(k+2)*n+k-1] = 0, 0
 		}
@@ -206,8 +205,8 @@ func eigenFrancisStep[T Float](h []T, n, low, high int, sum, product T) {
 	col := high - 2
 	x, y = h[(high-1)*n+col], h[high*n+col]
 	r := eigenReflector(x, y, T(0), 2)
-	eigenApplyLeft(h, n, high-1, r, col, high)
-	eigenApplyRight(h, n, high-1, r, low, high)
+	eigenApply(h, (high-1)*n+col, high-col+1, 1, n, r)
+	eigenApply(h, low*n+high-1, high-low+1, n, 1, r)
 	h[high*n+col] = 0
 }
 
@@ -241,42 +240,25 @@ func eigenReflector[T Float](x, y, z T, length int) eigenReflection[T] {
 	return r
 }
 
-func eigenApplyLeft[T Float](h []T, n, row int, r eigenReflection[T], c0, c1 int) {
+// Apply the reflector to count vectors. Advance by stride between vectors,
+// and by component between entries. These strides select rows or columns.
+func eigenApply[T Float](h []T, base, count, stride, component int, r eigenReflection[T]) {
 	if r.tau == 0 {
 		return
 	}
-	for j := c0; j <= c1; j++ {
-		dot := h[row*n+j]
-		dot += T(r.v1 * h[(row+1)*n+j])
-		if r.length == 3 {
-			dot += T(r.v2 * h[(row+2)*n+j])
-		}
-		step := r.tau * dot
-		h[row*n+j] -= step
-		h[(row+1)*n+j] -= T(r.v1 * step)
-		if r.length == 3 {
-			h[(row+2)*n+j] -= T(r.v2 * step)
-		}
-	}
-}
-
-func eigenApplyRight[T Float](h []T, n, col int, r eigenReflection[T], r0, r1 int) {
-	if r.tau == 0 {
-		return
-	}
-	for i := r0; i <= r1; i++ {
-		base := i*n + col
+	for range count {
 		dot := h[base]
-		dot += T(h[base+1] * r.v1)
+		dot += T(r.v1 * h[base+component])
 		if r.length == 3 {
-			dot += T(h[base+2] * r.v2)
+			dot += T(r.v2 * h[base+2*component])
 		}
 		step := r.tau * dot
 		h[base] -= step
-		h[base+1] -= T(r.v1 * step)
+		h[base+component] -= T(r.v1 * step)
 		if r.length == 3 {
-			h[base+2] -= T(r.v2 * step)
+			h[base+2*component] -= T(r.v2 * step)
 		}
+		base += stride
 	}
 }
 

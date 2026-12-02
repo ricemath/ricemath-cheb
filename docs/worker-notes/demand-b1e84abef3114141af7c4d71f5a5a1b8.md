@@ -4,3 +4,4 @@ I will map C error details to the pure Go error types and test callbacks and con
 I will run the project gate and record one benchmark run in docs/go.md.
 Read the header and Go replay helpers. The header has 21 numeric routines per precision. Added the first agreement and thread tests before the wrappers; the package must fail to compile now.
 The initial tests failed with undefined wrapper names as expected. Added all 42 direct C wrappers and per-call callback handles. Building the release C library before the focused test.
+- 2026-12-02T22:51:18Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-b1e84abef3114141af7c4d71f5a5a1b8.md, go/cgo/callbacks.go, go/cgo/chebcgo.go, go/cgo/chebcgo_test.go, go/cgo/doc.go.

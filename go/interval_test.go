@@ -36,7 +36,7 @@ func intervalMapsAndChecks[T Float](t *testing.T) {
 		t.Fatal("large interval", err)
 	}
 	for _, tc := range []struct {
-		a, b float64
+		a, b         float64
 		name, reason string
 	}{
 		{math.NaN(), math.Inf(1), "a", "must be finite"},
@@ -125,7 +125,7 @@ func intervalFloatHelpers[T Float](t *testing.T) {
 }
 
 func TestIntervalInputChecks(t *testing.T) {
-	for _, tc := range []struct { got, want error }{
+	for _, tc := range []struct{ got, want error }{
 		{checkFinite("x", math.NaN()), &InvalidInputError{Name: "x", Reason: "must be finite"}},
 		{checkSlice("out", 0), &EmptySliceError{Name: "out"}},
 		{checkSlice("out", 4098), &TooLargeError{Name: "out", Value: 4098, Max: 4097}},
@@ -135,7 +135,9 @@ func TestIntervalInputChecks(t *testing.T) {
 		{checkLen("out", 2, 3), &LengthMismatchError{Name: "out", Expected: 3, Found: 2}},
 		{checkMinLen("work", 2, 3), &SliceTooShortError{Name: "work", Needed: 3, Found: 2}},
 	} {
-		if !reflect.DeepEqual(tc.got, tc.want) { t.Fatalf("got %v, want %v", tc.got, tc.want) }
+		if !reflect.DeepEqual(tc.got, tc.want) {
+			t.Fatalf("got %v, want %v", tc.got, tc.want)
+		}
 	}
 	if checkFinite("x", 1.0) != nil || checkSlice("out", 4097) != nil || checkValues("values", []float32{1}) != nil || checkLen("out", 2, 2) != nil || checkMinLen("work", 3, 2) != nil {
 		t.Fatal("valid input rejected")

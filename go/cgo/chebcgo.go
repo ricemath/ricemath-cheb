@@ -8,27 +8,20 @@ package chebcgo
 #include "ricemath_cheb.h"
 extern double chebCallback(double, void *);
 extern float chebCallbackF32(float, void *);
-// The switch groups the C signatures. It does not compute numeric results.
 #define API(name,suffix) API_JOIN(name,suffix)
 #define API_JOIN(name,suffix) rm_cheb_##name##suffix
 #define CASES(SFX,TYPE,MUT,CALLBACK) \
-case 0: return API(chebyshev_points_first,SFX)(out, d); \
- case 1: return API(chebyshev_points_second,SFX)(out, d); \
+case 0: return API(chebyshev_points_first,SFX)(out, d); case 1: return API(chebyshev_points_second,SFX)(out, d); \
  case 2: return API(eval_series,SFX)(a, x, value, d); \
  case 3: return API(eval_series_on,SFX)(iv, a, x, value, d); \
- case 4: return API(values_to_coeffs,SFX)(a, out, d); \
- case 5: return API(coeffs_to_values,SFX)(a, out, d); \
- case 6: return API(values_first_to_coeffs,SFX)(a, out, d); \
- case 7: return API(coeffs_to_values_first,SFX)(a, out, d); \
- case 8: return API(barycentric_weights_first,SFX)(out, d); \
- case 9: return API(barycentric_weights_second,SFX)(out, d); \
+ case 4: return API(values_to_coeffs,SFX)(a, out, d); case 5: return API(coeffs_to_values,SFX)(a, out, d); \
+ case 6: return API(values_first_to_coeffs,SFX)(a, out, d); case 7: return API(coeffs_to_values_first,SFX)(a, out, d); \
+ case 8: return API(barycentric_weights_first,SFX)(out, d); case 9: return API(barycentric_weights_second,SFX)(out, d); \
  case 10: return API(barycentric_eval,SFX)(a, x, value, d); \
  case 11: return API(barycentric_eval_first,SFX)(a, x, value, d); \
- case 12: return API(derivative,SFX)(iv, a, out, d); \
- case 13: return API(integral,SFX)(iv, a, out, d); \
+ case 12: return API(derivative,SFX)(iv, a, out, d); case 13: return API(integral,SFX)(iv, a, out, d); \
  case 14: return API(definite_integral,SFX)(iv, a, value, d); \
- case 15: return API(series_add,SFX)(a, b, out, d); \
- case 16: return API(series_multiply,SFX)(a, b, out, d); \
+ case 15: return API(series_add,SFX)(a, b, out, d); case 16: return API(series_multiply,SFX)(a, b, out, d); \
  case 17: return API(hessenberg_eigenvalues,SFX)((MUT){(TYPE *)a.ptr, a.len}, n, out, work, d); \
  case 18: return API(roots,SFX)(iv, a, out, work, count, d); \
  case 19: return API(from_fn,SFX)(CALLBACK, ctx, iv, out, work, d); \
@@ -51,7 +44,6 @@ import (
 	cheb "github.com/ricemath/ricemath-cheb-rust/go"
 )
 
-// Each call owns its detail, scalar results, and optional callback handle.
 type arguments[T cheb.Float] struct {
 	iv              cheb.Interval[T]
 	a, b, out, work []T

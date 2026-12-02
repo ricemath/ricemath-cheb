@@ -298,6 +298,12 @@ func TestErrorDetails(t *testing.T) {
 	b = &cheb.InvalidInputError{Name: "b"}
 	sameError(t, a, b)
 	sameError(t, HessenbergEigenvalues(nil, -1, nil, nil), cheb.HessenbergEigenvalues[float64](nil, -1, nil, nil))
+	_, a = FromFnAdaptive(math.Abs, iv, 0x1p-40, make([]float64, 33), make([]float64, 33))
+	_, b = cheb.FromFnAdaptive(math.Abs, iv, 0x1p-40, make([]float64, 33), make([]float64, 33))
+	sameError(t, a, b)
+	if !errors.Is(a, cheb.ErrNoConvergence) {
+		t.Fatal(a)
+	}
 }
 
 // Given a callback panic, C must return before Go raises the same value again.

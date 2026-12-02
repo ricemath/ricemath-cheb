@@ -14,6 +14,15 @@ func TestIntervalMapsAndChecks(t *testing.T) {
 	intervalMapsAndChecks[float64](t)
 }
 
+func TestIntervalNamedFloatTypes(t *testing.T) {
+	type scalar32 float32
+	type scalar64 float64
+	intervalMapsAndChecks[scalar32](t)
+	intervalMapsAndChecks[scalar64](t)
+	intervalFloatHelpers[scalar32](t)
+	intervalFloatHelpers[scalar64](t)
+}
+
 func intervalMapsAndChecks[T Float](t *testing.T) {
 	t.Helper()
 	iv, err := NewInterval(T(1000), T(1001))
@@ -136,6 +145,8 @@ func intervalFloatOrder[T Float](t *testing.T, nan, negzero T) {
 }
 
 func TestIntervalInputChecks(t *testing.T) {
+	oversized := make([]float32, 4098)
+	oversized[0] = float32(math.NaN())
 	for _, tc := range []struct{ got, want error }{
 		{checkFinite("x", math.NaN()), &InvalidInputError{Name: "x", Reason: "must be finite"}},
 		{checkSlice("out", 0), &EmptySliceError{Name: "out"}},
@@ -143,6 +154,7 @@ func TestIntervalInputChecks(t *testing.T) {
 		{checkValues("values", []float64{math.Inf(1)}), &InvalidInputError{Name: "values", Reason: "every value must be finite"}},
 		{checkValues("values", []float32{}), &EmptySliceError{Name: "values"}},
 		{checkValues("values", make([]float32, 4098)), &TooLargeError{Name: "values", Value: 4098, Max: 4097}},
+		{checkValues("values", oversized), &TooLargeError{Name: "values", Value: 4098, Max: 4097}},
 		{checkLen("out", 2, 3), &LengthMismatchError{Name: "out", Expected: 3, Found: 2}},
 		{checkMinLen("work", 2, 3), &SliceTooShortError{Name: "work", Needed: 3, Found: 2}},
 	} {
@@ -152,5 +164,27 @@ func TestIntervalInputChecks(t *testing.T) {
 	}
 	if checkFinite("x", 1.0) != nil || checkSlice("out", 4097) != nil || checkValues("values", []float32{1}) != nil || checkLen("out", 2, 2) != nil || checkMinLen("work", 3, 2) != nil {
 		t.Fatal("valid input rejected")
+	}
+}
+
+func TestIntervalSubnormalWidth(t *testing.T) {
+	intervalSubnormalWidth[float32](t, math.SmallestNonzeroFloat32)
+	intervalSubnormalWidth[float64](t, math.SmallestNonzeroFloat64)
+}
+
+func intervalSubnormalWidth[T Float](t *testing.T, tiny float64) {
+	t.Helper()
+	// Half of one subnormal step rounds to zero; two steps have a valid half width.
+	iv, err := NewInterval(T(0), T(2*tiny))
+	if err != nil || iv.Mid() != T(tiny) || iv.HalfWidth() != T(tiny) {
+		t.Fatal("smallest positive half width", err)
+	}
+	if iv.FromUnit(0) != T(tiny) || iv.ToUnit(T(tiny)) != 0 {
+		t.Fatal("subnormal middle map")
+	}
+	_, err = NewInterval(T(-tiny), T(tiny))
+	want := &InvalidInputError{Name: "b", Reason: "the half width of the interval is 0 in this type"}
+	if !reflect.DeepEqual(err, want) {
+		t.Fatalf("rounded half width: %v, want %v", err, want)
 	}
 }

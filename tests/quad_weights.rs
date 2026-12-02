@@ -40,7 +40,7 @@ fn replay<T: Float>(data: &str) {
             // Given nodes, when weights run, then mass, symmetry and all modes below n hold.
             let eps = T::EPSILON.to_f64();
             let mass: f64 = w.iter().map(|x| x.to_f64()).sum();
-            assert!((mass - 2.0).abs() <= 16.0 * eps * n as f64);
+            assert!((mass - 2.0).abs() <= 16.0 * eps * T::from_usize(n).to_f64());
             for (&a, &b) in w.iter().zip(w.iter().rev()) {
                 assert!((a - b).abs().to_f64() <= 4.0 * eps);
             }

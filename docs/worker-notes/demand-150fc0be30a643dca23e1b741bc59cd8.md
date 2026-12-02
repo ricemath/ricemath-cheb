@@ -5,3 +5,5 @@ I will run the focused tests and the project gate, then report the result.
 I read the Rust checks and map formulas. The new tests cover both float types, input errors, and map round trips from the eval fixtures.
 The tests failed on the base with missing API names. I added the helpers and interval API. The focused race tests and Go lint now run.
 The focused race tests passed. Both fixture files replayed 728 interval rows with exact round trips. The full gate is still running.
+Lint found two test helpers above the complexity limit. I split them. I use a temporary lint cache because the default cache is read-only.
+The focused tests still pass after the split. The gate passed the fixture, spec, Rust lint, C lint, and script lint checks. It now builds and runs the full Rust tests.

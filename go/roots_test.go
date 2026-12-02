@@ -19,8 +19,11 @@ func errorKind(err error) string {
 		kind     string
 		sentinel error
 	}{
-		{"EmptySlice", ErrEmptySlice}, {"InvalidInput", ErrInvalidInput}, {"TooLarge", ErrTooLarge},
-		{"SliceTooShort", ErrSliceTooShort}, {"NoConvergence", ErrNoConvergence},
+		{"EmptySlice", ErrEmptySlice},
+		{"InvalidInput", ErrInvalidInput},
+		{"TooLarge", ErrTooLarge},
+		{"SliceTooShort", ErrSliceTooShort},
+		{"NoConvergence", ErrNoConvergence},
 	}
 	for _, s := range sentinels {
 		if errors.Is(err, s.sentinel) {

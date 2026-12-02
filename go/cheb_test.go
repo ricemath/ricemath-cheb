@@ -40,7 +40,7 @@ func checkError[E error](t *testing.T, value E, sentinel error, text string) {
 		t.Fatalf("got %q, want %q", value.Error(), text)
 	}
 	for _, target := range []error{ErrInvalidInput, ErrTooLarge, ErrLengthMismatch, ErrSliceTooShort, ErrEmptySlice, ErrNoConvergence} {
-		if errors.Is(wrapped, target) != (target == sentinel) {
+		if errors.Is(wrapped, target) != errors.Is(target, sentinel) {
 			t.Fatalf("wrong sentinel match: %v", target)
 		}
 	}

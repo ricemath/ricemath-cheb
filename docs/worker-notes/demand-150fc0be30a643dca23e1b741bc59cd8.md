@@ -3,3 +3,5 @@ I will write interval tests first and confirm that they fail on the base.
 I will add the Go float helpers and interval API in the three task files.
 I will run the focused tests and the project gate, then report the result.
 I read the Rust checks and map formulas. The new tests cover both float types, input errors, and map round trips from the eval fixtures.
+The tests failed on the base with missing API names. I added the helpers and interval API. The focused race tests and Go lint now run.
+The focused race tests passed. Both fixture files replayed 728 interval rows with exact round trips. The full gate is still running.

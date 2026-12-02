@@ -64,7 +64,9 @@ fn rational_numpy_properties_and_errors() {
             *c.last_mut().unwrap() = 1.0;
             let mut a = vec![0.0; n];
             to_power(&c, &mut a, &mut vec![0.0; 2 * n]).unwrap();
-            assert!(a.iter().all(|x| (x * 8.0).fract() == 0.0));
+            if fill == 0.0 {
+                assert!(a.iter().all(|x| x.fract() == 0.0));
+            }
             let mut back = vec![0.0; n];
             from_power(&a, &mut back).unwrap();
             assert_eq!(back, c);

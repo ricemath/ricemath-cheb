@@ -53,7 +53,8 @@ def main() -> None:
             dscale = sum((k * k * abs(c[k]) for k in range(n)), Rat(0)) / half
             map_term = abs(evaluate(differentiate(d, half), x)) * (abs(u) + abs(mid) + half)
             cases = [
-                ("derivative_at", [evaluate(d, x)], [ch.chebval(nx, nd)], eps * (dscale + map_term)),
+                ("derivative_at", [evaluate(d, x)], [ch.chebval(nx, nd)],
+                 eps * (dscale + map_term)),
                 ("derivative_n", dm, ch.chebder(nc, m=m, scl=dtype(1 / float(half))),
                  eps * max(scale, sum(map(abs, dm)))),
                 ("integral_between", [half * (evaluate(primitive, y) - evaluate(primitive, x))],
@@ -68,7 +69,8 @@ def main() -> None:
                 while bound < 4 * error:
                     bound *= 2
                 fields = [op, str(float(a)), str(float(b)), ",".join(map(str, map(float, c))),
-                          str(float(u)), str(float(v)), str(m), ",".join(map(str, map(float, exact))),
+                          str(float(u)), str(float(v)), str(m),
+                          ",".join(map(str, map(float, exact))),
                           ",".join(map(str, values)), str(unit), str(bound)]
                 result.append("\t".join(fields))
         for op, coeffs, u, v, error in (

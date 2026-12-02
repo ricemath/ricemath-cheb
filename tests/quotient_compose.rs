@@ -27,7 +27,10 @@ fn replay<T: Float>(text: &str) {
             let mut w = vec![T::ONE; f[7].parse().unwrap()];
             let e = run(f[0], &a, &b, &mut c, &mut w).unwrap_err();
             assert!(format!("{e:?}").starts_with(f[5]), "{line}: {e:?}");
-            assert!(format!("{e:?}").contains(&format!("name: {:?}", f[6])), "{line}: {e:?}");
+            assert!(
+                format!("{e:?}").contains(&format!("name: {:?}", f[6])),
+                "{line}: {e:?}"
+            );
             assert!(c.iter().all(|&x| x == T::ONE));
             errors += 1;
             continue;
@@ -93,7 +96,7 @@ fn properties() {
     }
     let f = [0.1, 0.2, -0.3, 0.4];
     let mut c = vec![0.0; 6];
-    series_compose(&f, &[0.0, 1.0], &mut c, &mut vec![0.0; 12]).unwrap();
+    series_compose(&f, &[0.0, 1.0], &mut c, &mut [0.0; 12]).unwrap();
     for (i, x) in c.iter().enumerate() {
         assert!((x - f.get(i).copied().unwrap_or(0.0)).abs() <= 64.0 * eps);
     }

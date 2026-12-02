@@ -8,10 +8,10 @@
 //! the samples (by [`crate::eval_series`]) in `work[..n]`, then call
 //! [`crate::transform::values_to_coeffs`], as [`from_fn`] does. Spec: `spec/quotient_compose.yaml`.
 
+use crate::clenshaw::eval_series;
 use crate::error::{Error, check_finite, check_min_len, check_slice, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
-use crate::clenshaw::eval_series;
 
 /// Writes the `n = coeffs.len()` coefficients of the interpolant of `f` on `interval`.
 ///
@@ -92,9 +92,13 @@ fn prepare<'a, T: Float>(
 
 /// Writes the `n = coeffs.len()` coefficients of the interpolant of `a(x) / b(x)` on `[-1, 1]`.
 ///
+/// # Usage
+///
+/// Use it for a ratio of two series on `[-1, 1]`; `b` must have no zero there.
 /// `a` and `b` are series on `[-1, 1]`. Samples both at the `n` points of the second kind,
 /// then calls [`crate::transform::values_to_coeffs`]. Allocates nothing; uses `O(n (na + nb + n))`
 /// operations. `work.len() >= 2n`.
+/// Common mistake: use an `n` too small for the quotient (no error reports this).
 ///
 /// # Errors
 ///
@@ -112,6 +116,11 @@ fn prepare<'a, T: Float>(
 /// series_quotient(&[0.0, 1.0], &[2.0], &mut c, &mut work).unwrap();
 /// assert_eq!(c, [0.0, 0.5]);
 /// ```
+///
+/// # See also
+///
+/// - [`series_compose`]: the series of `f(g(x))`
+/// - [`from_fn`]: samples a closure instead
 pub fn series_quotient<T: Float>(
     a: &[T],
     b: &[T],
@@ -135,6 +144,9 @@ pub fn series_quotient<T: Float>(
 
 /// Writes the `n = coeffs.len()` coefficients of the interpolant of `f(g(x))` on `[-1, 1]`.
 ///
+/// # Usage
+///
+/// Use it when `g` maps `[-1, 1]` into `[-1, 1]`.
 /// `f` and `g` are series on `[-1, 1]`. Samples `f(g(x_k))` at the `n` points of the second kind,
 /// then calls [`crate::transform::values_to_coeffs`]. Allocates nothing. `work.len() >= 2n`.
 ///
@@ -152,6 +164,11 @@ pub fn series_quotient<T: Float>(
 /// series_compose(&[0.0, 0.0, 1.0], &[0.0, 1.0], &mut c, &mut work).unwrap();
 /// assert!((c[2] - 1.0).abs() < 1e-15);
 /// ```
+///
+/// # See also
+///
+/// - [`series_quotient`]: the series of `a / b`
+/// - [`from_fn`]: samples a closure instead
 pub fn series_compose<T: Float>(
     f: &[T],
     g: &[T],
@@ -161,7 +178,7 @@ pub fn series_compose<T: Float>(
     let (samples, points) = prepare(f, g, coeffs, work)?;
     for (sample, &x) in samples.iter_mut().zip(points.iter()) {
         let y = eval_series(g, x)?;
-        if !(y.abs() <= T::ONE) {
+        if y.abs() > T::ONE || !y.is_finite() {
             return Err(Error::InvalidInput {
                 name: "g",
                 reason: "g is outside [-1, 1]",

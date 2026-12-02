@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import argparse
-import datetime
+import datetime as dt
 import platform
+import runpy
 from pathlib import Path
 
 import mpmath as mp
 import numpy as np
 
 
-def coefficients(y: list[mp.mpf], first: bool) -> list[mp.mpf]:
+def coefficients(y: list[mp.mpf], first: int) -> list[mp.mpf]:
     """Compute coefficients by cosine sums, independently of barycentric sums."""
     n = len(y)
     if n == 1:
@@ -36,7 +37,7 @@ def series_derivative(c: list[mp.mpf], x: mp.mpf) -> mp.mpf:
     return result
 
 
-def mirror(p: np.ndarray, y: np.ndarray, x: np.floating, first: bool) -> float:
+def mirror(p: np.ndarray, y: np.ndarray, x: np.floating, first: int) -> float:
     """Compute the stated barycentric formulas in the target float type."""
     scalar, n = p.dtype.type, len(p)
     w = [scalar((-1)**j) * (np.sin(scalar(np.pi)*scalar(2*j+1)/scalar(2*n))
@@ -52,13 +53,14 @@ def mirror(p: np.ndarray, y: np.ndarray, x: np.floating, first: bool) -> float:
                  / denominator)
 
 
-def row(name: str, n: int, first: bool, dtype: type) -> str:
+def row(name: str, n: int, first: int, dtype: type) -> str:
     """Make one row with sample values and node and off-node queries."""
     nodes = [mp.mpf(0) if n == 1 else -mp.cos(mp.pi*(2*j+1)/(2*n)) if first
              else -mp.cos(mp.pi*j/(n-1)) for j in range(n)]
     p = np.array([float(t) for t in nodes], dtype=dtype)
-    y = np.array([float(mp.exp(t) if name == "exp" else 1/(1+25*t*t) if name == "runge"
-                        else ((t*t-2)*t*t+mp.mpf("0.5"))*t) for t in nodes], dtype=dtype)
+    function = runpy.run_path(str(Path(__file__).with_name("funcs.py")))["value"]
+    y = np.array([float(function(name, mp.mpf(float(t)), mp.exp, mp.sin)) for t in p],
+                 dtype=dtype)
     samples = [mp.mpf(float(v)) for v in y]
     c = coefficients(samples, first)
     basis = [coefficients([mp.mpf(int(i == j)) for i in range(n)], first) for j in range(n)]
@@ -84,7 +86,7 @@ def row(name: str, n: int, first: bool, dtype: type) -> str:
 def main() -> None:
     """Write both float files, with provenance and error cases."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", required=True, type=datetime.date.fromisoformat)
+    parser.add_argument("--date", required=True, type=dt.date.fromisoformat)
     args = parser.parse_args()
     mp.mp.dps = 60
     folder = Path(__file__).resolve().parents[2] / "tests" / "data"
@@ -95,7 +97,7 @@ def main() -> None:
                   "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, >=4 mirror error.\n"
                   "# key kind function samples queries(token,oracle,unit,k,numpy); nJ uses node J.\n")
         rows = [row(name, n, first, dtype) for name in ("exp", "runge", "poly5")
-                for first in (False, True) for n in (1, 2, 3, 8, 17, 33)]
+                for first in (0, 1) for n in (1, 2, 3, 8, 17, 33)]
         rows += ["error\t"+case for case in ("empty", "large", "values_nan", "values_inf",
                                            "x_nan", "x_inf", "order")]
         (folder / f"bary_derivative{suffix}.tsv").write_text(

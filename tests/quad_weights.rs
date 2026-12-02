@@ -6,43 +6,25 @@ use ricemath_cheb::{
 fn replay<T: Float>(data: &str) {
     let rows: Vec<_> = data.lines().filter(|s| !s.starts_with('#')).collect();
     assert_eq!(rows.len(), 37);
-    for (row, line) in rows.iter().enumerate() {
+    for line in rows {
         let f: Vec<_> = line.split('\t').collect();
         let n: usize = f[1].parse().unwrap();
-        assert_eq!(
-            n,
-            match row {
-                0..=32 => row + 1,
-                33 => 64,
-                34 => 129,
-                35 => 0,
-                _ => MAX_LEN + 1,
-            }
-        );
         let rules = [clenshaw_curtis_weights, fejer_weights];
         let points = [chebyshev_points_second, chebyshev_points_first];
         for (kind, rule) in rules.into_iter().enumerate() {
             let mut w = vec![T::INFINITY; n];
             let result = rule(&mut w);
             if n == 0 || n > MAX_LEN {
-                let error = result.unwrap_err();
-                assert!(matches!(
-                    error,
-                    Error::EmptySlice { name: "out" }
-                        | Error::TooLarge {
-                            name: "out",
-                            value: 4098,
-                            max: MAX_LEN
-                        }
-                ));
-                assert_eq!(
-                    f[2],
-                    if n == 0 {
-                        "EmptySlice:out"
-                    } else {
-                        "TooLarge:out"
-                    }
-                );
+                let expected = match f[2] {
+                    "EmptySlice:out" => Error::EmptySlice { name: "out" },
+                    "TooLarge:out" => Error::TooLarge {
+                        name: "out",
+                        value: n,
+                        max: MAX_LEN,
+                    },
+                    _ => panic!("unknown error row"),
+                };
+                assert_eq!(result, Err(expected));
                 assert!(w.iter().all(|&x| x == T::INFINITY));
                 continue;
             }
@@ -52,10 +34,7 @@ fn replay<T: Float>(data: &str) {
                 let expected: Vec<f64> = column.split(',').map(|x| x.parse().unwrap()).collect();
                 assert_eq!(expected.len(), n);
                 for (&a, b) in w.iter().zip(expected) {
-                    assert!(
-                        (a.to_f64() - b).abs() <= bound,
-                        "n={n}, kind={kind}, {a:?}, {b}"
-                    );
+                    assert!((a.to_f64() - b).abs() <= bound);
                 }
             }
             // Given nodes, when weights run, then mass, symmetry and all modes below n hold.

@@ -33,7 +33,6 @@ func listT[T Float](field string) []T {
 	return out
 }
 func within(err, bound float64) bool { return err <= bound }
-func eps[T Float]() float64          { return float64(epsilon[T]()) }
 func nan[T Float]() T                { return T(math.NaN()) }
 
 func errorName(err error) string {
@@ -141,29 +140,21 @@ func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error
 	return report
 }
 
-// Monomial data has no column header and has variable-width error rows. Keep
-// its reader separate from fixture.Read, which requires a rectangular table.
-func monomialRows[T Float](t *testing.T) [][]string {
+// replayMonomial matches tests/monomial.rs: O uses k*unit; X adds
+// 1e-8*(1+abs(numpy)). Work beyond 2*n must keep its original value.
+func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) error) replayReport {
 	t.Helper()
 	text, err := os.ReadFile(replayPath[T]("data/monomial"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rows [][]string
-	for _, line := range strings.Split(strings.TrimSpace(string(text)), "\n") {
-		if !strings.HasPrefix(line, "#") {
-			rows = append(rows, strings.Split(line, "\t"))
-		}
-	}
-	return rows
-}
-
-// replayMonomial matches tests/monomial.rs: O uses k*unit; X adds
-// 1e-8*(1+abs(numpy)). Work beyond 2*n must keep its original value.
-func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) error) replayReport {
-	t.Helper()
 	report := replayReport{}
-	for index, row := range monomialRows[T](t) {
+	// These rows have no header and error rows have fewer columns.
+	for index, line := range strings.Split(strings.TrimSpace(string(text)), "\n") {
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		row := strings.Split(line, "\t")
 		if row[0] != op {
 			continue
 		}

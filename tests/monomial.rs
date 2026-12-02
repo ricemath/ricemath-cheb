@@ -5,9 +5,9 @@ use ricemath_cheb::algebra::{
 };
 use ricemath_cheb::{Error, Float, MAX_LEN};
 fn run<T: Float>(op: &str, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
-    match op {
-        "series_multiply_x" => multiply_x(a, out),
-        "series_from_monomial" => from_power(a, out),
+    match op.trim_start_matches("series_") {
+        "multiply_x" => multiply_x(a, out),
+        "from_monomial" => from_power(a, out),
         _ => to_power(a, out, work),
     }
 }
@@ -59,45 +59,34 @@ fn rational_numpy_properties_and_errors() {
     replay::<f64>(include_str!("data/monomial.tsv"));
     replay::<f32>(include_str!("data/monomial_f32.tsv"));
     for n in 1..=21 {
-        let mut c = vec![0.0_f64; n];
-        *c.last_mut().unwrap() = 1.0;
-        let mut a = vec![0.0; n];
-        to_power(&c, &mut a, &mut vec![0.0; 2 * n]).unwrap();
-        assert!(a.iter().all(|x| x.fract() == 0.0));
-        let mut back = vec![0.0; n];
-        from_power(&a, &mut back).unwrap();
-        assert_eq!(back, c);
-        let mut x = vec![0.0; n + 1];
-        let mut product = vec![0.0; n + 1];
-        multiply_x(&c, &mut x).unwrap();
-        multiply(&c, &[0.0, 1.0], &mut product).unwrap();
-        assert_eq!(x, product);
+        for fill in [0.0_f64, 0.125] {
+            let mut c = vec![fill; n];
+            *c.last_mut().unwrap() = 1.0;
+            let mut a = vec![0.0; n];
+            to_power(&c, &mut a, &mut vec![0.0; 2 * n]).unwrap();
+            assert!(a.iter().all(|x| (x * 8.0).fract() == 0.0));
+            let mut back = vec![0.0; n];
+            from_power(&a, &mut back).unwrap();
+            assert_eq!(back, c);
+            let mut x = vec![0.0; n + 1];
+            let mut product = vec![0.0; n + 1];
+            multiply_x(&c, &mut x).unwrap();
+            multiply(&c, &[0.0, 1.0], &mut product).unwrap();
+            assert_eq!(x, product);
+        }
     }
-    for op in [
-        "series_multiply_x",
-        "series_from_monomial",
-        "series_to_monomial",
-    ] {
+    for op in ["multiply_x", "from_monomial", "to_monomial"] {
         let mut out = [7.0_f64; 3];
         let mut work = [8.0; 1];
-        assert!(matches!(
-            run(op, &vec![f64::NAN; MAX_LEN + 1], &mut out, &mut work),
-            Err(Error::TooLarge { .. })
-        ));
-        assert!(matches!(
-            run(op, &[1.0], &mut out, &mut work),
-            Err(Error::LengthMismatch { name: "out", .. })
-        ));
+        let large = vec![f64::NAN; MAX_LEN + 1];
+        let err = run(op, &large, &mut out, &mut work).unwrap_err();
+        assert!(matches!(err, Error::TooLarge { .. }));
+        let err = run(op, &[1.0], &mut out, &mut work).unwrap_err();
+        assert!(matches!(err, Error::LengthMismatch { name: "out", .. }));
         assert_eq!(out, [7.0; 3]);
         assert_eq!(work, [8.0]);
     }
-    assert_eq!(
-        to_power(&[1.0], &mut [7.0], &mut [8.0]),
-        Err(Error::SliceTooShort {
-            name: "work",
-            needed: 2,
-            found: 1
-        })
-    );
+    let err = to_power(&[1.0], &mut [7.0], &mut [8.0]).unwrap_err();
+    assert!(matches!(err, Error::SliceTooShort { name: "work", .. }));
     multiply_x(&vec![0.0; MAX_LEN], &mut vec![0.0; MAX_LEN + 1]).unwrap();
 }

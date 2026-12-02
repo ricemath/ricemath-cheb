@@ -23,6 +23,6 @@ validation:
     what: "numpy chebfit at nodes, chebder, chebval; coarse comparison in oracle_and_numpy_f64 and oracle_and_numpy_f32."
     test: tests/bary_derivative.rs
   - route: P
-    what: "Polynomial exactness, even sample symmetry, and zero derivative of constants at nodes; polynomial_symmetry_and_constants and missing_routines_polynomial."
+    what: "Polynomial exactness, even sample symmetry, and zero derivative of constants at nodes; polynomial_symmetry_and_constants."
     test: tests/bary_derivative.rs
 types: [f32, f64]

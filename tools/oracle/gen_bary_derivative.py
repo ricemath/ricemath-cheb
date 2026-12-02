@@ -79,8 +79,7 @@ def row(name: str, n: int, first: int, dtype: type) -> str:
         coarse = np.polynomial.chebyshev.chebval(float(x), np.polynomial.chebyshev.chebder(
             np.polynomial.chebyshev.chebfit(p.astype(float), y.astype(float), n-1)))
         checks.append(",".join(map(str, (token, float(oracle), float(unit), k, coarse))))
-    return "\t".join(("barycentric_derivative", str(int(first)), name,
-                      ",".join(map(str, map(float, y))), ";".join(checks)))
+    return "\t".join((",".join(map(str, map(float, y))), ";".join(checks)))
 
 
 def main() -> None:
@@ -96,9 +95,11 @@ def main() -> None:
                   f"mpmath {mp.__version__}; numpy {np.__version__}; date {args.date}; dps 60\n"
                   "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, "
                   ">=4 mirror error.\n"
-                  "# key kind function samples queries(token,oracle,unit,k,numpy); nJ uses node J.\n")
-        rows = [row(name, n, first, dtype) for name in ("exp", "runge", "poly5")
-                for first in (0, 1) for n in (1, 2, 3, 8, 17, 33)]
+                  "# key function; samples/queries for second then first kind.\n"
+                  "# Queries: token,oracle,unit,k,numpy; nJ uses node J.\n")
+        rows = ["\t".join(("barycentric_derivative", name, row(name, n, 0, dtype),
+                            row(name, n, 1, dtype))) for name in ("exp", "runge", "poly5")
+                for n in (1, 2, 3, 8, 17, 33)]
         rows += ["error\t"+case for case in ("empty", "large", "values_nan", "values_inf",
                                            "x_nan", "x_inf", "order")]
         (folder / f"bary_derivative{suffix}.tsv").write_text(

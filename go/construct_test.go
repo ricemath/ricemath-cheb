@@ -3,6 +3,7 @@ package cheb
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"regexp"
@@ -210,6 +211,13 @@ func chebT(m int) []float64 {
 	return v
 }
 
+func coefficientOrZero(coeffs []float64, i int) float64 {
+	if i < len(coeffs) {
+		return coeffs[i]
+	}
+	return 0
+}
+
 func TestSeriesQuotientComposeProperties(t *testing.T) {
 	const eps = 0x1p-52
 	near := func(what string, x, want, bound float64) {
@@ -236,7 +244,7 @@ func TestSeriesQuotientComposeProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, x := range c {
-		near("a/1", x, append(a, 0, 0, 0)[i], 64*eps)
+		near("a/1", x, coefficientOrZero(a, i), 64*eps)
 	}
 	q, b, p := []float64{0.5, 0.25, -0.5}, []float64{2, 0.25, -0.125}, make([]float64, 5)
 	if err := SeriesMultiply(q, b, p); err != nil {
@@ -253,14 +261,14 @@ func TestSeriesQuotientComposeProperties(t *testing.T) {
 		scale += math.Abs(x)
 	}
 	for i, x := range back {
-		near("(p/b)*b", x, append(p, make([]float64, 9)...)[i], 64*eps*scale)
+		near("(p/b)*b", x, coefficientOrZero(p, i), 64*eps*scale)
 	}
 	f, c := []float64{0.1, 0.2, -0.3, 0.4}, make([]float64, 6)
 	if err := SeriesCompose(f, []float64{0, 1}, c, make([]float64, 12)); err != nil {
 		t.Fatal(err)
 	}
 	for i, x := range c {
-		near("f o x", x, append(f, 0, 0)[i], 64*eps)
+		near("f o x", x, coefficientOrZero(f, i), 64*eps)
 	}
 }
 
@@ -269,7 +277,7 @@ func rustPublicFunctions(t *testing.T) []string {
 	pub := regexp.MustCompile(`(?m)^pub fn (\w+)`)
 	var names []string
 	for _, file := range []string{"adaptive", "algebra", "barycentric", "calculus", "clenshaw", "construct", "eigen", "points", "roots", "transform"} {
-		text, err := os.ReadFile("../src/" + file + ".rs")
+		text, err := fs.ReadFile(os.DirFS("../src"), file+".rs")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -301,7 +309,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 		"values_to_coeffs": ValuesToCoeffs[float64], "coeffs_to_values": CoeffsToValues[float64],
 		"values_first_to_coeffs": ValuesFirstToCoeffs[float64], "coeffs_to_values_first": CoeffsToValuesFirst[float64],
 	}
-	var have []string
+	have := make([]string, 0, len(ports))
 	for name := range ports {
 		have = append(have, name)
 	}

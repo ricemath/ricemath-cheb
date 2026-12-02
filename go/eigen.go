@@ -18,13 +18,8 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	if n > 256 {
 		return &TooLargeError{Name: "n", Value: n, Max: 256}
 	}
-	for _, c := range []struct {
-		name            string
-		found, expected int
-	}{
-		{"h", len(h), n * n}, {"re", len(re), n}, {"im", len(im), n},
-	} {
-		if err := checkLen(c.name, c.found, c.expected); err != nil {
+	for i, length := range []int{len(h), len(re), len(im)} {
+		if err := checkLen([]string{"h", "re", "im"}[i], length, []int{n * n, n, n}[i]); err != nil {
 			return err
 		}
 	}
@@ -122,7 +117,14 @@ func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
 			since = 0
 			continue
 		}
-		low := eigenUnreducedStart(h, n, high)
+		low := high
+		norm = -1
+		for low > 0 && !eigenSubdiagonalSmall(h, n, low, high, &norm) {
+			low--
+		}
+		if low > 0 {
+			h[low*n+low-1] = 0
+		}
 		if total >= 30*n {
 			return &NoConvergenceError{Reason: "Francis QR"}
 		}
@@ -135,9 +137,8 @@ func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
 
 func eigenSubdiagonalSmall[T Float](h []T, n, i, high int, norm *T) bool {
 	sub := abs(h[i*n+i-1])
-	diag := abs(h[(i-1)*n+i-1]) + abs(h[i*n+i])
-	scale := diag
-	if diag == 0 {
+	scale := abs(h[(i-1)*n+i-1]) + abs(h[i*n+i])
+	if scale == 0 {
 		if *norm < 0 {
 			*norm = eigenBlockFrobenius(h, n, high)
 		}
@@ -155,17 +156,6 @@ func eigenBlockFrobenius[T Float](h []T, n, high int) T {
 		}
 	}
 	return sqrt(sum)
-}
-
-func eigenUnreducedStart[T Float](h []T, n, high int) int {
-	low, norm := high, T(-1)
-	for low > 0 && !eigenSubdiagonalSmall(h, n, low, high, &norm) {
-		low--
-	}
-	if low > 0 {
-		h[low*n+low-1] = 0
-	}
-	return low
 }
 
 func eigenShiftPair[T Float](h []T, n, high, since int) (T, T) {
@@ -224,10 +214,9 @@ func eigenReflector[T Float](x, y, z T, length int) eigenReflection[T] {
 	if sigma == 0 {
 		return r
 	}
-	norm := sqrt(T(x*x) + sigma)
-	beta := norm
+	beta := sqrt(T(x*x) + sigma)
 	if x >= 0 {
-		beta = -norm
+		beta = -beta
 	}
 	denom := x - beta
 	if denom == 0 || beta == 0 {
@@ -270,11 +259,9 @@ func eigenQuadratic[T Float](a, b, c, d T) (T, T, T, T) {
 	disc := T(trace*trace) - T(T(T(2)*T(2))*det)
 	if disc >= 0 {
 		root := sqrt(disc)
-		var r1, r2 T
+		r1, r2 := (trace-root)*T(0.5), T(0)
 		if trace >= 0 {
 			r1 = (trace + root) * T(0.5)
-		} else {
-			r1 = (trace - root) * T(0.5)
 		}
 		if r1 != 0 {
 			r2 = det / r1

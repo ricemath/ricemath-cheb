@@ -55,11 +55,6 @@ func replayEigen[T Float](t *testing.T) replayReport {
 	return r
 }
 
-func TestHessenbergEigenvaluesReplaysTheFixtures(t *testing.T) {
-	logReport(t, "eigen f64", replayEigen[float64](t), 18)
-	logReport(t, "eigen f32", replayEigen[float32](t), 18)
-}
-
 // Given invalid inputs, validation must preserve buffers and return the first Rust error.
 func eigenInputErrors[T Float](t *testing.T) {
 	t.Helper()
@@ -88,28 +83,17 @@ func eigenInputErrors[T Float](t *testing.T) {
 					buffer[i] = 7
 				}
 			}
+			before := fmt.Sprint(h, re, im)
 			err := HessenbergEigenvalues(h, c.n, re, im)
 			target := reflect.New(reflect.TypeOf(c.want))
 			if !errors.As(err, target.Interface()) || !reflect.DeepEqual(err, c.want) {
 				t.Fatalf("got %v, want %v", err, c.want)
 			}
-			if h[0] != c.bad && (!isNaN(h[0]) || !isNaN(c.bad)) {
-				t.Fatal("matrix changed")
-			}
-			for _, buffer := range [][]T{re, im} {
-				for _, v := range buffer {
-					if v != 7 {
-						t.Fatal("output changed")
-					}
-				}
+			if fmt.Sprint(h, re, im) != before {
+				t.Fatal("buffer changed")
 			}
 		})
 	}
-}
-
-func TestHessenbergEigenvaluesInputErrors(t *testing.T) {
-	t.Run("f64", eigenInputErrors[float64])
-	t.Run("f32", eigenInputErrors[float32])
 }
 
 // Given triangular matrices, ignored entries must be cleared and the diagonal sorted.
@@ -142,7 +126,14 @@ func eigenBoundaries[T Float](t *testing.T) {
 	}
 }
 
-func TestHessenbergEigenvaluesBoundaries(t *testing.T) {
-	t.Run("f64", eigenBoundaries[float64])
-	t.Run("f32", eigenBoundaries[float32])
+func testEigen[T Float](t *testing.T) {
+	t.Helper()
+	logReport(t, "eigen", replayEigen[T](t), 18)
+	eigenInputErrors[T](t)
+	eigenBoundaries[T](t)
+}
+
+func TestHessenbergEigenvalues(t *testing.T) {
+	t.Run("f64", testEigen[float64])
+	t.Run("f32", testEigen[float32])
 }

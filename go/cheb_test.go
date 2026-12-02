@@ -127,33 +127,21 @@ func TestFixtureReaderEdges(t *testing.T) {
 }
 
 func TestFixtureNumbers(t *testing.T) {
-	for _, field := range []string{"-", "nan", "inf", "-inf", "1.25", "bad"} {
-		value, ok, err := fixture.Float(field)
-		switch field {
-		case "-":
-			if ok || err != nil {
-				t.Fatal("missing value")
-			}
-		case "nan":
-			if !ok || err != nil || !math.IsNaN(value) {
-				t.Fatal("NaN")
-			}
-		case "inf", "-inf":
-			sign := 1
-			if field == "-inf" {
-				sign = -1
-			}
-			if !ok || err != nil || !math.IsInf(value, sign) {
-				t.Fatal("infinity")
-			}
-		case "1.25":
-			if !ok || err != nil || value != 1.25 {
-				t.Fatal("finite value")
-			}
-		case "bad":
-			if err == nil {
-				t.Fatal("bad number accepted")
-			}
+	for _, tc := range []struct {
+		field     string
+		want      float64
+		ok, fails bool
+	}{
+		{"-", 0, false, false},
+		{"nan", math.NaN(), true, false},
+		{"inf", math.Inf(1), true, false},
+		{"-inf", math.Inf(-1), true, false},
+		{"1.25", 1.25, true, false},
+		{"bad", 0, false, true},
+	} {
+		value, ok, err := fixture.Float(tc.field)
+		if ok != tc.ok || (err != nil) != tc.fails || (value != tc.want && !(math.IsNaN(value) && math.IsNaN(tc.want))) {
+			t.Fatalf("Float(%q): %v, %v, %v", tc.field, value, ok, err)
 		}
 	}
 	values, err := fixture.Floats("1.25;-2", ";")

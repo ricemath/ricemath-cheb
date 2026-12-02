@@ -410,10 +410,10 @@ func quadModes[T Float](r *replayReport, at string, w, nodes []T, eps float64) {
 
 func TestQuadratureWeightsReplay(t *testing.T) {
 	// Given oracle rows, when both types run, then every value and error meets its bound.
-	for _, is32 := range []bool{false, true} {
+	for _, f32 := range []bool{false, true} {
 		report := replayReport{}
 		path := "../tests/data/quad_weights.tsv"
-		if is32 {
+		if f32 {
 			path = "../tests/data/quad_weights_f32.tsv"
 			for _, f := range readRows(t, path) {
 				quadRow[float32](t, &report, f)
@@ -423,7 +423,7 @@ func TestQuadratureWeightsReplay(t *testing.T) {
 				quadRow[float64](t, &report, f)
 			}
 		}
-		t.Logf("float32=%t: %+v", is32, report)
+		t.Logf("float32=%t: %+v", f32, report)
 		if len(report.Failures) > 0 {
 			t.Errorf("%s", report.message())
 		}

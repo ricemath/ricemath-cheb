@@ -2,7 +2,13 @@
 //!
 //! Sample at the mapped Chebyshev points of the second kind, then transform the samples
 //! to coefficients with the direct cosine sums. Spec: `spec/from_fn.yaml`.
+//!
+//! [`series_quotient`] and [`series_compose`] build the series of `a / b` and of `f(g(x))` on
+//! `[-1, 1]`. Method: put the `n` points of [`crate::chebyshev_points_second`] in `work[n..2n]`,
+//! the samples (by [`crate::eval_series`]) in `work[..n]`, then call
+//! [`crate::transform::values_to_coeffs`], as [`from_fn`] does. Spec: `spec/quotient_compose.yaml`.
 
+use crate::clenshaw::eval_series;
 use crate::error::{Error, check_finite, check_min_len, check_slice, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
@@ -64,4 +70,121 @@ pub fn from_fn<T: Float, F: FnMut(T) -> T>(
         check_finite("f", *sample)?;
     }
     crate::transform::values_to_coeffs(work, coeffs)
+}
+
+/// Checks both input series, `coeffs` and `work`, then fills `work[n..2n]` with the points.
+fn prepare<'a, T: Float>(
+    a: &[T],
+    b: &[T],
+    coeffs: &[T],
+    work: &'a mut [T],
+) -> Result<(&'a mut [T], &'a mut [T]), Error> {
+    crate::error::check_values("a", a)?;
+    crate::error::check_values("b", b)?;
+    check_slice("coeffs", coeffs.len())?;
+    let n = coeffs.len();
+    check_min_len("work", work.len(), 2 * n)?;
+    let work = prefix_mut("work", work, 2 * n)?;
+    let (samples, points) = work.split_at_mut(n);
+    crate::points::chebyshev_points_second(points)?;
+    Ok((samples, points))
+}
+
+/// Writes the `n = coeffs.len()` coefficients of the interpolant of `a(x) / b(x)` on `[-1, 1]`.
+///
+/// # Usage
+///
+/// Use it for a ratio of two series on `[-1, 1]`; `b` must have no zero there.
+/// `a` and `b` are series on `[-1, 1]`. Samples both at the `n` points of the second kind,
+/// then calls [`crate::transform::values_to_coeffs`]. Allocates nothing; uses `O(n (na + nb + n))`
+/// operations. `work.len() >= 2n`.
+/// Common mistake: use an `n` too small for the quotient (no error reports this).
+///
+/// # Errors
+///
+/// Checks in this order: `a` and `b` (as [`eval_series`]), `coeffs` (as [`from_fn`]),
+/// [`Error::SliceTooShort`] (name `"work"`) if `work.len() < 2n`; then
+/// [`Error::InvalidInput`] (name `"b"`) at a sample with `b = 0` or a nonfinite quotient.
+/// An error leaves `coeffs` unchanged.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_cheb::construct::series_quotient;
+/// let mut c = [0.0_f64; 2];
+/// let mut work = [0.0; 4];
+/// series_quotient(&[0.0, 1.0], &[2.0], &mut c, &mut work).unwrap();
+/// assert_eq!(c, [0.0, 0.5]);
+/// ```
+///
+/// # See also
+///
+/// - [`series_compose`]: the series of `f(g(x))`
+/// - [`from_fn`]: samples a closure instead
+pub fn series_quotient<T: Float>(
+    a: &[T],
+    b: &[T],
+    coeffs: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    let (samples, points) = prepare(a, b, coeffs, work)?;
+    for (sample, &x) in samples.iter_mut().zip(points.iter()) {
+        let d = eval_series(b, x)?;
+        let q = eval_series(a, x)? / d;
+        if d == T::ZERO || !q.is_finite() {
+            return Err(Error::InvalidInput {
+                name: "b",
+                reason: "b is zero or the quotient is not finite",
+            });
+        }
+        *sample = q;
+    }
+    crate::transform::values_to_coeffs(samples, coeffs)
+}
+
+/// Writes the `n = coeffs.len()` coefficients of the interpolant of `f(g(x))` on `[-1, 1]`.
+///
+/// # Usage
+///
+/// Use it when `g` maps `[-1, 1]` into `[-1, 1]`.
+/// `f` and `g` are series on `[-1, 1]`. Samples `f(g(x_k))` at the `n` points of the second kind,
+/// then calls [`crate::transform::values_to_coeffs`]. Allocates nothing. `work.len() >= 2n`.
+///
+/// # Errors
+///
+/// Same order as [`series_quotient`], then [`Error::InvalidInput`] (name `"g"`) at a sample
+/// with `|g(x_k)| > 1` (outside the domain of `f`). An error leaves `coeffs` unchanged.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_cheb::construct::series_compose;
+/// let mut c = [0.0_f64; 3];
+/// let mut work = [0.0; 6];
+/// series_compose(&[0.0, 0.0, 1.0], &[0.0, 1.0], &mut c, &mut work).unwrap();
+/// assert!((c[2] - 1.0).abs() < 1e-15);
+/// ```
+///
+/// # See also
+///
+/// - [`series_quotient`]: the series of `a / b`
+/// - [`from_fn`]: samples a closure instead
+pub fn series_compose<T: Float>(
+    f: &[T],
+    g: &[T],
+    coeffs: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    let (samples, points) = prepare(f, g, coeffs, work)?;
+    for (sample, &x) in samples.iter_mut().zip(points.iter()) {
+        let y = eval_series(g, x)?;
+        if y.abs() > T::ONE || !y.is_finite() {
+            return Err(Error::InvalidInput {
+                name: "g",
+                reason: "g is outside [-1, 1]",
+            });
+        }
+        *sample = eval_series(f, y)?;
+    }
+    crate::transform::values_to_coeffs(samples, coeffs)
 }

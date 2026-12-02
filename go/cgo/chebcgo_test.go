@@ -22,6 +22,7 @@ func number(s string) float64 {
 	}
 	return v
 }
+
 func list[T cheb.Float](s string) []T {
 	v, err := fixture.Floats(s, ",")
 	if err != nil {
@@ -33,6 +34,7 @@ func list[T cheb.Float](s string) []T {
 	}
 	return out
 }
+
 func table(t testing.TB, name string, single bool) *fixture.Table {
 	t.Helper()
 	if single {
@@ -98,29 +100,35 @@ func (c replayCase[T]) invoke(f any) ([]float64, error) {
 	}
 	return values, nil
 }
+
 func fixedCase[T cheb.Float](f func(string) string, op string) replayCase[T] {
 	iv, _ := cheb.NewInterval(T(number(f("a"))), T(number(f("b"))))
 	c := list[T](f("coeffs"))
 	want := list[float64](f("o"))
 	out := make([]T, len(want))
-	r := replayCase[T]{args: []any{iv, c, out}, output: out, oracle: want, bounds: []float64{number(f("k")) * number(f("unit"))}}
+	r := replayCase[T]{args: []any{iv, c, out}, output: out, oracle: want, bounds: []float64{0}}
 	if op == "DefiniteIntegral" {
 		r.args = []any{iv, c}
 		r.scalar = true
 	}
-	if op == "EvalSeriesOn" {
+	if strings.HasPrefix(op, "EvalSeries") {
 		r.args = []any{iv, c, T(number(f("t")))}
 		r.scalar = true
 		r.bounds[0] = number(f("k")) * (number(f("csum")) + number(f("dterm"))) * epsilon[T]()
 	}
+	if !r.scalar {
+		r.bounds[0] = number(f("k")) * number(f("unit"))
+	}
 	return r
 }
+
 func epsilon[T cheb.Float]() float64 {
 	if T(1)+T(0x1p-24) == T(1) {
 		return 0x1p-23
 	}
 	return 0x1p-52
 }
+
 func named[T cheb.Float](name string) func(T) T {
 	switch name {
 	case "const3":
@@ -143,6 +151,7 @@ func named[T cheb.Float](name string) func(T) T {
 		panic(name)
 	}
 }
+
 func transformCase[T cheb.Float](f func(string) string, op string) replayCase[T] {
 	in, out, scale, k := "values", "coeffs", "vscale", "k_vc"
 	if strings.HasPrefix(op, "Coeffs") {
@@ -159,6 +168,7 @@ func transformCase[T cheb.Float](f func(string) string, op string) replayCase[T]
 	}
 	return replayCase[T]{args: args, output: dest, oracle: want, bounds: []float64{bound}}
 }
+
 func specialCase[T cheb.Float](f func(string) string, op string) replayCase[T] {
 	if strings.HasPrefix(op, "BarycentricEval") {
 		v := list[T](f("values"))
@@ -226,6 +236,7 @@ func TestFixtureAgreement(t *testing.T) {
 		FromFnAdaptiveF32,
 	})
 }
+
 func replayAll[T cheb.Float](t *testing.T, single bool, cfuncs []any) {
 	t.Helper()
 	ops := []struct {
@@ -305,6 +316,7 @@ func replayAll[T cheb.Float](t *testing.T, single bool, cfuncs []any) {
 		})
 	}
 }
+
 func makeCase[T cheb.Float](f func(string) string, op, file string) replayCase[T] {
 	switch file {
 	case "calculus", "eval":
@@ -342,6 +354,7 @@ func makeCase[T cheb.Float](f func(string) string, op, file string) replayCase[T
 		return specialCase[T](f, op)
 	}
 }
+
 func sameError(t *testing.T, a, b error) {
 	t.Helper()
 	if a == nil && b == nil {
@@ -359,21 +372,23 @@ func sameError(t *testing.T, a, b error) {
 		t.Fatalf("input name: %v / %v", a, b)
 	}
 }
+
 func compare(t *testing.T, x, y, w, b []float64) {
 	t.Helper()
 	if len(x) != len(w) || len(y) != len(w) {
 		t.Fatalf("lengths %d %d want %d", len(x), len(y), len(w))
 	}
-	for i := range w {
+	for i, oracle := range w {
 		bound := b[0]
 		if len(b) > 1 {
 			bound = b[i]
 		}
-		if !(math.Abs(x[i]-w[i]) <= bound && math.Abs(y[i]-w[i]) <= bound && math.Abs(x[i]-y[i]) <= 2*bound) {
-			t.Fatalf("index %d: %g / %g oracle %g bound %g", i, x[i], y[i], w[i], bound)
+		if !(math.Abs(x[i]-oracle) <= bound && math.Abs(y[i]-oracle) <= bound && math.Abs(x[i]-y[i]) <= 2*bound) {
+			t.Fatalf("index %d: %g / %g oracle %g bound %g", i, x[i], y[i], oracle, bound)
 		}
 	}
 }
+
 func eigenCheck(t *testing.T, f func(string) string, x, y []float64) {
 	t.Helper()
 	re, im, u := list[float64](f("re")), list[float64](f("im")), list[float64](f("units"))
@@ -400,6 +415,7 @@ func eigenCheck(t *testing.T, f func(string) string, x, y []float64) {
 		}
 	}
 }
+
 func adaptiveCheck(t *testing.T, f func(string) string, x, y []float64) {
 	t.Helper()
 	lo, hi := int(number(f("l_lo"))), int(number(f("l_hi")))

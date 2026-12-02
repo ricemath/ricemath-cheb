@@ -6,3 +6,4 @@ Read the header and Go replay helpers. The header has 21 numeric routines per pr
 The initial tests failed with undefined wrapper names as expected. Added all 42 direct C wrappers and per-call callback handles. Building the release C library before the focused test.
 - 2026-12-02T22:51:18Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-b1e84abef3114141af7c4d71f5a5a1b8.md, go/cgo/callbacks.go, go/cgo/chebcgo.go, go/cgo/chebcgo_test.go, go/cgo/doc.go.
 Focused tests pass: interpolation has 167/200 equal-bit f64 rows and 200/200 f32 rows. Next I will extend replay to every C routine, check typed errors and callback panic recovery, then run the gate.
+The extended replay found a test setup error: evaluation fixtures use csum and dterm, not the calculus unit column. Corrected the replay setup. Lint also found a cgo-generated callback expression issue; I will use local callback variables to avoid it.

@@ -13,27 +13,33 @@ import "C"
 
 import (
 	"fmt"
-	cheb "github.com/ricemath/ricemath-cheb-rust/go"
 	"runtime/cgo"
 	"unsafe"
+
+	cheb "github.com/ricemath/ricemath-cheb-rust/go"
 )
 
 // C owns no Go storage; all pointers are used only until the C call returns.
 func read64(v []float64) C.rm_cheb_slice {
 	return C.rm_cheb_slice{ptr: (*C.double)(unsafe.Pointer(unsafe.SliceData(v))), len: C.size_t(len(v))}
 }
+
 func write64(v []float64) C.rm_cheb_slice_mut {
 	return C.rm_cheb_slice_mut{ptr: (*C.double)(unsafe.Pointer(unsafe.SliceData(v))), len: C.size_t(len(v))}
 }
+
 func read32(v []float32) C.rm_cheb_slice_f32 {
 	return C.rm_cheb_slice_f32{ptr: (*C.float)(unsafe.Pointer(unsafe.SliceData(v))), len: C.size_t(len(v))}
 }
+
 func write32(v []float32) C.rm_cheb_slice_mut_f32 {
 	return C.rm_cheb_slice_mut_f32{ptr: (*C.float)(unsafe.Pointer(unsafe.SliceData(v))), len: C.size_t(len(v))}
 }
+
 func interval64(v cheb.Interval[float64]) C.rm_cheb_interval {
 	return C.rm_cheb_interval{a: C.double(v.A()), b: C.double(v.B())}
 }
+
 func interval32(v cheb.Interval[float32]) C.rm_cheb_interval_f32 {
 	return C.rm_cheb_interval_f32{a: C.float(v.A()), b: C.float(v.B())}
 }
@@ -188,6 +194,9 @@ func SeriesMultiply(a, b, out []float64) error {
 
 // HessenbergEigenvalues calls the Rust hessenberg_eigenvalues routine; see cheb for its inputs and errors.
 func HessenbergEigenvalues(h []float64, n int, re, im []float64) error {
+	if n < 0 {
+		return &cheb.InvalidInputError{Name: "n", Reason: "must be nonnegative"}
+	}
 	var d C.rm_cheb_error_detail
 	code := C.rm_cheb_hessenberg_eigenvalues(write64(h), C.size_t(n), write64(re), write64(im), &d)
 	return finish(code, &d)
@@ -207,7 +216,8 @@ func FromFn(f func(float64) float64, interval cheb.Interval[float64], coeffs, wo
 	h := cgo.NewHandle(state)
 	defer h.Delete()
 	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_from_fn(C.rm_cheb_fn(C.chebCallback), unsafe.Pointer(&h), interval64(interval), write64(coeffs), write64(work), &d)
+	callback := C.rm_cheb_fn(C.chebCallback)
+	code := C.rm_cheb_from_fn(callback, unsafe.Pointer(&h), interval64(interval), write64(coeffs), write64(work), &d)
 	state.repanic()
 	return finish(code, &d)
 }
@@ -219,7 +229,8 @@ func FromFnAdaptive(f func(float64) float64, interval cheb.Interval[float64], to
 	defer h.Delete()
 	var count C.size_t
 	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_from_fn_adaptive(C.rm_cheb_fn(C.chebCallback), unsafe.Pointer(&h), interval64(interval), C.double(tol), write64(coeffs), write64(work), &count, &d)
+	callback := C.rm_cheb_fn(C.chebCallback)
+	code := C.rm_cheb_from_fn_adaptive(callback, unsafe.Pointer(&h), interval64(interval), C.double(tol), write64(coeffs), write64(work), &count, &d)
 	state.repanic()
 	return int(count), finish(code, &d)
 }
@@ -350,6 +361,9 @@ func SeriesMultiplyF32(a, b, out []float32) error {
 
 // HessenbergEigenvaluesF32 calls the Rust hessenberg_eigenvalues routine; see cheb for its inputs and errors.
 func HessenbergEigenvaluesF32(h []float32, n int, re, im []float32) error {
+	if n < 0 {
+		return &cheb.InvalidInputError{Name: "n", Reason: "must be nonnegative"}
+	}
 	var d C.rm_cheb_error_detail
 	code := C.rm_cheb_hessenberg_eigenvalues_f32(write32(h), C.size_t(n), write32(re), write32(im), &d)
 	return finish(code, &d)
@@ -369,7 +383,8 @@ func FromFnF32(f func(float32) float32, interval cheb.Interval[float32], coeffs,
 	h := cgo.NewHandle(state)
 	defer h.Delete()
 	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_from_fn_f32(C.rm_cheb_fn_f32(C.chebCallbackF32), unsafe.Pointer(&h), interval32(interval), write32(coeffs), write32(work), &d)
+	callback := C.rm_cheb_fn_f32(C.chebCallbackF32)
+	code := C.rm_cheb_from_fn_f32(callback, unsafe.Pointer(&h), interval32(interval), write32(coeffs), write32(work), &d)
 	state.repanic()
 	return finish(code, &d)
 }
@@ -381,7 +396,8 @@ func FromFnAdaptiveF32(f func(float32) float32, interval cheb.Interval[float32],
 	defer h.Delete()
 	var count C.size_t
 	var d C.rm_cheb_error_detail
-	code := C.rm_cheb_from_fn_adaptive_f32(C.rm_cheb_fn_f32(C.chebCallbackF32), unsafe.Pointer(&h), interval32(interval), C.float(tol), write32(coeffs), write32(work), &count, &d)
+	callback := C.rm_cheb_fn_f32(C.chebCallbackF32)
+	code := C.rm_cheb_from_fn_adaptive_f32(callback, unsafe.Pointer(&h), interval32(interval), C.float(tol), write32(coeffs), write32(work), &count, &d)
 	state.repanic()
 	return int(count), finish(code, &d)
 }

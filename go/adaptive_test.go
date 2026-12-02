@@ -59,12 +59,11 @@ func adaptiveCapacity(capacity string) (int, int) {
 func replayAdaptiveRow[T Float](report *replayReport, table *fixture.Table, row []string) {
 	field := func(name string) string { return row[table.Col(name)] }
 	iv := mustInterval[T](num(field("a")), num(field("b")))
-	tol := T(num(field("tol")))
 	nc, nw := adaptiveCapacity(field("cap"))
 	at := fmt.Sprintf("adaptive %s tol=%s cap=%s", field("function"), field("tol"), field("cap"))
 	f, calls := namedFunc[T](field("function")), 0
 	coeffs, work := make([]T, nc), make([]T, nw)
-	length, err := FromFnAdaptive(func(x T) T { calls++; return f(x) }, iv, tol, coeffs, work)
+	length, err := FromFnAdaptive(func(x T) T { calls++; return f(x) }, iv, T(num(field("tol"))), coeffs, work)
 	switch e := field("error"); e {
 	case "NoConvergence":
 		if !errors.Is(err, ErrNoConvergence) {

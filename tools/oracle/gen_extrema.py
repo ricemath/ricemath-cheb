@@ -2,14 +2,17 @@
 import argparse
 import datetime as dt
 import platform
+from importlib import import_module
 from pathlib import Path
 
-import mpmath as mp
 import numpy as np
 from numpy.polynomial import chebyshev as ch
 
+# Optional oracle dependency; use the same import pattern as gen_fixtures.py.
+mp = import_module("mpmath")
 
-def oracle(c: list[mp.mpf], a: mp.mpf, b: mp.mpf) -> list[mp.mpf]:
+
+def oracle(c: list, a, b) -> list:
     """Form power coefficients by the defining recurrence, then find stationary roots."""
     n = len(c)
     previous, current, power = [mp.mpf(1)], [mp.mpf(0), mp.mpf(1)], [mp.mpf(0)] * n
@@ -35,12 +38,12 @@ def oracle(c: list[mp.mpf], a: mp.mpf, b: mp.mpf) -> list[mp.mpf]:
             min(t for v, t in values if abs(v - high) < mp.mpf("1e-35")), high]
 
 
+@mp.workdps(60)
 def main() -> None:
     """Write rounded inputs, reference values, bounds, and input error cases."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
     date = parser.parse_args().date
-    mp.mp.dps = 60
     for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
         rows = []
         for a, b in ((-1, 1), (0, 10)):

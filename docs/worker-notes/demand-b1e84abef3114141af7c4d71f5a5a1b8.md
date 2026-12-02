@@ -19,3 +19,4 @@ The gate has also passed no-default-features tests. The final source set remains
 Rust documentation, the microcontroller no_std build, C smoke/examples, and WebAssembly fixture replay all pass. The gate is now in its Go checks. The required package stays at 800 source/test lines and uses no lint exception or new dependency.
 The gate stopped at staticcheck because its default cache is read-only. This is an environment limit. Rerunning the full gate with XDG_CACHE_HOME, STATICCHECK_CACHE, and GOLANGCI_LINT_CACHE under /tmp; no gate or source change is needed.
 The full gate rerun uses writable temporary caches. All code and documentation are complete; waiting for the final Go and cross-build checks. The package tests and lint already pass with the same source.
+The gate rerun passed staticcheck, golangci-lint, all Go race tests, and the four benchmarks. The cgo race package took 1.044 seconds including shutdown. Only the five CGO_ENABLED=0 cross builds remain.

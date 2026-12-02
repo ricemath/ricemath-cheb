@@ -191,8 +191,8 @@ func replayQuotientCompose[T Float](t *testing.T) {
 		quotientComposeRow[T](&report, line)
 	}
 	t.Logf("quotient_compose rows=%d worst=%g", report.Rows, report.WorstError)
-	if report.Rows != 46 || report.ErrorRows != 7 {
-		t.Errorf("rows %d, error rows %d; want 46 and 7", report.Rows, report.ErrorRows)
+	if report.Rows != 47 || report.ErrorRows != 7 {
+		t.Errorf("rows %d, error rows %d; want 47 and 7", report.Rows, report.ErrorRows)
 	}
 	if len(report.Failures) > 0 {
 		t.Error(report.message())

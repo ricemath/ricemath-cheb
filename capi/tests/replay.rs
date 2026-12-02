@@ -58,6 +58,18 @@ fn expected_code(e: &Error, args: &[&str]) -> i32 {
             .and_then(|p| i32::try_from(p + 1).ok())
             .unwrap_or(0)
 }
+fn check_detail(detail: RmChebErrorDetail, expected: &Result<usize, Error>, routine: &str) {
+    let wanted = expected.as_ref().err().map_or_else(
+        || filled_detail(0),
+        |e| fault_of(e, arguments(routine)).detail(),
+    );
+    assert_eq!(detail, wanted, "{routine}");
+    assert_eq!(
+        detail.expected_value.to_bits(),
+        wanted.expected_value.to_bits()
+    );
+    assert_eq!(detail.found_value.to_bits(), wanted.found_value.to_bits());
+}
 fn arguments(routine: &str) -> &'static [&'static str] {
     match routine.rsplit("::").next().unwrap_or("").trim() {
         "chebyshev_points_first"
@@ -292,10 +304,7 @@ macro_rules! replay {
                                 // SAFETY: all slices refer to live disjoint vectors; empty slices use null.
                                 // Scalar and count pointers refer to live, exclusive storage.
                                 let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, &mut detail, $d(arg!(c $d k $d a)),*) };
-                                let expected_detail = expected.as_ref().err().map_or_else(|| filled_detail(0), |e| fault_of(e, arguments(routine)).detail());
-                                assert_eq!(detail, expected_detail);
-                                assert_eq!(detail.expected_value.to_bits(), expected_detail.expected_value.to_bits());
-                                assert_eq!(detail.found_value.to_bits(), expected_detail.found_value.to_bits());
+                                check_detail(detail, &expected, routine);
                                 if expected.is_err() {
                                     // Reset h as well as outputs: the eigenvalue call changes h.
                                     (u, y, z, w) = initial;
@@ -305,16 +314,13 @@ macro_rules! replay {
                                 }
                                 let at = format!("{file} {routine} row {} probe {probe}", line + 1);
                                 if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
-                                match expected {
-                                    Ok(expected_count) => {
-                                        let equal = same_all([(&y, &wanted.1), (&z, &wanted.2), (&w, &wanted.3), (&u, &wanted.0)]);
-                                        let count_ok = stringify!($d ret) != "roots" || count == expected_count;
-                                        if status != 0 || !equal || !count_ok { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
-                                    }
-                                    Err(e) => {
-                                        if probe == 0 { errors += 1; } else { probe_errors += 1; }
-                                        if status != expected_code(&e, arguments(routine)) { failures.push(format!("{at}: status {status}, expected {e:?}")); }
-                                    }
+                                if let Ok(expected_count) = expected {
+                                    let equal = same_all([(&y, &wanted.1), (&z, &wanted.2), (&w, &wanted.3), (&u, &wanted.0)]);
+                                    let count_ok = stringify!($d ret) != "roots" || count == expected_count;
+                                    if status != 0 || !equal || !count_ok { failures.push(format!("{at}: status {status}, bits {equal}, count {count_ok}")); }
+                                } else if let Err(e) = expected {
+                                    if probe == 0 { errors += 1; } else { probe_errors += 1; }
+                                    if status != expected_code(&e, arguments(routine)) { failures.push(format!("{at}: status {status}, expected {e:?}")); }
                                 }
                                 if probe == 0 { calls += 1; *coverage.entry(routine).or_insert(0) += 1; } else { probe_calls += 1; }
                             }

@@ -18,6 +18,7 @@ int main(void)
     double polynomial[3] = {-0.5, 0, 1};
     double roots[2] = {0};
     float points[5] = {0};
+    rm_cheb_error_detail detail;
     size_t len = 0;
     size_t count = 0;
     int32_t status = rm_cheb_from_fn_adaptive(exponential, NULL, interval,
@@ -56,9 +57,10 @@ int main(void)
         printf(" %.9g", (double)points[i]);
     }
     printf("\n");
-    status = rm_cheb_eval_series((rm_cheb_slice){NULL, 0}, 0, &value, NULL);
+    status = rm_cheb_eval_series((rm_cheb_slice){NULL, 0}, 0, &value, &detail);
     printf("error: %d %s %d (kind %d)\n", (int)status,
         rm_cheb_error_kind_name(status), (int)((status >> 8) - 1),
         (int)rm_cheb_error_kind(status));
+    printf("field: %s\n", detail.field);
     return 0;
 }

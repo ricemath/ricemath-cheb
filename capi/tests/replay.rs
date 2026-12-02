@@ -3,6 +3,19 @@ use ricemath_cheb::{Error, Interval};
 use ricemath_cheb_capi::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+fn filled_detail(byte: u8) -> RmChebErrorDetail {
+    RmChebErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: u32::from_ne_bytes([byte; 4]),
+        expected: u64::from_ne_bytes([byte; 8]),
+        found: u64::from_ne_bytes([byte; 8]),
+        index: u64::from_ne_bytes([byte; 8]),
+        expected_value: f64::from_ne_bytes([byte; 8]),
+        found_value: f64::from_ne_bytes([byte; 8]),
+        field: [core::ffi::c_char::from_ne_bytes([byte]); 32],
+        reason: [core::ffi::c_char::from_ne_bytes([byte]); 128],
+    }
+}
 fn input<T>(s: &[T]) -> RmChebSlice<T> {
     RmChebSlice {
         ptr: if s.is_empty() {
@@ -227,9 +240,9 @@ macro_rules! result {
     };
 }
 macro_rules! foreign {
-    (unit, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* core::ptr::null_mut()) }};
-    (scalar, $f:expr, $y:ident, $count:ident, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0], core::ptr::null_mut()) }};
-    (roots, $f:expr, $y:ident, $count:ident, $($a:expr),*) => { ($f)($($a,)* &mut $count, core::ptr::null_mut()) };
+    (unit, $f:expr, $y:ident, $count:ident, $detail:expr, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* $detail) }};
+    (scalar, $f:expr, $y:ident, $count:ident, $detail:expr, $($a:expr),*) => {{ let _ = &mut $count; ($f)($($a,)* &mut $y[0], $detail) }};
+    (roots, $f:expr, $y:ident, $count:ident, $detail:expr, $($a:expr),*) => { ($f)($($a,)* &mut $count, $detail) };
 }
 macro_rules! replay {
     ($test:ident, $t:ty, $choose:ident, $suffix:literal, $d:tt) => {
@@ -273,11 +286,23 @@ macro_rules! replay {
                                 let initial = (u.clone(), y.clone(), z.clone(), w.clone());
                                 let expected = result!($d ret, $d core($d(arg!(core $d k $d a)),*), y);
                                 let wanted = (u.clone(), y.clone(), z.clone(), w.clone());
-                                (u, y, z, w) = initial;
+                                (u, y, z, w) = initial.clone();
+                                let mut detail = filled_detail(0xA5);
                                 let mut count = usize::MAX;
                                 // SAFETY: all slices refer to live disjoint vectors; empty slices use null.
                                 // Scalar and count pointers refer to live, exclusive storage.
-                                let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, $d(arg!(c $d k $d a)),*) };
+                                let status = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, &mut detail, $d(arg!(c $d k $d a)),*) };
+                                let expected_detail = expected.as_ref().err().map_or_else(|| filled_detail(0), |e| fault_of(e, arguments(routine)).detail());
+                                assert_eq!(detail, expected_detail);
+                                assert_eq!(detail.expected_value.to_bits(), expected_detail.expected_value.to_bits());
+                                assert_eq!(detail.found_value.to_bits(), expected_detail.found_value.to_bits());
+                                if expected.is_err() {
+                                    // Reset h as well as outputs: the eigenvalue call changes h.
+                                    (u, y, z, w) = initial;
+                                    // SAFETY: reset vectors and scalar storage are live and disjoint.
+                                    let without_detail = unsafe { foreign!($d ret, $choose!($d c64, $d c32), y, count, core::ptr::null_mut(), $d(arg!(c $d k $d a)),*) };
+                                    assert_eq!(without_detail, status);
+                                }
                                 let at = format!("{file} {routine} row {} probe {probe}", line + 1);
                                 if probe > 0 && !(base == "points" && probe == 2) && expected.is_ok() { failures.push(format!("{at}: probe did not give a core error")); }
                                 match expected {

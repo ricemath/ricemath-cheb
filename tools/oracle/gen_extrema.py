@@ -49,6 +49,7 @@ def main():
                 if 2 <= degree <= 7:
                     c = [float(dtype(((k * 7 + degree) % 13 - 6) / 11))
                          for k in range(degree + 1)]
+                c[-1] = c[-1] or 1.
                 o = list(map(float, oracle(list(map(mp.mpf, c)), mp.mpf(a), mp.mpf(b))))
                 dc = ch.chebder(c)
                 r = ch.chebroots(dc) if degree > 1 else []

@@ -231,9 +231,16 @@ pub fn series_extrema<T: Float>(
 ) -> Result<[T; 4], Error> {
     check_values("coeffs", coeffs)?;
     let scale = coeffs.iter().fold(T::ZERO, |m, c| m.max(c.abs()));
-    let d = coeffs.iter().rposition(|c| c.abs() > T::EPSILON * scale).unwrap_or(0);
+    let d = coeffs
+        .iter()
+        .rposition(|c| c.abs() > T::EPSILON * scale)
+        .unwrap_or(0);
     if d > MAX_ORDER {
-        return Err(Error::TooLarge { name: "coeffs", value: d, max: MAX_ORDER });
+        return Err(Error::TooLarge {
+            name: "coeffs",
+            value: d,
+            max: MAX_ORDER,
+        });
     }
     let n = coeffs.len();
     check_min_len("work", work.len(), n + d * d + 2 * d)?;
@@ -247,8 +254,14 @@ pub fn series_extrema<T: Float>(
         let deriv = prefix_mut("work", deriv, d + 1)?;
         crate::derivative(interval, poly, deriv)?;
         roots(interval, deriv, out, scratch)?
-    } else { 0 };
-    for t in prefix("work", out, count)?.iter().copied().chain(core::iter::once(interval.b())) {
+    } else {
+        0
+    };
+    for t in prefix("work", out, count)?
+        .iter()
+        .copied()
+        .chain(core::iter::once(interval.b()))
+    {
         let y = crate::eval_series_on(interval, coeffs, t)?;
         if y < result[1] || (y == result[1] && t < result[0]) {
             result[0] = t;

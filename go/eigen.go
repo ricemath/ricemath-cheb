@@ -43,7 +43,6 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	return nil
 }
 
-// Validate the band and find its largest absolute entry in the same scan.
 func eigenCheckBand[T Float](h []T, n int) (T, error) {
 	var largest T
 	for i := range n {

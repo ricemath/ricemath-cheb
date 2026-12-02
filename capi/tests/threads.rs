@@ -219,3 +219,20 @@ fn threads_match_serial() {
     });
     println!("thread rows {counts:?}; 4 threads x 5 repeats");
 }
+
+#[test]
+fn code_moves_between_threads() {
+    let code = std::thread::spawn(|| {
+        // SAFETY: the null output is rejected before access.
+        unsafe { rm_cheb_eval_series(input(&[1.0]), 0.0, core::ptr::null_mut()) }
+    }).join().unwrap();
+    std::thread::spawn(move || {
+        let mut out = 99.0;
+        // SAFETY: the empty input and scalar output are valid.
+        assert_eq!(unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out) }, 261);
+        assert_eq!(rm_cheb_error_kind(code), 7);
+        // SAFETY: the name is a static zero-terminated string.
+        assert_eq!(unsafe { core::ffi::CStr::from_ptr(rm_cheb_error_kind_name(code)) }, c"null_pointer");
+        assert_eq!((code >> 8) - 1, 2);
+    }).join().unwrap();
+}

@@ -1,20 +1,26 @@
 /*
- * Status: 0 ok, 1 invalid_input, 2 too_large, 3 length_mismatch,
+ * Kinds: 0 ok, 1 invalid_input, 2 too_large, 3 length_mismatch,
  * 4 slice_too_short, 5 empty_slice, 6 no_convergence, 7 null_pointer,
  * 8 panic, 9 unknown_error.
- * A null ptr with len 0 is an empty array. A null ptr with len > 0 gives 7.
+ * A null ptr with len 0 is an empty array. A null ptr with len > 0 gives kind 7.
  * Nonempty arrays must be live and aligned. Writable arrays must not overlap
  * any other array in the call. Scalar output pointers must be aligned and live.
  * A scalar *out, *count, or *len is written only on status 0. Output arrays
  * are not specified after another status. Give each array its length in len.
  * The core length rules appear with each declaration below. MAX_LEN is 4097;
  * MAX_ORDER is 256. Intervals require finite a < b and positive half-width.
- * A callback must not unwind. A value that is not finite gives 1 with name f.
- * ctx may be null; a null callback gives 7. Callbacks may call the library.
- * rm_cheb_last_error copies the record of the last call of the calling thread.
- * It does not change that record; a null record pointer gives 7.
- * The outer call sets the record after a callback returns. There is no state
- * that two threads share. Returned strings are static and must not be freed.
+ * A callback must not unwind. A value that is not finite gives kind 1 at f.
+ * ctx may be null; a null callback gives kind 7. Callbacks may call the library.
+ * Each call returns 0 on success, else kind + 256 * (position + 1).
+ * Position is the zero-based argument position, including output pointers.
+ * If no argument applies, the code is the kind alone. Panic gives 8;
+ * an unknown core error gives 9. Decode kind with rm_cheb_error_kind(code),
+ * its name with rm_cheb_error_kind_name(code), position with (code >> 8) - 1.
+ * The argument names are those in the declarations below. In a function with
+ * interval, core names a and b mean interval. In series_add and series_multiply,
+ * a and b mean the actual arguments. An unmatched name has no position.
+ * The library has no state. Decode a code on any thread, after any other call.
+ * Returned strings are static and must not be freed.
  */
 #ifndef RICEMATH_CHEB_H
 #define RICEMATH_CHEB_H
@@ -42,7 +48,6 @@ typedef struct rm_cheb_slice_mut { double *ptr; size_t len; } rm_cheb_slice_mut;
 typedef struct rm_cheb_slice_mut_f32 { float *ptr; size_t len; } rm_cheb_slice_mut_f32;
 typedef struct rm_cheb_interval { double a; double b; } rm_cheb_interval;
 typedef struct rm_cheb_interval_f32 { float a; float b; } rm_cheb_interval_f32;
-typedef struct rm_cheb_error { uint64_t expected; uint64_t found; int32_t status; char name[28]; char reason[80]; } rm_cheb_error;
 typedef double (*rm_cheb_fn)(double t, void *ctx);
 typedef float (*rm_cheb_fn_f32)(float t, void *ctx);
 
@@ -112,7 +117,8 @@ int32_t rm_cheb_from_fn_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 in
 int32_t rm_cheb_from_fn_adaptive(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, double tol, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, size_t *len);
 int32_t rm_cheb_from_fn_adaptive_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 interval, float tol, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, size_t *len);
 
-int32_t rm_cheb_last_error(rm_cheb_error *out);
+int32_t rm_cheb_error_kind(int32_t code);
+const char *rm_cheb_error_kind_name(int32_t code);
 const char *rm_cheb_status_name(int32_t status);
 const char *rm_cheb_version(void);
 

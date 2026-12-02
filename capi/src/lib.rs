@@ -97,15 +97,20 @@ fn error_code(kind: i32, name: &str, args: &[&str]) -> i32 {
         name
     };
     let position = args.iter().position(|&arg| arg == name);
-    kind + position.and_then(|p| i32::try_from(p + 1).ok()).unwrap_or(0) * 256
+    kind + position
+        .and_then(|p| i32::try_from(p + 1).ok())
+        .unwrap_or(0)
+        * 256
 }
 fn run(args: &[&str], f: impl FnOnce() -> Boundary) -> i32 {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(Ok(())) => RM_CHEB_OK,
         Ok(Err(Failure::Core(e))) => {
             let name = match &e {
-                Error::InvalidInput { name, .. } | Error::TooLarge { name, .. }
-                | Error::LengthMismatch { name, .. } | Error::SliceTooShort { name, .. }
+                Error::InvalidInput { name, .. }
+                | Error::TooLarge { name, .. }
+                | Error::LengthMismatch { name, .. }
+                | Error::SliceTooShort { name, .. }
                 | Error::EmptySlice { name } => *name,
                 _ => "",
             };
@@ -117,7 +122,9 @@ fn run(args: &[&str], f: impl FnOnce() -> Boundary) -> i32 {
 }
 /// Return the kind carried by a complete error code.
 #[unsafe(no_mangle)]
-pub extern "C" fn rm_cheb_error_kind(code: i32) -> i32 { code & 255 }
+pub extern "C" fn rm_cheb_error_kind(code: i32) -> i32 {
+    code & 255
+}
 /// Return the static, zero-terminated name of the kind in a code.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_cheb_error_kind_name(code: i32) -> *const c_char {
@@ -394,22 +401,25 @@ macro_rules! callback_export {
             work: RmChebSliceMut<$t>,
             len: *mut usize,
         ) -> i32 {
-            run(&["f", "ctx", "interval", "tol", "coeffs", "work", "len"], || {
-                let f = require_fn(f)?;
-                if len.is_null() {
-                    return Err(Failure::Null("len"));
-                }
-                let closure = c_closure(f, ctx);
-                // SAFETY: the C caller guarantees writable slices that do not overlap.
-                let n = unsafe {
-                    apply_fn(interval, coeffs, work, closure, |g, iv, c, w| {
-                        ricemath_cheb::adaptive::from_fn_adaptive(g, iv, tol, c, w)
-                    })?
-                };
-                // SAFETY: `len` is nonnull and the caller guarantees storage for one usize.
-                unsafe { len.write(n) };
-                Ok(())
-            })
+            run(
+                &["f", "ctx", "interval", "tol", "coeffs", "work", "len"],
+                || {
+                    let f = require_fn(f)?;
+                    if len.is_null() {
+                        return Err(Failure::Null("len"));
+                    }
+                    let closure = c_closure(f, ctx);
+                    // SAFETY: the C caller guarantees writable slices that do not overlap.
+                    let n = unsafe {
+                        apply_fn(interval, coeffs, work, closure, |g, iv, c, w| {
+                            ricemath_cheb::adaptive::from_fn_adaptive(g, iv, tol, c, w)
+                        })?
+                    };
+                    // SAFETY: `len` is nonnull and the caller guarantees storage for one usize.
+                    unsafe { len.write(n) };
+                    Ok(())
+                },
+            )
         }
     };
 }
@@ -449,7 +459,9 @@ mod tests {
         ($test:ident, $t:ty, $eval:ident, $on:ident, $transform:ident, $points:ident, $from:ident, $roots:ident) => {
             #[test]
             fn $test() {
-                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t { <$t>::NAN }
+                unsafe extern "C" fn nan(_: $t, _: *mut c_void) -> $t {
+                    <$t>::NAN
+                }
                 let mut y: $t = 99.0;
                 let c: [$t; 4] = [1.0; 4];
                 let mut out = [0.0; 3];
@@ -463,22 +475,87 @@ mod tests {
                 assert_eq!(call!($transform(input(&c), output(&mut out))), 515);
                 let mut large: [$t; 4098] = [0.0; 4098];
                 assert_eq!(call!($points(output(&mut large))), 258);
-                assert_eq!(call!($from(None, ptr::null_mut(), iv, output(&mut out), output(&mut work))), 263);
+                assert_eq!(
+                    call!($from(
+                        None,
+                        ptr::null_mut(),
+                        iv,
+                        output(&mut out),
+                        output(&mut work)
+                    )),
+                    263
+                );
                 let iv = RmChebInterval { a: -1.0, b: 1.0 };
-                assert_eq!(call!($from(Some(nan), ptr::null_mut(), iv, output(&mut out), output(&mut work))), 257);
-                assert_eq!(call!($roots(iv, input(&c), output(&mut out), output(&mut work), ptr::null_mut())), 1287);
+                assert_eq!(
+                    call!($from(
+                        Some(nan),
+                        ptr::null_mut(),
+                        iv,
+                        output(&mut out),
+                        output(&mut work)
+                    )),
+                    257
+                );
+                assert_eq!(
+                    call!($roots(
+                        iv,
+                        input(&c),
+                        output(&mut out),
+                        output(&mut work),
+                        ptr::null_mut()
+                    )),
+                    1287
+                );
                 assert_eq!(rm_cheb_error_kind(513), 1);
-                for (kind, name) in [c"ok", c"invalid_input", c"too_large", c"length_mismatch", c"slice_too_short", c"empty_slice", c"no_convergence", c"null_pointer", c"panic", c"unknown_error"].iter().enumerate() {
+                for (kind, name) in [
+                    c"ok",
+                    c"invalid_input",
+                    c"too_large",
+                    c"length_mismatch",
+                    c"slice_too_short",
+                    c"empty_slice",
+                    c"no_convergence",
+                    c"null_pointer",
+                    c"panic",
+                    c"unknown_error",
+                ]
+                .iter()
+                .enumerate()
+                {
                     let kind = i32::try_from(kind).unwrap();
                     assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind))), *name);
-                    assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(kind + 256))), *name);
+                    assert_eq!(
+                        call!(CStr::from_ptr(rm_cheb_error_kind_name(kind + 256))),
+                        *name
+                    );
                 }
-                assert_eq!(call!(CStr::from_ptr(rm_cheb_error_kind_name(99))), c"unknown");
+                assert_eq!(
+                    call!(CStr::from_ptr(rm_cheb_error_kind_name(99))),
+                    c"unknown"
+                );
             }
         };
     }
-    code_cases!(codes_f64, f64, rm_cheb_eval_series, rm_cheb_eval_series_on, rm_cheb_values_to_coeffs, rm_cheb_chebyshev_points_first, rm_cheb_from_fn, rm_cheb_roots);
-    code_cases!(codes_f32, f32, rm_cheb_eval_series_f32, rm_cheb_eval_series_on_f32, rm_cheb_values_to_coeffs_f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_from_fn_f32, rm_cheb_roots_f32);
+    code_cases!(
+        codes_f64,
+        f64,
+        rm_cheb_eval_series,
+        rm_cheb_eval_series_on,
+        rm_cheb_values_to_coeffs,
+        rm_cheb_chebyshev_points_first,
+        rm_cheb_from_fn,
+        rm_cheb_roots
+    );
+    code_cases!(
+        codes_f32,
+        f32,
+        rm_cheb_eval_series_f32,
+        rm_cheb_eval_series_on_f32,
+        rm_cheb_values_to_coeffs_f32,
+        rm_cheb_chebyshev_points_first_f32,
+        rm_cheb_from_fn_f32,
+        rm_cheb_roots_f32
+    );
     macro_rules! cases {
         ($test:ident, $t:ty, $first:ident, $second:ident, $eval:ident, $on:ident, $( $c:ident => $r:ident ),+) => {
             #[test]
@@ -502,20 +579,20 @@ mod tests {
                     assert_eq!(call!($c(input(&values), output(&mut a[..3]))), 515);)+
                     for (len, status) in [(0, 261), (3, 263)] {
                         y = 99.0; assert_eq!(call!($eval(RmChebSlice { ptr: ptr::null(), len }, 0.3, &raw mut y)), status);
-                        assert_eq!(y, 99.0); 
+                        assert_eq!(y, 99.0);
                     }
                     assert_eq!(call!($eval(RmChebSlice { ptr: coeffs.as_ptr(), len: usize::MAX }, 0.3, &raw mut y)), 257);
                       assert_eq!(y, 99.0);
                     assert_eq!(call!($on(RmChebInterval { a: 2.0, b: 1.0 }, input(&coeffs), 1.5, &raw mut y)), 257);
                      assert_eq!(y, 99.0);
                     assert_eq!(call!($on(iv, RmChebSlice { ptr: ptr::null(), len: 1 }, 1.0, ptr::null_mut())), 1031);
-                    
-                    assert_eq!(call!($eval(input(&coeffs), 0.3, ptr::null_mut())), 775); 
+
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, ptr::null_mut())), 775);
                     let mut large = vec![0.0; 4098]; assert_eq!(call!($first(output(&mut large))), 258);
-                    
+
                     assert_eq!(run(&[], || panic!("boundary test")), 8);
-                    
-                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y)), 0); 
+
+                    assert_eq!(call!($eval(input(&coeffs), 0.3, &raw mut y)), 0);
                 }
             }
         };
@@ -684,7 +761,7 @@ mod tests {
                             4,
                             3
                         );
-                        
+
                         assert_eq!(count, 19);
                         error!(
                             $roots(
@@ -710,7 +787,7 @@ mod tests {
                             ),
                             1287
                         );
-                        
+
                         bits(&a, &before);
                         bits(&work, &wb);
                         // Null count wins over an invalid input pointer and interval.
@@ -746,7 +823,7 @@ mod tests {
                             3,
                             2
                         );
-                        
+
                         for n in [0, 257] {
                             error!(
                                 $eig(output(&mut h), n, output(&mut re), output(&mut im)),
@@ -918,7 +995,7 @@ mod tests {
                     ricemath_cheb::from_fn(|t| t * t, on_iv, &mut core_c, &mut core_w).unwrap();
                     bits(&coeffs, &core_c);
                     assert_eq!(calls, 5);
-                    
+
 
                     calls = 0;
                     let mut coeffs = [<$t>::from(19.0f32); 33];
@@ -954,7 +1031,7 @@ mod tests {
                     assert_eq!(len, n);
                     bits(&coeffs, &core_c);
                     assert_eq!(calls, core_calls);
-                    
+
 
                     calls = 0;
                     len = 19;
@@ -968,8 +1045,8 @@ mod tests {
                             output(&mut work),
                             &mut len
                         ), 263);
-                    
-                    
+
+
                     assert_eq!(len, 19);
                     assert_eq!(calls, 0);
                     assert_eq!($adaptive(
@@ -981,7 +1058,7 @@ mod tests {
                             output(&mut work),
                             ptr::null_mut()
                         ), 263);
-                    
+
                     assert_eq!(calls, 0);
                     assert_eq!($adaptive(
                             Some($square),
@@ -992,20 +1069,20 @@ mod tests {
                             output(&mut work),
                             ptr::null_mut()
                         ), 1799);
-                    
-                    
+
+
                     assert_eq!(calls, 0);
                     calls = 0;
                     assert_eq!($from(None, ctx, on, output(&mut coeffs), output(&mut work)), 263);
-                    
+
                     assert_eq!(calls, 0);
 
                     let mut kept = [<$t>::from(19.0f32), 18.0, 17.0, 16.0, 15.0];
                     let saved = kept;
                     let mut short_w = [<$t>::from(7.0f32); 5];
                     assert_eq!($from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w)), 257);
-                    
-                    
+
+
                     bits(&kept, &saved);
                     len = 19;
                     calls = 0;
@@ -1018,7 +1095,7 @@ mod tests {
                             output(&mut work),
                             &mut len
                         ), 257);
-                    
+
                     assert_eq!(len, 19);
                     assert_eq!(calls, 0);
 
@@ -1034,9 +1111,9 @@ mod tests {
                             output(&mut work),
                             &mut len
                         ), 1284);
-                    
-                    
-                    
+
+
+
                     assert_eq!(calls, 0);
                     assert_eq!(len, 19);
                     calls = 0;
@@ -1049,8 +1126,8 @@ mod tests {
                             output(&mut work),
                             &mut len
                         ), 1025);
-                    
-                    
+
+
                     assert_eq!(calls, 0);
                     assert_eq!(len, 19);
                     calls = 0;
@@ -1064,9 +1141,9 @@ mod tests {
                             output(&mut work17),
                             &mut len
                         ), 1540);
-                    
-                    
-                    
+
+
+
                     assert_eq!(calls, 0);
                     assert_eq!(len, 19);
 
@@ -1082,7 +1159,7 @@ mod tests {
                         ),
                         0
                     );
-                    
+
                 }
             }
         };

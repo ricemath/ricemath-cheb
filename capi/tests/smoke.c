@@ -21,15 +21,6 @@ static void check(int condition, const char *label, const char *expression)
 #define IN(a, n) ((Slice){(a), (n)})
 #define OUT(a, n) ((Mut){(a), (n)})
 
-static void error_is(int32_t status, const char *name)
-{
-    const char *label = "error record";
-    rm_cheb_error e = {0};
-    CHECK(rm_cheb_last_error(&e) == RM_CHEB_OK);
-    CHECK(e.status == status);
-    CHECK(strcmp(e.name, name) == 0);
-}
-
 /* Given valid and invalid inputs, exercise every numeric export in both types. */
 #define NUMERIC_TESTS(T, S, TOL) \
 static T JOIN(line, S)(T t, void *ctx) { (void)ctx; return t; } \
@@ -55,6 +46,10 @@ static void JOIN(points_and_evaluation, S)(void) \
     JOIN(finite_array, S)(p, 5, label); \
     CHECK(API(chebyshev_points_second, S)(OUT(p, 3)) == RM_CHEB_OK); \
     CHECK(p[0] == -1 && p[1] == 0 && p[2] == 1); \
+    CHECK(API(from_fn, S)(NULL, NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 263); \
+    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(c, 3)) == 515); \
+    CHECK(API(chebyshev_points_first, S)(OUT(large, 4098)) == 258); \
+    CHECK(API(roots, S)(on, IN(c, 3), OUT(coeffs, 2), OUT(work, 2), NULL) == 1287); \
     CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
     CHECK(y == 6); \
     CHECK(API(eval_series_on, S)(on, IN(c, 3), 1.5, &y) == RM_CHEB_OK); \
@@ -174,19 +169,25 @@ static void JOIN(numeric_errors, S)(void) \
     T c[3] = {1, 2, 3}; \
     T coeffs[2] = {0}; \
     T work[2] = {0}; \
+    T large[4098] = {0}; \
+    T values[4] = {1, 2, 3, 4}; \
     T y = 99; \
-    CHECK(API(eval_series, S)(IN(NULL, 0), 0, &y) == RM_CHEB_EMPTY_SLICE); \
-    CHECK(y == 99); error_is(RM_CHEB_EMPTY_SLICE, "coeffs"); \
-    CHECK(API(eval_series, S)(IN(NULL, 3), 0, &y) == RM_CHEB_NULL_POINTER); \
-    CHECK(y == 99); error_is(RM_CHEB_NULL_POINTER, "coeffs"); \
-    CHECK(API(eval_series_on, S)(invalid, IN(c, 3), 0, &y) == RM_CHEB_INVALID_INPUT); \
-    CHECK(y == 99); error_is(RM_CHEB_INVALID_INPUT, "b"); \
-    CHECK(API(eval_series, S)(IN(c, 3), 0, NULL) == RM_CHEB_NULL_POINTER); \
-    error_is(RM_CHEB_NULL_POINTER, "out"); \
-    CHECK(API(from_fn, S)(JOIN(bad, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == RM_CHEB_INVALID_INPUT); \
-    error_is(RM_CHEB_INVALID_INPUT, "f"); \
+    CHECK(API(eval_series, S)(IN(NULL, 0), 0, &y) == 261); \
+    CHECK(y == 99); \
+    CHECK(API(eval_series, S)(IN(NULL, 3), 0, &y) == 263); \
+    CHECK(y == 99); \
+    CHECK(API(eval_series_on, S)(invalid, IN(c, 3), 0, &y) == 257); \
+    CHECK(y == 99); \
+    CHECK(API(eval_series, S)(IN(c, 3), 0, NULL) == 775); \
+    \
+    CHECK(API(from_fn, S)(JOIN(bad, S), NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 257); \
+    \
+    CHECK(API(from_fn, S)(NULL, NULL, on, OUT(coeffs, 2), OUT(work, 2)) == 263); \
+    CHECK(API(values_to_coeffs, S)(IN(values, 4), OUT(c, 3)) == 515); \
+    CHECK(API(chebyshev_points_first, S)(OUT(large, 4098)) == 258); \
+    CHECK(API(roots, S)(on, IN(c, 3), OUT(coeffs, 2), OUT(work, 2), NULL) == 1287); \
     CHECK(API(eval_series, S)(IN(c, 3), 1, &y) == RM_CHEB_OK); \
-    error_is(RM_CHEB_OK, ""); \
+    \
 }
 NUMERIC_TESTS(double, , 1e-15)
 NUMERIC_TESTS(float, _f32, 1e-6)
@@ -194,15 +195,10 @@ NUMERIC_TESTS(float, _f32, 1e-6)
 int main(void)
 {
     const char *label = "layout and metadata";
-    CHECK(sizeof(rm_cheb_error) == 128);
-    CHECK(offsetof(rm_cheb_error, found) == 8);
-    CHECK(offsetof(rm_cheb_error, status) == 16);
-    CHECK(offsetof(rm_cheb_error, name) == 20);
-    CHECK(offsetof(rm_cheb_error, reason) == 48);
     CHECK(sizeof(rm_cheb_interval) == 2 * sizeof(double));
     CHECK(sizeof(rm_cheb_interval_f32) == 2 * sizeof(float));
     CHECK(offsetof(rm_cheb_slice, len) == sizeof(void *));
-    /* Stop before ABI calls if the error record has the wrong layout. */
+    /* Stop before ABI calls if a layout check fails. */
     if (!failed) {
         const char *names[] = {"ok", "invalid_input", "too_large", "length_mismatch",
             "slice_too_short", "empty_slice", "no_convergence", "null_pointer",
@@ -213,8 +209,12 @@ int main(void)
         numeric_errors_f32();
         for (int32_t i = 0; i < 10; ++i) {
             CHECK(strcmp(rm_cheb_status_name(i), names[i]) == 0);
+            CHECK(strcmp(rm_cheb_error_kind_name(i), names[i]) == 0);
+            CHECK(strcmp(rm_cheb_error_kind_name(i + 256), names[i]) == 0);
         }
         CHECK(strcmp(rm_cheb_status_name(99), "unknown") == 0);
+        CHECK(rm_cheb_error_kind(513) == 1);
+        CHECK(strcmp(rm_cheb_error_kind_name(99), "unknown") == 0);
         CHECK(rm_cheb_version()[0] != '\0');
     }
     printf("%u checks\n", checks);

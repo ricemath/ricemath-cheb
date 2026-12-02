@@ -35,11 +35,6 @@ def matrix(op: int, n: int) -> list[list[Fraction]]:
     return rows
 
 
-def vector(values: list[float]) -> str:
-    """Keep round-trip decimal representations, including signed zeros."""
-    return ",".join(repr(float(x)) for x in values)
-
-
 def generate(dtype: type, date: str) -> None:
     """Write exact values, condition units, mirror bounds and independent numpy values."""
     rng = np.random.default_rng(65053)
@@ -67,7 +62,9 @@ def generate(dtype: type, date: str) -> None:
             k = 16
             while k < 4 * error:
                 k *= 2
-            fields = (name, vector(a), vector(oracle), vector(units), str(k), vector(coarse))
+            vectors = [",".join(repr(float(x)) for x in values)
+                       for values in (a, oracle, units, coarse)]
+            fields = (name, *vectors[:3], str(k), vectors[3])
             lines.append("\t".join(fields))
         for kind, variant, arg in (
             ("empty", "EmptySlice", "a" if op == 1 else "coeffs"),

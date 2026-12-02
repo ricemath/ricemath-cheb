@@ -33,11 +33,7 @@ fn replay<T: Float>(data: &str) {
                     "values_inf" => vec![T::INFINITY],
                     _ => vec![T::ONE],
                 };
-                let x = if case == "x_inf" {
-                    T::INFINITY
-                } else {
-                    nan
-                };
+                let x = if case == "x_inf" { T::INFINITY } else { nan };
                 match (case, eval(first, &y, x).unwrap_err()) {
                     ("empty", Error::EmptySlice { name: "values" }) => {}
                     (

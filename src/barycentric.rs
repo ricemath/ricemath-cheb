@@ -223,8 +223,20 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
     if n == 1 {
         return Ok(T::ZERO);
     }
-    let point = |j| if first { point_first::<T>(j, n) } else { point_second::<T>(j, n) };
-    let weight = |j| if first { weight_first::<T>(j, n) } else { weight_second::<T>(j, n) };
+    let point = |j| {
+        if first {
+            point_first::<T>(j, n)
+        } else {
+            point_second::<T>(j, n)
+        }
+    };
+    let weight = |j| {
+        if first {
+            weight_first::<T>(j, n)
+        } else {
+            weight_second::<T>(j, n)
+        }
+    };
     if let Some(k) = (0..n).find(|&j| x == point(j)) {
         let mut sum = T::ZERO;
         let center = values.get(k).copied().unwrap_or(T::ZERO);

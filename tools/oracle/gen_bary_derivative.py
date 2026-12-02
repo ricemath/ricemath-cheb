@@ -11,12 +11,11 @@ from pathlib import Path
 
 import numpy as np
 
+# Optional oracle dependency; use the same import pattern as gen_fixtures.py.
 mp = import_module("mpmath")
 
-# Optional oracle dependency; use the same import pattern as gen_fixtures.py.
 
-
-def coefficients(y: list[mp.mpf], first: int) -> list[mp.mpf]:
+def coefficients(y: list, first: int) -> list:
     """Compute coefficients by cosine sums, independently of barycentric sums."""
     n = len(y)
     if n == 1:
@@ -30,6 +29,15 @@ def coefficients(y: list[mp.mpf], first: int) -> list[mp.mpf]:
     if not first:
         c[-1] /= 2
     return c
+
+
+def series_derivative(c: list, x):
+    """Evaluate sum k c_k U_(k-1)(x) by the polynomial recurrence."""
+    previous, current, result = mp.mpf(0), mp.mpf(1), mp.mpf(0)
+    for k in range(1, len(c)):
+        result += k*c[k]*current
+        previous, current = current, 2*x*current-previous
+    return result
 
 
 def mirror(p: np.ndarray, y: np.ndarray, x: np.floating, first: int) -> float:
@@ -66,9 +74,9 @@ def row(name: str, n: int, first: int, dtype: type) -> str:
                        for j, v in enumerate(nodes))]
     checks = []
     for token, x, xf in queries:
-        oracle = mp.fsum(k*c[k]*mp.chebyu(k-1, x) for k in range(1, n))
+        oracle = series_derivative(c, x)
         unit = mp.mpf(float(np.finfo(dtype).eps))*max(map(abs, samples))*sum(
-            abs(mp.fsum(k*b[k]*mp.chebyu(k-1, x) for k in range(1, n))) for b in basis)
+            abs(series_derivative(b, x)) for b in basis)
         error = abs(mp.mpf(mirror(p, y, xf, first))-oracle)/(unit or 1)
         k = 2**max(5, int(mp.ceil(mp.log(max(1, 4*error), 2))))
         coarse = np.polynomial.chebyshev.chebval(float(x), np.polynomial.chebyshev.chebder(
@@ -77,28 +85,23 @@ def row(name: str, n: int, first: int, dtype: type) -> str:
     return "\t".join((",".join(map(str, map(float, y))), ";".join(checks)))
 
 
-def main() -> None:
-    """Write both float files, with provenance and error cases."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", required=True, type=dt.date.fromisoformat)
-    args = parser.parse_args()
-    folder = Path(__file__).resolve().parents[2] / "tests" / "data"
-    folder.mkdir(exist_ok=True)
-    for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
-        header = (f"# gen_bary_derivative.py v1; Python {platform.python_version()}; "
-                  f"mpmath {mp.__version__}; numpy {np.__version__}; date {args.date}; dps 60\n"
-                  "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, "
-                  ">=4 mirror error.\n"
-                  "# key function; samples/queries for second then first kind.\n"
-                  "# Queries: token,oracle,unit,k,numpy; nJ uses node J.\n")
-        rows = ["\t".join(("barycentric_derivative", name, row(name, n, 0, dtype),
-                            row(name, n, 1, dtype))) for name in ("exp", "runge", "poly5")
-                for n in (1, 2, 3, 8, 17, 33)]
-        rows += ["error\tempty\tlarge\tvalues_nan\tvalues_inf\tx_nan\tx_inf\torder"]
-        (folder / f"bary_derivative{suffix}.tsv").write_text(
-            header+"\n".join(rows)+"\n", encoding="utf-8")
-
-
 if __name__ == "__main__":
     with mp.workdps(60):
-        main()
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--date", required=True, type=dt.date.fromisoformat)
+        args = parser.parse_args()
+        folder = Path(__file__).resolve().parents[2] / "tests" / "data"
+        folder.mkdir(exist_ok=True)
+        for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
+            header = (f"# gen_bary_derivative.py v1; Python {platform.python_version()}; "
+                      f"mpmath {mp.__version__}; numpy {np.__version__}; date {args.date}; dps 60\n"
+                      "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, "
+                      ">=4 mirror error.\n"
+                      "# key function; samples/queries for second then first kind.\n"
+                      "# Queries: token,oracle,unit,k,numpy; nJ uses node J.\n")
+            rows = ["\t".join(("barycentric_derivative", name, row(name, n, 0, dtype),
+                                row(name, n, 1, dtype))) for name in ("exp", "runge", "poly5")
+                    for n in (1, 2, 3, 8, 17, 33)]
+            rows += ["error\tempty\tlarge\tvalues_nan\tvalues_inf\tx_nan\tx_inf\torder"]
+            (folder / f"bary_derivative{suffix}.tsv").write_text(
+                header+"\n".join(rows)+"\n", encoding="utf-8")

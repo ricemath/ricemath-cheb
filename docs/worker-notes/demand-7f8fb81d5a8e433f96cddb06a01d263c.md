@@ -4,3 +4,4 @@ Move the error record to WebAssembly and keep its bytes and API.
 Run focused tests and the project gate. Keep fixtures and the plan unchanged.
 The inherited implementation is present. The C smoke source has error checks in the success function with undeclared arrays; compile it to prove the failure, then remove only those duplicate checks.
 Focused Rust tests pass. The gate rejects a large stack array in the inherited unit tests. Use a vector in that test; no library allocation or lint exception is added.
+Clippy and C lint pass after the test fixes. Identifier checks are empty. The gate is running the workspace tests next.

@@ -188,6 +188,12 @@ func inputBoundaries[T Float](t *testing.T) {
 			t.Errorf("%s length: %v", name, err)
 		}
 	}
+	maximumLengthBoundaries[T](t)
+}
+
+func maximumLengthBoundaries[T Float](t *testing.T) {
+	t.Helper()
+	iv := IntervalUnit[T]()
 	// Given 4097 coefficients of a constant, when called, then the full length is accepted.
 	c := make([]T, 4097)
 	c[0] = 1

@@ -1,6 +1,7 @@
 package cheb
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"testing"
@@ -22,7 +23,7 @@ func evalRows[T Float](t *testing.T) []evalRow {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rows []evalRow
+	rows := make([]evalRow, 0, len(table.Rows))
 	for _, r := range table.Rows {
 		f := func(name string) string { return r[table.Col(name)] }
 		rows = append(rows, evalRow{
@@ -128,11 +129,13 @@ func TestEvalSeriesValuesAndErrors(t *testing.T) {
 		t.Errorf("T3(-1): %v %v", y, err)
 	}
 	_, err := EvalSeries[float64](nil, 0)
-	if _, ok := err.(*EmptySliceError); !ok || errorName(err) != "coeffs" {
+	var empty *EmptySliceError
+	if !errors.As(err, &empty) || errorName(err) != "coeffs" {
 		t.Errorf("empty: %v", err)
 	}
 	_, err = EvalSeries([]float64{1, math.NaN()}, 0)
-	if _, ok := err.(*InvalidInputError); !ok || errorName(err) != "coeffs" {
+	var invalid *InvalidInputError
+	if !errors.As(err, &invalid) || errorName(err) != "coeffs" {
 		t.Errorf("nan coeff: %v", err)
 	}
 	_, err = EvalSeries([]float32{1}, float32(math.Inf(1)))

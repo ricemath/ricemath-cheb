@@ -105,16 +105,11 @@ func checkRootEdges[T Float](t *testing.T) {
 	if n, err := Roots(iv, []T{0.5, 1, e}, out, work[:3]); n != 1 || err != nil || out[0] != -0.5 || out[1] != 7 {
 		t.Errorf("trim: %d %v %v", n, err, out)
 	}
-	tiny := T(math.SmallestNonzeroFloat64)
+	minNormal, maxValue := fromF64[T](0x1p-1022), fromF64[T](math.MaxFloat64)
 	if is32[T]() {
-		tiny = T(0x1p-126) * e
-	} else {
-		tiny = T(0x1p-1022) * e
+		minNormal, maxValue = fromF64[T](0x1p-126), fromF64[T](math.MaxFloat32)
 	}
-	maxValue := T(math.MaxFloat64)
-	if is32[T]() {
-		maxValue = T(math.MaxFloat32)
-	}
+	tiny := T(minNormal * e)
 	for _, c := range [][]T{{0, tiny, tiny}, {0, maxValue, maxValue}} {
 		n, err := Roots(iv, c, out, work)
 		if n != 2 || err != nil || abs(out[0]+1) > 16*e || abs(out[1]-0.5) > 16*e {

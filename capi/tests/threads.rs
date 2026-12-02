@@ -68,7 +68,7 @@ fn run(case: &Case) -> Answer {
         match &case.call {
             Call::Eval(c, t) => {
                 out.resize(1, 0.0);
-                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0])
+                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0], core::ptr::null_mut())
             }
             Call::Roots(c, d) => {
                 out.resize((*d).max(1), 0.0);
@@ -79,6 +79,7 @@ fn run(case: &Case) -> Answer {
                     output(&mut out),
                     output(&mut work),
                     &mut count,
+                    core::ptr::null_mut(),
                 )
             }
             Call::From(n, f) => {
@@ -91,6 +92,7 @@ fn run(case: &Case) -> Answer {
                     case.iv,
                     output(&mut out),
                     output(&mut work),
+                    core::ptr::null_mut(),
                 )
             }
         }
@@ -218,7 +220,14 @@ fn threads_match_serial() {
 fn code_moves_between_threads() {
     let code = std::thread::spawn(|| {
         // SAFETY: the null output is rejected before access.
-        unsafe { rm_cheb_eval_series(input(&[1.0]), 0.0, core::ptr::null_mut()) }
+        unsafe {
+            rm_cheb_eval_series(
+                input(&[1.0]),
+                0.0,
+                core::ptr::null_mut(),
+                core::ptr::null_mut(),
+            )
+        }
     })
     .join()
     .unwrap();
@@ -226,7 +235,7 @@ fn code_moves_between_threads() {
         let mut out = 99.0;
         assert_eq!(
             // SAFETY: the empty input and scalar output are valid.
-            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out) },
+            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out, core::ptr::null_mut()) },
             261
         );
         assert_eq!(rm_cheb_error_kind(code), 7);

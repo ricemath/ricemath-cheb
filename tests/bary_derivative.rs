@@ -47,12 +47,12 @@ fn replay<T: Float>(data: &str) {
                         assert_eq!((value, max), (MAX_LEN + 1, MAX_LEN));
                     }
                     (case, Error::InvalidInput { name, .. }) => {
-                        let expected = if case.starts_with("x_") { "x" } else { "values" };
+                        let expected = if case.starts_with("x_") {
+                            "x"
+                        } else {
+                            "values"
+                        };
                         assert_eq!(name, expected);
-                    } else {
-                                "values"
-                            }
-                        );
                     }
                     _ => panic!("wrong error variant"),
                 }
@@ -73,6 +73,13 @@ fn replay<T: Float>(data: &str) {
                 let bound = parse(q[2]) * parse(q[3]);
                 let got = eval(first, &y, x).unwrap().to_f64();
                 assert!((got - oracle).abs() <= bound, "{line}: {query}: got {got}");
+                let t = x.to_f64();
+                if fields[1] == "poly5" && y.len() > 5 {
+                    assert!((got - ((5.0 * t * t - 6.0) * t * t + 0.5)).abs() <= bound);
+                }
+                if fields[1] == "runge" {
+                    assert!((got + eval(first, &y, -x).unwrap().to_f64()).abs() <= 2.0 * bound);
+                }
                 // Route X uses independent numpy chebfit, chebder and chebval values.
                 assert!((got - parse(q[4])).abs() <= bound + 1e-10 * (1.0 + oracle.abs()));
                 rows += 1;

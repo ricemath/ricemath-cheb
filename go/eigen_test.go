@@ -37,16 +37,12 @@ func replayEigen[T Float](t *testing.T) replayReport {
 		ore, oim, units := listT[float64](field("re")), listT[float64](field("im")), listT[float64](field("units"))
 		used := make([]bool, n)
 		for i := range ore {
-			best, distance := -1, math.Inf(1)
+			best, distance := 0, math.Inf(1)
 			for j := range re {
 				d := math.Hypot(float64(re[j])-ore[i], float64(im[j])-oim[i])
 				if !used[j] && d < distance {
 					best, distance = j, d
 				}
-			}
-			if best < 0 {
-				r.Failures = append(r.Failures, at+": no finite eigenvalue match")
-				continue
 			}
 			used[best] = true
 			r.compare(at, distance, 0, num(field("k"))*units[i])

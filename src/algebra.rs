@@ -118,3 +118,112 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
     }
     Ok(())
 }
+
+/// Multiplies a Chebyshev series by the unit coordinate `x = to_unit(t)`.
+/// # Usage
+/// Pass 1 to `MAX_LEN` finite coefficients and exactly `coeffs.len() + 1` output slots.
+/// The output may have `MAX_LEN + 1` slots. No interval scale is applied.
+/// # Errors
+/// Checks `coeffs` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
+/// then checks `out` for `LengthMismatch`. No output changes on error.
+/// # Examples
+/// ```
+/// use ricemath_cheb::algebra::series_multiply_x;
+/// let mut out = [0.0; 3];
+/// series_multiply_x(&[0.0, 1.0], &mut out).unwrap();
+/// assert_eq!(out, [0.5, 0.0, 0.5]);
+/// ```
+/// # See also
+/// [`series_multiply`], [`series_from_monomial`].
+pub fn series_multiply_x<T: Float>(coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
+    check_values("coeffs", coeffs)?;
+    check_len("out", out.len(), coeffs.len() + 1)?;
+    crate::error::prefix_mut("out", out, coeffs.len())?.copy_from_slice(coeffs);
+    *out.last_mut().ok_or(Error::EmptySlice { name: "out" })? = T::ZERO;
+    multiply_x_in_place(out)
+}
+// The old left coefficient and the unchanged right coefficient give each new slot.
+fn multiply_x_in_place<T: Float>(out: &mut [T]) -> Result<(), Error> {
+    use crate::error::{at, at_mut};
+    let mut left = T::ZERO;
+    for k in 0..out.len() {
+        let old = at("out", out, k)?;
+        let right = out.get(k + 1).copied().unwrap_or(T::ZERO) * T::HALF;
+        *at_mut("out", out, k)? = right + if k == 1 { left } else { left * T::HALF };
+        left = old;
+    }
+    Ok(())
+}
+/// Converts ascending power coefficients to Chebyshev coefficients by Horner steps.
+/// # Usage
+/// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite values in `a` and
+/// exactly `a.len()` output slots. Conversion is ill-conditioned for large lengths.
+/// # Errors
+/// Checks `a` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
+/// then checks `out` for `LengthMismatch`. No output changes on error.
+/// # Examples
+/// ```
+/// use ricemath_cheb::algebra::series_from_monomial;
+/// let mut out = [0.0; 3];
+/// series_from_monomial(&[0.0, 0.0, 1.0], &mut out).unwrap();
+/// assert_eq!(out, [0.5, 0.0, 0.5]);
+/// ```
+/// # See also
+/// [`series_to_monomial`], [`series_multiply_x`].
+pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Error> {
+    check_values("a", a)?;
+    check_len("out", out.len(), a.len())?;
+    out.fill(T::ZERO);
+    for &aj in a.iter().rev() {
+        multiply_x_in_place(out)?;
+        let first = crate::error::at_mut("out", out, 0)?;
+        *first = *first + aj;
+    }
+    Ok(())
+}
+/// Converts Chebyshev coefficients to ascending power coefficients.
+/// # Usage
+/// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite coefficients,
+/// exactly `coeffs.len()` output slots, and at least `2 * coeffs.len()` work slots.
+/// Conversion is ill-conditioned for large lengths. Extra work slots are unchanged.
+/// # Errors
+/// Checks `coeffs` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
+/// `out` for `LengthMismatch`; then `work` for `SliceTooShort`.
+/// No output or work changes on error.
+/// # Examples
+/// ```
+/// use ricemath_cheb::algebra::series_to_monomial;
+/// let mut out = [0.0; 3];
+/// series_to_monomial(&[0.0, 0.0, 1.0], &mut out, &mut [0.0; 6]).unwrap();
+/// assert_eq!(out, [-1.0, 0.0, 2.0]);
+/// ```
+/// # See also
+/// [`series_from_monomial`], [`series_multiply_x`].
+pub fn series_to_monomial<T: Float>(
+    coeffs: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    use crate::error::{at_mut, check_min_len};
+    let n = coeffs.len();
+    check_values("coeffs", coeffs)?;
+    check_len("out", out.len(), n)?;
+    check_min_len("work", work.len(), 2 * n)?;
+    let (mut previous, mut current) = work.split_at_mut(n);
+    current = crate::error::prefix_mut("work", current, n)?;
+    previous.fill(T::ZERO);
+    current.fill(T::ZERO);
+    *at_mut("work", current, 0)? = T::ONE;
+    out.fill(T::ZERO);
+    for (k, &c) in coeffs.iter().enumerate() {
+        for (slot, &power) in out.iter_mut().zip(current.iter()) {
+            *slot = *slot + c * power;
+        }
+        let shifted = core::iter::once(T::ZERO).chain(current.iter().copied().take(n - 1));
+        for (old, power) in previous.iter_mut().zip(shifted) {
+            *old = if k == 0 { power } else { T::TWO * power - *old };
+        }
+        core::mem::swap(&mut previous, &mut current);
+    }
+    Ok(())
+}

@@ -60,7 +60,7 @@ func readGoDoc(t *testing.T, path string) string {
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	text := readGoDoc(t, "../docs/go.md")
 	source := readGoDoc(t, "example_test.go")
-	marked := regexp.MustCompile(`(?ms)^\t// docs:start\n(.*?)^\t// docs:end\n\t// Output:\n((?:\t//[^\n]*\n)+)`)
+	marked := regexp.MustCompile(`(?ms)^\t// docs:start\n(.*?)^\t// docs:end\n\s*// Output:\n((?:\t//[^\n]*\n)+)`)
 	examples := marked.FindAllStringSubmatch(source, -1)
 	if len(examples) != 2 {
 		t.Fatalf("want two marked examples, got %d", len(examples))

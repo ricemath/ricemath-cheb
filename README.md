@@ -107,6 +107,8 @@ Ranges per routine are in `spec/*.yaml`.
 - `capi/`: C library with every routine in `f64` and `f32`; see [docs/c-api.md](docs/c-api.md). Not published.
 - `wasm/`: WebAssembly module with JavaScript glue; see [docs/wasm.md](docs/wasm.md). Not published.
 
+A pure Go port of every function is in `go/` (package `cheb`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+
 ## Citations
 
 The specs in `spec/` cite these sources. The read state is as the specs record it: `none` means the authors did not read the source.

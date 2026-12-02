@@ -16,21 +16,19 @@ func algebraReplays[T Float](t *testing.T) {
 		op           string
 		f            func([]T, []T, []T) error
 		rows, errors int
+		replay       func(*testing.T, string, func([]T, []T, []T) error) replayReport
 	}{
-		{"add", SeriesAdd[T], 6, 5},
-		{"multiply", SeriesMultiply[T], 22, 6},
-		{"series_from_monomial", func(a, out, _ []T) error { return SeriesFromMonomial(a, out) }, 9, 2},
-		{"series_multiply_x", func(a, out, _ []T) error { return SeriesMultiplyX(a, out) }, 9, 2},
-		{"series_to_monomial", SeriesToMonomial[T], 9, 2},
+		{"add", SeriesAdd[T], 6, 5, replayAlgebra[T]},
+		{"multiply", SeriesMultiply[T], 22, 6, replayAlgebra[T]},
+		{"series_from_monomial", func(a, out, _ []T) error { return SeriesFromMonomial(a, out) }, 9, 2, replayMonomial[T]},
+		{"series_multiply_x", func(a, out, _ []T) error { return SeriesMultiplyX(a, out) }, 9, 2, replayMonomial[T]},
+		{"series_to_monomial", SeriesToMonomial[T], 9, 2, replayMonomial[T]},
 	} {
 		t.Run(tc.op, func(t *testing.T) {
-			var r replayReport
-			if strings.HasPrefix(tc.op, "series_") {
-				r = replayMonomial(t, tc.op, tc.f)
-			} else {
-				r = replayAlgebra(t, tc.op, tc.f)
+			r := tc.replay(t, tc.op, tc.f)
+			if len(r.Failures) > 0 {
+				t.Errorf("%s", r.message())
 			}
-			r.finish(t)
 			t.Logf("float32=%t: %+v", is32[T](), r)
 			if r.Rows != tc.rows || r.ErrorRows != tc.errors {
 				t.Errorf("want %d numeric and %d error rows", tc.rows, tc.errors)
@@ -41,13 +39,11 @@ func algebraReplays[T Float](t *testing.T) {
 
 func TestReplayRejectsChangedSeriesAdd(t *testing.T) {
 	report := replayAlgebra(t, "add", func(a, b, out []float64) error {
-		if err := SeriesAdd(a, b, out); err != nil {
-			return err
-		}
+		err := SeriesAdd(a, b, out)
 		for i := range out {
 			out[i] *= 1 + 1e-6
 		}
-		return nil
+		return err
 	})
 	if len(report.Failures) == 0 || !strings.HasPrefix(report.message(), "failed rows") {
 		t.Fatalf("replay accepted changed values: %+v", report)

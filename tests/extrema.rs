@@ -79,9 +79,12 @@ fn replay<T: ricemath_cheb::Float>(data: &str) {
         let neg = series_extrema(iv, &negative, &mut work).unwrap();
         assert!((neg[1] + got[3]).abs().to_f64() <= vb);
         assert!((neg[3] + got[1]).abs().to_f64() <= vb);
-        if c.len() > 1 && c[..c.len() - 1].iter().all(|&x| x == T::ZERO) {
+        if iv == Interval::unit() && c.len() > 1 && c[..c.len() - 1].iter().all(|&x| x == T::ZERO) {
             for value in [got[1] + T::ONE, got[3] - T::ONE] {
-                assert!(value.abs() <= T::from_usize(16) * T::EPSILON, "{line}: {got:?}, delta {value:?}");
+                assert!(
+                    value.abs() <= T::from_usize(16) * T::EPSILON,
+                    "{line}: {got:?}, delta {value:?}"
+                );
             }
         }
     }

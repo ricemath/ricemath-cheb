@@ -143,8 +143,8 @@ func quotientComposeRow[T Float](report *replayReport, line string) {
 		}
 		err := runQuotientCompose(f[0], a, b, c, make([]T, wn))
 		report.expectError(line, err, f[6])
-		if err != nil && !strings.HasPrefix(fmt.Sprintf("%T", errors.Unwrap(err)), "") {
-			return
+		if f[5] == "InvalidInput" && !errors.Is(err, ErrInvalidInput) {
+			report.Failures = append(report.Failures, line+": not an invalid input error")
 		}
 		for _, x := range c {
 			if x != 1 {

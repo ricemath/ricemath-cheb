@@ -2,16 +2,14 @@
 import argparse
 import datetime as dt
 import platform
-from pathlib import Path
-
 from importlib import import_module
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 from numpy.polynomial import chebyshev as ch
 
 mp: Any = import_module("mpmath")
-mp.mp.dps = 60
 NS = (1, 2, 3, 5, 8, 16, 33, 64)
 
 
@@ -132,5 +130,6 @@ if __name__ == "__main__":
     parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
     args = parser.parse_args()
     out = Path(__file__).resolve().parents[2] / "tests" / "data"
-    for kind in (np.float64, np.float32):
-        generate(kind, out, args.date.isoformat())
+    with mp.workdps(60):
+        for kind in (np.float64, np.float32):
+            generate(kind, out, args.date.isoformat())

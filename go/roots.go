@@ -114,7 +114,7 @@ func polish[T Float](poly []T, scale, start T) T {
 			break
 		}
 		next := x - p/dp
-		if !(-1 <= next) || !(next <= 1) {
+		if isNaN(next) || next < -1 || next > 1 {
 			break
 		}
 		if q, _ := valueDerivative(poly, scale, next); abs(q) >= abs(p) {

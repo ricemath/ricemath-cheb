@@ -259,8 +259,6 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// # Usage
 /// Give 1 to [`crate::MAX_LEN`] finite samples in rising point order, and finite `x`.
 /// One sample gives zero. Accuracy is stated on `[-1, 1]`, except very near a node.
-/// An exact node uses the node derivative formula. No transform or allocation is used.
-/// For a physical interval, divide the result by its half width.
 /// # Errors
 /// Checks `values` before `x`, as [`barycentric_eval`]: `EmptySlice` or `TooLarge`
 /// with name `"values"`; `InvalidInput` with name `"values"` for nonfinite samples,
@@ -279,12 +277,10 @@ pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> 
 /// Evaluates the derivative of the interpolant at first-kind points.
 /// # Usage
 /// Give finite samples in rising first-kind point order, and finite `x`.
-/// The length is 1 to [`crate::MAX_LEN`]. One sample gives zero.
+/// The length is 1 to [`crate::MAX_LEN`]; one sample gives zero.
 /// Accuracy is stated on `[-1, 1]`, except very near a node; exact nodes are supported.
-/// For a physical interval, divide the result by its half width.
 /// # Errors
-/// Checks `values` before `x`: `EmptySlice` or `TooLarge` with name `"values"`;
-/// `InvalidInput` with name `"values"` for nonfinite samples, or `"x"` for nonfinite `x`.
+/// Uses the checks and error names of [`barycentric_derivative`].
 /// # Examples
 /// ```
 /// use ricemath_cheb::barycentric::barycentric_derivative_first;

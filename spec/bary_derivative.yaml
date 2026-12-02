@@ -1,4 +1,3 @@
-# Derivative of the interpolant from samples, without a transform.
 name: bary_derivative
 module: barycentric
 status: implemented

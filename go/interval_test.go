@@ -35,6 +35,11 @@ func intervalMapsAndChecks[T Float](t *testing.T) {
 	if err != nil || big.FromUnit(0.5) != T(limit)*0.5 || big.Mid() != 0 {
 		t.Fatal("large interval", err)
 	}
+	intervalInvalidInputs[T](t, tiny)
+}
+
+func intervalInvalidInputs[T Float](t *testing.T, tiny float64) {
+	t.Helper()
 	for _, tc := range []struct {
 		a, b         float64
 		name, reason string
@@ -53,6 +58,7 @@ func intervalMapsAndChecks[T Float](t *testing.T) {
 			t.Fatalf("NewInterval(%v, %v): %v, want %v", tc.a, tc.b, err, want)
 		}
 	}
+	iv := IntervalUnit[T]()
 	if !isNaN(iv.FromUnit(T(math.NaN()))) || !isNaN(iv.ToUnit(T(math.NaN()))) {
 		t.Fatal("NaN map input")
 	}
@@ -116,6 +122,11 @@ func intervalFloatHelpers[T Float](t *testing.T) {
 	if !isNaN(nan) || isFinite(T(math.Inf(1))) || !isFinite(T(1)) || !isSignNegative(negzero) {
 		t.Fatal("flags")
 	}
+	intervalFloatOrder(t, nan, negzero)
+}
+
+func intervalFloatOrder[T Float](t *testing.T, nan, negzero T) {
+	t.Helper()
 	if fmin(nan, T(2)) != 2 || fmax(T(1), nan) != 1 || !isNaN(fmin(nan, nan)) || !isNaN(fmax(nan, nan)) || fmin(T(1), T(2)) != 1 || fmax(T(1), T(2)) != 2 {
 		t.Fatal("NaN and ordering")
 	}

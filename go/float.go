@@ -1,11 +1,11 @@
-package cheb
-
-import "math"
-
 // Abs and Copysign are exact, as in libm. Sqrt is correctly rounded for
 // float64 and float32. Exp, Sin, Cos, and Acos use Go math algorithms;
 // float32 inputs are computed in float64 and rounded back. These functions
 // need fixture tolerances for comparison with Rust libm, not equal bits.
+package cheb
+
+import "math"
+
 func abs[T Float](x T) T               { return T(math.Abs(float64(x))) }
 func copysign[T Float](x, sign T) T    { return T(math.Copysign(float64(x), float64(sign))) }
 func sqrt[T Float](x T) T              { return T(math.Sqrt(float64(x))) }

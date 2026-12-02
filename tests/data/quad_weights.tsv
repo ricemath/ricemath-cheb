@@ -1,5 +1,4 @@
-# tools/oracle/gen_quad_weights.py 1.0; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; sympy not used; date 2026-12-01; precision 60 dps; O: Lagrange mp.quad; X: numpy moment solve
-# columns: key n CC_O CC_X Fejer_O Fejer_X unit=eps k; bound=k*eps; k power of two >=16 and >=4*typed mirror error/eps; f32 rounded f64
+# gen_quad_weights.py v1; Python 3.14.4; mpmath 1.4.1; numpy 2.5.5; sympy unused; 2026-12-01; 60 dps; O=mp.quad Lagrange; X=numpy moment solve; f32=rounded f64; key n CC_O CC_X Fejer_O Fejer_X eps k; bound=k*eps; k=2^ceil(log2(max(16,4*typed_mirror_error/eps)))
 clenshaw_curtis_weights	1	2.0	2.0	2.0	2.0	2.220446049250313e-16	16
 clenshaw_curtis_weights	2	1.0,1.0	1.0,1.0	1.0,1.0	0.9999999999999998,1.0000000000000002	2.220446049250313e-16	16
 clenshaw_curtis_weights	3	0.3333333333333333,1.3333333333333333,0.3333333333333333	0.33333333333333326,1.3333333333333333,0.3333333333333335	0.4444444444444444,1.1111111111111112,0.4444444444444444	0.4444444444444444,1.1111111111111112,0.4444444444444445	2.220446049250313e-16	16

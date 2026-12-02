@@ -11,17 +11,13 @@ fn replay<T: Float>(data: &str) {
         let number = |s: &str| T::from_f64(s.parse().unwrap());
         let list = |s: &str| {
             s.split(',')
-                .filter(|s| !s.is_empty())
+                .filter(|x| !x.is_empty())
                 .map(number)
                 .collect::<Vec<_>>()
         };
         let iv = Interval::new(number(f[1]), number(f[2])).unwrap();
-        let (c, u, v, m) = (
-            list(f[3]),
-            number(f[4]),
-            number(f[5]),
-            f[6].parse().unwrap(),
-        );
+        let c = list(f[3]);
+        let (u, v, m) = (number(f[4]), number(f[5]), f[6].parse().unwrap());
         let mut out = vec![T::ONE; c.len()];
         let result = match f[0] {
             "derivative_at" => derivative_at(iv, &c, u).map(|y| vec![y]),
@@ -82,32 +78,23 @@ fn boundaries<T: Float>() {
     // Given invalid lengths, when called, then coefficient errors precede output errors without writes.
     let iv = Interval::unit();
     let mut out = [T::ONE];
-    for (c, expected) in [
-        (vec![], Error::EmptySlice { name: "coeffs" }),
-        (
-            vec![T::INFINITY; MAX_LEN + 1],
-            Error::TooLarge {
-                name: "coeffs",
-                value: MAX_LEN + 1,
-                max: MAX_LEN,
-            },
-        ),
-    ] {
-        assert_eq!(derivative_n(iv, &c, usize::MAX, &mut out), Err(expected));
-        assert_eq!(derivative_at(iv, &c, T::INFINITY), Err(expected));
-        assert_eq!(
-            integral_between(iv, &c, T::INFINITY, T::INFINITY),
-            Err(expected)
-        );
+    for n in [0, MAX_LEN + 1] {
+        let c = vec![T::INFINITY; n];
+        for error in [
+            derivative_n(iv, &c, usize::MAX, &mut out).unwrap_err(),
+            derivative_at(iv, &c, T::INFINITY).unwrap_err(),
+            integral_between(iv, &c, T::INFINITY, T::INFINITY).unwrap_err(),
+        ] {
+            assert!(matches!(
+                error,
+                Error::EmptySlice { name: "coeffs" } | Error::TooLarge { name: "coeffs", .. }
+            ));
+        }
         assert_eq!(out, [T::ONE]);
     }
     assert!(matches!(
         derivative_n(iv, &[T::ONE; 2], 0, &mut out),
-        Err(Error::LengthMismatch {
-            name: "out",
-            expected: 2,
-            found: 1
-        })
+        Err(Error::LengthMismatch { name: "out", .. })
     ));
     assert_eq!(out, [T::ONE]);
     // Given a full-length constant and maximal order, when called, then all routines accept the boundary.

@@ -211,11 +211,10 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
 
 /// Writes the `m`-th derivative series without work space.
 /// # Usage
-/// Pass 1 to `MAX_LEN` finite coefficients and an output of the same length.
-/// Order zero copies the input; `m >= coeffs.len()` gives zeros. Units are `p/t^m`.
+/// Pass finite coefficients and an equal-length output. Units are `p/t^m`.
+/// Order zero copies; `m >= coeffs.len()` gives zeros.
 /// # Errors
-/// Checks empty, excessive and nonfinite `coeffs`, then the output length, as
-/// [`derivative`] does. Errors leave `out` unchanged. Every `usize` order is valid.
+/// Checks `coeffs` and output length as [`derivative`] does. Errors leave `out` unchanged.
 /// # Examples
 /// ```
 /// use ricemath_cheb::{Interval, calculus::derivative_n};
@@ -256,8 +255,8 @@ pub fn derivative_n<T: Float>(
 /// Pass 1 to `MAX_LEN` finite coefficients and finite limits in interval units.
 /// Reversed limits change the sign. Outside limits have no accuracy promise. Units are `p*t`.
 /// # Errors
-/// Checks empty, excessive and nonfinite `coeffs` as [`derivative`] does, then
-/// nonfinite `u` and `v`, in order (`InvalidInput` with the corresponding name).
+/// Checks `coeffs` as [`derivative`] does, then rejects nonfinite `u`, then `v`
+/// (`InvalidInput` with that name).
 /// # Examples
 /// ```
 /// use ricemath_cheb::{Interval, calculus::integral_between};

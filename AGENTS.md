@@ -94,3 +94,13 @@
 | `tools/oracle/` | The test functions (mpmath, numpy) and the fixture generator |
 | `spec/` | One spec per routine group |
 | `docs/` | Generated reports (made by rows) |
+
+## C library error details
+
+All 42 numeric C functions take `detail` last; null is allowed.
+`status_name`, `error_kind`, `error_kind_name`, and `version` have no detail argument.
+Keep errors as `Fault`; `finish` writes the whole detail struct on every outcome, all zero on success.
+Write results first, catch a panic, then write detail once at the end without reading it.
+The code selects the C argument; `field` keeps the core name, such as `b` for `interval`.
+Use one disjoint struct per call in progress, including each nested callback call.
+Store no error state.

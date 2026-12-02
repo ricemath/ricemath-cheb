@@ -3,7 +3,7 @@
 //! The recurrences use the coefficients of `p(t) = sum_k c_k T_k(x)`, where
 //! `x = interval.to_unit(t)`. Each routine checks its inputs before calculation.
 //! Quadrature weights apply the transpose of the values-to-coefficients map to
-//! moments m_k = 2/(1-k*k) for even k and zero for odd k. The direct sums
+//! moments `m_k = 2/(1-k*k)` for even k and zero for odd k. The direct sums
 //! take O(n^2) time and no allocation. Mirrored nodes share one sum.
 //! All output arrays belong to the caller. No work slice is needed.
 
@@ -327,20 +327,18 @@ fn quadrature_weights<T: Float>(out: &mut [T], first: bool) -> Result<(), Error>
     for j in 0..n.div_ceil(2) {
         let mut sum = T::ONE;
         for k in (2..n).step_by(2) {
-            let r = if first {
-                (k * (2 * j + 1)) % (4 * n)
-            } else {
-                (k * j) % (2 * m)
-            };
-            let angle = T::PI * T::from_usize(r) / T::from_usize(if first { 2 * n } else { m });
+            let den = if first { 2 * n } else { m };
+            let node = if first { 2 * j + 1 } else { j };
+            let r = (k * node) % (2 * den);
+            let angle = T::PI * T::from_usize(r) / T::from_usize(den);
             let index = T::from_usize(k);
             let term = T::TWO / (T::ONE - index * index) * angle.cos();
-            sum = sum
-                + if !first && k == n - 1 {
-                    term * T::HALF
-                } else {
-                    term
-                };
+            let factor = if !first && k == n - 1 {
+                T::HALF
+            } else {
+                T::ONE
+            };
+            sum = sum + term * factor;
         }
         let mut weight = sum * T::TWO / T::from_usize(m);
         if !first && n > 1 && j == 0 {

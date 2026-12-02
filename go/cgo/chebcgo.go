@@ -106,12 +106,14 @@ func run[T cheb.Float](op int, a arguments[T]) (T, int, error) {
 	state.repanic()
 	return value, int(count), finish(code, &d)
 }
-func output[T cheb.Float](op int, a arguments[T]) error      { _, _, err := run(op, a); return err }
+func output[T cheb.Float](op int, a arguments[T]) error { _, _, err := run(op, a); return err }
 func scalar[T cheb.Float](op int, a arguments[T]) (T, error) { v, _, err := run(op, a); return v, err }
+
 func counted[T cheb.Float](op int, a arguments[T]) (int, error) {
 	_, n, err := run(op, a)
 	return n, err
 }
+
 func finish(code C.int32_t, d *C.rm_cheb_error_detail) error {
 	if code == 0 {
 		return nil

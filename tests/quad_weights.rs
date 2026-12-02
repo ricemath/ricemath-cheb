@@ -49,10 +49,8 @@ fn replay<T: Float>(data: &str) {
             for k in 0..n {
                 let mut c = vec![T::ZERO; n];
                 c[k] = T::ONE;
-                let sum = nodes
-                    .iter()
-                    .zip(&w)
-                    .fold(T::ZERO, |s, (&x, &a)| s + a * eval_series(&c, x).unwrap());
+                let samples = nodes.iter().map(|&x| eval_series(&c, x).unwrap());
+                let sum = samples.zip(&w).fold(T::ZERO, |s, (v, &a)| s + a * v);
                 let exact = definite_integral(Interval::unit(), &c).unwrap();
                 assert!((sum - exact).abs().to_f64() <= 64.0 * eps);
             }

@@ -32,15 +32,6 @@ func errorKind(err error) string {
 
 func rootsWorkLen(d int) int { return d*d + 2*d }
 
-func mustInterval[T Float](t *testing.T, a, b float64) Interval[T] {
-	t.Helper()
-	iv, err := NewInterval(T(a), T(b))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return iv
-}
-
 // replayRoots replays roots.tsv: exact count, rising order, |y-r| <= k*unit, error rows.
 func replayRoots[T Float](t *testing.T) int {
 	t.Helper()
@@ -51,7 +42,7 @@ func replayRoots[T Float](t *testing.T) int {
 	col, report := table.Col, replayReport{}
 	for _, row := range table.Rows {
 		report.Rows++
-		iv := mustInterval[T](t, num(row[col("a")]), num(row[col("b")]))
+		iv := mustInterval[T](num(row[col("a")]), num(row[col("b")]))
 		c, d := listT[T](row[col("coeffs")]), int(num(row[col("deg")]))
 		out, work := make([]T, d), make([]T, rootsWorkLen(d))
 		at := fmt.Sprintf("roots %s [%s, %s]", row[col("set")], row[col("a")], row[col("b")])
@@ -185,7 +176,7 @@ func TestSeriesExtremaConstantAndTies(t *testing.T) {
 func extremaRow[T Float](t *testing.T, r *replayReport, line string) {
 	t.Helper()
 	f := strings.Split(line, "\t")
-	iv := mustInterval[T](t, num(f[1]), num(f[2]))
+	iv := mustInterval[T](num(f[1]), num(f[2]))
 	var c []T
 	for _, s := range strings.Split(f[3], ",") {
 		if s != "" {

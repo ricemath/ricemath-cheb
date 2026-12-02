@@ -46,7 +46,7 @@ def generate(dtype: type, date: str) -> None:
     lines = [(f"# gen_monomial.py v1; Python {platform.python_version()}; "
               f"numpy {np.__version__}; {date}; O: Fraction exact; "
               "unit=eps*abs(matrix)*abs(input); k=2^p >=16, >=4*mirror error/unit; "
-              "columns: function input oracle unit k numpy; errors: function error kind variant name")]
+              "fields: function input oracle unit k X; error: function error kind variant name")]
     for op, (name, mirror) in enumerate(zip(OPS, MIRRORS, strict=True)):
         sets = [[rng.uniform(-1, 1) for _ in range(n)] for n in (1, 2, 3, 5, 9, 16, 24)]
         sets += [[0.0] * k + [1.0] for k in (4, 20)]

@@ -1,7 +1,6 @@
 # Pure Go package
 
-The package `cheb` in `go/` ports all 34 public Rust routines. It uses the
-Go standard library only. It does not call Rust or C. It is not published.
+The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go standard library only. It does not call Rust or C. It is not published.
 
 ## Status
 
@@ -19,12 +18,9 @@ Go standard library only. It does not call Rust or C. It is not published.
 
 ## Use
 
-Use Go 1.24 or newer. The module path is
-`github.com/ricemath/ricemath-cheb-rust/go`; the package name is `cheb`.
-No third-party Go module is needed.
+Use Go 1.24 or newer. The module path is `github.com/ricemath/ricemath-cheb-rust/go`; the package name is `cheb`. No third-party Go module is needed.
 
-Until publication, clone this repository. In your application's `go.mod`,
-set a local path to the clone's `go/` directory:
+Until publication, clone this repository. In your application's `go.mod`, set a local path to the clone's `go/` directory:
 
 ```go.mod
 module example.com/myapp
@@ -42,21 +38,11 @@ Import the package in your Go source:
 import cheb "github.com/ricemath/ricemath-cheb-rust/go"
 ```
 
-The caller supplies output and work slices. Keep writable slices separate
-from input slices and other writable slices. Use separate writable storage
-for concurrent calls. The package stores no error state.
-
 ## API
 
-`Float` is the type set `~float32 | ~float64`. Functions accept `float32`,
-`float64`, and defined types with either underlying type. The type comes
-from the arguments; use an explicit type argument when needed.
+`Float` is the type set `~float32 | ~float64`. Functions accept `float32`, `float64`, and defined types with either underlying type. The type comes from the arguments; use an explicit type argument when needed.
 
-A series is a slice `c` with `p(t) = sum_k c[k] T_k(x)` and
-`x = (t - mid) / half` on an interval `[a, b]`. The unit coordinate `x`
-has no physical unit. Let U be the unit of the coefficients or samples,
-and V the unit of the interval coordinate `t`. Points are in rising order.
-Lengths and orders count elements, not bytes.
+A series is a slice `c` with `p(t) = sum_k c[k] T_k(x)` and `x = (t - mid) / half` on an interval `[a, b]`. The unit coordinate `x` has no physical unit. Let U be the unit of the coefficients or samples, and V the unit of the interval coordinate `t`. Points are in rising order. Lengths and orders count elements, not bytes.
 
 | Rust type, constant, or method | Go name | Meaning and units |
 |---|---|---|
@@ -72,16 +58,7 @@ Lengths and orders count elements, not bytes.
 | Crate version | `Version` | Version of the Rust crate being ported |
 | `Error` | `error` | Six concrete pointer types and sentinels below |
 
-`NewInterval` checks finite ends, `a < b`, and `b/2 - a/2 > 0` in T.
-The zero value of `Interval[T]` is invalid. Use `NewInterval` or `IntervalUnit`.
-Interval methods do not return errors; maps also accept coordinates outside
-the interval. Endpoint maps are exact.
-
-The table lists every public Rust routine and its Go name. All numeric
-routines return an error, with `nil` on success. A scalar result, root
-count, adaptive length, or extrema array precedes the error. Check the
-error before using a result. See the comments in [`go/`](../go/) and the
-Rust [`spec/`](../spec/) files for input checks and their order.
+All numeric routines return an error, with `nil` on success. Check the error before using a result. See the comments in [`go/`](../go/) and the Rust [`spec/`](../spec/) files for input checks and slice lengths.
 
 | Rust function | Go name | Result and units |
 |---|---|---|
@@ -120,33 +97,9 @@ Rust [`spec/`](../spec/) files for input checks and their order.
 | `from_fn` | `FromFn` | N coefficients in U from f(t), t in V |
 | `from_fn_adaptive` | `FromFnAdaptive` | Chopped length L and coefficients in U |
 
-Transforms use direct O(n^2) sums. Most slices must have length 1 through
-4097. Output lengths follow the routine, not a common capacity rule.
-`SeriesMultiply` truncates to the output length. `HessenbergEigenvalues`
-overwrites its row-major n*n matrix, with n at most 256. Both eigenvalue
-outputs have length n, sorted by real part, then imaginary part.
-
-`Roots` uses the trimmed degree d, at most 256. It needs d output entries
-and d*d+2*d work entries. Only the returned count of roots is valid.
-`SeriesExtrema` needs N+d*d+2*d work entries. Equal extrema keep the
-smallest coordinate. Double roots have no accuracy promise.
-
-`FromFn` needs N work entries. `FromFnAdaptive` needs at least 33 coefficient
-entries and work for the largest size 17, 33, 65, ... that fits, up to 4097.
-Its relative tolerance must be finite and strictly between 0 and 1.
-It returns the retained length L and clears the coefficient tail on success.
-A failure to converge keeps the last transform. Callbacks must return
-finite values. `SeriesQuotient` and `SeriesCompose` need 2*n work entries
-for n output coefficients. Composition requires g(x) in [-1, 1] at each
-sample point. A zero divisor at a sample is invalid.
-
 ## Errors
 
-Use `errors.Is(err, sentinel)` to test the kind, also through wrapped errors.
-Use `errors.As(err, &detail)` to read fields. The detail variable has a
-pointer type, for example `var detail *cheb.EmptySliceError`.
-These six concrete types implement `error` and match their own sentinel.
-There is no global error state.
+Use `errors.Is(err, sentinel)` to test the kind, also through wrapped errors. Use `errors.As(err, &detail)` to read fields. The detail variable has a pointer type, for example `var detail *cheb.EmptySliceError`. These six concrete types implement `error` and match their own sentinel. There is no global error state.
 
 | Rust Error variant | Go sentinel | Go concrete type and fields |
 |---|---|---|
@@ -157,8 +110,7 @@ There is no global error state.
 | `EmptySlice` | `ErrEmptySlice` | `*EmptySliceError`: Name |
 | `NoConvergence` | `ErrNoConvergence` | `*NoConvergenceError`: Reason |
 
-The concrete error texts equal the Rust `Display` texts. Braces below mark
-field substitutions. They are not printed:
+The concrete error texts equal the Rust `Display` texts. Braces below mark field substitutions. They are not printed:
 
 ```text
 invalid input {name}: {reason}
@@ -171,28 +123,15 @@ no convergence: {reason}
 
 ## Results and bits
 
-The Go functions take the steps of the Rust code. The transcendental
-functions in Go's `math` package use different algorithms from `libm`.
-Go also computes the float32 transcendental functions in float64, then
-rounds to float32. Go results can differ from Rust results in the last bits;
-they are not bit-identical to Rust.
+The Go functions take the steps of the Rust code. The transcendental functions in Go's `math` package use different algorithms from `libm`. Go also computes the float32 transcendental functions in float64, then rounds to float32. Go results can differ from Rust results in the last bits; they are not bit-identical to Rust.
 
-The Go tests hold each replayed result within the tolerance of its fixture
-row, with the same bounds as the Rust tests. These checks cover the fixture
-inputs. They are not error guarantees for all inputs.
+The Go tests hold each replayed result within the tolerance of its fixture row, with the same bounds as the Rust tests. These checks cover the fixture inputs. They are not error guarantees for all inputs.
 
-Products that feed a sum are written `T(x*y) + z`. The explicit conversion
-rounds the product, so no architecture fuses it into an FMA. This preserves
-the separate multiplication and addition steps.
+Products that feed a sum are written `T(x*y) + z`. The explicit conversion rounds the product, so no architecture fuses it into an FMA. This preserves the separate multiplication and addition steps.
 
 ## Tests
 
-Tests replay these generated files in `tests/fixtures/`, in both the base
-and `_f32` forms: `points.tsv`, `eval.tsv`, `coeffs.tsv`, `interp.tsv`,
-`calculus.tsv`, `algebra.tsv`, `eigen.tsv`, `roots.tsv`, `adaptive.tsv`.
-They also replay `tests/data/` tables `bary_derivative.tsv`, `calculus2.tsv`,
-`quad_weights.tsv`, `monomial.tsv`, `quotient_compose.tsv`, and `extrema.tsv`,
-with their `_f32` forms. Tests include input errors and polynomial identities.
+Tests replay these generated files in `tests/fixtures/`, in both the base and `_f32` forms: `points.tsv`, `eval.tsv`, `coeffs.tsv`, `interp.tsv`, `calculus.tsv`, `algebra.tsv`, `eigen.tsv`, `roots.tsv`, `adaptive.tsv`. They also replay `tests/data/` tables `bary_derivative.tsv`, `calculus2.tsv`, `quad_weights.tsv`, `monomial.tsv`, `quotient_compose.tsv`, and `extrema.tsv`, with their `_f32` forms. Tests include input errors and polynomial identities.
 
 Run the full gate from the repository root:
 
@@ -200,10 +139,7 @@ Run the full gate from the repository root:
 nice -n 10 tools/gate.sh
 ```
 
-The Go steps use the installed tools. They do not download tools or modules.
-Missing tools produce `SKIPPED` lines. With Go installed, the steps check
-that `go.sum` and `require` dependencies are absent. They run these commands
-from `go/` unless the command includes the `go/` path:
+The Go steps use the installed tools. They do not download tools or modules. Missing tools produce `SKIPPED` lines. With Go installed, the steps check that `go.sum` and `require` dependencies are absent. They run these commands from `go/` unless the command includes the `go/` path:
 
 ```sh
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
@@ -223,9 +159,7 @@ done
 CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...
 ```
 
-The gate uses the race detector when a C compiler is installed. Otherwise,
-it runs the tests and benchmarks with `CGO_ENABLED=0` and no race detector.
-The cross builds include big-endian linux/s390x.
+The gate uses the race detector when a C compiler is installed. Otherwise, it runs the tests and benchmarks with `CGO_ENABLED=0` and no race detector. The cross builds include big-endian linux/s390x.
 
 Run only the examples and document checks from `go/`:
 
@@ -235,21 +169,11 @@ go test -race -run 'Example|Docs' -v ./...
 
 ## Example
 
-[`go/example_test.go`](../go/example_test.go) contains five checked examples:
-`ExampleSeriesAdd`, `ExampleDerivative`, `ExampleHessenbergEigenvalues`,
-`ExampleChebyshevPointsFirst`, and `Example_errors`. Each uses `fmt.Printf`
-and an `Output` comment that `go test` checks, with 10 significant digits
-for numeric values.
+[`go/example_test.go`](../go/example_test.go) contains five checked examples: `ExampleSeriesAdd`, `ExampleDerivative`, `ExampleHessenbergEigenvalues`, `ExampleChebyshevPointsFirst`, and `Example_errors`. Each uses `fmt.Printf` and an `Output` comment that `go test` checks, with 10 significant digits for numeric values.
 
-`interp.tsv` holds only barycentric interpolation rows. These examples use
-the first good row for their routine in `algebra.tsv`, `calculus.tsv`,
-`eigen.tsv`, and `points.tsv`. The error example uses an empty coefficient
-slice, which Rust also rejects.
+`interp.tsv` holds only barycentric interpolation rows. These examples use the first good row for their routine in `algebra.tsv`, `calculus.tsv`, `eigen.tsv`, and `points.tsv`. The error example uses an empty coefficient slice, which Rust also rejects.
 
-Import `fmt`, `errors`, and `cheb` as shown above. The following snippets
-are function bodies. `TestDocsGoHoldsTheExample` keeps both marked snippets
-and their combined output equal to this document. `TestDocsGoNamesEveryFunction`
-checks that this document names all 34 Go ports.
+Import `fmt`, `errors`, and `cheb` as shown above. The following snippets are function bodies. `TestDocsGoHoldsTheExample` keeps both marked snippets and their combined output equal to this document. `TestDocsGoNamesEveryFunction` checks that this document names all 34 Go ports.
 
 ```go
 // Add two constant series. The caller supplies the output slice.

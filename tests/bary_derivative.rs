@@ -19,17 +19,6 @@ fn points<T: Float>(first: bool, n: usize) -> Vec<T> {
     .unwrap();
     p
 }
-#[test]
-fn missing_routines_polynomial() {
-    for first in [false, true] {
-        let p = points::<f64>(first, 8);
-        let y: Vec<_> = p.iter().map(|x| x * x).collect();
-        for x in p.into_iter().chain([0.234375, -1.0, 1.0]) {
-            assert!((eval(first, &y, x).unwrap() - 2.0 * x).abs() < 1e-12);
-        }
-    }
-}
-
 fn replay<T: Float>(data: &str) {
     let parse = |s: &str| s.parse::<f64>().unwrap();
     let mut rows = 0;
@@ -38,50 +27,31 @@ fn replay<T: Float>(data: &str) {
         if fields[0] == "error" {
             for first in [false, true] {
                 let nan = T::from_f64(f64::NAN);
-                let (y, x, expected) = match fields[1] {
-                    "empty" => (vec![], nan, Error::EmptySlice { name: "values" }),
-                    "large" => (
-                        vec![T::ZERO; MAX_LEN + 1],
-                        nan,
-                        Error::TooLarge {
-                            name: "values",
-                            value: MAX_LEN + 1,
-                            max: MAX_LEN,
-                        },
-                    ),
-                    "values_nan" | "order" => (
-                        vec![nan],
-                        nan,
-                        Error::InvalidInput {
-                            name: "values",
-                            reason: "every value must be finite",
-                        },
-                    ),
-                    "values_inf" => (
-                        vec![T::INFINITY],
-                        T::ZERO,
-                        Error::InvalidInput {
-                            name: "values",
-                            reason: "every value must be finite",
-                        },
-                    ),
-                    "x_nan" => (
-                        vec![T::ONE],
-                        nan,
-                        Error::InvalidInput {
-                            name: "x",
-                            reason: "must be finite",
-                        },
-                    ),
-                    "x_inf" => (
-                        vec![T::ONE],
-                        T::INFINITY,
-                        Error::InvalidInput {
-                            name: "x",
-                            reason: "must be finite",
-                        },
-                    ),
+                let invalid = |name, reason| Error::InvalidInput { name, reason };
+                let expected = match fields[1] {
+                    "empty" => Error::EmptySlice { name: "values" },
+                    "large" => Error::TooLarge {
+                        name: "values",
+                        value: MAX_LEN + 1,
+                        max: MAX_LEN,
+                    },
+                    "values_nan" | "values_inf" | "order" => {
+                        invalid("values", "every value must be finite")
+                    }
+                    "x_nan" | "x_inf" => invalid("x", "must be finite"),
                     _ => panic!("unknown error row"),
+                };
+                let y = match fields[1] {
+                    "empty" => vec![],
+                    "large" => vec![T::ZERO; MAX_LEN + 1],
+                    "values_nan" | "order" => vec![nan],
+                    "values_inf" => vec![T::INFINITY],
+                    _ => vec![T::ONE],
+                };
+                let x = if fields[1] == "x_inf" {
+                    T::INFINITY
+                } else {
+                    nan
                 };
                 assert_eq!(eval(first, &y, x), Err(expected));
             }
@@ -130,7 +100,7 @@ fn properties<T: Float>() {
             for x in p
                 .iter()
                 .copied()
-                .chain([T::from_f64(0.234375), T::ONE, -T::ONE])
+                .chain([T::from_f64(0.234_375), T::ONE, -T::ONE])
             {
                 let got = eval(first, &y, x).unwrap();
                 let expected = if n > 2 { T::TWO * x } else { T::ZERO };

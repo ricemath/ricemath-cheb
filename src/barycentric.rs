@@ -260,57 +260,41 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 }
 
 /// Evaluates the derivative of the interpolant at second-kind points.
-///
 /// # Usage
-///
 /// Give 1 to [`crate::MAX_LEN`] finite samples in rising point order, and finite `x`.
 /// One sample gives zero. Accuracy is stated on `[-1, 1]`, except very near a node.
 /// An exact node uses the node derivative formula. No transform or allocation is used.
 /// For a physical interval, divide the result by its half width.
-///
 /// # Errors
-///
 /// Checks `values` before `x`, as [`barycentric_eval`]: `EmptySlice` or `TooLarge`
 /// with name `"values"`; `InvalidInput` with name `"values"` for nonfinite samples,
 /// or name `"x"` for a nonfinite coordinate.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_cheb::barycentric::barycentric_derivative;
 /// assert_eq!(barycentric_derivative(&[1.0_f64, 1.0], 0.0), Ok(0.0));
 /// ```
-///
 /// # See also
-///
 /// [`barycentric_derivative_first`] uses first-kind points; [`barycentric_eval`] gives the value.
 pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, false)
 }
 
 /// Evaluates the derivative of the interpolant at first-kind points.
-///
 /// # Usage
-///
 /// Give finite samples in rising first-kind point order, and finite `x`.
 /// The length is 1 to [`crate::MAX_LEN`]. One sample gives zero.
 /// Accuracy is stated on `[-1, 1]`, except very near a node; exact nodes are supported.
 /// For a physical interval, divide the result by its half width.
-///
 /// # Errors
-///
 /// Checks `values` before `x`: `EmptySlice` or `TooLarge` with name `"values"`;
 /// `InvalidInput` with name `"values"` for nonfinite samples, or `"x"` for nonfinite `x`.
-///
 /// # Examples
-///
 /// ```
 /// use ricemath_cheb::barycentric::barycentric_derivative_first;
 /// assert_eq!(barycentric_derivative_first(&[3.0_f32], 0.5), Ok(0.0));
 /// ```
-///
 /// # See also
-///
 /// [`barycentric_derivative`] uses second-kind points; [`barycentric_eval_first`] gives the value.
 pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, true)

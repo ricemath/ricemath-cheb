@@ -94,7 +94,8 @@ def main() -> None:
     for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
         header = (f"# gen_bary_derivative.py v1; Python {platform.python_version()}; "
                   f"mpmath {mp.__version__}; numpy {np.__version__}; date {args.date}; dps 60\n"
-                  "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, >=4 mirror error.\n"
+                  "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, "
+                  ">=4 mirror error.\n"
                   "# key kind function samples queries(token,oracle,unit,k,numpy); nJ uses node J.\n")
         rows = [row(name, n, first, dtype) for name in ("exp", "runge", "poly5")
                 for first in (0, 1) for n in (1, 2, 3, 8, 17, 33)]

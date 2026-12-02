@@ -1,4 +1,3 @@
-//! Generated quadrature rows and polynomial identities.
 use ricemath_cheb::calculus::{clenshaw_curtis_weights, definite_integral, fejer_weights};
 use ricemath_cheb::{
     Error, Float, Interval, MAX_LEN, chebyshev_points_first, chebyshev_points_second, eval_series,

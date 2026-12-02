@@ -43,7 +43,7 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
         ny = dtype(float(y))
         nd = ch.chebder(nc, scl=dtype(1 / float(half)))
         ni = ch.chebint(nc, scl=dtype(float(half)))
-        eps, scale = Rat(float(np.finfo(dtype).eps)), sum(map(abs, c))
+        eps, scale = Rat(float(np.finfo(np.dtype(dtype)).eps)), sum(map(abs, c))
         dscale = sum((k * k * abs(c[k]) for k in range(n)), Rat(0)) / half
         map_term = abs(evaluate(differentiate(d, half), x)) * (abs(u) + abs(mid) + half)
         cases = [
@@ -65,14 +65,14 @@ def rows(dtype: type[np.float32] | type[np.float64]) -> list[str]:
                       str(float(u)), str(float(v)), str(m), ",".join(map(str, map(float, exact))),
                       ",".join(map(str, values)), str(unit), str(bound)]
             result.append("\t".join(fields))
-    for op, coeffs, u, v, error in [
+    for op, coeffs, u, v, error in (
         ("derivative_at", "", "nan", "0", "EmptySlice:coeffs"),
         ("derivative_at", "nan", "0", "0", "InvalidInput:coeffs"),
         ("derivative_at", "1", "inf", "0", "InvalidInput:t"),
         ("integral_between", "1", "nan", "nan", "InvalidInput:u"),
         ("integral_between", "1", "0", "inf", "InvalidInput:v"),
         ("derivative_n", "inf", "0", "0", "InvalidInput:coeffs"),
-    ]:
+    ):
         result.append(f"{op}\t-1\t1\t{coeffs}\t{u}\t{v}\t0\t{error}\t-\t0\t0")
     return result
 def main() -> None:
@@ -82,7 +82,7 @@ def main() -> None:
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2] / "tests" / "data"
     root.mkdir(exist_ok=True)
-    for dtype, suffix in [(np.float64, ""), (np.float32, "_f32")]:
+    for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
         header = (
             f"# generator: tools/oracle/gen_calculus2.py 1.0; Python {platform.python_version()}; "
             f"numpy {np.__version__}; date {args.date}; precision: exact Fractions\n"

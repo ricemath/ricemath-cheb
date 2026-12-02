@@ -52,8 +52,10 @@ func replayEigen[T Float](t *testing.T) replayReport {
 }
 
 // Given invalid inputs, validation must preserve buffers and return the first Rust error.
-func eigenInputErrors[T Float](t *testing.T) {
+func testEigen[T Float](t *testing.T) {
 	t.Helper()
+	logReport(t, "eigen", replayEigen[T](t), 18)
+	eigenBoundaries[T](t)
 	cases := []struct {
 		name         string
 		n, h, re, im int
@@ -120,13 +122,6 @@ func eigenBoundaries[T Float](t *testing.T) {
 			}
 		}
 	}
-}
-
-func testEigen[T Float](t *testing.T) {
-	t.Helper()
-	logReport(t, "eigen", replayEigen[T](t), 18)
-	eigenInputErrors[T](t)
-	eigenBoundaries[T](t)
 }
 
 func TestHessenbergEigenvalues(t *testing.T) {

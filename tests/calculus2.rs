@@ -60,8 +60,7 @@ fn replay<T: Float>(data: &str) {
             );
         }
     }
-}
-fn boundaries<T: Float>() {
+
     // Given invalid lengths, when called, then coefficient errors precede output errors without writes.
     let iv = Interval::unit();
     let mut out = [T::ONE];
@@ -97,6 +96,4 @@ fn boundaries<T: Float>() {
 fn generated_and_input_boundaries() {
     replay::<f64>(include_str!("data/calculus2.tsv"));
     replay::<f32>(include_str!("data/calculus2_f32.tsv"));
-    boundaries::<f64>();
-    boundaries::<f32>();
 }

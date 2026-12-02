@@ -31,15 +31,6 @@ def coefficients(y: list, first: int) -> list:
     return c
 
 
-def series_derivative(c: list, x):
-    """Evaluate sum k c_k U_(k-1)(x) by the polynomial recurrence."""
-    previous, current, result = mp.mpf(0), mp.mpf(1), mp.mpf(0)
-    for k in range(1, len(c)):
-        result += k*c[k]*current
-        previous, current = current, 2*x*current-previous
-    return result
-
-
 def mirror(p: np.ndarray, y: np.ndarray, x: np.floating, first: int) -> float:
     """Compute the stated barycentric formulas in the target float type."""
     scalar, n = p.dtype.type, len(p)
@@ -74,9 +65,9 @@ def row(name: str, n: int, first: int, dtype: type) -> str:
                        for j, v in enumerate(nodes))]
     checks = []
     for token, x, xf in queries:
-        oracle = series_derivative(c, x)
+        oracle = sum(k*c[k]*mp.chebyu(k-1, x) for k in range(1, n))
         unit = mp.mpf(float(np.finfo(dtype).eps))*max(map(abs, samples))*sum(
-            abs(series_derivative(b, x)) for b in basis)
+            abs(sum(k*b[k]*mp.chebyu(k-1, x) for k in range(1, n))) for b in basis)
         error = abs(mp.mpf(mirror(p, y, xf, first))-oracle)/(unit or 1)
         k = 2**max(5, int(mp.ceil(mp.log(max(1, 4*error), 2))))
         coarse = np.polynomial.chebyshev.chebval(float(x), np.polynomial.chebyshev.chebder(

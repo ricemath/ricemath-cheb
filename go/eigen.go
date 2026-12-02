@@ -28,11 +28,9 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 		return err
 	}
 	for i := 2; i < n; i++ {
-		for j := 0; j < i-1; j++ {
-			h[i*n+j] = 0
-		}
+		clear(h[i*n : i*n+i-1])
 	}
-	factor := eigenScaleToUnit(h, n, largest)
+	factor := eigenScaleToUnit(h, largest)
 	if err := eigenDriveQR(h, n, re, im); err != nil {
 		return err
 	}
@@ -61,31 +59,27 @@ func eigenCheckBand[T Float](h []T, n int) (T, error) {
 }
 
 // Powers of two preserve the entries exactly during normalization.
-func eigenScaleToUnit[T Float](h []T, n int, largest T) T {
-	if largest == 0 {
-		return 1
-	}
-	factor, guard := T(1), 0
-	for largest >= 2 && guard < 4096 {
-		eigenScaleBand(h, n, T(0.5))
-		largest *= T(0.5)
-		factor *= 2
-		guard++
-	}
-	for largest < 1 && largest > 0 && guard < 8192 {
-		eigenScaleBand(h, n, T(2))
-		largest *= 2
-		factor *= T(0.5)
-		guard++
+func eigenScaleToUnit[T Float](h []T, largest T) T {
+	factor := T(1)
+	for guard := 0; largest > 0 && (largest < 1 || largest >= 2) && guard < 8192; guard++ {
+		multiplier, inverse := T(2), T(0.5)
+		if largest >= 2 {
+			if guard >= 4096 {
+				break
+			}
+			multiplier, inverse = inverse, multiplier
+		}
+		eigenScaleBand(h, multiplier)
+		largest *= multiplier
+		factor *= inverse
 	}
 	return factor
 }
 
-func eigenScaleBand[T Float](h []T, n int, factor T) {
-	for i := range n {
-		for j := max(i-1, 0); j < n; j++ {
-			h[i*n+j] *= factor
-		}
+// The strict lower entries were cleared before scaling.
+func eigenScaleBand[T Float](h []T, factor T) {
+	for i := range h {
+		h[i] *= factor
 	}
 }
 
@@ -207,10 +201,8 @@ type eigenReflection[T Float] struct {
 
 func eigenReflector[T Float](x, y, z T, length int) eigenReflection[T] {
 	r := eigenReflection[T]{length: length}
-	sigma := y * y
-	if length == 3 {
-		sigma += T(z * z)
-	}
+	// The length-two caller passes z=0.
+	sigma := T(y*y) + T(z*z)
 	if sigma == 0 {
 		return r
 	}
@@ -222,10 +214,7 @@ func eigenReflector[T Float](x, y, z T, length int) eigenReflection[T] {
 	if denom == 0 || beta == 0 {
 		return r
 	}
-	r.tau, r.v1 = (beta-x)/beta, y/denom
-	if length == 3 {
-		r.v2 = z / denom
-	}
+	r.tau, r.v1, r.v2 = (beta-x)/beta, y/denom, z/denom
 	return r
 }
 

@@ -3,7 +3,8 @@ use core::error::Error;
 use ricemath_cheb::{Float, Interval};
 use ricemath_cheb_capi::error_status;
 use ricemath_cheb_wasm::{
-    FUNCTION_NAMES, Fault, TEST_FUNCTION_NAMES, call, error_record, set_host_stand_in, test_function,
+    FUNCTION_NAMES, Fault, TEST_FUNCTION_NAMES, call, error_record, set_host_stand_in,
+    test_function,
 };
 use std::io::Write;
 use std::process::ExitCode;

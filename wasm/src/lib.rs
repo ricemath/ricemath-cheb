@@ -78,7 +78,6 @@ pub fn error_record(e: &Error) -> RmChebError {
     r
 }
 
-
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "env")]
 unsafe extern "C" {
@@ -640,6 +639,24 @@ mod tests {
             }
             (status, s.error)
         })
+    }
+    #[test]
+    fn record_layout_and_text() {
+        use core::mem::{offset_of, size_of};
+        assert_eq!(size_of::<RmChebError>(), 128);
+        assert_eq!(offset_of!(RmChebError, expected), 0);
+        assert_eq!(offset_of!(RmChebError, found), 8);
+        assert_eq!(offset_of!(RmChebError, status), 16);
+        assert_eq!(offset_of!(RmChebError, name), 20);
+        assert_eq!(offset_of!(RmChebError, reason), 48);
+        let e = error_record(&Error::InvalidInput {
+            name: "abcdefghijklmnopqrstuvwxyz0123456789",
+            reason: "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789",
+        });
+        assert_eq!(e.name[26], c_char::from_ne_bytes([b'0']));
+        assert_eq!(e.name[27], 0);
+        assert_eq!(e.reason[78], c_char::from_ne_bytes([b'0']));
+        assert_eq!(e.reason[79], 0);
     }
     #[test]
     fn errors_and_reset() {

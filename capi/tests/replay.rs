@@ -33,12 +33,23 @@ fn expected_code(e: &Error, args: &[&str]) -> i32 {
         Error::NoConvergence { .. } => (6, ""),
         _ => (9, ""),
     };
-    let name = if matches!(name, "a" | "b") && args.contains(&"interval") { "interval" } else { name };
-    kind + 256 * args.iter().position(|&arg| arg == name).map_or(0, |p| i32::try_from(p + 1).unwrap())
+    let name = if matches!(name, "a" | "b") && args.contains(&"interval") {
+        "interval"
+    } else {
+        name
+    };
+    kind + 256
+        * args
+            .iter()
+            .position(|&arg| arg == name)
+            .map_or(0, |p| i32::try_from(p + 1).unwrap())
 }
 fn arguments(routine: &str) -> &'static [&'static str] {
-    match routine.rsplit("::").next().unwrap() {
-        "chebyshev_points_first" | "chebyshev_points_second" | "barycentric_weights_first" | "barycentric_weights_second" => &["out"],
+    match routine.rsplit("::").next().unwrap().trim() {
+        "chebyshev_points_first"
+        | "chebyshev_points_second"
+        | "barycentric_weights_first"
+        | "barycentric_weights_second" => &["out"],
         "eval_series" => &["coeffs", "x", "out"],
         "eval_series_on" => &["interval", "coeffs", "t", "out"],
         "values_to_coeffs" | "values_first_to_coeffs" => &["values", "coeffs"],

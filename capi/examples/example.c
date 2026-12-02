@@ -20,7 +20,6 @@ int main(void)
     float points[5] = {0};
     size_t len = 0;
     size_t count = 0;
-    rm_cheb_error error = {0};
     int32_t status = rm_cheb_from_fn_adaptive(exponential, NULL, interval,
         1e-14, (rm_cheb_slice_mut){coeffs, 65},
         (rm_cheb_slice_mut){work, 65}, &len);
@@ -58,10 +57,8 @@ int main(void)
     }
     printf("\n");
     status = rm_cheb_eval_series((rm_cheb_slice){NULL, 0}, 0, &value);
-    if (rm_cheb_last_error(&error) != RM_CHEB_OK) {
-        return 1;
-    }
-    printf("error: %d %s %s\n", (int)status,
-        rm_cheb_status_name(status), error.name);
+    printf("error: %d %s %d (kind %d)\n", (int)status,
+        rm_cheb_error_kind_name(status), (int)((status >> 8) - 1),
+        (int)rm_cheb_error_kind(status));
     return 0;
 }

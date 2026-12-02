@@ -23,7 +23,7 @@ ERRORS = (
 )
 
 
-def evaluate(c: list, x: Any) -> Any:
+def evaluate(c: list, x: object) -> object:
     """Evaluate a series with the Clenshaw recurrence at 60 digits."""
     b1 = b2 = mp.mpf(0)
     for v in reversed(c[1:]):
@@ -31,7 +31,7 @@ def evaluate(c: list, x: Any) -> Any:
     return x * b1 - b2 + c[0]
 
 
-def dct(values: list, number: Any = None, cosine: Any = None, pi: Any = None) -> list:
+def dct(values: list, number: object = None, cosine: object = None, pi: object = None) -> list:
     """Return the coefficients from the discrete cosine sums of the samples."""
     number, cosine, pi = number or mp.mpf, cosine or mp.cos, pi or mp.pi
     n = len(values)
@@ -48,17 +48,18 @@ def dct(values: list, number: Any = None, cosine: Any = None, pi: Any = None) ->
     return out
 
 
-def cell(values: Any) -> str:
+def cell(values: list) -> str:
     """Write a list of numbers."""
     return ",".join(repr(float(v)) for v in values)
 
 
-def sample(op: str, a: Any, b: Any, x: Any, val: Any) -> Any:
+def sample(op: str, a: object, b: object, x: object, val: object) -> object:
     """Evaluate a/b or a(b) at x with the evaluator val."""
-    return (val(a, x) / val(b, x), val(a, val(b, x)))[op == "series_compose"]
+    return {"series_quotient": lambda: val(a, x) / val(b, x),
+            "series_compose": lambda: val(a, val(b, x))}[op]()
 
 
-def row(op: str, a: list, b: list, n: int, dtype: Any) -> str:
+def row(op: str, a: list, b: list, n: int, dtype: object) -> str:
     """Return one data row: O, X, unit and k."""
     a, b = ([float(dtype(v)) for v in s] for s in (a, b))
     xs = [mp.mpf(0)] if n == 1 else [-mp.cos(mp.pi * j / (n - 1)) for j in range(n)]
@@ -88,7 +89,7 @@ def row(op: str, a: list, b: list, n: int, dtype: Any) -> str:
     return "\t".join((op, cell(a), cell(b), str(n), cell(oracle), cell(coarse), repr(unit), str(k)))
 
 
-def generate(dtype: Any, root: Path, date: str) -> None:
+def generate(dtype: object, root: Path, date: str) -> None:
     """Write one data file."""
     rng = np.random.default_rng(20261202)
     lines = [(f"# gen_quotient_compose.py v1; Python {platform.python_version()}; "

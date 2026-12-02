@@ -20,8 +20,7 @@ def evaluate(c: list[Rat], x: Rat) -> Rat:
         result += c[k] * current
         previous, current = current, 2 * x * current - previous
     return result
-def main() -> None:
-    """Write both files with a reproducible date and provenance header."""
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
     args = parser.parse_args()
@@ -91,5 +90,3 @@ def main() -> None:
             "# O: Fractions; X: numpy. Rounded inputs; columns: op a b coeffs u v m O X unit k\n"
         )
         (root / f"calculus2{suffix}.tsv").write_text(header + "\n".join(result) + "\n")
-if __name__ == "__main__":
-    main()

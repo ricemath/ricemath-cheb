@@ -4,20 +4,18 @@ import datetime as dt
 import platform
 from pathlib import Path
 
-import mpmath as mp
+from importlib import import_module
+from typing import Any
+
 import numpy as np
 from numpy.polynomial import chebyshev as ch
 
+mp: Any = import_module("mpmath")
 mp.mp.dps = 60
 NS = (1, 2, 3, 5, 8, 16, 33, 64)
 
 
-def points(n: int) -> list:
-    """Return the points of the second kind in rising order."""
-    return [mp.mpf(0)] if n == 1 else [-mp.cos(mp.pi * j / (n - 1)) for j in range(n)]
-
-
-def evaluate(c: list, x: object) -> object:
+def evaluate(c: list, x: Any) -> Any:
     """Evaluate a series with the Clenshaw recurrence at 60 digits."""
     b1 = b2 = mp.mpf(0)
     for v in reversed(c[1:]):
@@ -25,8 +23,9 @@ def evaluate(c: list, x: object) -> object:
     return x * b1 - b2 + c[0]
 
 
-def dct(values: list, number: object = mp.mpf, cosine: object = mp.cos) -> list:
+def dct(values: list, number: Any = None, cosine: Any = None, pi: Any = None) -> list:
     """Return the coefficients from the discrete cosine sums of the samples."""
+    number, cosine, pi = number or mp.mpf, cosine or mp.cos, pi or mp.pi
     n = len(values)
     if n == 1:
         return [values[0]]
@@ -35,22 +34,21 @@ def dct(values: list, number: object = mp.mpf, cosine: object = mp.cos) -> list:
         total = number(0)
         for j, v in enumerate(values):
             w = v / 2 if j in (0, n - 1) else v
-            total += w * (-1) ** k * cosine(np.pi * j * k / (n - 1) if number is not mp.mpf
-                                            else mp.pi * j * k / (n - 1))
+            total += w * (-1) ** k * cosine(pi * j * k / (n - 1))
         total = total * 2 / (n - 1)
         out.append(total / 2 if k in (0, n - 1) else total)
     return out
 
 
-def cell(values: object) -> str:
+def cell(values: Any) -> str:
     """Write a list of numbers."""
     return ",".join(repr(float(v)) for v in values)
 
 
-def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
+def row(op: str, a: list, b: list, n: int, dtype: Any) -> str:
     """Return one data row: O, X, unit and k."""
     a, b = ([float(dtype(v)) for v in s] for s in (a, b))
-    xs = points(n)
+    xs = [mp.mpf(0)] if n == 1 else [-mp.cos(mp.pi * j / (n - 1)) for j in range(n)]
     ma, mb = ([mp.mpf(v) for v in s] for s in (a, b))
     if op == "series_quotient":
         values = [evaluate(ma, x) / evaluate(mb, x) for x in xs]
@@ -66,7 +64,7 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
         coarse = [ch.chebval(x, na) / ch.chebval(x, nb) for x in nx]
     else:
         coarse = [ch.chebval(ch.chebval(x, nb), na) for x in nx]
-    coarse = [float(c) for c in dct(coarse, float, np.cos)]
+    coarse = [float(c) for c in dct(coarse, float, np.cos, np.pi)]
     scale = float(sum(abs(c) for c in oracle)) + 1.0
     if max(abs(float(o) - x) for o, x in zip(oracle, coarse, strict=True)) > 1e-10 * scale:
         message = f"mirror disagrees: {op} n={n}"
@@ -78,7 +76,7 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
         typed = ch.chebval(tx, ta) / ch.chebval(tx, tb)
     else:
         typed = ch.chebval(ch.chebval(tx, tb), ta)
-    typed = [float(c) for c in dct(list(typed), dtype, np.cos)]
+    typed = [float(c) for c in dct(list(typed), dtype, np.cos, np.pi)]
     err = max(abs(float(o) - t) for o, t in zip(oracle, typed, strict=True))
     k = 16
     while k < 4 * err / unit:
@@ -86,7 +84,7 @@ def row(op: str, a: list, b: list, n: int, dtype: type) -> str:
     return "\t".join((op, cell(a), cell(b), str(n), cell(oracle), cell(coarse), repr(unit), str(k)))
 
 
-def generate(dtype: type, root: Path, date: str) -> None:
+def generate(dtype: Any, root: Path, date: str) -> None:
     """Write one data file."""
     rng = np.random.default_rng(20261202)
     lines = [(f"# gen_quotient_compose.py v1; Python {platform.python_version()}; "
@@ -113,8 +111,8 @@ def generate(dtype: type, root: Path, date: str) -> None:
             g = [0.0] * k + [1.0]
             lines.append(row("series_compose", f, g, n, dtype))
     for n in (3, 9):
-        lines.append(row("series_compose", [0.5, 0.25, -0.125], [0.0, 1.0], n, dtype))
-        lines.append(row("series_quotient", [1.0, 0.5], [1.0], n, dtype))
+        lines.extend((row("series_compose", [0.5, 0.25, -0.125], [0.0, 1.0], n, dtype),
+                      row("series_quotient", [1.0, 0.5], [1.0], n, dtype)))
     for op, a, b, n, variant, name, wl in (
         ("series_quotient", [1.0], [1.0, -1.0], 5, "InvalidInput", "b", 10),
         ("series_quotient", [1.0], [0.0], 3, "InvalidInput", "b", 6),

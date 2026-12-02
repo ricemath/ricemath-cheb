@@ -47,11 +47,9 @@ fn replay<T: Float>(data: &str) {
                         assert_eq!((value, max), (MAX_LEN + 1, MAX_LEN));
                     }
                     (case, Error::InvalidInput { name, .. }) => {
-                        assert_eq!(
-                            name,
-                            if case.starts_with("x_") {
-                                "x"
-                            } else {
+                        let expected = if case.starts_with("x_") { "x" } else { "values" };
+                        assert_eq!(name, expected);
+                    } else {
                                 "values"
                             }
                         );

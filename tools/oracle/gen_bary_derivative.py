@@ -6,17 +6,21 @@ import argparse
 import datetime as dt
 import platform
 import runpy
+from importlib import import_module
 from pathlib import Path
 
-import mpmath as mp
 import numpy as np
+
+mp = import_module("mpmath")
+
+# Optional oracle dependency; use the same import pattern as gen_fixtures.py.
 
 
 def coefficients(y: list[mp.mpf], first: int) -> list[mp.mpf]:
     """Compute coefficients by cosine sums, independently of barycentric sums."""
     n = len(y)
     if n == 1:
-        return y[:]
+        return y.copy()
     angles = [mp.pi * (1 - (2*j+1)/(2*mp.mpf(n))) if first
               else mp.pi * (1-j/mp.mpf(n-1)) for j in range(n)]
     c = [2 * sum(v * mp.cos(k*t) * (mp.mpf("0.5") if not first and j in (0, n-1)
@@ -26,15 +30,6 @@ def coefficients(y: list[mp.mpf], first: int) -> list[mp.mpf]:
     if not first:
         c[-1] /= 2
     return c
-
-
-def series_derivative(c: list[mp.mpf], x: mp.mpf) -> mp.mpf:
-    """Evaluate sum k c_k U_(k-1)(x) by the polynomial recurrence."""
-    previous, current, result = mp.mpf(0), mp.mpf(1), mp.mpf(0)
-    for k in range(1, len(c)):
-        result += k*c[k]*current
-        previous, current = current, 2*x*current-previous
-    return result
 
 
 def mirror(p: np.ndarray, y: np.ndarray, x: np.floating, first: int) -> float:
@@ -71,9 +66,9 @@ def row(name: str, n: int, first: int, dtype: type) -> str:
                        for j, v in enumerate(nodes))]
     checks = []
     for token, x, xf in queries:
-        oracle = series_derivative(c, x)
+        oracle = mp.fsum(k*c[k]*mp.chebyu(k-1, x) for k in range(1, n))
         unit = mp.mpf(float(np.finfo(dtype).eps))*max(map(abs, samples))*sum(
-            abs(series_derivative(b, x)) for b in basis)
+            abs(mp.fsum(k*b[k]*mp.chebyu(k-1, x) for k in range(1, n))) for b in basis)
         error = abs(mp.mpf(mirror(p, y, xf, first))-oracle)/(unit or 1)
         k = 2**max(5, int(mp.ceil(mp.log(max(1, 4*error), 2))))
         coarse = np.polynomial.chebyshev.chebval(float(x), np.polynomial.chebyshev.chebder(
@@ -87,7 +82,6 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", required=True, type=dt.date.fromisoformat)
     args = parser.parse_args()
-    mp.mp.dps = 60
     folder = Path(__file__).resolve().parents[2] / "tests" / "data"
     folder.mkdir(exist_ok=True)
     for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
@@ -106,4 +100,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    with mp.workdps(60):
+        main()

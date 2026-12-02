@@ -3,3 +3,4 @@ Read the project plan and provenance before code changes.
 Write failing tests first, then change only the named task files.
 Run focused tests and the project gate; record results here.
 - 2026-12-02T07:37:03Z launcher: no commit for 61 s; 241 s elapsed. Files changed so far: capi/src/lib.rs, capi/tests/threads.rs, docs/worker-notes/demand-ebc73dde369d4a359c0bf276380cec8a.md.
+New tests failed on the base because both decoding functions were absent. Added the code helper and moved the record into wasm; next update the replay and C tests.

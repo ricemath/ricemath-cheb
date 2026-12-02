@@ -49,7 +49,6 @@ func errorName(err error) string {
 	return ""
 }
 
-// replayReport records all failures, row counts, and the largest absolute error.
 type replayReport struct {
 	Rows, ErrorRows int
 	WorstError      float64
@@ -138,7 +137,6 @@ func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) erro
 		t.Fatal(err)
 	}
 	report := replayReport{}
-	// These rows have no header and error rows have fewer columns.
 	for index, line := range strings.Split(strings.TrimSpace(string(text)), "\n") {
 		if strings.HasPrefix(line, "#") {
 			continue
@@ -184,10 +182,7 @@ func monomialError[T Float](r *replayReport, at string, row []string, f func([]T
 	out, work := []T{1, 1}, []T{1, 1}
 	err := f(a, out, work)
 	r.expectError(at, err, row[4])
-	expected := ErrInvalidInput
-	if row[3] == "EmptySlice" {
-		expected = ErrEmptySlice
-	}
+	expected := map[string]error{"EmptySlice": ErrEmptySlice, "InvalidInput": ErrInvalidInput}[row[3]]
 	if !errors.Is(err, expected) {
 		r.Failures = append(r.Failures, fmt.Sprintf("%s: expected %s, got %v", at, row[3], err))
 	}

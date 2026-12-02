@@ -1,0 +1,262 @@
+package cheb
+
+// HessenbergEigenvalues solves det(h-lambda*I)=0 by Francis QR. Results re+i*im
+// have the units of h and sort by real, then imaginary part. The row-major n*n
+// h is overwritten; entries below the first subdiagonal are ignored.
+// Errors in order: EmptySliceError (h, n=0), InvalidInputError (n, n<0),
+// TooLargeError (n>256), LengthMismatchError (h, re, im), InvalidInputError
+// (h, nonfinite band). Validation preserves buffers. After 30*n QR steps,
+// NoConvergenceError reports reason "Francis QR". Both outputs have length n.
+func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
+	if n == 0 {
+		return &EmptySliceError{Name: "h"}
+	}
+	if n < 0 {
+		return &InvalidInputError{Name: "n", Reason: "must be nonnegative"}
+	}
+	if n > 256 {
+		return &TooLargeError{Name: "n", Value: n, Max: 256}
+	}
+	for i, length := range []int{len(h), len(re), len(im)} {
+		if err := checkLen([]string{"h", "re", "im"}[i], length, []int{n * n, n, n}[i]); err != nil {
+			return err
+		}
+	}
+	largest, err := eigenCheckBand(h, n)
+	if err != nil {
+		return err
+	}
+	for i := 2; i < n; i++ {
+		clear(h[i*n : i*n+i-1])
+	}
+	factor := eigenScaleToUnit(h, largest)
+	if err := eigenDriveQR(h, n, re, im); err != nil {
+		return err
+	}
+	if factor != 1 {
+		for k := range n {
+			re[k] *= factor
+			im[k] *= factor
+		}
+	}
+	eigenSortPairs(re, im)
+	return nil
+}
+
+func eigenCheckBand[T Float](h []T, n int) (T, error) {
+	var largest T
+	for i := range n {
+		for j := max(i-1, 0); j < n; j++ {
+			if err := checkFinite("h", h[i*n+j]); err != nil {
+				return 0, err
+			}
+			largest = fmax(largest, abs(h[i*n+j]))
+		}
+	}
+	return largest, nil
+}
+
+// Powers of two preserve the entries exactly during normalization.
+func eigenScaleToUnit[T Float](h []T, largest T) T {
+	factor := T(1)
+	for guard := 0; largest > 0 && (largest < 1 || largest >= 2) && guard < 8192; guard++ {
+		multiplier, inverse := T(2), T(0.5)
+		if largest >= 2 {
+			if guard >= 4096 {
+				break
+			}
+			multiplier, inverse = inverse, multiplier
+		}
+		// The strict lower entries were cleared before scaling.
+		for i := range h {
+			h[i] *= multiplier
+		}
+		largest *= multiplier
+		factor *= inverse
+	}
+	return factor
+}
+
+func eigenDriveQR[T Float](h []T, n int, re, im []T) error {
+	total, since, high := 0, 0, n-1
+	for {
+		norm := T(-1)
+		for high > 0 && eigenSubdiagonalSmall(h, n, high, high, &norm) {
+			re[high], im[high], h[high*n+high-1] = h[high*n+high], 0, 0
+			high, since, norm = high-1, 0, -1
+		}
+		if high == 0 {
+			re[0], im[0] = h[0], 0
+			return nil
+		}
+		norm = -1
+		if high == 1 || eigenSubdiagonalSmall(h, n, high-1, high, &norm) {
+			i := high - 1
+			re[i], im[i], re[i+1], im[i+1] = eigenQuadratic(h[i*n+i], h[i*n+i+1], h[(i+1)*n+i], h[(i+1)*n+i+1])
+			if high == 1 {
+				return nil
+			}
+			h[(high-1)*n+high-2] = 0
+			high -= 2
+			since = 0
+			continue
+		}
+		low := high
+		norm = -1
+		for low > 0 && !eigenSubdiagonalSmall(h, n, low, high, &norm) {
+			low--
+		}
+		if low > 0 {
+			h[low*n+low-1] = 0
+		}
+		if total >= 30*n {
+			return &NoConvergenceError{Reason: "Francis QR"}
+		}
+		total++
+		since++
+		sum, product := eigenShiftPair(h, n, high, since)
+		eigenFrancisStep(h, n, low, high, sum, product)
+	}
+}
+
+func eigenSubdiagonalSmall[T Float](h []T, n, i, high int, norm *T) bool {
+	scale := abs(h[(i-1)*n+i-1]) + abs(h[i*n+i])
+	if scale == 0 {
+		if *norm < 0 {
+			*norm = eigenBlockFrobenius(h, n, high)
+		}
+		scale = *norm
+	}
+	return abs(h[i*n+i-1]) <= T(epsilon[T]()*scale)
+}
+
+func eigenBlockFrobenius[T Float](h []T, n, high int) T {
+	var sum T
+	for i := 0; i <= high; i++ {
+		for j := max(i-1, 0); j <= high; j++ {
+			a := h[i*n+j]
+			sum += T(a * a)
+		}
+	}
+	return sqrt(sum)
+}
+
+func eigenShiftPair[T Float](h []T, n, high, since int) (T, T) {
+	if since == 10 || since == 20 {
+		ex := abs(h[high*n+high-1]) + abs(h[(high-1)*n+high-2])
+		shift := h[high*n+high] + ex
+		return shift + shift, shift * shift
+	}
+	a, b := h[(high-1)*n+high-1], h[(high-1)*n+high]
+	c, d := h[high*n+high-1], h[high*n+high]
+	return a + d, T(a*d) - T(b*c)
+}
+
+// Chase the length-three bulge, then finish with a length-two reflector.
+func eigenFrancisStep[T Float](h []T, n, low, high int, sum, product T) {
+	h00, h10 := h[low*n+low], h[(low+1)*n+low]
+	h01, h11 := h[low*n+low+1], h[(low+1)*n+low+1]
+	x := T(T(h00*h00)+T(h01*h10)) - T(sum*h00) + product
+	y := h10 * (h00 + h11 - sum)
+	z := h10 * h[(low+2)*n+low+1]
+	for k := low; k < high-1; k++ {
+		if k > low {
+			col := k - 1
+			x, y, z = h[k*n+col], h[(k+1)*n+col], h[(k+2)*n+col]
+		}
+		r := eigenReflector(x, y, z, 3)
+		c0 := k
+		if k > low {
+			c0--
+		}
+		eigenApply(h, k*n+c0, high-c0+1, 1, n, r)
+		eigenApply(h, low*n+k, min(k+3, high)-low+1, n, 1, r)
+		if k > low {
+			h[(k+1)*n+k-1], h[(k+2)*n+k-1] = 0, 0
+		}
+	}
+	col := high - 2
+	x, y = h[(high-1)*n+col], h[high*n+col]
+	r := eigenReflector(x, y, T(0), 2)
+	eigenApply(h, (high-1)*n+col, high-col+1, 1, n, r)
+	eigenApply(h, low*n+high-1, high-low+1, n, 1, r)
+	h[high*n+col] = 0
+}
+
+type eigenReflection[T Float] struct {
+	tau, v1, v2 T
+	length      int
+}
+
+func eigenReflector[T Float](x, y, z T, length int) eigenReflection[T] {
+	r := eigenReflection[T]{length: length}
+	// The length-two caller passes z=0.
+	sigma := T(y*y) + T(z*z)
+	if sigma == 0 {
+		return r
+	}
+	beta := sqrt(T(x*x) + sigma)
+	if x >= 0 {
+		beta = -beta
+	}
+	denom := x - beta
+	if denom == 0 || beta == 0 {
+		return r
+	}
+	r.tau, r.v1, r.v2 = (beta-x)/beta, y/denom, z/denom
+	return r
+}
+
+// Apply the reflector to count vectors. Advance by stride between vectors,
+// and by component between entries. These strides select rows or columns.
+func eigenApply[T Float](h []T, base, count, stride, component int, r eigenReflection[T]) {
+	if r.tau == 0 {
+		return
+	}
+	for range count {
+		dot := h[base]
+		dot += T(r.v1 * h[base+component])
+		if r.length == 3 {
+			dot += T(r.v2 * h[base+2*component])
+		}
+		step := r.tau * dot
+		h[base] -= step
+		h[base+component] -= T(r.v1 * step)
+		if r.length == 3 {
+			h[base+2*component] -= T(r.v2 * step)
+		}
+		base += stride
+	}
+}
+
+func eigenQuadratic[T Float](a, b, c, d T) (T, T, T, T) {
+	scale := fmax(fmax(fmax(fmax(abs(a), abs(b)), abs(c)), abs(d)), 1)
+	a, b, c, d = a/scale, b/scale, c/scale, d/scale
+	trace, det := a+d, T(a*d)-T(b*c)
+	disc := T(trace*trace) - T(T(T(2)*T(2))*det)
+	if disc >= 0 {
+		root := sqrt(disc)
+		r1, r2 := (trace-root)*T(0.5), T(0)
+		if trace >= 0 {
+			r1 = (trace + root) * T(0.5)
+		}
+		if r1 != 0 {
+			r2 = det / r1
+		}
+		return r1 * scale, 0, r2 * scale, 0
+	}
+	realPart := T(trace*T(0.5)) * scale
+	imagPart := T(sqrt(-disc)*T(0.5)) * scale
+	return realPart, -imagPart, realPart, imagPart
+}
+
+func eigenSortPairs[T Float](re, im []T) {
+	for i := 1; i < len(re); i++ {
+		rr, ii, j := re[i], im[i], i
+		for j > 0 && (re[j-1] > rr || (re[j-1] == rr && im[j-1] > ii)) {
+			re[j], im[j] = re[j-1], im[j-1]
+			j--
+		}
+		re[j], im[j] = rr, ii
+	}
+}

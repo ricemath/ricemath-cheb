@@ -87,7 +87,7 @@ func run[T cheb.Float](op int, a arguments[T]) (T, int, error) {
 	var count C.size_t
 	var ctx unsafe.Pointer
 	state := &callbackState[T]{f: a.f}
-	if a.f != nil {
+	if op == fromFn || op == fromFnAdaptive {
 		h := cgo.NewHandle(state)
 		defer h.Delete()
 		ctx = unsafe.Pointer(&h)
@@ -106,8 +106,16 @@ func run[T cheb.Float](op int, a arguments[T]) (T, int, error) {
 	state.repanic()
 	return value, int(count), finish(code, &d)
 }
-func output[T cheb.Float](op int, a arguments[T]) error { _, _, err := run(op, a); return err }
-func scalar[T cheb.Float](op int, a arguments[T]) (T, error) { v, _, err := run(op, a); return v, err }
+
+func output[T cheb.Float](op int, a arguments[T]) error {
+	_, _, err := run(op, a)
+	return err
+}
+
+func scalar[T cheb.Float](op int, a arguments[T]) (T, error) {
+	v, _, err := run(op, a)
+	return v, err
+}
 
 func counted[T cheb.Float](op int, a arguments[T]) (int, error) {
 	_, n, err := run(op, a)

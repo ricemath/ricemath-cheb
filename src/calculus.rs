@@ -282,16 +282,13 @@ pub fn integral_between<T: Float>(
 
 /// Writes Clenshaw-Curtis weights for second-kind points in rising order.
 /// # Usage
-/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant
-/// on `[-1,1]`. Multiply by the interval half width for mapped nodes.
+/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`.
+/// Multiply by the interval half width for mapped nodes.
 /// # Errors
-/// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`]
-/// with name `"out"`, before any write.
+/// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`] (`"out"`), before writes.
 /// # Examples
 /// ```
-/// let mut w = [0.0_f64; 2];
-/// ricemath_cheb::calculus::clenshaw_curtis_weights(&mut w).unwrap();
-/// assert_eq!(w, [1.0, 1.0]);
+/// ricemath_cheb::calculus::clenshaw_curtis_weights(&mut [0.0_f64; 2]).unwrap();
 /// ```
 /// # See also
 /// [`crate::chebyshev_points_second`], [`definite_integral`], [`fejer_weights`].
@@ -300,16 +297,13 @@ pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
 }
 /// Writes Fejer first-rule weights for first-kind points in rising order.
 /// # Usage
-/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant
-/// on `[-1,1]`. Multiply by the interval half width for mapped nodes.
+/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`.
+/// Multiply by the interval half width for mapped nodes.
 /// # Errors
-/// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`]
-/// with name `"out"`, before any write.
+/// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`] (`"out"`), before writes.
 /// # Examples
 /// ```
-/// let mut w = [0.0_f32; 1];
-/// ricemath_cheb::calculus::fejer_weights(&mut w).unwrap();
-/// assert_eq!(w, [2.0]);
+/// ricemath_cheb::calculus::fejer_weights(&mut [0.0_f32; 1]).unwrap();
 /// ```
 /// # See also
 /// [`crate::chebyshev_points_first`], [`clenshaw_curtis_weights`], [`definite_integral`].

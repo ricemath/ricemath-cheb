@@ -36,7 +36,7 @@ The name is `rm_cheb_<routine>` for f64 (`double`). Add `_f32` for f32 (`float`)
 The arguments of the Rust routine stay in the same order. The C callback is
 followed by its `ctx`. A scalar result uses a final output pointer; roots use
 `size_t *count`, and adaptive construction uses `size_t *len`.
-Each numeric function returns an `int32_t` status.
+Each numeric function returns an `int32_t` error code.
 
 The header defines these structs, passed by value:
 
@@ -99,15 +99,14 @@ typedef float (*rm_cheb_fn_f32)(float t, void *ctx);
 
 The construction routines call `f(t, ctx)` at points in the interval. They pass
 `ctx` unchanged; it may be null. The caller must keep the callback and its
-context valid for the call. A null callback gives status 7 with the name `f`.
+context valid for the call. A null callback gives code 263 (kind 7 at `f`).
 The callback must not unwind across the C boundary. A value that is not finite
-gives status 1 with the name `f`. A callback may call the library again, with
-separate writable storage. The outer call sets the thread's error record after
-the callback returns.
+gives code 257 (kind 1 at `f`). A callback may call the library again, with
+separate writable storage. Each call returns its own error code.
 
-## Status and outputs
+## Error kinds and outputs
 
-| Status | Name from `rm_cheb_status_name` | Meaning |
+| Kind | Name from `rm_cheb_status_name` | Meaning |
 |---|---|---|
 | 0 | `ok` | The call succeeded. |
 | 1 | `invalid_input` | An input is invalid. |
@@ -120,14 +119,14 @@ the callback returns.
 | 8 | `panic` | A Rust panic was caught at the boundary. |
 | 9 | `unknown_error` | The core returned an unknown error. |
 
-The header also gives these codes as `RM_CHEB_*` constants.
-`rm_cheb_status_name` returns `unknown` for a code outside this table.
+The header also gives these kinds as `RM_CHEB_*` constants.
+`rm_cheb_status_name` returns `unknown` for a kind outside this table.
 It and `rm_cheb_version()` return static, zero-terminated strings. Do not free
-them. They do not change the error record.
+them.
 
 A scalar `*out`, `*count`, or `*len` is written only on status 0.
 Output arrays are not specified after an error, except that adaptive
-construction keeps the coefficients of the largest size on status 6.
+construction keeps the coefficients of the largest size on kind 6.
 On success, only the first `*count` roots or `*len` adaptive coefficients
 are the result. Check the status before you use any result.
 
@@ -138,7 +137,7 @@ unwind or make an invalid pointer safe.
 ## Slices and threads
 
 A null `ptr` with `len = 0` is an empty slice. A routine that needs a nonempty
-slice returns status 5 for it. A null `ptr` with positive `len` gives status 7.
+slice returns kind 5 for it. A null `ptr` with positive `len` gives kind 7.
 Every nonempty array must be live and aligned for its element type, with
 storage for `len` elements. Its byte length must fit in `isize`.
 Scalar output pointers must be nonnull, aligned, and writable.
@@ -147,39 +146,54 @@ separate from the arrays. The caller keeps all storage valid until return.
 
 The library allocates nothing. The caller gives all output arrays and `work`
 arrays. Threads may call the library at the same time with separate writable
-storage. Each thread has its own error record. The library has no mutable
-state shared by two threads. The caller must synchronize any shared context.
+storage. The library has no state. The caller must synchronize any shared context.
 
-## Error record
+## Error codes
 
-```c
-typedef struct rm_cheb_error {
-    uint64_t expected;
-    uint64_t found;
-    int32_t status;
-    char name[28];
-    char reason[80];
-} rm_cheb_error;
-```
+Success returns 0. An error returns `kind + 256 * (position + 1)`.
+The position is zero-based among all C arguments, including output pointers.
+If no argument applies, the code is the kind alone. A panic returns 8.
+An unknown core error returns 9. The f32 functions use the same positions.
 
-`rm_cheb_last_error(rm_cheb_error *out)` copies the record of the last numeric
-call of the calling thread and returns 0. It does not change that record.
-A null record pointer returns 7 and keeps the record. A nonnull pointer must
-be aligned and writable for one record.
+Use `rm_cheb_error_kind(code)` (or `code & 255`) for the kind.
+Use `rm_cheb_error_kind_name(code)` for its static name, or pass the decoded
+kind to `rm_cheb_status_name`. Use `(code >> 8) - 1` for the position;
+-1 means that no argument applies. For example, 775 means kind 7 at position 2.
+A code can move to another thread. Decode it after any other call on any thread.
+No stored error or second error query is needed.
 
-Each numeric call starts its record with zero fields. Success clears the
-record. For status 1, `name` and `reason` describe the input. For status 2,
-`expected` is the limit and `found` is the supplied size. For status 3 they
-are the expected and supplied lengths; for status 4 they are the needed and
-supplied lengths. Status 5 sets `name`; status 6 sets `reason`; status 7 sets
-`name`. Other fields stay zero. Texts are cut at 27 and 79 bytes, respectively,
-and end with a zero byte.
+The table lists the argument names in position order, starting at 0.
+All function names have the prefix `rm_cheb_`; each also has an `_f32` form.
+
+| Functions | Arguments in position order |
+|---|---|
+| `chebyshev_points_first`, `chebyshev_points_second`, `barycentric_weights_first`, `barycentric_weights_second` | `out` |
+| `eval_series` | `coeffs`, `x`, `out` |
+| `eval_series_on` | `interval`, `coeffs`, `t`, `out` |
+| `values_to_coeffs`, `values_first_to_coeffs` | `values`, `coeffs` |
+| `coeffs_to_values`, `coeffs_to_values_first` | `coeffs`, `values` |
+| `barycentric_eval`, `barycentric_eval_first` | `values`, `x`, `out` |
+| `derivative`, `integral`, `definite_integral` | `interval`, `coeffs`, `out` |
+| `series_add`, `series_multiply` | `a`, `b`, `out` |
+| `hessenberg_eigenvalues` | `h`, `n`, `re`, `im` |
+| `roots` | `interval`, `coeffs`, `out`, `work`, `count` |
+| `from_fn` | `f`, `ctx`, `interval`, `coeffs`, `work` |
+| `from_fn_adaptive` | `f`, `ctx`, `interval`, `tol`, `coeffs`, `work`, `len` |
+
+The core error name selects the argument. In a function with `interval`,
+core names `a` and `b` both select `interval`. In `series_add` and
+`series_multiply`, they select the actual `a` and `b` arguments.
+Any unmatched name has no position. A null pointer selects its own argument.
+The order of null checks stays the same.
+
+The code does not carry which interval end is wrong. It does not carry
+`expected` (limit or needed size), `found` (supplied size), or the reason text.
 
 ## Example
 
 [`capi/examples/example.c`](../capi/examples/example.c) constructs a series for
 `exp(t)` on `[0, 1]`, evaluates and integrates it, finds the roots of
-`T_2(x) - 0.5` on `[-1, 1]`, makes five f32 points, and reads an error record.
+`T_2(x) - 0.5` on `[-1, 1]`, makes five f32 points, and decodes an error code.
 Use this path in place of `prog.c` in the commands above. The gate builds it
 with both libraries and compares each output with this block.
 

@@ -9,58 +9,40 @@ package chebcgo
 extern double chebCallback(double, void *);
 extern float chebCallbackF32(float, void *);
 // The switch groups the C signatures. It does not compute numeric results.
-static int32_t call64(int op, rm_cheb_interval iv, double x, size_t n, rm_cheb_slice a, rm_cheb_slice b, rm_cheb_slice_mut out, rm_cheb_slice_mut work, void *ctx, double *value, size_t *count, rm_cheb_error_detail *d) {
- switch(op) {
- case 0: return rm_cheb_chebyshev_points_first(out, d);
- case 1: return rm_cheb_chebyshev_points_second(out, d);
- case 2: return rm_cheb_eval_series(a, x, value, d);
- case 3: return rm_cheb_eval_series_on(iv, a, x, value, d);
- case 4: return rm_cheb_values_to_coeffs(a, out, d);
- case 5: return rm_cheb_coeffs_to_values(a, out, d);
- case 6: return rm_cheb_values_first_to_coeffs(a, out, d);
- case 7: return rm_cheb_coeffs_to_values_first(a, out, d);
- case 8: return rm_cheb_barycentric_weights_first(out, d);
- case 9: return rm_cheb_barycentric_weights_second(out, d);
- case 10: return rm_cheb_barycentric_eval(a, x, value, d);
- case 11: return rm_cheb_barycentric_eval_first(a, x, value, d);
- case 12: return rm_cheb_derivative(iv, a, out, d);
- case 13: return rm_cheb_integral(iv, a, out, d);
- case 14: return rm_cheb_definite_integral(iv, a, value, d);
- case 15: return rm_cheb_series_add(a, b, out, d);
- case 16: return rm_cheb_series_multiply(a, b, out, d);
- case 17: return rm_cheb_hessenberg_eigenvalues((rm_cheb_slice_mut){(double *)a.ptr, a.len}, n, out, work, d);
- case 18: return rm_cheb_roots(iv, a, out, work, count, d);
- case 19: return rm_cheb_from_fn(chebCallback, ctx, iv, out, work, d);
- case 20: return rm_cheb_from_fn_adaptive(chebCallback, ctx, iv, x, out, work, count, d);
+#define API(name,suffix) API_JOIN(name,suffix)
+#define API_JOIN(name,suffix) rm_cheb_##name##suffix
+#define CASES(SFX,TYPE,MUT,CALLBACK) \
+case 0: return API(chebyshev_points_first,SFX)(out, d); \
+ case 1: return API(chebyshev_points_second,SFX)(out, d); \
+ case 2: return API(eval_series,SFX)(a, x, value, d); \
+ case 3: return API(eval_series_on,SFX)(iv, a, x, value, d); \
+ case 4: return API(values_to_coeffs,SFX)(a, out, d); \
+ case 5: return API(coeffs_to_values,SFX)(a, out, d); \
+ case 6: return API(values_first_to_coeffs,SFX)(a, out, d); \
+ case 7: return API(coeffs_to_values_first,SFX)(a, out, d); \
+ case 8: return API(barycentric_weights_first,SFX)(out, d); \
+ case 9: return API(barycentric_weights_second,SFX)(out, d); \
+ case 10: return API(barycentric_eval,SFX)(a, x, value, d); \
+ case 11: return API(barycentric_eval_first,SFX)(a, x, value, d); \
+ case 12: return API(derivative,SFX)(iv, a, out, d); \
+ case 13: return API(integral,SFX)(iv, a, out, d); \
+ case 14: return API(definite_integral,SFX)(iv, a, value, d); \
+ case 15: return API(series_add,SFX)(a, b, out, d); \
+ case 16: return API(series_multiply,SFX)(a, b, out, d); \
+ case 17: return API(hessenberg_eigenvalues,SFX)((MUT){(TYPE *)a.ptr, a.len}, n, out, work, d); \
+ case 18: return API(roots,SFX)(iv, a, out, work, count, d); \
+ case 19: return API(from_fn,SFX)(CALLBACK, ctx, iv, out, work, d); \
+ case 20: return API(from_fn_adaptive,SFX)(CALLBACK, ctx, iv, x, out, work, count, d); \
  default: return RM_CHEB_UNKNOWN_ERROR;
- }
+static int32_t call64(int op, rm_cheb_interval iv, double x, size_t n, rm_cheb_slice a, rm_cheb_slice b, rm_cheb_slice_mut out, rm_cheb_slice_mut work, void *ctx, double *value, size_t *count, rm_cheb_error_detail *d) {
+ switch(op) { CASES(,double,rm_cheb_slice_mut,chebCallback) }
 }
 static int32_t call32(int op, rm_cheb_interval_f32 iv, float x, size_t n, rm_cheb_slice_f32 a, rm_cheb_slice_f32 b, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, void *ctx, float *value, size_t *count, rm_cheb_error_detail *d) {
- switch(op) {
- case 0: return rm_cheb_chebyshev_points_first_f32(out, d);
- case 1: return rm_cheb_chebyshev_points_second_f32(out, d);
- case 2: return rm_cheb_eval_series_f32(a, x, value, d);
- case 3: return rm_cheb_eval_series_on_f32(iv, a, x, value, d);
- case 4: return rm_cheb_values_to_coeffs_f32(a, out, d);
- case 5: return rm_cheb_coeffs_to_values_f32(a, out, d);
- case 6: return rm_cheb_values_first_to_coeffs_f32(a, out, d);
- case 7: return rm_cheb_coeffs_to_values_first_f32(a, out, d);
- case 8: return rm_cheb_barycentric_weights_first_f32(out, d);
- case 9: return rm_cheb_barycentric_weights_second_f32(out, d);
- case 10: return rm_cheb_barycentric_eval_f32(a, x, value, d);
- case 11: return rm_cheb_barycentric_eval_first_f32(a, x, value, d);
- case 12: return rm_cheb_derivative_f32(iv, a, out, d);
- case 13: return rm_cheb_integral_f32(iv, a, out, d);
- case 14: return rm_cheb_definite_integral_f32(iv, a, value, d);
- case 15: return rm_cheb_series_add_f32(a, b, out, d);
- case 16: return rm_cheb_series_multiply_f32(a, b, out, d);
- case 17: return rm_cheb_hessenberg_eigenvalues_f32((rm_cheb_slice_mut_f32){(float *)a.ptr, a.len}, n, out, work, d);
- case 18: return rm_cheb_roots_f32(iv, a, out, work, count, d);
- case 19: return rm_cheb_from_fn_f32(chebCallbackF32, ctx, iv, out, work, d);
- case 20: return rm_cheb_from_fn_adaptive_f32(chebCallbackF32, ctx, iv, x, out, work, count, d);
- default: return RM_CHEB_UNKNOWN_ERROR;
- }
+ switch(op) { CASES(_f32,float,rm_cheb_slice_mut_f32,chebCallbackF32) }
 }
+#undef CASES
+#undef API
+#undef API_JOIN
 */
 import "C"
 

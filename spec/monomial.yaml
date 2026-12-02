@@ -1,0 +1,28 @@
+name: monomial
+module: algebra
+status: implemented
+row: MONOMIAL-BASIS-CONVERSION
+functions: [series_multiply_x, series_from_monomial, series_to_monomial]
+signatures: |
+  pub fn series_multiply_x<T: Float>(coeffs: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Error>
+  pub fn series_to_monomial<T: Float>(coeffs: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
+summary: "Conversion between Chebyshev and ascending powers of x = to_unit(t), and multiplication by x."
+fixture: ../data/monomial.tsv series_to_monomial
+formula: "x T_0 = T_1; x T_k = (T_{k+1}+T_{k-1})/2. From powers: Horner in place. To powers: two work rows, T_{k+1}=2xT_k-T_{k-1}, out += c_k T_k."
+range_note: "Inputs: 1..MAX_LEN finite values. Multiply output: N+1; conversions: N; to powers work: at least 2N. Check inputs, output, work in order. Conversion is ill-conditioned for large N."
+citations:
+  - source: "Definitions of Chebyshev polynomials and their recurrence"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Exact Fraction matrices, rounded inputs, unit=eps*abs(matrix)*abs(input); k is a power of two >=16 and >=4 times numpy float mirror error in units. Both float formats."
+    test: tests/monomial.rs
+  - route: X
+    what: "Independent numpy chebmulx, poly2cheb and cheb2poly float64 values, coarse comparison."
+    test: tests/monomial.rs
+  - route: P
+    what: "Basis round trips; multiplication agrees with series_multiply; integer coefficients through T_20."
+    test: tests/monomial.rs
+types: [f32, f64]

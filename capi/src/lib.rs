@@ -441,6 +441,71 @@ mod tests {
         mem::{offset_of, size_of},
         ptr,
     };
+    #[test]
+    fn error_detail_layout() {
+        assert_eq!(size_of::<RmChebErrorDetail>(), 208);
+        assert_eq!(offset_of!(RmChebErrorDetail, code), 0);
+        assert_eq!(offset_of!(RmChebErrorDetail, set), 4);
+        assert_eq!(offset_of!(RmChebErrorDetail, expected), 8);
+        assert_eq!(offset_of!(RmChebErrorDetail, found), 16);
+        assert_eq!(offset_of!(RmChebErrorDetail, index), 24);
+        assert_eq!(offset_of!(RmChebErrorDetail, expected_value), 32);
+        assert_eq!(offset_of!(RmChebErrorDetail, found_value), 40);
+        assert_eq!(offset_of!(RmChebErrorDetail, field), 48);
+        assert_eq!(offset_of!(RmChebErrorDetail, reason), 80);
+    }
+
+    fn detail_text<const N: usize>(text: &[c_char; N], expected: &str) {
+        let bytes = text.map(|b| u8::from_ne_bytes(b.to_ne_bytes()));
+        assert_eq!(core::str::from_utf8(&bytes).map(|s| s.trim_end_matches('\0')), Ok(expected));
+        assert!(bytes.iter().skip(expected.len()).all(|&b| b == 0));
+        assert_eq!(bytes.last(), Some(&0));
+    }
+
+    fn check_detail(error: Error, inputs: &[&str], code: i32, field: &str, reason: &str, numbers: Option<(u64, u64)>) {
+        let fault = fault_of(&error, inputs);
+        assert_eq!((fault.code, fault.field, fault.reason), (code, field, reason));
+        assert_eq!((fault.expected, fault.found), (numbers.map(|n| n.0), numbers.map(|n| n.1)));
+        let detail = fault.detail();
+        assert_eq!(detail.code, code);
+        assert_eq!(detail.set, if numbers.is_some() { 3 } else { 0 });
+        assert_eq!((detail.expected, detail.found), numbers.unwrap_or((0, 0)));
+        assert_eq!(detail.index, 0);
+        assert_eq!(detail.expected_value.to_bits(), 0);
+        assert_eq!(detail.found_value.to_bits(), 0);
+        detail_text(&detail.field, field);
+        detail_text(&detail.reason, reason);
+        assert_eq!(detail, fault.detail());
+    }
+
+    #[test]
+    fn core_error_details() {
+        check_detail(Error::InvalidInput { name: "b", reason: "must be greater than a" }, &["interval", "coeffs", "t", "out"], 257, "b", "must be greater than a", None);
+        check_detail(Error::LengthMismatch { name: "coeffs", expected: 4, found: 3 }, &["values", "coeffs"], 515, "coeffs", "", Some((4, 3)));
+        check_detail(Error::TooLarge { name: "out", value: 4098, max: 4097 }, &["out"], 258, "out", "", Some((4097, 4098)));
+        check_detail(Error::SliceTooShort { name: "work", needed: 8, found: 0 }, &["interval", "coeffs", "out", "work", "count"], 1028, "work", "", Some((8, 0)));
+        check_detail(Error::EmptySlice { name: "coeffs" }, &["coeffs", "x", "out"], 261, "coeffs", "", None);
+        check_detail(Error::NoConvergence { reason: "Francis QR" }, &["h", "n", "re", "im"], 6, "", "Francis QR", None);
+        check_detail(Error::InvalidInput { name: "f", reason: "must be finite" }, &["f", "ctx", "interval", "coeffs", "work"], 257, "f", "must be finite", None);
+        assert_eq!((RM_CHEB_DETAIL_EXPECTED, RM_CHEB_DETAIL_FOUND, RM_CHEB_DETAIL_INDEX, RM_CHEB_DETAIL_EXPECTED_VALUE, RM_CHEB_DETAIL_FOUND_VALUE), (1, 2, 4, 8, 16));
+    }
+
+    #[test]
+    fn detail_text_boundaries() {
+        for (field, expected) in [
+            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            ("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        ] {
+            let reason = concat!("rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr");
+            let detail = fault_of(&Error::InvalidInput { name: field, reason }, &[]).detail();
+            detail_text(&detail.field, expected);
+            detail_text(&detail.reason, &reason.chars().take(127).collect::<String>());
+            assert_eq!(detail.code, 1);
+            assert_eq!(detail.set, 0);
+        }
+    }
     macro_rules! array {
         ($name:ident, $ty:ident, $method:ident, $($mut:tt)?) => {
             fn $name<T>(v: & $($mut)? [T]) -> $ty<T> { $ty { ptr: v.$method(), len: v.len() } }

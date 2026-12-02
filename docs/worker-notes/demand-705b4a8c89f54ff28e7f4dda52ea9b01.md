@@ -5,3 +5,4 @@ Run focused C API tests and the full project gate.
 Read core detail conversion and all C tests; added poisoned detail storage and core comparisons, null retries, and thread answer details.
 Focused replay and callback tests pass; C smoke checks, example output line, and detail documentation are written. Next run lint and the full gate.
 Gate found the replay function exceeded the existing line lint. Extracted detail comparison and simplified result checks without a lint exception.
+Mutation artifact skips the detail write: both replay and callback tests fail as required. No core source was changed. Full gate runs after replay helper extraction.

@@ -5,23 +5,37 @@ import (
 	"testing"
 )
 
-func TestSeriesAddReplay(t *testing.T) {
-	checkAlgebraReplay(t, "add", SeriesAdd[float64], 6)
-	checkAlgebraReplay(t, "add", SeriesAdd[float32], 6)
+func TestSeriesAddMultiplyMonomialReplay(t *testing.T) {
+	algebraReplays[float64](t)
+	algebraReplays[float32](t)
 }
 
-func TestSeriesMultiplyReplay(t *testing.T) {
-	checkAlgebraReplay(t, "multiply", SeriesMultiply[float64], 22)
-	checkAlgebraReplay(t, "multiply", SeriesMultiply[float32], 22)
-}
-
-func checkAlgebraReplay[T Float](t *testing.T, op string, f func([]T, []T, []T) error, want int) {
+func algebraReplays[T Float](t *testing.T) {
 	t.Helper()
-	report := replayAlgebra[T](t, op, f)
-	report.finish(t)
-	t.Logf("%s: %+v", op, report)
-	if report.Rows != want {
-		t.Errorf("rows = %d, want %d", report.Rows, want)
+	for _, tc := range []struct {
+		op           string
+		f            func([]T, []T, []T) error
+		rows, errors int
+	}{
+		{"add", SeriesAdd[T], 6, 5},
+		{"multiply", SeriesMultiply[T], 22, 6},
+		{"series_from_monomial", func(a, out, _ []T) error { return SeriesFromMonomial(a, out) }, 9, 2},
+		{"series_multiply_x", func(a, out, _ []T) error { return SeriesMultiplyX(a, out) }, 9, 2},
+		{"series_to_monomial", SeriesToMonomial[T], 9, 2},
+	} {
+		t.Run(tc.op, func(t *testing.T) {
+			var r replayReport
+			if strings.HasPrefix(tc.op, "series_") {
+				r = replayMonomial(t, tc.op, tc.f)
+			} else {
+				r = replayAlgebra(t, tc.op, tc.f)
+			}
+			r.finish(t)
+			t.Logf("float32=%t: %+v", is32[T](), r)
+			if r.Rows != tc.rows || r.ErrorRows != tc.errors {
+				t.Errorf("want %d numeric and %d error rows", tc.rows, tc.errors)
+			}
+		})
 	}
 }
 
@@ -42,35 +56,5 @@ func TestReplayRejectsChangedSeriesAdd(t *testing.T) {
 	missing := replayAlgebra(t, "missing", SeriesAdd[float64])
 	if len(missing.Failures) == 0 {
 		t.Fatal("replay accepted a function with no rows")
-	}
-}
-
-func TestSeriesFromMonomialReplay(t *testing.T) {
-	checkMonomialReplay(t, "series_from_monomial", SeriesFromMonomial[float64], SeriesFromMonomial[float32])
-}
-
-func TestSeriesMultiplyXReplay(t *testing.T) {
-	checkMonomialReplay(t, "series_multiply_x", SeriesMultiplyX[float64], SeriesMultiplyX[float32])
-}
-
-func TestSeriesToMonomialReplay(t *testing.T) {
-	report64 := replayMonomial(t, "series_to_monomial", SeriesToMonomial[float64])
-	report32 := replayMonomial(t, "series_to_monomial", SeriesToMonomial[float32])
-	checkMonomialReport(t, report64)
-	checkMonomialReport(t, report32)
-}
-
-func checkMonomialReplay(t *testing.T, op string, f64 func([]float64, []float64) error, f32 func([]float32, []float32) error) {
-	t.Helper()
-	checkMonomialReport(t, replayMonomial(t, op, func(a, out, _ []float64) error { return f64(a, out) }))
-	checkMonomialReport(t, replayMonomial(t, op, func(a, out, _ []float32) error { return f32(a, out) }))
-}
-
-func checkMonomialReport(t *testing.T, report replayReport) {
-	t.Helper()
-	report.finish(t)
-	t.Logf("monomial: %+v", report)
-	if report.Rows != 9 || report.ErrorRows != 2 {
-		t.Errorf("want 9 numeric and 2 error rows: %+v", report)
 	}
 }

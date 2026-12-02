@@ -473,7 +473,7 @@ mod tests {
                 assert_eq!(call!($on(iv, input(&c), 0.0, &raw mut y)), 257);
                 assert_eq!(y, 99.0);
                 assert_eq!(call!($transform(input(&c), output(&mut out))), 515);
-                let mut large: [$t; 4098] = [0.0; 4098];
+                let mut large: Vec<$t> = vec![0.0; 4098];
                 assert_eq!(call!($points(output(&mut large))), 258);
                 assert_eq!(
                     call!($from(

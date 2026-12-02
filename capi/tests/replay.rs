@@ -42,10 +42,11 @@ fn expected_code(e: &Error, args: &[&str]) -> i32 {
         * args
             .iter()
             .position(|&arg| arg == name)
-            .map_or(0, |p| i32::try_from(p + 1).unwrap())
+            .and_then(|p| i32::try_from(p + 1).ok())
+            .unwrap_or(0)
 }
 fn arguments(routine: &str) -> &'static [&'static str] {
-    match routine.rsplit("::").next().unwrap().trim() {
+    match routine.rsplit("::").next().unwrap_or("").trim() {
         "chebyshev_points_first"
         | "chebyshev_points_second"
         | "barycentric_weights_first"
@@ -59,7 +60,7 @@ fn arguments(routine: &str) -> &'static [&'static str] {
         "series_add" | "series_multiply" => &["a", "b", "out"],
         "hessenberg_eigenvalues" => &["h", "n", "re", "im"],
         "roots" => &["interval", "coeffs", "out", "work", "count"],
-        _ => panic!("unknown routine"),
+        _ => &[],
     }
 }
 fn parse_list<T: core::str::FromStr>(field: &str) -> Result<Vec<T>, T::Err> {

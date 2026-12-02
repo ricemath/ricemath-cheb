@@ -4,7 +4,7 @@
 //! `x = interval.to_unit(t)`. Each routine checks its inputs before calculation.
 //! All output arrays belong to the caller. No work slice is needed.
 
-use crate::error::{Error, at, at_mut, check_len, check_values};
+use crate::error::{Error, at, at_mut, check_finite, check_len, check_values};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -181,4 +181,108 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
         sum = sum + c * T::TWO / (T::ONE - index * index);
     }
     Ok(interval.half_width() * sum)
+}
+
+/// Returns `dp/dt` with one Clenshaw sum in the second-kind basis.
+/// # Usage
+/// Pass 1 to `MAX_LEN` finite coefficients and a finite point in interval units.
+/// Outside points are accepted without an accuracy promise. The result has units `p/t`.
+/// # Errors
+/// Checks empty, excessive and nonfinite `coeffs`, then nonfinite `t`, in that order,
+/// with the same coefficient errors as [`derivative`] and `InvalidInput` named `t`.
+/// # Examples
+/// ```
+/// use ricemath_cheb::{Interval, calculus::derivative_at};
+/// assert_eq!(derivative_at(Interval::unit(), &[1.0_f64, 2.0], 0.5), Ok(2.0));
+/// ```
+/// # See also
+/// [`derivative`] returns the derivative series; [`derivative_n`] repeats differentiation.
+pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error> {
+    check_values("coeffs", coeffs)?;
+    check_finite("t", t)?;
+    let x = interval.to_unit(t);
+    let (mut next, mut higher) = (T::ZERO, T::ZERO);
+    for (k, &c) in coeffs.iter().enumerate().skip(1).rev() {
+        let value = T::from_usize(k) * c + T::TWO * x * next - higher;
+        higher = next;
+        next = value;
+    }
+    Ok(next / interval.half_width())
+}
+
+/// Writes the `m`-th derivative series without work space.
+/// # Usage
+/// Pass 1 to `MAX_LEN` finite coefficients and an output of the same length.
+/// Order zero copies the input; `m >= coeffs.len()` gives zeros. Units are `p/t^m`.
+/// # Errors
+/// Checks empty, excessive and nonfinite `coeffs`, then the output length, as
+/// [`derivative`] does. Errors leave `out` unchanged. Every `usize` order is valid.
+/// # Examples
+/// ```
+/// use ricemath_cheb::{Interval, calculus::derivative_n};
+/// let mut out = [0.0; 2];
+/// derivative_n(Interval::unit(), &[1.0_f64, 2.0], 1, &mut out).unwrap();
+/// assert_eq!(out, [2.0, 0.0]);
+/// ```
+/// # See also
+/// [`derivative`] differentiates once; [`derivative_at`] returns one value.
+pub fn derivative_n<T: Float>(
+    interval: Interval<T>, coeffs: &[T], m: usize, out: &mut [T],
+) -> Result<(), Error> {
+    check_values("coeffs", coeffs)?;
+    let n = coeffs.len();
+    check_len("out", out.len(), n)?;
+    if m >= n {
+        out.fill(T::ZERO);
+        return Ok(());
+    }
+    out.copy_from_slice(coeffs);
+    for _ in 0..m {
+        let mut current = at("out", out, n - 1)?;
+        *at_mut("out", out, n - 1)? = T::ZERO;
+        for k in (1..n).rev() {
+            let saved = at("out", out, k - 1)?;
+            let higher = if k + 1 < n { at("out", out, k + 1)? } else { T::ZERO };
+            *at_mut("out", out, k - 1)? = higher + T::TWO * T::from_usize(k) * current;
+            current = saved;
+        }
+        *at_mut("out", out, 0)? = at("out", out, 0)? * T::HALF;
+        for value in out.iter_mut() {
+            *value = *value / interval.half_width();
+        }
+    }
+    Ok(())
+}
+
+/// Returns the oriented integral from `u` to `v`, without an output slice.
+/// # Usage
+/// Pass 1 to `MAX_LEN` finite coefficients and finite limits in interval units.
+/// Reversed limits change the sign. Outside limits have no accuracy promise. Units are `p*t`.
+/// # Errors
+/// Checks empty, excessive and nonfinite `coeffs` as [`derivative`] does, then
+/// nonfinite `u` and `v`, in order (`InvalidInput` with the corresponding name).
+/// # Examples
+/// ```
+/// use ricemath_cheb::{Interval, calculus::integral_between};
+/// assert_eq!(integral_between(Interval::unit(), &[2.0_f64], -0.5, 0.5), Ok(2.0));
+/// ```
+/// # See also
+/// [`integral`] returns the integral series; [`definite_integral`] uses the full interval.
+pub fn integral_between<T: Float>(interval: Interval<T>, coeffs: &[T], u: T, v: T) -> Result<T, Error> {
+    check_values("coeffs", coeffs)?;
+    check_finite("u", u)?;
+    check_finite("v", v)?;
+    let primitive = |t| -> Result<T, Error> {
+        let x = interval.to_unit(t);
+        let (mut next, mut higher) = (T::ZERO, T::ZERO);
+        for k in (1..=coeffs.len()).rev() {
+            let lower = at("coeffs", coeffs, k - 1)? * if k == 1 { T::TWO } else { T::ONE };
+            let upper = coeffs.get(k + 1).copied().unwrap_or(T::ZERO);
+            let value = (lower - upper) / (T::TWO * T::from_usize(k)) + T::TWO * x * next - higher;
+            higher = next;
+            next = value;
+        }
+        Ok(x * next - higher)
+    };
+    Ok(interval.half_width() * (primitive(v)? - primitive(u)?))
 }

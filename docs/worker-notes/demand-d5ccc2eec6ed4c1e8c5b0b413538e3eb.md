@@ -4,3 +4,5 @@ Change only the four task files, plus this required worker note.
 Run focused race tests and tools/gate.sh to prove the result.
 The supplied CodeGraph index has no Go symbols; inspected the named files directly. Reproducing the four retained lint findings before edits.
 Reproduced all four lint failures. Replaced error assertions with errors.As, preallocated replay rows, and split the maximum-length boundary checks into a helper without changing coverage.
+Lint now reports zero issues. Full Go race tests exposed an existing replay-count mismatch: calculus2 reports 21 value rows, but the test expects 20. Checking the data and Rust replay before correction.
+Confirmed calculus2 has 21 value rows and six error rows; fixed the stale expected count and added an error-row count assertion. Fixture files remain unchanged.

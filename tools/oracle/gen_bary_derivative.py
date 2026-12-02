@@ -100,8 +100,7 @@ def main() -> None:
         rows = ["\t".join(("barycentric_derivative", name, row(name, n, 0, dtype),
                             row(name, n, 1, dtype))) for name in ("exp", "runge", "poly5")
                 for n in (1, 2, 3, 8, 17, 33)]
-        rows += ["\t".join(("error", "empty", "large", "values_nan", "values_inf",
-                            "x_nan", "x_inf", "order"))]
+        rows += ["error\tempty\tlarge\tvalues_nan\tvalues_inf\tx_nan\tx_inf\torder"]
         (folder / f"bary_derivative{suffix}.tsv").write_text(
             header+"\n".join(rows)+"\n", encoding="utf-8")
 

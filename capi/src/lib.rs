@@ -91,6 +91,7 @@ pub struct Fault {
 ///
 /// # See also
 /// [`Fault::detail`], [`rm_cheb_error_kind`].
+#[must_use]
 pub fn fault_of(e: &Error, inputs: &[&str]) -> Fault {
     let (field, reason, expected, found) = match *e {
         Error::InvalidInput { name, reason } => (name, reason, None, None),
@@ -152,6 +153,7 @@ impl Fault {
     ///
     /// # See also
     /// [`RmChebErrorDetail`], [`fault_of`].
+    #[must_use]
     pub fn detail(&self) -> RmChebErrorDetail {
         let mut detail = RmChebErrorDetail {
             code: self.code,
@@ -765,7 +767,7 @@ mod tests {
             detail_text(&detail.field, expected);
             detail_text(
                 &detail.reason,
-                &reason.chars().take(127).collect::<String>(),
+                "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
             );
             assert_eq!(detail.code, 1);
             assert_eq!(detail.set, 0);

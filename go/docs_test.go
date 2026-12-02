@@ -48,9 +48,9 @@ func compareDocOutput(block docBlock, want string) error {
 	return nil
 }
 
-func readGoDoc(t *testing.T, path string) string {
+func readGoDoc(t *testing.T) string {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile("../docs/go.md")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,8 +58,12 @@ func readGoDoc(t *testing.T, path string) string {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	text := readGoDoc(t, "../docs/go.md")
-	source := readGoDoc(t, "example_test.go")
+	text := readGoDoc(t)
+	sourceBytes, err := os.ReadFile("example_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := string(sourceBytes)
 	marked := regexp.MustCompile(`(?ms)^\t// docs:start\n(.*?)^\t// docs:end\n\s*// Output:\n((?:\t//[^\n]*\n)+)`)
 	examples := marked.FindAllStringSubmatch(source, -1)
 	if len(examples) != 2 {
@@ -96,7 +100,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	text := readGoDoc(t, "../docs/go.md")
+	text := readGoDoc(t)
 	names := rustPublicFunctions(t)
 	if len(names) != 34 {
 		t.Fatalf("want 34 Rust functions, got %d", len(names))

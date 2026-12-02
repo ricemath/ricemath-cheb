@@ -11,7 +11,6 @@ import (
 	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
 )
 
-// Numeric fields accept infinities and NaN. A dash denotes an empty list.
 func num(field string) float64 {
 	v, ok, err := fixture.Float(field)
 	if err != nil || !ok {
@@ -32,8 +31,7 @@ func listT[T Float](field string) []T {
 	}
 	return out
 }
-func within(err, bound float64) bool { return err <= bound }
-func nan[T Float]() T                { return T(math.NaN()) }
+func nan[T Float]() T { return T(math.NaN()) }
 
 func errorName(err error) string {
 	switch e := err.(type) {
@@ -51,8 +49,7 @@ func errorName(err error) string {
 	return ""
 }
 
-// replayReport records all failures, numeric rows, error probes, and the largest
-// absolute error. Every bound uses err <= bound, which rejects NaN.
+// replayReport records all failures, row counts, and the largest absolute error.
 type replayReport struct {
 	Rows, ErrorRows int
 	WorstError      float64
@@ -69,20 +66,13 @@ func (r *replayReport) expectError(at string, err error, name string) {
 func (r *replayReport) compare(at string, value, oracle, bound float64) {
 	delta := math.Abs(value - oracle)
 	r.WorstError = math.Max(r.WorstError, delta)
-	if !within(delta, bound) {
+	if !(delta <= bound) {
 		r.Failures = append(r.Failures, fmt.Sprintf("%s: %g vs %g (error %g, bound %g)", at, value, oracle, delta, bound))
 	}
 }
 
 func (r replayReport) message() string {
 	return fmt.Sprintf("failed rows: %d\n%s", len(r.Failures), strings.Join(r.Failures, "\n"))
-}
-
-func (r replayReport) finish(t *testing.T) {
-	t.Helper()
-	if len(r.Failures) != 0 {
-		t.Errorf("%s", r.message())
-	}
 }
 
 func (r *replayReport) requireRows(op string) {
@@ -98,8 +88,7 @@ func replayPath[T Float](base string) string {
 	return "../tests/" + base + ".tsv"
 }
 
-// replayAlgebra uses |y_i-o_i| <= k*unit, with the input and output error
-// probes of replay_alg, replay_add, and replay_multiply in tests/common/planned.rs.
+// replayAlgebra uses |y_i-o_i| <= k*unit and the Rust replay error probes.
 func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error) replayReport {
 	t.Helper()
 	table, err := fixture.Read(replayPath[T]("fixtures/algebra"))

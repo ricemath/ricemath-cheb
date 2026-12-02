@@ -13,13 +13,13 @@ fn run<T: Float>(op: &str, a: &[T], out: &mut [T], work: &mut [T]) -> Result<(),
 }
 
 fn numbers(s: &str) -> Vec<f64> {
-    s.split(",").map(|v| v.parse().unwrap()).collect()
+    s.split(',').map(|v| v.parse().unwrap()).collect()
 }
 
 fn replay<T: Float>(text: &str) {
     let mut count = 0;
-    for line in text.lines().filter(|s| !s.starts_with("#")) {
-        let fields: Vec<_> = line.split("\t").collect();
+    for line in text.lines().filter(|s| !s.starts_with('#')) {
+        let fields: Vec<_> = line.split('\t').collect();
         let [op, input, oracle, unit, k, ..] = fields.as_slice() else {
             panic!("bad row")
         };

@@ -333,8 +333,12 @@ func calculus2Boundaries[T Float](t *testing.T) {
 }
 
 func TestCalculus2GeneratedAndInputBoundaries(t *testing.T) {
-	logReport(t, "calculus2 f64", calculus2Replay[float64](t), 20)
-	logReport(t, "calculus2 f32", calculus2Replay[float32](t), 20)
+	for _, r := range []replayReport{calculus2Replay[float64](t), calculus2Replay[float32](t)} {
+		logReport(t, "calculus2", r, 21)
+		if r.ErrorRows != 6 {
+			t.Errorf("calculus2: want 6 error rows, got %d", r.ErrorRows)
+		}
+	}
 	calculus2Boundaries[float64](t)
 	calculus2Boundaries[float32](t)
 }

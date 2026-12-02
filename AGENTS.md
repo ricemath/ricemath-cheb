@@ -79,6 +79,8 @@
 7. Write prose in ASD-STE100 Simplified Technical English: short sentences, active voice, one word for one
    thing.
 
+8. The Go module `go/` ports the public API with the Go standard library only (no `require`, no `go.sum`); Go rows edit only `go/` (the document row also `docs/go.md` and `README.md`), may add up to 6 new files, keep the Go steps of `tools/gate.sh` green, write a lint exception only as `//nolint:<linter> // reason`, and write `T(x*y) + z` where a product feeds a sum.
+
 ## 6. Where things are
 
 | Path | Content |

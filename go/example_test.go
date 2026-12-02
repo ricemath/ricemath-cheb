@@ -3,6 +3,8 @@ package cheb_test
 import (
 	"errors"
 	"fmt"
+
+	cheb "github.com/ricemath/ricemath-cheb-rust/go"
 )
 
 func ExampleSeriesAdd() {

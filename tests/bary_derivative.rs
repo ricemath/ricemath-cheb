@@ -1,7 +1,6 @@
 //! Derivatives from samples: oracle, coarse numpy check, and polynomial properties.
 use ricemath_cheb::barycentric::{barycentric_derivative, barycentric_derivative_first};
 use ricemath_cheb::{Error, Float, MAX_LEN, chebyshev_points_first, chebyshev_points_second};
-
 fn eval<T: Float>(first: bool, y: &[T], x: T) -> Result<T, Error> {
     if first {
         barycentric_derivative_first(y, x)
@@ -25,21 +24,21 @@ fn replay<T: Float>(data: &str) {
     for line in data.lines().filter(|s| !s.starts_with('#')) {
         let fields: Vec<_> = line.split('\t').collect();
         if fields[0] == "error" {
-            for first in [false, true] {
+            for (&case, first) in fields[1..].iter().flat_map(|c| [(c, false), (c, true)]) {
                 let nan = T::from_f64(f64::NAN);
-                let y = match fields[1] {
+                let y = match case {
                     "empty" => vec![],
                     "large" => vec![T::ZERO; MAX_LEN + 1],
                     "values_nan" | "order" => vec![nan],
                     "values_inf" => vec![T::INFINITY],
                     _ => vec![T::ONE],
                 };
-                let x = if fields[1] == "x_inf" {
+                let x = if case == "x_inf" {
                     T::INFINITY
                 } else {
                     nan
                 };
-                match (fields[1], eval(first, &y, x).unwrap_err()) {
+                match (case, eval(first, &y, x).unwrap_err()) {
                     ("empty", Error::EmptySlice { name: "values" }) => {}
                     (
                         "large",
@@ -96,7 +95,6 @@ fn oracle_and_numpy_f64() {
 fn oracle_and_numpy_f32() {
     replay::<f32>(include_str!("data/bary_derivative_f32.tsv"));
 }
-
 fn properties<T: Float>() {
     for first in [false, true] {
         for n in [1, 2, 3, 8, 17, 33] {

@@ -44,14 +44,6 @@ func adaptiveSizes(capacity int) []int {
 	return out
 }
 
-func mustInterval[T Float](a, b float64) Interval[T] {
-	iv, err := NewInterval(T(a), T(b))
-	if err != nil {
-		panic(err)
-	}
-	return iv
-}
-
 func replayAdaptiveRow[T Float](report *replayReport, table *fixture.Table, row []string) {
 	field := func(name string) string { return row[table.Col(name)] }
 	iv := mustInterval[T](num(field("a")), num(field("b")))

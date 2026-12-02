@@ -1,0 +1,28 @@
+# Derivative of the interpolant from samples, without a transform.
+name: bary_derivative
+module: barycentric
+status: implemented
+row: BARYCENTRIC-INTERPOLANT-DERIVATIVE
+functions: [barycentric_derivative, barycentric_derivative_first]
+signatures: |
+  pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error>
+  pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error>
+summary: "Derivative of the interpolant at x, from rising Chebyshev samples of either kind."
+fixture: ../data/bary_derivative.tsv barycentric_derivative
+formula: "Off a node: sum w_j (p-f_j)/(x-x_j)^2 divided by sum w_j/(x-x_j). At x_k: sum over j != k of (w_j/w_k)(f_j-f_k)/(x_k-x_j). One sample gives zero."
+range_note: "Check finite values, length 1..=MAX_LEN, then finite x, as barycentric_eval. Accuracy on [-1,1], except very near a node. Bound k eps max|f| sum|l_j'(x)|; k is a power of two >=32 and >=4 mirror error in units."
+citations:
+  - source: "Definitions of the Chebyshev polynomials and the Lagrange interpolant"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "mpmath 60-digit cosine coefficients and derivative series; both float files, node and off-node queries, error variants and names. Test oracle_and_numpy_f64 and oracle_and_numpy_f32."
+    test: tests/bary_derivative.rs
+  - route: X
+    what: "numpy chebfit at nodes, chebder, chebval; coarse comparison in oracle_and_numpy_f64 and oracle_and_numpy_f32."
+    test: tests/bary_derivative.rs
+  - route: P
+    what: "Polynomial exactness, even sample symmetry, and zero derivative of constants at nodes; polynomial_symmetry_and_constants and missing_routines_polynomial."
+    test: tests/bary_derivative.rs
+types: [f32, f64]

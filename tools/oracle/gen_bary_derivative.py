@@ -18,7 +18,7 @@ def coefficients(y: list[mp.mpf], first: bool) -> list[mp.mpf]:
         return y[:]
     angles = [mp.pi * (1 - (2*j+1)/(2*mp.mpf(n))) if first
               else mp.pi * (1-j/mp.mpf(n-1)) for j in range(n)]
-    c = [2 * sum(v * mp.cos(k*t) * (mp.mpf('0.5') if not first and j in (0, n-1)
+    c = [2 * sum(v * mp.cos(k*t) * (mp.mpf("0.5") if not first and j in (0, n-1)
                  else 1) for j, (v, t) in enumerate(zip(y, angles, strict=True)))
          / (n if first else n-1) for k in range(n)]
     c[0] /= 2
@@ -57,12 +57,12 @@ def row(name: str, n: int, first: bool, dtype: type) -> str:
     nodes = [mp.mpf(0) if n == 1 else -mp.cos(mp.pi*(2*j+1)/(2*n)) if first
              else -mp.cos(mp.pi*j/(n-1)) for j in range(n)]
     p = np.array([float(t) for t in nodes], dtype=dtype)
-    y = np.array([float(mp.exp(t) if name == 'exp' else 1/(1+25*t*t) if name == 'runge'
-                        else ((t*t-2)*t*t+mp.mpf('0.5'))*t) for t in nodes], dtype=dtype)
+    y = np.array([float(mp.exp(t) if name == "exp" else 1/(1+25*t*t) if name == "runge"
+                        else ((t*t-2)*t*t+mp.mpf("0.5"))*t) for t in nodes], dtype=dtype)
     samples = [mp.mpf(float(v)) for v in y]
     c = coefficients(samples, first)
     basis = [coefficients([mp.mpf(int(i == j)) for i in range(n)], first) for j in range(n)]
-    queries = [('n'+str(j), nodes[j], p[j]) for j in sorted({0, n//2, n-1})]
+    queries = [("n"+str(j), nodes[j], p[j]) for j in sorted({0, n//2, n-1})]
     queries += [(str(t), mp.mpf(t), dtype(t)) for t in (-1.0, 1.0, 0.234375)
                 if all(abs(mp.mpf(t)-v) >= mp.mpf(2)**-10 *
                        (abs(nodes[min(j+1, n-1)]-nodes[max(j-1, 0)]) or 1)
@@ -76,31 +76,31 @@ def row(name: str, n: int, first: bool, dtype: type) -> str:
         k = 2**max(5, int(mp.ceil(mp.log(max(1, 4*error), 2))))
         coarse = np.polynomial.chebyshev.chebval(float(x), np.polynomial.chebyshev.chebder(
             np.polynomial.chebyshev.chebfit(p.astype(float), y.astype(float), n-1)))
-        checks.append(','.join(map(str, (token, float(oracle), float(unit), k, coarse))))
-    return '\t'.join(('barycentric_derivative', str(int(first)), name,
-                      ','.join(map(str, map(float, y))), ';'.join(checks)))
+        checks.append(",".join(map(str, (token, float(oracle), float(unit), k, coarse))))
+    return "\t".join(("barycentric_derivative", str(int(first)), name,
+                      ",".join(map(str, map(float, y))), ";".join(checks)))
 
 
 def main() -> None:
     """Write both float files, with provenance and error cases."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--date', required=True, type=datetime.date.fromisoformat)
+    parser.add_argument("--date", required=True, type=datetime.date.fromisoformat)
     args = parser.parse_args()
     mp.mp.dps = 60
-    folder = Path(__file__).resolve().parents[2] / 'tests' / 'data'
+    folder = Path(__file__).resolve().parents[2] / "tests" / "data"
     folder.mkdir(exist_ok=True)
-    for dtype, suffix in ((np.float64, ''), (np.float32, '_f32')):
-        header = (f'# gen_bary_derivative.py v1; Python {platform.python_version()}; '
-                  f'mpmath {mp.__version__}; numpy {np.__version__}; date {args.date}; dps 60\n'
-                  '# Bound: k eps max|f| sum|l_j\'(x)|; k power of two >=32, >=4 mirror error.\n'
-                  '# key kind function samples queries(token,oracle,unit,k,numpy); nJ uses node J.\n')
-        rows = [row(name, n, first, dtype) for name in ('exp', 'runge', 'poly5')
+    for dtype, suffix in ((np.float64, ""), (np.float32, "_f32")):
+        header = (f"# gen_bary_derivative.py v1; Python {platform.python_version()}; "
+                  f"mpmath {mp.__version__}; numpy {np.__version__}; date {args.date}; dps 60\n"
+                  "# Bound: k eps max|f| sum|l_j'(x)|; k power of two >=32, >=4 mirror error.\n"
+                  "# key kind function samples queries(token,oracle,unit,k,numpy); nJ uses node J.\n")
+        rows = [row(name, n, first, dtype) for name in ("exp", "runge", "poly5")
                 for first in (False, True) for n in (1, 2, 3, 8, 17, 33)]
-        rows += ['error\t'+case for case in ('empty', 'large', 'values_nan', 'values_inf',
-                                           'x_nan', 'x_inf', 'order')]
-        (folder / f'bary_derivative{suffix}.tsv').write_text(
-            header+'\n'.join(rows)+'\n', encoding='utf-8')
+        rows += ["error\t"+case for case in ("empty", "large", "values_nan", "values_inf",
+                                           "x_nan", "x_inf", "order")]
+        (folder / f"bary_derivative{suffix}.tsv").write_text(
+            header+"\n".join(rows)+"\n", encoding="utf-8")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

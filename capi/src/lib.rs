@@ -908,7 +908,6 @@ mod tests {
                     assert_eq!(value, 99.0);
                     code
                 }
-                // Given failed calls, details and null details preserve the same codes and scalar outputs.
                 #[test]
                 fn errors_and_clear() {
                     for case in 0..4 {
@@ -941,7 +940,6 @@ mod tests {
                     assert_eq!(unsafe { ctx.outer.read() }, dirty_detail());
                     1.0
                 }
-                // Given reentry, the inner error survives and the outer success clears its own detail.
                 #[test]
                 fn nested_details() {
                     let mut outer = dirty_detail();
@@ -966,7 +964,6 @@ mod tests {
                     detail_text(&ctx.inner.field, "coeffs");
                     assert_eq!(outer, zero_detail());
                 }
-                // Given four simultaneous errors, each caller receives its own code and field.
                 #[test]
                 fn thread_details() {
                     std::thread::scope(|scope| {
@@ -1008,7 +1005,6 @@ mod tests {
         rm_cheb_from_fn_f32,
         rm_cheb_eval_series_f32
     );
-    // Given a panic, finish writes the panic detail after run catches the unwind.
     #[test]
     fn panic_detail() {
         let mut detail = dirty_detail();

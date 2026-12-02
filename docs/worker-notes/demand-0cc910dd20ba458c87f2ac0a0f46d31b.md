@@ -7,3 +7,4 @@ Both Go format checks now print nothing. Focused race tests are building; the ga
 Focused tests found a stale row count: both quotient/composition files contain 40 value rows and 7 error rows, as the Rust replay asserts. Changed only the Go count from 46 to 47; all numerical comparisons stay intact.
 Focused race tests pass in 3.963 seconds, including all 34 public ports and both 47-row quotient/composition replays. Formatters print nothing. The full gate passed Rust tests, docs, no_std, and C smoke tests; WebAssembly and Go steps remain.
 The gate passed WebAssembly and Go formatting, then staticcheck could not write its home cache on the read-only filesystem. Rerun the unchanged gate with temporary cache paths in /tmp.
+Go lint exposed six retained test issues. Extracted adaptive capacity parsing, used a directory-scoped Rust source reader, replaced padding appends with zero lookup, and preallocated the port-name slice. No lint exceptions or baseline changes.

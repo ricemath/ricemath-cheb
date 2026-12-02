@@ -44,18 +44,23 @@ func adaptiveSizes(capacity int) []int {
 	return out
 }
 
-func replayAdaptiveRow[T Float](report *replayReport, table *fixture.Table, row []string) {
-	field := func(name string) string { return row[table.Col(name)] }
-	iv := mustInterval[T](num(field("a")), num(field("b")))
-	tol := T(num(field("tol")))
+func adaptiveCapacity(capacity string) (int, int) {
 	nc, nw := 0, 0
-	if c, w, ok := strings.Cut(field("cap"), "/"); ok {
+	if c, w, ok := strings.Cut(capacity, "/"); ok {
 		nc, _ = strconv.Atoi(c)
 		nw, _ = strconv.Atoi(w)
 	} else {
 		nc, _ = strconv.Atoi(c)
 		nw = nc
 	}
+	return nc, nw
+}
+
+func replayAdaptiveRow[T Float](report *replayReport, table *fixture.Table, row []string) {
+	field := func(name string) string { return row[table.Col(name)] }
+	iv := mustInterval[T](num(field("a")), num(field("b")))
+	tol := T(num(field("tol")))
+	nc, nw := adaptiveCapacity(field("cap"))
 	at := fmt.Sprintf("adaptive %s tol=%s cap=%s", field("function"), field("tol"), field("cap"))
 	f, calls := namedFunc[T](field("function")), 0
 	coeffs, work := make([]T, nc), make([]T, nw)

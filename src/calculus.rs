@@ -186,10 +186,9 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
 /// Returns `dp/dt` with one Clenshaw sum in the second-kind basis.
 /// # Usage
 /// Pass 1 to `MAX_LEN` finite coefficients and a finite point in interval units.
-/// Outside points are accepted without an accuracy promise. The result has units `p/t`.
+/// Outside points have no accuracy promise. Units are `p/t`.
 /// # Errors
-/// Checks empty, excessive and nonfinite `coeffs`, then nonfinite `t`, in that order,
-/// with the same coefficient errors as [`derivative`] and `InvalidInput` named `t`.
+/// Checks `coeffs` as [`derivative`] does, then rejects nonfinite `t` (`InvalidInput`, name `t`).
 /// # Examples
 /// ```
 /// use ricemath_cheb::{Interval, calculus::derivative_at};
@@ -241,21 +240,12 @@ pub fn derivative_n<T: Float>(
     }
     out.copy_from_slice(coeffs);
     for _ in 0..m {
-        let mut current = at("out", out, n - 1)?;
-        *at_mut("out", out, n - 1)? = T::ZERO;
-        for k in (1..n).rev() {
-            let saved = at("out", out, k - 1)?;
-            let higher = if k + 1 < n {
-                at("out", out, k + 1)?
-            } else {
-                T::ZERO
-            };
-            *at_mut("out", out, k - 1)? = higher + T::TWO * T::from_usize(k) * current;
-            current = saved;
-        }
-        *at_mut("out", out, 0)? = at("out", out, 0)? * T::HALF;
-        for value in out.iter_mut() {
-            *value = *value / interval.half_width();
+        let (mut next, mut higher) = (T::ZERO, T::ZERO);
+        for (k, value) in out.iter_mut().enumerate().rev() {
+            let saved = next;
+            next = higher + T::TWO * T::from_usize(k) * *value;
+            higher = saved;
+            *value = if k == 0 { saved * T::HALF } else { saved } / interval.half_width();
         }
     }
     Ok(())

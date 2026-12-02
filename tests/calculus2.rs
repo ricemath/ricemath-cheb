@@ -29,27 +29,22 @@ fn replay<T: Float>(data: &str) {
             "integral_between" => integral_between(iv, &c, u, v).map(|y| vec![y]),
             _ => panic!("unknown operation"),
         };
-        if let Some((variant, name)) = f[7].split_once(':') {
-            match result.unwrap_err() {
-                Error::EmptySlice { name: actual } => {
-                    assert_eq!((variant, name), ("EmptySlice", actual));
-                }
-                Error::InvalidInput { name: actual, .. } => {
-                    assert_eq!((variant, name), ("InvalidInput", actual));
-                }
+        if f[7].contains(':') {
+            let error = match result.unwrap_err() {
+                Error::EmptySlice { name } => format!("EmptySlice:{name}"),
+                Error::InvalidInput { name, .. } => format!("InvalidInput:{name}"),
                 other => panic!("unexpected error {other:?}"),
-            }
+            };
+            assert_eq!(error, f[7]);
             assert!(out.iter().all(|&x| x == T::ONE));
             continue;
         }
         let actual = result.unwrap();
         let bound = f[9].parse::<f64>().unwrap() * f[10].parse::<f64>().unwrap();
         let close = |a: T, b: T| {
-            assert!(
-                (a.to_f64() - b.to_f64()).abs() <= bound,
-                "{line}: {a} != {b}"
-            );
+            assert!((a.to_f64() - b.to_f64()).abs() <= bound, "{a} != {b}");
         };
+        assert_eq!(actual.len(), list(f[7]).len());
         for ((&a, o), x) in actual.iter().zip(list(f[7])).zip(list(f[8])) {
             close(a, o);
             close(a, x);

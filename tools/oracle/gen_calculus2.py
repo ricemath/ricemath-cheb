@@ -4,8 +4,11 @@ import datetime as dt
 import platform
 from fractions import Fraction as Rat
 from pathlib import Path
+
 import numpy as np
 from numpy.polynomial import chebyshev as ch
+
+
 def differentiate(c: list[Rat], half: Rat) -> list[Rat]:
     """Sum the coefficients of k U_(k-1), independently of the C9 recurrence."""
     return [sum((k * (1 if j == 0 else 2) * c[k] / half

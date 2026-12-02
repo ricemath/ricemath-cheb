@@ -32,6 +32,19 @@ struct Probe<T> {
     f: fn(T) -> T,
     calls: usize,
 }
+fn filled_detail(byte: u8) -> RmChebErrorDetail {
+    RmChebErrorDetail {
+        code: i32::from_ne_bytes([byte; 4]),
+        set: u32::from_ne_bytes([byte; 4]),
+        expected: u64::from_ne_bytes([byte; 8]),
+        found: u64::from_ne_bytes([byte; 8]),
+        index: u64::from_ne_bytes([byte; 8]),
+        expected_value: f64::from_ne_bytes([byte; 8]),
+        found_value: f64::from_ne_bytes([byte; 8]),
+        field: [core::ffi::c_char::from_ne_bytes([byte]); 32],
+        reason: [core::ffi::c_char::from_ne_bytes([byte]); 128],
+    }
+}
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
         ptr: if s.is_empty() {
@@ -59,8 +72,9 @@ struct Case {
     iv: RmChebInterval<f64>,
     call: Call,
 }
-type Answer = (i32, Vec<u64>);
+type Answer = (i32, Vec<u64>, RmChebErrorDetail);
 fn run(case: &Case) -> Answer {
+    let mut detail = filled_detail(0xA5);
     let mut count = usize::MAX;
     let mut out = Vec::new();
     // SAFETY: each arm uses live disjoint vectors and exclusive scalar storage.
@@ -68,7 +82,7 @@ fn run(case: &Case) -> Answer {
         match &case.call {
             Call::Eval(c, t) => {
                 out.resize(1, 0.0);
-                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0], core::ptr::null_mut())
+                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0], &mut detail)
             }
             Call::Roots(c, d) => {
                 out.resize((*d).max(1), 0.0);
@@ -79,7 +93,7 @@ fn run(case: &Case) -> Answer {
                     output(&mut out),
                     output(&mut work),
                     &mut count,
-                    core::ptr::null_mut(),
+                    &mut detail,
                 )
             }
             Call::From(n, f) => {
@@ -92,14 +106,14 @@ fn run(case: &Case) -> Answer {
                     case.iv,
                     output(&mut out),
                     output(&mut work),
-                    core::ptr::null_mut(),
+                    &mut detail,
                 )
             }
         }
     };
     let mut bits: Vec<_> = out.iter().map(|v| v.to_bits()).collect();
     bits.push(count as u64);
-    (status, bits)
+    (status, bits, detail)
 }
 fn input(s: &[f64]) -> RmChebSlice<f64> {
     RmChebSlice {

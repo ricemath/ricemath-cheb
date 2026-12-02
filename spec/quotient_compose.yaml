@@ -1,0 +1,24 @@
+name: quotient_compose
+module: construct
+status: implemented
+row: CHEB-SERIES-QUOTIENT-AND-COMPOSITION
+functions: [series_quotient, series_compose]
+signatures: |
+  pub fn series_quotient<T: Float>(a: &[T], b: &[T], coeffs: &mut [T], work: &mut [T]) -> Result<(), Error>
+  pub fn series_compose<T: Float>(f: &[T], g: &[T], coeffs: &mut [T], work: &mut [T]) -> Result<(), Error>
+summary: "Series of a quotient a/b and of a composition f(g(x)) by interpolation at points of the second kind."
+fixture: ../data/quotient_compose.tsv series_quotient
+formula: "Sample a/b or f(g(x)) at the n points of the second kind with Clenshaw sums, then apply the discrete cosine sums of values_to_coeffs."
+range_note: "1 <= n <= MAX_LEN; work.len() >= 2n; b nonzero at every point; |g| <= 1 at every point. Module path only, no root re-export."
+citations:
+  - source: "Definitions of Chebyshev polynomials; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    test: tests/quotient_compose.rs
+  - route: X
+    test: tests/quotient_compose.rs
+  - route: P
+    test: tests/quotient_compose.rs
+types: [f32, f64]

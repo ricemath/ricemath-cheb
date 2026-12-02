@@ -40,9 +40,6 @@ static int32_t call64(int op, rm_cheb_interval iv, double x, size_t n, rm_cheb_s
 static int32_t call32(int op, rm_cheb_interval_f32 iv, float x, size_t n, rm_cheb_slice_f32 a, rm_cheb_slice_f32 b, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, void *ctx, float *value, size_t *count, rm_cheb_error_detail *d) {
  switch(op) { CASES(_f32,float,rm_cheb_slice_mut_f32,chebCallbackF32) }
 }
-#undef CASES
-#undef API
-#undef API_JOIN
 */
 import "C"
 

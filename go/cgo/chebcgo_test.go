@@ -419,3 +419,92 @@ func adaptiveCheck(t *testing.T, f func(string) string, x, y []float64) {
 		compare(t, []float64{a}, []float64{b}, w[i:i+1], []float64{number(f("bound"))})
 	}
 }
+
+// Given invalid arguments, errors.As must see the pure Go error type and input name.
+func TestErrorDetails(t *testing.T) {
+	iv := cheb.IntervalUnit[float64]()
+	cases := []struct{ got, want error }{
+		{ChebyshevPointsFirst(nil), cheb.ChebyshevPointsFirst[float64](nil)},
+		{ChebyshevPointsSecond(make([]float64, 4098)), cheb.ChebyshevPointsSecond(make([]float64, 4098))},
+		{ValuesToCoeffs([]float64{1, 2}, make([]float64, 1)), cheb.ValuesToCoeffs([]float64{1, 2}, make([]float64, 1))},
+		{FromFn(func(x float64) float64 { return x }, iv, make([]float64, 2), nil), cheb.FromFn(func(x float64) float64 { return x }, iv, make([]float64, 2), nil)},
+	}
+	for _, c := range cases {
+		sameError(t, c.got, c.want)
+		if !reflect.DeepEqual(c.got, c.want) {
+			t.Errorf("detail: %v / %v", c.got, c.want)
+		}
+	}
+	_, a := EvalSeries([]float64{1}, math.NaN())
+	_, b := cheb.EvalSeries([]float64{1}, math.NaN())
+	sameError(t, a, b)
+	_, a = EvalSeriesOn(cheb.Interval[float64]{}, []float64{1}, 0)
+	_, b = cheb.EvalSeriesOn(cheb.Interval[float64]{}, []float64{1}, 0)
+	sameError(t, a, b)
+	sameError(t, HessenbergEigenvalues(nil, -1, nil, nil), cheb.HessenbergEigenvalues[float64](nil, -1, nil, nil))
+}
+
+// Given a callback panic, C must return before Go raises the same value again.
+func TestCallbackPanicsAndNestedCalls(t *testing.T) {
+	token := &struct{}{}
+	for _, adaptive := range []bool{false, true} {
+		for _, single := range []bool{false, true} {
+			func() {
+				defer func() {
+					if recover() != token {
+						t.Error("callback panic was lost")
+					}
+				}()
+				if single {
+					f := func(float32) float32 { panic(token) }
+					if adaptive {
+						_, _ = FromFnAdaptiveF32(f, cheb.IntervalUnit[float32](), 0.01, make([]float32, 33), make([]float32, 33))
+					} else {
+						_ = FromFnF32(f, cheb.IntervalUnit[float32](), make([]float32, 2), make([]float32, 2))
+					}
+				} else {
+					f := func(float64) float64 { panic(token) }
+					if adaptive {
+						_, _ = FromFnAdaptive(f, cheb.IntervalUnit[float64](), 0.01, make([]float64, 33), make([]float64, 33))
+					} else {
+						_ = FromFn(f, cheb.IntervalUnit[float64](), make([]float64, 2), make([]float64, 2))
+					}
+				}
+			}()
+		}
+	}
+	c := make([]float64, 2)
+	err := FromFn(func(x float64) float64 {
+		v, e := EvalSeries([]float64{0, 1}, x)
+		if e != nil {
+			panic(e)
+		}
+		return v
+	}, cheb.IntervalUnit[float64](), c, make([]float64, 2))
+	if err != nil || c[0] != 0 || c[1] != 1 {
+		t.Fatalf("nested callback: %v %v", c, err)
+	}
+}
+
+func benchmark(b *testing.B, f func([]float64, []float64, []float64) error) {
+	b.Helper()
+	tab := table(b, "interp", false)
+	v := list[float64](tab.Rows[0][tab.Col("values")])
+	out := make([]float64, len(v))
+	b.ResetTimer()
+	for b.Loop() {
+		if err := f(v, v, out); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkValuesToCoeffsGo(b *testing.B) {
+	benchmark(b, func(a, _, out []float64) error { return cheb.ValuesToCoeffs(a, out) })
+}
+
+func BenchmarkValuesToCoeffsCgo(b *testing.B) {
+	benchmark(b, func(a, _, out []float64) error { return ValuesToCoeffs(a, out) })
+}
+func BenchmarkSeriesAddGo(b *testing.B)  { benchmark(b, cheb.SeriesAdd[float64]) }
+func BenchmarkSeriesAddCgo(b *testing.B) { benchmark(b, SeriesAdd) }

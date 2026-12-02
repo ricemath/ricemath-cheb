@@ -186,3 +186,78 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
     }
     (*first / scale + x * b1 - b2, b1 + x * db1 - db2)
 }
+
+/// Returns `[t_min, min, t_max, max]` on the closed interval.
+///
+/// Candidates are the ends and real roots of the derivative of the trimmed
+/// series. The derivative uses the first `n` work entries; roots use the rest.
+/// Each candidate is evaluated with [`crate::eval_series_on`]. Equal values
+/// keep the smallest coordinate. Degrees zero and one use only the ends.
+///
+/// # Usage
+///
+/// Supply finite coefficients and `n + d*d + 2*d` work entries, where `n` is
+/// the coefficient count and `d` is the degree after the trim rule of [`roots`].
+/// The degree limit is [`MAX_ORDER`]. A zero series is allowed.
+/// Positions have the interval's units. Repeated stationary roots have the
+/// same accuracy and count limits as [`roots`]. Spec: `spec/extrema.yaml`.
+///
+/// # Errors
+///
+/// Checks run in this order: coefficients, degree limit, work length.
+/// Empty, nonfinite, or excessive coefficients give the same errors as [`roots`].
+/// Short work gives [`Error::SliceTooShort`] with name `"work"`.
+/// [`Error::NoConvergence`] from the root search passes through.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_cheb::{Interval, roots::series_extrema};
+/// let mut work = [0.0; 11];
+/// assert_eq!(series_extrema(Interval::unit(), &[0.0_f64, 0.0, 1.0], &mut work)?,
+///            [0.0, -1.0, -1.0, 1.0]);
+/// # Ok::<(), ricemath_cheb::Error>(())
+/// ```
+///
+/// # See also
+///
+/// - [`roots`] finds zeros of a series.
+/// - [`crate::derivative`] forms the derivative series.
+/// - [`crate::eval_series_on`] evaluates a series at one coordinate.
+pub fn series_extrema<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    work: &mut [T],
+) -> Result<[T; 4], Error> {
+    check_values("coeffs", coeffs)?;
+    let scale = coeffs.iter().fold(T::ZERO, |m, c| m.max(c.abs()));
+    let d = coeffs.iter().rposition(|c| c.abs() > T::EPSILON * scale).unwrap_or(0);
+    if d > MAX_ORDER {
+        return Err(Error::TooLarge { name: "coeffs", value: d, max: MAX_ORDER });
+    }
+    let n = coeffs.len();
+    check_min_len("work", work.len(), n + d * d + 2 * d)?;
+    let a = interval.a();
+    let value = crate::eval_series_on(interval, coeffs, a)?;
+    let mut result = [a, value, a, value];
+    let (deriv, rest) = work.split_at_mut(n);
+    let (out, scratch) = rest.split_at_mut(d);
+    let count = if d > 1 {
+        let poly = prefix("coeffs", coeffs, d + 1)?;
+        let deriv = prefix_mut("work", deriv, d + 1)?;
+        crate::derivative(interval, poly, deriv)?;
+        roots(interval, deriv, out, scratch)?
+    } else { 0 };
+    for t in prefix("work", out, count)?.iter().copied().chain(core::iter::once(interval.b())) {
+        let y = crate::eval_series_on(interval, coeffs, t)?;
+        if y < result[1] || (y == result[1] && t < result[0]) {
+            result[0] = t;
+            result[1] = y;
+        }
+        if y > result[3] || (y == result[3] && t < result[2]) {
+            result[2] = t;
+            result[3] = y;
+        }
+    }
+    Ok(result)
+}

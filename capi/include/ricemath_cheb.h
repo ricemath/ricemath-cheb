@@ -56,17 +56,7 @@ extern "C" {
 #define RM_CHEB_DETAIL_EXPECTED_VALUE 8
 #define RM_CHEB_DETAIL_FOUND_VALUE 16
 
-typedef struct rm_cheb_error_detail {
-    int32_t code;
-    uint32_t set;
-    uint64_t expected;
-    uint64_t found;
-    uint64_t index;
-    double expected_value;
-    double found_value;
-    char field[32];
-    char reason[128];
-} rm_cheb_error_detail;
+typedef struct rm_cheb_error_detail { int32_t code; uint32_t set; uint64_t expected; uint64_t found; uint64_t index; double expected_value; double found_value; char field[32]; char reason[128]; } rm_cheb_error_detail;
 
 typedef struct rm_cheb_slice { const double *ptr; size_t len; } rm_cheb_slice;
 typedef struct rm_cheb_slice_f32 { const float *ptr; size_t len; } rm_cheb_slice_f32;

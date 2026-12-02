@@ -12,7 +12,7 @@ from numpy.polynomial import chebyshev as ch
 mp = import_module("mpmath")
 
 
-def oracle(c: list, a, b) -> list:
+def oracle(c: list, a: int, b: int) -> list:
     """Form power coefficients by the defining recurrence, then find stationary roots."""
     n = len(c)
     previous, current, power = [mp.mpf(1)], [mp.mpf(0), mp.mpf(1)], [mp.mpf(0)] * n
@@ -53,7 +53,7 @@ def main() -> None:
                     c = [float(dtype(((k * 7 + degree) % 13 - 6) / 11))
                          for k in range(degree + 1)]
                 c[-1] = c[-1] or 1.
-                o = list(map(float, oracle(list(map(mp.mpf, c)), mp.mpf(a), mp.mpf(b))))
+                o = list(map(float, oracle(list(map(mp.mpf, c)), a, b)))
                 dc = ch.chebder(c)
                 r = ch.chebroots(dc) if degree > 1 else []
                 x = np.r_[-1., 1., [z.real for z in r if abs(z.imag) < 1e-10 and abs(z.real) < 1]]

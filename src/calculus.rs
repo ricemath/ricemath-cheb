@@ -2,9 +2,8 @@
 //!
 //! The recurrences use the coefficients of `p(t) = sum_k c_k T_k(x)`, where
 //! `x = interval.to_unit(t)`. Each routine checks its inputs before calculation.
-//! Quadrature weights apply the transpose of the values-to-coefficients map to
-//! moments `m_k = 2/(1-k*k)` for even k and zero for odd k. The direct sums
-//! take O(n^2) time and no allocation. Mirrored nodes share one sum.
+//! Quadrature: transpose the values-to-coefficients map on moments `m_k = 2/(1-k*k)`
+//! for even k, zero for odd k; O(n^2), no allocation. Mirrored nodes share one sum.
 //! All output arrays belong to the caller. No work slice is needed.
 
 use crate::error::{Error, at, at_mut, check_finite, check_len, check_slice, check_values};
@@ -282,8 +281,7 @@ pub fn integral_between<T: Float>(
 
 /// Writes Clenshaw-Curtis weights for second-kind points in rising order.
 /// # Usage
-/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`.
-/// Multiply by the interval half width for mapped nodes.
+/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`; multiply by the interval half width for mapped nodes.
 /// # Errors
 /// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`] (`"out"`), before writes.
 /// # Examples
@@ -297,8 +295,7 @@ pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
 }
 /// Writes Fejer first-rule weights for first-kind points in rising order.
 /// # Usage
-/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`.
-/// Multiply by the interval half width for mapped nodes.
+/// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`; multiply by the interval half width for mapped nodes.
 /// # Errors
 /// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`] (`"out"`), before writes.
 /// # Examples

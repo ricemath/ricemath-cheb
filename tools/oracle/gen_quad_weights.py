@@ -19,8 +19,7 @@ def oracle(n: int, *, first: bool) -> list[mp.mpf]:
 def mirror(n: int, dtype: type[np.float32] | type[np.float64], *, first: bool) -> np.ndarray:
     """Typed direct transpose sum; used only to set k before crate tests."""
     d = n if first else max(1, n-1)
-    j = np.arange(n)
-    s = np.ones(n, dtype=dtype)
+    j, s = np.arange(n), np.ones(n, dtype=dtype)
     for k in range(2, n, 2):
         r = (k*(2*j+1)) % (4*n) if first else (k*j) % (2*d)
         angle = dtype(np.pi)*r.astype(dtype)/dtype(2*n if first else d)
@@ -59,12 +58,11 @@ def main() -> None:
     for suffix, lines in rows.items():
         lines.extend(f"clenshaw_curtis_weights\t{n}\t{error}\t-\t-\t-\t0\t0"
                      for n, error in ((0, "EmptySlice:out"), (4098, "TooLarge:out")))
-        header = (f"# tools/oracle/gen_quad_weights.py 1.0; Python {platform.python_version()}; "
-                  f"mpmath {mp.__version__}; numpy {np.__version__}; sympy not used; "
-                  f"date {args.date}; precision 60 dps; "
-                  "O: Lagrange mp.quad; X: numpy moment solve\n"
-                  "# columns: key n CC_O CC_X Fejer_O Fejer_X unit=eps k; bound=k*eps; "
-                  "k power of two >=16 and >=4*typed mirror error/eps; f32 rounded f64\n")
+        header = (f"# gen_quad_weights.py v1; Python {platform.python_version()}; "
+                  f"mpmath {mp.__version__}; numpy {np.__version__}; sympy unused; {args.date}; "
+                  "60 dps; O=mp.quad Lagrange; X=numpy moment solve; f32=rounded f64; "
+                  "key n CC_O CC_X Fejer_O Fejer_X eps k; bound=k*eps; "
+                  "k=2^ceil(log2(max(16,4*typed_mirror_error/eps)))\n")
         (Path(__file__).resolve().parents[2]/"tests"/"data"/f"quad_weights{suffix}.tsv").write_text(
             header+"\n".join(lines)+"\n", encoding="utf-8")
 if __name__ == "__main__":

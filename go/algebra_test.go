@@ -42,7 +42,7 @@ func TestReplayRejectsChangedSeriesAdd(t *testing.T) {
 	if len(report.Failures) == 0 || !strings.HasPrefix(report.message(), "failed rows") {
 		t.Fatalf("replay accepted changed values: %+v", report)
 	}
-	t.Logf("changed SeriesAdd rejected: %s", report.message())
+	t.Logf("changed SeriesAdd rejected: %d failed checks; prefix verified", len(report.Failures))
 	missing := replayAlgebra(t, "missing", SeriesAdd[float64])
 	if len(missing.Failures) == 0 {
 		t.Fatal("replay accepted a function with no rows")
@@ -76,9 +76,11 @@ func TestSeriesMultiplyProductMatchesValues(t *testing.T) {
 func TestSeriesFromMonomialReplay(t *testing.T) {
 	checkMonomialReplay(t, "series_from_monomial", SeriesFromMonomial[float64], SeriesFromMonomial[float32])
 }
+
 func TestSeriesMultiplyXReplay(t *testing.T) {
 	checkMonomialReplay(t, "series_multiply_x", SeriesMultiplyX[float64], SeriesMultiplyX[float32])
 }
+
 func TestSeriesToMonomialReplay(t *testing.T) {
 	report64 := replayMonomial(t, "series_to_monomial", SeriesToMonomial[float64])
 	report32 := replayMonomial(t, "series_to_monomial", SeriesToMonomial[float32])
@@ -204,6 +206,17 @@ func TestSeriesAddValidationOrder(t *testing.T) {
 					t.Fatal("error changed output")
 				}
 			})
+		}
+	}
+}
+
+func TestSeriesAddLengthErrorFields(t *testing.T) {
+	// A length error must retain the caller's input name and both lengths.
+	for _, name := range []string{"out", "coeffs"} {
+		err := checkLen(name, 2, 3)
+		var mismatch *LengthMismatchError
+		if !errors.As(err, &mismatch) || mismatch.Name != name || mismatch.Found != 2 || mismatch.Expected != 3 {
+			t.Errorf("length error lost fields: %v", err)
 		}
 	}
 }

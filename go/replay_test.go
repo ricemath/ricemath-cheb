@@ -19,6 +19,7 @@ func num(field string) float64 {
 	}
 	return v
 }
+
 func list(field string) []float64 {
 	values, err := fixture.Floats(field, ",")
 	if err != nil {
@@ -26,6 +27,7 @@ func list(field string) []float64 {
 	}
 	return values
 }
+
 func listT[T Float](field string) []T {
 	values := list(field)
 	out := make([]T, len(values))
@@ -74,6 +76,7 @@ func (r *replayReport) expectError(at string, err error, name string) {
 		r.Failures = append(r.Failures, fmt.Sprintf("%s: expected error naming %s, got %v", at, name, err))
 	}
 }
+
 func (r *replayReport) compare(at string, value, oracle, bound float64) {
 	delta := math.Abs(value - oracle)
 	r.WorstError = math.Max(r.WorstError, delta)
@@ -81,6 +84,7 @@ func (r *replayReport) compare(at string, value, oracle, bound float64) {
 		r.Failures = append(r.Failures, fmt.Sprintf("%s: %g vs %g (error %g, bound %g)", at, value, oracle, delta, bound))
 	}
 }
+
 func compareList[T Float](r *replayReport, at string, values []T, oracle []float64, bound float64) {
 	if len(values) != len(oracle) {
 		r.Failures = append(r.Failures, fmt.Sprintf("%s: length %d vs %d", at, len(values), len(oracle)))
@@ -90,20 +94,24 @@ func compareList[T Float](r *replayReport, at string, values []T, oracle []float
 		r.compare(fmt.Sprintf("%s [%d]", at, i), float64(v), oracle[i], bound)
 	}
 }
+
 func (r replayReport) message() string {
 	return fmt.Sprintf("failed rows: %d\n%s", len(r.Failures), strings.Join(r.Failures, "\n"))
 }
+
 func (r replayReport) finish(t *testing.T) {
 	t.Helper()
 	if len(r.Failures) != 0 {
 		t.Errorf("%s", r.message())
 	}
 }
+
 func (r *replayReport) requireRows(op string) {
 	if r.Rows == 0 {
 		r.Failures = append(r.Failures, op+": no fixture rows")
 	}
 }
+
 func readReplay[T Float](t *testing.T, base string) *fixture.Table {
 	t.Helper()
 	if is32[T]() {
@@ -214,6 +222,7 @@ func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) erro
 	report.requireRows(op)
 	return report
 }
+
 func monomialError[T Float](r *replayReport, at string, row []string, f func([]T, []T, []T) error) {
 	var a []T
 	if row[2] != "empty" {

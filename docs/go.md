@@ -39,7 +39,7 @@ replace github.com/ricemath/ricemath-cheb-rust/go => /path/to/clone/go
 Import the package in your Go source:
 
 ```go
-import "github.com/ricemath/ricemath-cheb-rust/go"
+import cheb "github.com/ricemath/ricemath-cheb-rust/go"
 ```
 
 The caller supplies output and work slices. Keep writable slices separate
@@ -273,7 +273,7 @@ if errors.As(err, &detail) {
 
 <!-- expected output of go/example_test.go -->
 ```text
-sum: 0.5
+sum: 0.6
 empty slice: true
 field: coeffs
 error: slice coeffs is empty

@@ -227,7 +227,10 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
 /// # See also
 /// [`derivative`] differentiates once; [`derivative_at`] returns one value.
 pub fn derivative_n<T: Float>(
-    interval: Interval<T>, coeffs: &[T], m: usize, out: &mut [T],
+    interval: Interval<T>,
+    coeffs: &[T],
+    m: usize,
+    out: &mut [T],
 ) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     let n = coeffs.len();
@@ -242,7 +245,11 @@ pub fn derivative_n<T: Float>(
         *at_mut("out", out, n - 1)? = T::ZERO;
         for k in (1..n).rev() {
             let saved = at("out", out, k - 1)?;
-            let higher = if k + 1 < n { at("out", out, k + 1)? } else { T::ZERO };
+            let higher = if k + 1 < n {
+                at("out", out, k + 1)?
+            } else {
+                T::ZERO
+            };
             *at_mut("out", out, k - 1)? = higher + T::TWO * T::from_usize(k) * current;
             current = saved;
         }
@@ -268,7 +275,12 @@ pub fn derivative_n<T: Float>(
 /// ```
 /// # See also
 /// [`integral`] returns the integral series; [`definite_integral`] uses the full interval.
-pub fn integral_between<T: Float>(interval: Interval<T>, coeffs: &[T], u: T, v: T) -> Result<T, Error> {
+pub fn integral_between<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    u: T,
+    v: T,
+) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("u", u)?;
     check_finite("v", v)?;

@@ -1,0 +1,28 @@
+name: calculus2
+module: calculus
+status: implemented
+row: CALCULUS-POINT-DERIVATIVE-SUB-INTEGRAL
+functions: [derivative_at, derivative_n, integral_between]
+signatures: |
+  pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error>
+  pub fn derivative_n<T: Float>(interval: Interval<T>, coeffs: &[T], m: usize, out: &mut [T]) -> Result<(), Error>
+  pub fn integral_between<T: Float>(interval: Interval<T>, coeffs: &[T], u: T, v: T) -> Result<T, Error>
+summary: "Point derivative, repeated derivative series, and oriented subinterval integral."
+fixture: ../data/calculus2.tsv derivative_at
+formula: "Point derivative: sum k*c_k*U_(k-1)(x)/half. Order m: C9 repeated in place. Integral: half*(F(v)-F(u)), with C9 terms k>=1 generated during Clenshaw."
+range_note: "1 <= N <= MAX_LEN; finite coefficients and points; out.len() = N; m >= N gives zeros. Outside points have no accuracy promise."
+citations:
+  - source: "Definitions of Chebyshev polynomials; no source text read"
+    locator: missing
+    read: none
+validation:
+  - route: O
+    what: "Exact Fractions at rounded inputs; eps calculus units and C7 map term; power-of-two k >= 16 and >= 4 times numpy error."
+    test: tests/calculus2.rs
+  - route: X
+    what: "Stored numpy chebder, chebval and chebint values, checked within the generated bound."
+    test: tests/calculus2.rs
+  - route: P
+    what: "Point derivative agrees with derivative series; order one agrees with derivative; whole integral agrees with definite_integral; reversed limits negate."
+    test: tests/calculus2.rs
+types: [f32, f64]

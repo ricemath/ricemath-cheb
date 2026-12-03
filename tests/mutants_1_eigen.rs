@@ -76,39 +76,24 @@ fn tiny_splits_are_cleared_after_single_and_pair_deflation() {
 
 #[test]
 fn qr_iteration_limit_reports_stagnation_in_a_tiny_block() {
-    // A child process lets this test fail if a mutant removes the iteration limit.
-    if std::env::var_os("RICEMATH_QR_LIMIT_CHILD").is_none() {
-        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "qr_iteration_limit_reports_stagnation_in_a_tiny_block",
-            ])
-            .env("RICEMATH_QR_LIMIT_CHILD", "1")
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .unwrap();
-        let start = std::time::Instant::now();
-        loop {
-            if let Some(status) = child.try_wait().unwrap() {
-                assert!(status.success());
-                return;
-            }
-            let expired = start.elapsed() > core::time::Duration::from_secs(2);
-            if expired {
-                child.kill().unwrap();
-                child.wait().unwrap();
-            }
-            assert!(!expired, "QR did not enforce its iteration limit");
-            std::thread::sleep(core::time::Duration::from_millis(1));
-        }
-    }
     // Given an isolated tiny Jordan block, when QR stagnates, then report its step limit.
-    let tiny = 1e-100_f64;
-    let mut h = [
-        1.0, 0.0, 0.0, 0.0, 0.0, tiny, 0.0, 0.0, 0.0, tiny, tiny, 0.0, 0.0, 0.0, tiny, tiny,
-    ];
+    // A worker keeps the timeout without executing a target binary outside its runner.
+    // If a mutant loops forever, leave the worker detached so the test process can exit.
+    let (send, receive) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        let tiny = 1e-100_f64;
+        let mut h = [
+            1.0, 0.0, 0.0, 0.0, 0.0, tiny, 0.0, 0.0, 0.0, tiny, tiny, 0.0, 0.0, 0.0, tiny, tiny,
+        ];
+        let result = hessenberg_eigenvalues(&mut h, 4, &mut [0.0; 4], &mut [0.0; 4]);
+        send.send(result).unwrap();
+    });
+    let result = receive
+        .recv_timeout(core::time::Duration::from_secs(2))
+        .expect("QR did not enforce its iteration limit or the worker failed");
+    worker.join().unwrap();
     assert_eq!(
-        hessenberg_eigenvalues(&mut h, 4, &mut [0.0; 4], &mut [0.0; 4]),
+        result,
         Err(Error::NoConvergence {
             reason: "Francis QR"
         })

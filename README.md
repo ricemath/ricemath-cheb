@@ -129,6 +129,11 @@ The specs in `spec/` cite these sources. The read state is as the specs record i
 The WebAssembly module gives every routine to JavaScript with the bits of the Rust result.
 Callbacks are plain JavaScript functions. The wrapper is not published; see [docs/wasm.md](docs/wasm.md).
 
+## Python
+
+The `ricemath_cheb` package uses ctypes to call the C library. It is not published.
+See [docs/python.md](docs/python.md) for setup, the API, threads, and a checked example.
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check the crate.

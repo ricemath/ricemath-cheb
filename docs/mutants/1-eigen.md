@@ -20,3 +20,7 @@ Timeout audit:
 | sort_pairs:487 | `-=` to `/=` | No iteration limit; division by one leaves j fixed and the predecessor comparison can stay true. |
 
 The removed QR limit is checked in a child process with a two-second deadline.
+
+Full sweep (cargo-mutants 27.1.0): 604 tested; 574 caught; 6 missed; 19 unviable; 5 timeouts.
+The sweep uses two jobs, a 15-second timeout, and library, eigen, roots and mutant tests.
+The gate ends with GATE GREEN. Its caches are under target/.

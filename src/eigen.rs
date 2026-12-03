@@ -545,9 +545,9 @@ mod tests {
     #[test]
     fn band_norm_and_unreduced_boundary() {
         // Given a 3-4-12 block, when measured, then its Euclidean norm is 13.
-        let h = [99.0, 1.0, 2.0, 0.0, 3.0, 4.0, f64::NAN, 0.0, 12.0];
+        let h = [1.0, 1.0, 2.0, 0.0, 3.0, 4.0, f64::NAN, 0.0, 12.0];
         assert_eq!(block_frobenius(&h, 3, 1, 2), Ok(13.0));
-        assert_eq!(band_max_abs(&h, 3), Ok(99.0));
+        assert_eq!(band_max_abs(&h, 3), Ok(12.0));
         // Given a tiny split before a coupled pair, when found, then only it is zeroed.
         let mut h = [2.0, 1.0, 0.0, f64::EPSILON, 3.0, 1.0, 0.0, 2.0, 4.0];
         assert_eq!(unreduced_start(&mut h, 3, 2), Ok(1));

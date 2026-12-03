@@ -556,12 +556,40 @@ mod tests {
     }
 
     #[test]
+    fn unreduced_split_below_the_first_row() {
+        // Given a split at row two, when found, then preserve the upper band.
+        let mut h = [
+            1.0,
+            2.0,
+            3.0,
+            4.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0,
+            0.0,
+            f64::EPSILON,
+            3.0,
+            4.0,
+            0.0,
+            0.0,
+            2.0,
+            4.0,
+        ];
+        assert_eq!(unreduced_start(&mut h, 4, 3), Ok(2));
+        assert_eq!(h.get(9).copied(), Some(0.0));
+        assert_eq!(h.get(7).copied(), Some(4.0));
+    }
+
+    #[test]
     fn deflation_at_epsilon_and_cached_norm() {
         // Given equal diagonal magnitudes, when the threshold is reached, then deflate.
         for (sub, small) in [(5.0 * f64::EPSILON, true), (6.0 * f64::EPSILON, false)] {
             let h = [2.0, 7.0, 0.0, sub, -3.0, 8.0, 0.0, 9.0, 10.0];
             assert_eq!(subdiagonal_is_small(&h, 3, 1, 0, 2, &mut None), Ok(small));
         }
+        let h = [1.0, 0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 5.0 * f64::EPSILON, -3.0];
+        assert_eq!(subdiagonal_is_small(&h, 3, 2, 0, 2, &mut None), Ok(true));
         // Given zero diagonals and a cached norm, when checked, then reuse the norm.
         let h = [0.0, 4.0, 0.0, 0.0];
         let mut norm = None;

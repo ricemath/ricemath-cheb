@@ -41,3 +41,6 @@ The gate is green. Checked the packet mutation run and both parts of the broader
 The gate is green. Checked the packet mutation run and both parts of the broader sweep for survivors and timeouts. No production changes were made.
 The gate is green. Checked the packet mutation run and both parts of the broader sweep for survivors and timeouts. No production changes were made.
 The packet run has 27 caught, one equivalent, and one timeout after 29 cases. The timeout is the non-decreasing insertion index mutation. Added its reason and the exact validation scope to the report. The full gate is green.
+The packet run completed all 42 cases: 40 caught, one timeout, and one equivalent. Finalized the report counts and recorded that the broader 188-case sweep did not finish. Confirmed that src/roots.rs retains the exact base prefix and adds only its test module; formatting and whitespace checks pass.
+About five minutes remain. The required 42-case mutation check is complete and the full gate is green. The broader 188-case sweep remains incomplete within the session budget.
+Final: added six tests, detected 41 packet mutations, documented one equivalent mutation, and left production code unchanged. The report states the validation limit. No production defect was found.

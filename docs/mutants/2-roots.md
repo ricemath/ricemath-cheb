@@ -1,4 +1,4 @@
-Previously not caught: 42; killed: pending verification; equivalent: 1.
+Previously not caught: 42; killed: 41 (40 caught, 1 timeout); equivalent: 1.
 
 The packet uses old line numbers. The table uses the current code location.
 Only test modules change in `src/roots.rs`.
@@ -26,3 +26,8 @@ runs `tests/roots.rs` and `tests/extrema.rs`.
 The full project gate exits zero and ends with `GATE GREEN`.
 Its cache path was set under `target/` because the default staticcheck cache
 is read-only. No tracked build configuration changed.
+
+The packet run completed: 42 tested, 40 caught, one timeout, and one missed.
+The missed mutation is the equivalent case in the table.
+The broader sweep of all 188 mutations did not finish within this session.
+Its incomplete results do not supply the counts in the first line.

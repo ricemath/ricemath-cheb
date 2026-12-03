@@ -30,7 +30,7 @@ from fractions import Fraction
 from importlib import import_module
 from itertools import chain
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -74,6 +74,17 @@ X_UNIT = [
 Scalar = int | float | Fraction | mpmath.mpf
 Dtype = type[np.float32] | type[np.float64]
 Rows = list[list[str | None]]
+
+
+class FixtureHeader(NamedTuple):
+    """Hold the text fields of a fixture header."""
+
+    versions: str
+    what: str
+    columns: list[str]
+    rules: list[str]
+    notes: list[str]
+
 
 DENSITY = 1
 
@@ -669,7 +680,7 @@ def eval_rows(kind_t: str, notes: list[str]) -> Rows:
     return rows
 
 
-# ---------------------------------------------------------------- interp.tsv (barycentric)
+# Barycentric interpolation fixtures.
 
 
 INTERP_CASES = (
@@ -744,7 +755,7 @@ def interp_rows(kind_t: str, notes: list[str]) -> Rows:
                 x = mpf(rnd(x0, kind_t))
                 # Route S below still uses the barycentric second form.
                 ell = lagrange_basis(xs, x, denominators)
-                o = mpmath.fsum(elleft[j] * vals[j] for j in range(n))
+                o = mpmath.fsum(ell[j] * vals[j] for j in range(n))
                 lam = mpmath.fsum(abs(v) for v in ell) * max(abs(v) for v in vals)
                 # route S: the barycentric second form at 60 digits with the closed-form weights
                 ws = bary_weights_mp(kind, n)
@@ -818,13 +829,14 @@ def threshold(vscale: float, tol: float, n: int, eps: float) -> float:
 
 
 def adaptive_mp(
-    name: str, a: Scalar, b: Scalar, tol: float, *, cap: int, eps: float
+    name: str, interval: tuple[Scalar, Scalar], tol: float, cap: int, eps: float
 ) -> tuple[int | None, list[mpmath.mpf], float, float, list[float]]:
     """Apply the adaptive rule at oracle precision.
 
     Return (n_final or None, last coefficients, vscale, th, ratios).
     Each ratio is max_{k >= m/2} |c_k| / th for that size.
     """
+    a, b = interval
     prev, ratios = False, []
     c, vs, th = [], 0.0, 0.0
     for n in sizes_for(cap):
@@ -844,9 +856,10 @@ def adaptive_mp(
 
 
 def adaptive_t(
-    name: str, a: Scalar, b: Scalar, tol: float, *, cap: int, kind_t: str
+    name: str, interval: tuple[Scalar, Scalar], tol: float, cap: int, kind_t: str
 ) -> tuple[int | None, np.ndarray | None]:
     """Apply the adaptive rule with straight float operations in the type."""
+    a, b = interval
     dt, eps = DT[kind_t], EPS[kind_t]
     prev = False
     for n in sizes_for(cap):
@@ -876,7 +889,7 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
     ]
     for name, a, b, cap in cases:
         for tol in dense_grid(tols(kind_t), DENSITY):
-            nf, c, vs, th, ratios = adaptive_mp(name, a, b, tol, cap=cap, eps=eps)
+            nf, c, vs, th, ratios = adaptive_mp(name, (a, b), tol, cap, eps)
             near = [r for r in ratios if 0.25 <= r <= 4]
             if near:
                 notes.append(
@@ -918,7 +931,7 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
                     x = (mpf(t) - mid) / half
                     x = max(min(x, mpf(1)), mpf(-1))
                     e_tr = max(e_tr, abs(float(series_mp(c[:ln], x) - f)))
-            nt, ct = adaptive_t(name, a, b, tol, cap=cap, kind_t=kind_t)
+            nt, ct = adaptive_t(name, (a, b), tol, cap, kind_t)
             e_np = 0.0
             if ct is None or nt != nf or not (l_lo <= len(ct) <= l_hi):
                 notes.append(
@@ -1411,7 +1424,8 @@ def roots_rows(kind_t: str, notes: list[str], mats: list[tuple[str, np.ndarray]]
     # the zero series is an error
     rows.append(["zero", fmt(-1.0), fmt(1.0), flist([0.0, 0.0]), "0", "0", "-", "-", "-", "coeffs"])
     notes.append(
-        f"largest straight-float error of the colleague roots (numpy eigvals in the type): {worst:.2f} "
+        "largest straight-float error of the colleague roots "
+        f"(numpy eigvals in the type): {worst:.2f} "
         f"(units of eps * (sum|c| / |p'(r)| + 1))"
     )
     return rows
@@ -1534,17 +1548,9 @@ def eigen_rows(kind_t: str, _notes: list[str], mats: list[tuple[str, np.ndarray]
 # ---------------------------------------------------------------- output
 
 
-def write(
-    path: str | Path,
-    versions: str,
-    what: str,
-    columns: list[str],
-    rows: Rows,
-    *,
-    rules: list[str],
-    notes: list[str],
-) -> tuple[str | Path, int]:
+def write(path: str | Path, header: FixtureHeader, rows: Rows) -> tuple[str | Path, int]:
     """Write a fixture header and its data rows."""
+    versions, what, columns, rules, notes = header
     with Path(path).open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
         fh.write(f"# file: {what}; {len(rows)} rows\n")
@@ -1792,12 +1798,14 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("points"),
-                versions,
-                f"{kind} Chebyshev points and barycentric weights",
-                ["kind", "n", "j", "x", "w", "k"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} Chebyshev points and barycentric weights",
+                    ["kind", "n", "j", "x", "w", "k"],
+                    POINT_RULES,
+                    notes,
+                ),
                 rows,
-                rules=POINT_RULES,
-                notes=notes,
             )
         )
         notes = []
@@ -1805,26 +1813,28 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("coeffs"),
-                versions,
-                f"{kind} values and Chebyshev coefficients",
-                [
-                    "function",
-                    "a",
-                    "b",
-                    "kind",
-                    "n",
-                    "values",
-                    "coeffs",
-                    "vscale",
-                    "csum",
-                    "dscale",
-                    "k_vc",
-                    "k_cv",
-                    "k_f",
-                ],
+                FixtureHeader(
+                    versions,
+                    f"{kind} values and Chebyshev coefficients",
+                    [
+                        "function",
+                        "a",
+                        "b",
+                        "kind",
+                        "n",
+                        "values",
+                        "coeffs",
+                        "vscale",
+                        "csum",
+                        "dscale",
+                        "k_vc",
+                        "k_cv",
+                        "k_f",
+                    ],
+                    COEFF_RULES,
+                    notes,
+                ),
                 rows,
-                rules=COEFF_RULES,
-                notes=notes,
             )
         )
         notes = []
@@ -1832,12 +1842,14 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("eval"),
-                versions,
-                f"{kind} Clenshaw sums",
-                ["set", "a", "b", "t", "coeffs", "o", "o_dec", "csum", "dterm", "k"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} Clenshaw sums",
+                    ["set", "a", "b", "t", "coeffs", "o", "o_dec", "csum", "dterm", "k"],
+                    EVAL_RULES,
+                    notes,
+                ),
                 rows,
-                rules=EVAL_RULES,
-                notes=notes,
             )
         )
         notes = []
@@ -1845,12 +1857,14 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("interp"),
-                versions,
-                f"{kind} barycentric interpolation",
-                ["kind", "function", "n", "x", "values", "o", "o_dec", "lam", "k"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} barycentric interpolation",
+                    ["kind", "function", "n", "x", "values", "o", "o_dec", "lam", "k"],
+                    INTERP_RULES,
+                    notes,
+                ),
                 rows,
-                rules=INTERP_RULES,
-                notes=notes,
             )
         )
         notes = []
@@ -1858,25 +1872,27 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("adaptive"),
-                versions,
-                f"{kind} adaptive construction",
-                [
-                    "function",
-                    "a",
-                    "b",
-                    "tol",
-                    "cap",
-                    "n_final",
-                    "l_lo",
-                    "l_hi",
-                    "ts",
-                    "fts",
-                    "bound",
-                    "error",
-                ],
+                FixtureHeader(
+                    versions,
+                    f"{kind} adaptive construction",
+                    [
+                        "function",
+                        "a",
+                        "b",
+                        "tol",
+                        "cap",
+                        "n_final",
+                        "l_lo",
+                        "l_hi",
+                        "ts",
+                        "fts",
+                        "bound",
+                        "error",
+                    ],
+                    ADAPT_RULES,
+                    notes,
+                ),
                 rows,
-                rules=ADAPT_RULES,
-                notes=notes,
             )
         )
         notes = []
@@ -1884,12 +1900,14 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("calculus"),
-                versions,
-                f"{kind} derivative and integrals",
-                ["op", "set", "a", "b", "coeffs", "o", "unit", "k"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} derivative and integrals",
+                    ["op", "set", "a", "b", "coeffs", "o", "unit", "k"],
+                    CALC_RULES,
+                    notes,
+                ),
                 rows,
-                rules=CALC_RULES,
-                notes=notes,
             )
         )
         notes = []
@@ -1897,12 +1915,14 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("algebra"),
-                versions,
-                f"{kind} sum and product of series",
-                ["op", "set", "a", "b", "out_len", "o", "unit", "k"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} sum and product of series",
+                    ["op", "set", "a", "b", "out_len", "o", "unit", "k"],
+                    ALG_RULES,
+                    notes,
+                ),
                 rows,
-                rules=ALG_RULES,
-                notes=notes,
             )
         )
         notes, mats = [], []
@@ -1910,24 +1930,28 @@ def main(args: argparse.Namespace) -> None:
         files.append(
             write(
                 out("roots"),
-                versions,
-                f"{kind} real roots of series",
-                ["set", "a", "b", "coeffs", "deg", "count", "roots", "units", "k", "error"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} real roots of series",
+                    ["set", "a", "b", "coeffs", "deg", "count", "roots", "units", "k", "error"],
+                    ROOT_RULES,
+                    notes,
+                ),
                 rows,
-                rules=ROOT_RULES,
-                notes=notes,
             )
         )
         rows = eigen_rows(kind, [], mats)
         files.append(
             write(
                 out("eigen"),
-                versions,
-                f"{kind} eigenvalues of upper Hessenberg matrices",
-                ["matrix", "n", "h", "re", "im", "units", "k"],
+                FixtureHeader(
+                    versions,
+                    f"{kind} eigenvalues of upper Hessenberg matrices",
+                    ["matrix", "n", "h", "re", "im", "units", "k"],
+                    EIGEN_RULES,
+                    [],
+                ),
                 rows,
-                rules=EIGEN_RULES,
-                notes=[],
             )
         )
         print(f"{kind}: {time.time() - t0:.1f} s")

@@ -645,6 +645,21 @@ mod tests {
     }
 
     #[test]
+    fn qr_step_on_a_block_after_a_split() {
+        // Given a trailing Jordan chain, when stepped, then use that block's first diagonal.
+        let mut h = [
+            17.0_f64, 2.0, 3.0, 4.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+        ];
+        assert_eq!(francis_step(&mut h, 4, 1, 3, 2.0, 1.0), Ok(()));
+        assert_eq!(
+            h,
+            [
+                17.0, 2.0, 3.0, 4.0, 0.0, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0
+            ]
+        );
+    }
+
+    #[test]
     fn stable_quadratic_selects_the_large_root() {
         // Given roots 1 and 2^-100, when solved, then retain the small root by division.
         let tiny = libm::scalbn(1.0, -100);

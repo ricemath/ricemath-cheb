@@ -8,3 +8,4 @@ All five new tests pass in under 0.01 seconds. The public checks cover both floa
 Clippy found narrowing casts in the exact-value test. Replaced them with the Float conversion method. Production code is unchanged.
 The baseline confirmed the MAX_ORDER boundary survivor. I stopped that run to avoid repeating the old suite for every mutation. Started the full 188-mutation run with the new tests; the packet supplies the prior 42 survivors.
 Added a cubic with exact dyadic roots to check that the public search calls polishing before interval mapping. The mutation run and full Rust test run are in progress.
+The full Rust tests and clippy passed. The final mutation baseline failed because the filesystem filled during compilation. I will use builds without debug data or incremental data and run the roots-related test targets for mutation checks.

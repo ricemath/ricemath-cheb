@@ -621,6 +621,12 @@ mod tests {
         assert_eq!(sort_pairs(&mut re, &mut im), Ok(()));
         assert_eq!(re, [1.0, 1.0, 1.0, 2.0]);
         assert_eq!(im, [-3.0, -3.0, 3.0, 0.0]);
+        // Equal numeric keys must keep their input order, including signed zero bits.
+        let mut zero_re = [-0.0_f64, 0.0];
+        let mut zero_im = [0.0_f64, -0.0];
+        assert_eq!(sort_pairs(&mut zero_re, &mut zero_im), Ok(()));
+        assert_eq!(zero_re.first().copied().unwrap().to_bits(), (-0.0_f64).to_bits());
+        assert_eq!(zero_im.first().copied().unwrap().to_bits(), 0.0_f64.to_bits());
         // Given an invalid index, when accessed, then needed is index plus one.
         let error = Error::SliceTooShort {
             name: "eigen workspace",

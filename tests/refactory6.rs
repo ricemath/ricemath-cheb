@@ -71,3 +71,41 @@ assert errors == [
 ",
     );
 }
+
+#[test]
+fn lint_command_keeps_paths_as_arguments_and_reports_errors() {
+    // Given Ruff outcomes, when checked, then arguments stay separate and errors remain visible.
+    python(
+        r"
+import runpy, subprocess
+from pathlib import Path
+from unittest.mock import patch
+module = runpy.run_path('tools/lint/check_lints.py')
+checker = module['LintCheck'](Path('.').resolve())
+checker.toml = lambda path: {'extend': 'ruff.toml',
+                            'lint': {'extend-per-file-ignores': {}}}
+filename = 'tools/a;echo probe.py'
+with patch.object(module['shutil'], 'which', return_value='/tool/ruff'), \
+     patch.object(module['subprocess'], 'run') as run:
+    run.return_value = subprocess.CompletedProcess([], 0, '[]', '')
+    checker.check_ruff([filename])
+    assert checker.faults == [], checker.faults
+    args = run.call_args.kwargs
+    assert args['args'] == ['/tool/ruff', 'check', '--config', 'tools/lint/ruff.toml',
+                            '--output-format', 'json', filename], args
+    assert not args.get('shell', False) and args['check'] is False, args
+    run.return_value = subprocess.CompletedProcess([], 1, '[]', '')
+    checker.check_ruff([filename])
+    assert checker.faults == [], checker.faults
+    run.return_value = subprocess.CompletedProcess([], 2, '', 'tool error\n')
+    checker.check_ruff([filename])
+    assert checker.faults == [
+        'check_lints: tools/lint/ruff-baseline.toml: ruff failed: tool error'
+    ], checker.faults
+    checker.faults.clear()
+    run.return_value = subprocess.CompletedProcess([], 0, 'invalid json', '')
+    checker.check_ruff([filename])
+    assert len(checker.faults) == 1 and ': ruff failed:' in checker.faults[0]
+",
+    );
+}

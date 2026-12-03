@@ -84,7 +84,7 @@ Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 | algebra | `series_multiply` | `S a, S b, M out` | `out.len` coefficients of the product, truncated; all lengths 1 to MAX_LEN |
 | eigen | `hessenberg_eigenvalues` | `M h, size_t n, M re, M im` | `re.len = im.len = n`; h.len = n*n; 1 <= n <= MAX_ORDER; h changes |
 | roots | `roots` | `I interval, S coeffs, M out, M work, size_t *count` | First `*count` roots; out.len >= d; work.len >= d*d + 2*d |
-| algebra | `series_multiply_x` | `S coeffs, M out` | `out.len` coefficients of x times the series, truncated; lengths 1 to MAX_LEN |
+| algebra | `series_multiply_x` | `S coeffs, M out` | `out.len = a.len + 1`; coeffs.len 1 to MAX_LEN |
 | algebra | `series_from_monomial` | `S a, M out` | `out.len = a.len`; 1 to MAX_LEN; Chebyshev coefficients of the monomial series |
 | algebra | `series_to_monomial` | `S coeffs, M out, M work` | `out.len = coeffs.len`; 1 to MAX_LEN; work.len >= 2 * coeffs.len |
 | calculus | `derivative_at` | `I interval, S coeffs, double t, double *out` | One scalar; 1 <= N <= MAX_LEN |

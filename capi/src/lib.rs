@@ -487,14 +487,6 @@ exports!(rm_cheb_series_add, rm_cheb_series_add_f32, algebra, series_add, (a:S, 
 exports!(rm_cheb_series_multiply, rm_cheb_series_multiply_f32, algebra, series_multiply, (a:S, b:S, out:M));
 exports!(rm_cheb_hessenberg_eigenvalues, rm_cheb_hessenberg_eigenvalues_f32, eigen, hessenberg_eigenvalues, (h:M, n:N, re:M, im:M));
 exports!(rm_cheb_roots, rm_cheb_roots_f32, roots, roots, (interval:I, coeffs:S, out:M, work:M, count:C));
-more_exports!(rm_cheb_series_multiply_x, rm_cheb_series_multiply_x_f32, transform, ricemath_cheb::algebra::series_multiply_x, (coeffs:S, out:M), ("coeffs", "out"));
-more_exports!(rm_cheb_series_from_monomial, rm_cheb_series_from_monomial_f32, transform, ricemath_cheb::algebra::series_from_monomial, (a:S, out:M), ("a", "out"));
-more_exports!(rm_cheb_series_to_monomial, rm_cheb_series_to_monomial_f32, monomial_work, ricemath_cheb::algebra::series_to_monomial, (coeffs:S, out:M, work:M));
-more_exports!(rm_cheb_derivative_at, rm_cheb_derivative_at_f32, point_value, ricemath_cheb::calculus::derivative_at, (interval:I, coeffs:S, t:V, out:O));
-more_exports!(rm_cheb_derivative_n, rm_cheb_derivative_n_f32, derivative_order, ricemath_cheb::calculus::derivative_n, (interval:I, coeffs:S, m:N, out:M));
-more_exports!(rm_cheb_integral_between, rm_cheb_integral_between_f32, between, ricemath_cheb::calculus::integral_between, (interval:I, coeffs:S, u:V, v:V, out:O));
-more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, points, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
-more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, points, ricemath_cheb::calculus::fejer_weights, (out:M));
 // Eight more series routines. Their cores are reached by module path, so they have a macro of their own.
 unsafe fn monomial_work<T: Float>(
     f: fn(&[T], &mut [T], &mut [T]) -> Core,
@@ -576,6 +568,14 @@ The outer struct is written once, at the end of the outer call.")]
         }
     };
 }
+more_exports!(rm_cheb_series_multiply_x, rm_cheb_series_multiply_x_f32, transform, ricemath_cheb::algebra::series_multiply_x, (coeffs:S, out:M), ("coeffs", "out"));
+more_exports!(rm_cheb_series_from_monomial, rm_cheb_series_from_monomial_f32, transform, ricemath_cheb::algebra::series_from_monomial, (a:S, out:M), ("a", "out"));
+more_exports!(rm_cheb_series_to_monomial, rm_cheb_series_to_monomial_f32, monomial_work, ricemath_cheb::algebra::series_to_monomial, (coeffs:S, out:M, work:M));
+more_exports!(rm_cheb_derivative_at, rm_cheb_derivative_at_f32, point_value, ricemath_cheb::calculus::derivative_at, (interval:I, coeffs:S, t:V, out:O));
+more_exports!(rm_cheb_derivative_n, rm_cheb_derivative_n_f32, derivative_order, ricemath_cheb::calculus::derivative_n, (interval:I, coeffs:S, m:N, out:M));
+more_exports!(rm_cheb_integral_between, rm_cheb_integral_between_f32, between, ricemath_cheb::calculus::integral_between, (interval:I, coeffs:S, u:V, v:V, out:O));
+more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, points, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
+more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, points, ricemath_cheb::calculus::fejer_weights, (out:M));
 fn require_fn<T>(f: RmChebFn<T>) -> Result<unsafe extern "C" fn(T, *mut c_void) -> T, Failure> {
     f.ok_or(Failure::Null("f"))
 }

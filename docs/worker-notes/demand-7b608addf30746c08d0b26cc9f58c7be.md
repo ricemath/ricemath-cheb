@@ -40,3 +40,4 @@ The gate is green. Checked the packet mutation run and both parts of the broader
 The gate is green. Checked the packet mutation run and both parts of the broader sweep for survivors and timeouts. No production changes were made.
 The gate is green. Checked the packet mutation run and both parts of the broader sweep for survivors and timeouts. No production changes were made.
 The gate is green. Checked the packet mutation run and both parts of the broader sweep for survivors and timeouts. No production changes were made.
+The packet run has 27 caught, one equivalent, and one timeout after 29 cases. The timeout is the non-decreasing insertion index mutation. Added its reason and the exact validation scope to the report. The full gate is green.

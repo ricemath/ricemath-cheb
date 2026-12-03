@@ -64,7 +64,9 @@ def test_threads_equal_serial_bits() -> None:
     # Later routines have no R records yet. Reuse coefficients and intervals
     # from a successful derivative record, and also check empty coefficients.
     for kind in ("f64", "f32"):
-        seed = next(row for row in rows if row.kind == kind and row.name == "derivative")
+        seed = next(
+            row for row in rows if row.kind == kind and row.name == "derivative" and row.status == 0
+        )
         for name in sorted(ADDED_FUNCTIONS):
             rows.extend((replace(seed, name=name), replace(seed, name=name, args=seed.args[:2])))
     covered = {row.name + ("_f32" if row.kind == "f32" else "") for row in rows}

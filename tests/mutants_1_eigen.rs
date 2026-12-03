@@ -76,6 +76,32 @@ fn tiny_splits_are_cleared_after_single_and_pair_deflation() {
 
 #[test]
 fn qr_iteration_limit_reports_stagnation_in_a_tiny_block() {
+    // A child process lets this test fail if a mutant removes the iteration limit.
+    if std::env::var_os("RICEMATH_QR_LIMIT_CHILD").is_none() {
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "qr_iteration_limit_reports_stagnation_in_a_tiny_block",
+            ])
+            .env("RICEMATH_QR_LIMIT_CHILD", "1")
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let start = std::time::Instant::now();
+        loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                assert!(status.success());
+                return;
+            }
+            let expired = start.elapsed() > std::time::Duration::from_secs(2);
+            if expired {
+                child.kill().unwrap();
+                child.wait().unwrap();
+            }
+            assert!(!expired, "QR did not enforce its iteration limit");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
     // Given an isolated tiny Jordan block, when QR stagnates, then report its step limit.
     let tiny = 1e-100_f64;
     let mut h = [

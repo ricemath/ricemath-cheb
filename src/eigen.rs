@@ -607,6 +607,10 @@ mod tests {
         for step in [10, 20] {
             assert_eq!(shift_pair(&h, 3, 2, step), Ok((24.0, 144.0)));
         }
+        let h4 = [
+            1.0, 4.0, 5.0, 9.0, 1.0, 2.0, 3.0, 11.0, 0.0, -2.0, 6.0, 8.0, 0.0, 0.0, -3.0, 7.0,
+        ];
+        assert_eq!(shift_pair(&h4, 4, 3, 10), Ok((24.0, 144.0)));
         for step in [0, 9, 11, 19, 21] {
             assert_eq!(shift_pair(&h, 3, 2, step), Ok((13.0, 66.0)));
         }

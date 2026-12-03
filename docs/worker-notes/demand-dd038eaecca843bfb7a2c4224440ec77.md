@@ -1,0 +1,1 @@
+- Plan: fix gate failures in capi/tests/more_series.rs (allow attrs, unwrap, long fn, unsafe safety comments).

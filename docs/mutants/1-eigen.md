@@ -22,13 +22,6 @@ Timeout audit:
 | unreduced_start:269 | `-=` to `/=` | No iteration limit; division by one leaves low fixed when its subdiagonal is not small. |
 | sort_pairs:487 | `-=` to `/=` | No iteration limit; division by one leaves j fixed and the predecessor comparison can stay true. |
 
-The packet sweeps and the final gap checks cover all 74 original survivors.
-The six rows in the first table are equivalent on finite validated inputs.
 The removed QR limit is checked in a child process with a two-second deadline.
-Each other new test runs directly and completes in less than one second.
-
-Test cases: `tests/mutants_1_eigen.rs` checks public boundaries, storage writes,
-exceptional shifts, and NoConvergence. The test module in `src/eigen.rs` checks
-exact helper results, signed zero bits, and QR similarity and storage.
-The exact Jordan-chain cases use the identity matrix plus a nilpotent chain;
-the double shift reverses the chain and changes its subdiagonal signs.
+The other tests finish in less than one second. The exact Jordan-chain cases
+use the identity plus a nilpotent chain; the shift reverses the chain and its signs.

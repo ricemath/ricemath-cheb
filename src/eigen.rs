@@ -510,3 +510,194 @@ fn entry_mut<T: Float>(values: &mut [T], index: usize) -> Result<&mut T, Error> 
         found,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scale_powers_and_boundaries() {
+        // Given exact powers of two, when scaled, then the maximum is in [1, 2).
+        for value in [
+            0.0_f64,
+            0.25,
+            0.5,
+            1.0,
+            2.0,
+            8.0,
+            f64::MIN_POSITIVE,
+            f64::from_bits(1),
+            f64::MAX,
+        ] {
+            let mut h = [value];
+            let factor = scale_to_unit(&mut h, 1).unwrap();
+            let scaled = h.first().copied().unwrap();
+            if value == 0.0 {
+                assert_eq!(factor, 1.0);
+                assert_eq!(scaled, 0.0);
+            } else {
+                assert!((1.0..2.0).contains(&scaled), "{value}: {scaled}");
+                assert_eq!((scaled * factor).to_bits(), value.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn band_norm_and_unreduced_boundary() {
+        // Given a 3-4-12 block, when measured, then its Euclidean norm is 13.
+        let h = [1.0, 1.0, 2.0, 0.0, 3.0, 4.0, f64::NAN, 0.0, 12.0];
+        assert_eq!(block_frobenius(&h, 3, 1, 2), Ok(13.0));
+        assert_eq!(band_max_abs(&h, 3), Ok(12.0));
+        // Given a tiny split before a coupled pair, when found, then only it is zeroed.
+        let mut h = [2.0, 1.0, 0.0, f64::EPSILON, 3.0, 1.0, 0.0, 2.0, 4.0];
+        assert_eq!(unreduced_start(&mut h, 3, 2), Ok(1));
+        assert_eq!(h.get(3).copied(), Some(0.0));
+        assert_eq!(h.get(7).copied(), Some(2.0));
+    }
+
+    #[test]
+    fn unreduced_split_below_the_first_row() {
+        // Given a split at row two, when found, then preserve the upper band.
+        let mut h = [
+            1.0,
+            2.0,
+            3.0,
+            4.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0,
+            0.0,
+            f64::EPSILON,
+            3.0,
+            4.0,
+            0.0,
+            0.0,
+            2.0,
+            4.0,
+        ];
+        assert_eq!(unreduced_start(&mut h, 4, 3), Ok(2));
+        assert_eq!(h.get(9).copied(), Some(0.0));
+        assert_eq!(h.get(7).copied(), Some(4.0));
+    }
+
+    #[test]
+    fn deflation_at_epsilon_and_cached_norm() {
+        // Given equal diagonal magnitudes, when the threshold is reached, then deflate.
+        for (sub, small) in [(5.0 * f64::EPSILON, true), (6.0 * f64::EPSILON, false)] {
+            let h = [2.0, 7.0, 0.0, sub, -3.0, 8.0, 0.0, 9.0, 10.0];
+            assert_eq!(subdiagonal_is_small(&h, 3, 1, 0, 2, &mut None), Ok(small));
+        }
+        let h = [1.0, 0.0, 0.0, 1.0, 2.0, 1.0, 0.0, 5.0 * f64::EPSILON, -3.0];
+        assert_eq!(subdiagonal_is_small(&h, 3, 2, 0, 2, &mut None), Ok(true));
+        // Given zero diagonals and a cached norm, when checked, then reuse the norm.
+        let h = [0.0, 4.0, 0.0, 0.0];
+        let mut norm = None;
+        assert_eq!(subdiagonal_is_small(&h, 2, 1, 0, 1, &mut norm), Ok(true));
+        assert_eq!(norm, Some(4.0));
+        let h = [0.0, 0.0, 3.0 * f64::EPSILON, 0.0];
+        assert_eq!(subdiagonal_is_small(&h, 2, 1, 0, 1, &mut norm), Ok(true));
+        assert_eq!(norm, Some(4.0));
+    }
+
+    #[test]
+    fn exceptional_shifts_use_both_subdiagonals() {
+        // Given trailing diagonal 7 and subdiagonals -2 and -3, the repeated shift is 12.
+        let h = [1.0, 4.0, 5.0, -2.0, 6.0, 8.0, 0.0, -3.0, 7.0];
+        for step in [10, 20] {
+            assert_eq!(shift_pair(&h, 3, 2, step), Ok((24.0, 144.0)));
+        }
+        let h4 = [
+            1.0, 4.0, 5.0, 9.0, 1.0, 2.0, 3.0, 11.0, 0.0, -2.0, 6.0, 8.0, 0.0, 0.0, -3.0, 7.0,
+        ];
+        assert_eq!(shift_pair(&h4, 4, 3, 10), Ok((24.0, 144.0)));
+        for step in [0, 9, 11, 19, 21] {
+            assert_eq!(shift_pair(&h, 3, 2, step), Ok((13.0, 66.0)));
+        }
+    }
+
+    #[test]
+    fn qr_step_preserves_similarity_and_clears_bulges() {
+        // Given a nonsymmetric Hessenberg matrix, when stepped, then preserve trace and norm.
+        let mut h = [
+            1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 0.0, 9.0, 10.0, 11.0, 0.0, 0.0, 12.0, 13.0,
+        ];
+        for (index, value) in h.iter_mut().enumerate() {
+            *value *= 0.1 * f64::from(u32::try_from(index + 1).unwrap());
+        }
+        let norm: f64 = h.iter().map(|x| x * x).sum();
+        assert_eq!(francis_step(&mut h, 4, 0, 3, 2.0, 3.0), Ok(()));
+        let trace: f64 = h.iter().step_by(5).sum();
+        let after: f64 = h.iter().map(|x| x * x).sum();
+        assert!((trace - 35.5).abs() < 1e-12);
+        assert!((after - norm).abs() < 1e-10);
+        for index in [8, 12, 13] {
+            assert_eq!(h.get(index).copied(), Some(0.0));
+        }
+    }
+
+    #[test]
+    fn repeated_shift_reverses_a_jordan_chain() {
+        // Given a Jordan chain and its repeated eigenvalue shift, then QR reverses the chain.
+        let mut h = [1.0_f64, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+        assert_eq!(francis_step(&mut h, 3, 0, 2, 2.0, 1.0), Ok(()));
+        assert_eq!(h, [1.0, -1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn qr_step_on_a_block_after_a_split() {
+        // Given a trailing Jordan chain, when stepped, then use that block's first diagonal.
+        let mut h = [
+            17.0_f64, 2.0, 3.0, 4.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0,
+        ];
+        assert_eq!(francis_step(&mut h, 4, 1, 3, 2.0, 1.0), Ok(()));
+        assert_eq!(
+            h,
+            [
+                17.0, 2.0, 3.0, 4.0, 0.0, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 0.0, 1.0
+            ]
+        );
+    }
+
+    #[test]
+    fn stable_quadratic_selects_the_large_root() {
+        // Given roots 1 and 2^-100, when solved, then retain the small root by division.
+        let tiny = libm::scalbn(1.0, -100);
+        assert_eq!(quadratic_roots(1.0, 0.0, 0.0, tiny), (1.0, 0.0, tiny, 0.0));
+        assert_eq!(
+            quadratic_roots(-1.0, 0.0, 0.0, -tiny),
+            (-1.0, 0.0, -tiny, 0.0)
+        );
+        assert_eq!(quadratic_roots(0.0, -1.0, 1.0, 0.0), (0.0, -1.0, 0.0, 1.0));
+    }
+
+    #[test]
+    fn pair_sort_and_checked_access() {
+        // Given equal real parts and mixed imaginary parts, when sorted, then order both keys.
+        let mut re = [2.0, 1.0, 1.0, 1.0];
+        let mut im = [0.0, 3.0, -3.0, -3.0];
+        assert_eq!(sort_pairs(&mut re, &mut im), Ok(()));
+        assert_eq!(re, [1.0, 1.0, 1.0, 2.0]);
+        assert_eq!(im, [-3.0, -3.0, 3.0, 0.0]);
+        // Equal numeric keys must keep their input order, including signed zero bits.
+        let mut zero_re = [-0.0_f64, 0.0];
+        let mut zero_im = [0.0_f64, -0.0];
+        assert_eq!(sort_pairs(&mut zero_re, &mut zero_im), Ok(()));
+        assert_eq!(
+            zero_re.first().copied().unwrap().to_bits(),
+            (-0.0_f64).to_bits()
+        );
+        assert_eq!(
+            zero_im.first().copied().unwrap().to_bits(),
+            0.0_f64.to_bits()
+        );
+        // Given an invalid index, when accessed, then needed is index plus one.
+        let error = Error::SliceTooShort {
+            name: "eigen workspace",
+            needed: 4,
+            found: 2,
+        };
+        assert_eq!(entry(&[1.0, 2.0], 3), Err(error));
+        assert_eq!(entry_mut(&mut [1.0, 2.0], 3), Err(error));
+    }
+}

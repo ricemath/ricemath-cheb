@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Load the C library and describe its functions for ctypes."""
 
 from __future__ import annotations

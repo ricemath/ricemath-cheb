@@ -487,6 +487,100 @@ exports!(rm_cheb_series_add, rm_cheb_series_add_f32, algebra, series_add, (a:S, 
 exports!(rm_cheb_series_multiply, rm_cheb_series_multiply_f32, algebra, series_multiply, (a:S, b:S, out:M));
 exports!(rm_cheb_hessenberg_eigenvalues, rm_cheb_hessenberg_eigenvalues_f32, eigen, hessenberg_eigenvalues, (h:M, n:N, re:M, im:M));
 exports!(rm_cheb_roots, rm_cheb_roots_f32, roots, roots, (interval:I, coeffs:S, out:M, work:M, count:C));
+more_exports!(rm_cheb_series_multiply_x, rm_cheb_series_multiply_x_f32, transform, ricemath_cheb::algebra::series_multiply_x, (coeffs:S, out:M), ("coeffs", "out"));
+more_exports!(rm_cheb_series_from_monomial, rm_cheb_series_from_monomial_f32, transform, ricemath_cheb::algebra::series_from_monomial, (a:S, out:M), ("a", "out"));
+more_exports!(rm_cheb_series_to_monomial, rm_cheb_series_to_monomial_f32, monomial_work, ricemath_cheb::algebra::series_to_monomial, (coeffs:S, out:M, work:M));
+more_exports!(rm_cheb_derivative_at, rm_cheb_derivative_at_f32, point_value, ricemath_cheb::calculus::derivative_at, (interval:I, coeffs:S, t:V, out:O));
+more_exports!(rm_cheb_derivative_n, rm_cheb_derivative_n_f32, derivative_order, ricemath_cheb::calculus::derivative_n, (interval:I, coeffs:S, m:N, out:M));
+more_exports!(rm_cheb_integral_between, rm_cheb_integral_between_f32, between, ricemath_cheb::calculus::integral_between, (interval:I, coeffs:S, u:V, v:V, out:O));
+more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, weights, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
+more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, weights, ricemath_cheb::calculus::fejer_weights, (out:M));
+// Eight more series routines. Their cores are reached by module path, so they have a macro of their own.
+unsafe fn monomial_work<T: Float>(
+    f: fn(&[T], &mut [T], &mut [T]) -> Core,
+    coeffs: RmChebSlice<T>,
+    out: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the input.
+    let o = unsafe { write(out, "out")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the others.
+    let w = unsafe { write(work, "work")? };
+    f(c, o, w).map_err(Into::into)
+}
+unsafe fn point_value<T: Float>(
+    f: fn(Interval<T>, &[T], T) -> Core<T>,
+    iv: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    t: T,
+    out: *mut T,
+) -> Boundary {
+    let value = || {
+        // SAFETY: the export caller guarantees valid input storage.
+        let c = unsafe { read(coeffs, "coeffs")? };
+        Ok(f(Interval::new(iv.a, iv.b)?, c, t)?)
+    };
+    // SAFETY: the export caller guarantees valid scalar storage.
+    unsafe { scalar(out, value) }
+}
+unsafe fn derivative_order<T: Float>(
+    f: fn(Interval<T>, &[T], usize, &mut [T]) -> Core,
+    iv: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    m: usize,
+    out: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the export caller guarantees valid input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the export caller guarantees writable storage disjoint from the input.
+    let o = unsafe { write(out, "out")? };
+    f(Interval::new(iv.a, iv.b)?, c, m, o).map_err(Into::into)
+}
+unsafe fn between<T: Float>(
+    f: fn(Interval<T>, &[T], T, T) -> Core<T>,
+    iv: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    u: T,
+    v: T,
+    out: *mut T,
+) -> Boundary {
+    let value = || {
+        // SAFETY: the export caller guarantees valid input storage.
+        let c = unsafe { read(coeffs, "coeffs")? };
+        Ok(f(Interval::new(iv.a, iv.b)?, c, u, v)?)
+    };
+    // SAFETY: the export caller guarantees valid scalar storage.
+    unsafe { scalar(out, value) }
+}
+unsafe fn weights<T: Float>(f: fn(&mut [T]) -> Core, out: RmChebSliceMut<T>) -> Boundary {
+    // SAFETY: the export caller guarantees writable storage.
+    let o = unsafe { write(out, "out")? };
+    f(o).map_err(Into::into)
+}
+macro_rules! more_exports {
+    ($name:ident, $single:ident, $helper:ident, $core:path, ($($arg:ident : $kind:ident),*) $(, $names:expr)?) => {
+        more_exports!(@one $name, f64, $helper, $core, ($($arg:$kind),*) $(, $names)?);
+        more_exports!(@one $single, f32, $helper, $core, ($($arg:$kind),*) $(, $names)?);
+    };
+    (@one $name:ident, $t:ty, $helper:ident, $core:path, ($($arg:ident:$kind:ident),*) $(, $names:expr)?) => {
+        #[doc = concat!("Call the core routine `", stringify!($core), "`.
+
+# Safety
+Each slice must point to len valid values; a null pointer is permitted for length zero. Nonempty slices must be aligned and live. Output, work, and in-out slices must be writable and must not overlap any other slice of the call. Scalar outputs must be aligned and writable when nonnull.
+`detail` is null, or aligned and valid for a write of one struct, and it does not overlap another argument (not checked).
+A thread or task uses its own struct for each call in progress.
+A callback that calls the library again uses a different struct.
+The outer struct is written once, at the end of the outer call.")]
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name($($arg: exports!(@ty $kind, $t),)* detail: *mut RmChebErrorDetail) -> i32 {
+            // SAFETY: the C caller guarantees the documented storage requirements.
+            let result = run(&[$(stringify!($arg)),*], || unsafe { $helper($core, $($arg,)* $($names)?) });
+            finish(result, detail)
+        }
+    };
+}
 fn require_fn<T>(f: RmChebFn<T>) -> Result<unsafe extern "C" fn(T, *mut c_void) -> T, Failure> {
     f.ok_or(Failure::Null("f"))
 }

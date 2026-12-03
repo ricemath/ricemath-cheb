@@ -117,7 +117,7 @@ def flist(vs):
 
 
 def rnd(v, kind):
-    """v rounded to the type (inputs of the f32 files), as a Python float."""
+    """V rounded to the type (inputs of the f32 files), as a Python float."""
     return float(np.float32(v)) if kind == "f32" else float(v)
 
 
@@ -214,7 +214,8 @@ def dct_mp(kind, vals):
 
 def dct_t(kind, v, dt):
     """The straight float transform of the spec: direct cosine sums, reduced angle index,
-    sequential summation, in the type."""
+    sequential summation, in the type.
+    """
     v = np.asarray(v, dtype=dt)
     n = len(v)
     if n == 1:
@@ -281,7 +282,8 @@ def series_cos(c, x):
 
 def power_to_cheb(p):
     """Exact Chebyshev coefficients of a polynomial with Fraction coefficients in the power basis
-    (p[i] is the coefficient of x^i)."""
+    (p[i] is the coefficient of x^i).
+    """
     p = list(p)
     d = len(p) - 1
     out = [Fraction(0)] * (d + 1)
@@ -371,7 +373,8 @@ def f_t(name, t, dt):
 def exp_cheb_closed(n, kind, a, b):
     """Route S for exp: the interpolant coefficients from the closed-form series
     exp(mid + half x) = e^mid (I_0(half) + 2 sum_{l >= 1} I_l(half) T_l(x)) and the aliasing rule of the
-    points (second kind, m = n - 1: T_{2jm +- k} -> T_k; first kind: T_{2jn +- k} -> (-1)^j T_k)."""
+    points (second kind, m = n - 1: T_{2jm +- k} -> T_k; first kind: T_{2jn +- k} -> (-1)^j T_k).
+    """
     mid, half = mpf(a) / 2 + mpf(b) / 2, mpf(b) / 2 - mpf(a) / 2
     em = mpmath.exp(mid)
 
@@ -566,7 +569,7 @@ def lagrange_basis(xs, x, denominators):
 
 def interp_rows(kind_t, notes):
     dt, eps = DT[kind_t], EPS[kind_t]
-    rows, worst = [], {k: 0.0 for k in KINDS}
+    rows, worst = [], dict.fromkeys(KINDS, 0.0)
     for name, n in dense_sets(INTERP_CASES):
         for kind in KINDS:
             xs = nodes_mp(kind, n)
@@ -629,7 +632,8 @@ def threshold(vscale, tol, n, eps):
 
 def adaptive_mp(name, a, b, tol, cap, eps):
     """The rule of the spec in mpmath. Returns (n_final or None, coefficients at the last size,
-    vscale, th, ratios) where ratios are max_{k >= m/2} |c_k| / th per size."""
+    vscale, th, ratios) where ratios are max_{k >= m/2} |c_k| / th per size.
+    """
     prev, ratios = False, []
     c, vs, th = [], 0.0, 0.0
     for n in sizes_for(cap):
@@ -1248,7 +1252,7 @@ def parse_args(argv=None):
             for name in os.listdir(protected):
                 path = os.path.join(destination, name)
                 if os.path.lexists(path) and (os.path.commonpath([protected, os.path.realpath(path)]) == protected
-                                             or Path(path).exists() and any(os.path.samefile(path, original) for original in originals)):
+                                             or (Path(path).exists() and any(os.path.samefile(path, original) for original in originals))):
                     ap.error("dense output must not alias a fixture file")
     args.out = args.out or "tests/fixtures"
     return args

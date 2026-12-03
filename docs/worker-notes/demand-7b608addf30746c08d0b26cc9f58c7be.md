@@ -13,3 +13,4 @@ The disk failure was confined to /tmp. Restarted the full mutation command with 
 An exact-bit assertion for the unmapped cubic was too strict: rounding leaves small errors even after polishing. I removed that assertion and am finding a polynomial whose exact-root error clearly detects skipped polishing.
 Found a cubic with exact roots -1/2, -1/4, 1/4. Its raw eigenvalue error is 12 epsilons; polishing reduces it below one epsilon. Replaced the strict-bit test with this exact-math bound and removed the temporary search test.
 Restarted mutation verification with the stable cubic test. All builds use the checkout filesystem for temporary mutation data. Next I will review surviving mutations and complete the report counts.
+The revised cubic test passes, and clippy passes. The full mutation run is building its baseline; the gate is also in progress. All new tests take less than 0.1 seconds.

@@ -417,7 +417,7 @@ def df_mp(name: str, t: Scalar) -> mpmath.mpf:
     return funcs.derivative(name, t, mpmath.exp, mpmath.cos)
 
 
-def f_t(name: str, t: Scalar, dt: Dtype) -> np.ndarray:
+def f_t(name: str, t: np.ndarray, dt: Dtype) -> np.ndarray:
     """Evaluate a test function in the target type."""
     with np.errstate(all="ignore"):
         return np.array([funcs.value(name, dt(v), np.exp, np.sin) for v in t], dtype=dt)
@@ -992,7 +992,7 @@ def calc_rows(kind_t: str, notes: list[str]) -> Rows:
                 rows.append(
                     [
                         op, f"{pattern}{n}", fmt(a), fmt(b), flist(c),
-                        flist((float(v) for v in o)), fmt(unit), None,
+                        flist(float(v) for v in o), fmt(unit), None,
                     ]
                 )
     ks = {k: str(kfac(v, 16)) for k, v in worst.items()}
@@ -1053,8 +1053,8 @@ def alg_rows(kind_t: str, notes: list[str]) -> Rows:
         rows.append(
             [
                 "add", f"{pa}{na}+{pb}{nb}", flist(a), flist(b), str(ln),
-                flist((float(v) for v in add)),
-                fmt(eps * max((abs(float(v)) for v in add)) if any(add) else eps), "2",
+                flist(float(v) for v in add),
+                fmt(eps * max(abs(float(v)) for v in add) if any(add) else eps), "2",
             ]
         )
         full = product_exact(a, b)
@@ -1621,117 +1621,33 @@ def main(args: argparse.Namespace) -> None:
         def out(name: str, suf: str = suf) -> Path:
             return Path(args.out) / f"{name}{suf}.tsv"
 
-        notes = []
-        rows = points_rows(kind, notes)
-        files.append(
-            write(
-                out("points"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} Chebyshev points and barycentric weights",
-                    ["kind", "n", "j", "x", "w", "k"],
-                    POINT_RULES,
-                    notes,
-                ),
-                rows,
-            )
-        )
-        notes = []
-        rows = coeff_rows(kind, notes)
-        files.append(
-            write(
-                out("coeffs"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} values and Chebyshev coefficients",
-                    [
+        groups = (
+            ("points", points_rows, "Chebyshev points and barycentric weights",
+             ["kind", "n", "j", "x", "w", "k"], POINT_RULES),
+            ("coeffs", coeff_rows, "values and Chebyshev coefficients",
+             [
                         "function", "a", "b", "kind", "n", "values", "coeffs", "vscale", "csum",
                         "dscale", "k_vc", "k_cv", "k_f",
-                    ],
-                    COEFF_RULES,
-                    notes,
-                ),
-                rows,
-            )
-        )
-        notes = []
-        rows = eval_rows(kind, notes)
-        files.append(
-            write(
-                out("eval"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} Clenshaw sums",
-                    ["set", "a", "b", "t", "coeffs", "o", "o_dec", "csum", "dterm", "k"],
-                    EVAL_RULES,
-                    notes,
-                ),
-                rows,
-            )
-        )
-        notes = []
-        rows = interp_rows(kind, notes)
-        files.append(
-            write(
-                out("interp"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} barycentric interpolation",
-                    ["kind", "function", "n", "x", "values", "o", "o_dec", "lam", "k"],
-                    INTERP_RULES,
-                    notes,
-                ),
-                rows,
-            )
-        )
-        notes = []
-        rows = adaptive_rows(kind, notes)
-        files.append(
-            write(
-                out("adaptive"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} adaptive construction",
-                    [
+                    ], COEFF_RULES),
+            ("eval", eval_rows, "Clenshaw sums",
+             ["set", "a", "b", "t", "coeffs", "o", "o_dec", "csum", "dterm", "k"], EVAL_RULES),
+            ("interp", interp_rows, "barycentric interpolation",
+             ["kind", "function", "n", "x", "values", "o", "o_dec", "lam", "k"], INTERP_RULES),
+            ("adaptive", adaptive_rows, "adaptive construction",
+             [
                         "function", "a", "b", "tol", "cap", "n_final", "l_lo", "l_hi", "ts", "fts",
                         "bound", "error",
-                    ],
-                    ADAPT_RULES,
-                    notes,
-                ),
-                rows,
-            )
+                    ], ADAPT_RULES),
+            ("calculus", calc_rows, "derivative and integrals",
+             ["op", "set", "a", "b", "coeffs", "o", "unit", "k"], CALC_RULES),
+            ("algebra", alg_rows, "sum and product of series",
+             ["op", "set", "a", "b", "out_len", "o", "unit", "k"], ALG_RULES),
         )
-        notes = []
-        rows = calc_rows(kind, notes)
-        files.append(
-            write(
-                out("calculus"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} derivative and integrals",
-                    ["op", "set", "a", "b", "coeffs", "o", "unit", "k"],
-                    CALC_RULES,
-                    notes,
-                ),
-                rows,
-            )
-        )
-        notes = []
-        rows = alg_rows(kind, notes)
-        files.append(
-            write(
-                out("algebra"),
-                FixtureHeader(
-                    versions,
-                    f"{kind} sum and product of series",
-                    ["op", "set", "a", "b", "out_len", "o", "unit", "k"],
-                    ALG_RULES,
-                    notes,
-                ),
-                rows,
-            )
-        )
+        for name, build_rows, what, columns, rules in groups:
+            notes = []
+            rows = build_rows(kind, notes)
+            header = FixtureHeader(versions, f"{kind} {what}", columns, rules, notes)
+            files.append(write(out(name), header, rows))
         notes, mats = [], []
         rows = roots_rows(kind, notes, mats)
         files.append(

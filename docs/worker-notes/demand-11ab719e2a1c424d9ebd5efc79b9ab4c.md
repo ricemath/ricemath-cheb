@@ -7,3 +7,4 @@ The base s390x test fails at status.success(): its nested QEMU launch cannot fin
 The new source test passes: zero QR steps return NoConvergence, and one step returns the Jordan roots with exact bits. Full crate tests are now running under QEMU for s390x, aarch64, and riscv64gc. The total diff remains below 400 changed lines.
 The repaired stagnation test passes under s390x QEMU, as does the new budget test. The full s390x fixture tests are still running and have passed the eigenvalue replay. Next I will check all fixture result bits against the base source and run the gate.
 The complete s390x crate suite and doctests pass. The aarch64 suite is running; its new budget boundary test passes. I will finish the cross runs before changing any source for the base bit comparison.
+The full aarch64 suite passes. The riscv64gc suite is now running and its eigenvalue fixture replay passes. No fixture or tolerance has changed.

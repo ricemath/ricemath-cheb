@@ -126,7 +126,7 @@ int32_t rm_cheb_hessenberg_eigenvalues_f32(rm_cheb_slice_mut_f32 h, size_t n, rm
 int32_t rm_cheb_roots(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, size_t *count, rm_cheb_error_detail *detail);
 int32_t rm_cheb_roots_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, size_t *count, rm_cheb_error_detail *detail);
 /* Added series routines. Same error codes and argument order as the routines above. */
-/* coeffs.len and out.len are each from 1 to MAX_LEN; the product with x is truncated to out.len. */
+/* out.len = coeffs.len + 1; coeffs.len is from 1 to MAX_LEN; out holds x times the series. */
 int32_t rm_cheb_series_multiply_x(rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
 int32_t rm_cheb_series_multiply_x_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
 /* a.len = out.len, from 1 to MAX_LEN; a holds monomial coefficients, out Chebyshev coefficients. */

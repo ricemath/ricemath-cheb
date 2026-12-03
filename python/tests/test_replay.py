@@ -293,9 +293,7 @@ def test_every_function_covered() -> None:
     """Given the reference file, when checked, then every function and END count match."""
     rows, end = read_rows()
     assert len(rows) == end, f"R count {len(rows)} != END {end}"
-    public = {
-        name.removesuffix("_f32") for name in vars(rc)["__all__"] if name.islower()
-    }
+    public = {name.removesuffix("_f32") for name in vars(rc)["__all__"] if name.islower()}
     assert set(FUNCTIONS) == public
     for kind in ("f64", "f32"):
         covered = {row.name for row in rows if row.kind == kind}

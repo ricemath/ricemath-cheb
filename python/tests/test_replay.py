@@ -12,8 +12,12 @@ import sys
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
 
 import ricemath_cheb as rc
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # Each entry names the package function and the integer positions in the R arguments.
 FUNCTIONS = {
@@ -39,7 +43,17 @@ FUNCTIONS = {
     "from_fn": (rc.from_fn, (2,)),
     "from_fn_adaptive": (rc.from_fn_adaptive, (3, 4)),
 }
-TEST_FUNCTIONS = ("const3", "line", "poly5", "exp", "runge", "nearpole", "abs", "osc", "nan")
+TEST_FUNCTIONS = (
+    "const3",
+    "line",
+    "poly5",
+    "exp",
+    "runge",
+    "nearpole",
+    "abs",
+    "osc",
+    "nan",
+)
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -116,7 +130,7 @@ def read_rows() -> tuple[list[Row], int]:
 
 
 @cache
-def reference_callback(name: str, kind: str) -> object:
+def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     """Use the Rust callback formulas, as the JavaScript replay does.
 
     The native library is built with the reference emitter. Its test functions use
@@ -175,7 +189,7 @@ def call_row(row: Row) -> list[float]:
             | "barycentric_weights_first"
             | "barycentric_weights_second"
         ):
-            out = [0.0] * args[0]
+            out = [0.0] * cast("int", args[0])
             function(out)
         case (
             "values_to_coeffs"
@@ -196,13 +210,13 @@ def call_row(row: Row) -> list[float]:
             function(tuple(args[:2]), args[2:], out)
         case "series_add" | "series_multiply":
             offset = 1 if row.name == "series_add" else 2
-            n = args[offset - 1]
+            n = cast("int", args[offset - 1])
             left, right = args[offset : offset + n], args[offset + n :]
-            size = max(len(left), len(right)) if offset == 1 else args[0]
+            size = max(len(left), len(right)) if offset == 1 else cast("int", args[0])
             out = [0.0] * size
             function(left, right, out)
         case "hessenberg_eigenvalues":
-            n = args[0]
+            n = cast("int", args[0])
             real, imag = [0.0] * n, [0.0] * n
             function(args[1:], n, real, imag)
             return real + imag
@@ -211,7 +225,9 @@ def call_row(row: Row) -> list[float]:
     return out
 
 
-def call_roots_or_callback(row: Row, function: object, args: list[float | int]) -> list[float]:
+def call_roots_or_callback(
+    row: Row, function: Callable[..., Any], args: list[float | int]
+) -> list[float]:
     """Allocate the reference work arrays for roots and construction calls."""
     match row.name:
         case "roots":
@@ -223,11 +239,12 @@ def call_roots_or_callback(row: Row, function: object, args: list[float | int]) 
         case "from_fn" | "from_fn_adaptive":
             callback = reference_callback(row.callback, row.kind)
             if row.name == "from_fn":
-                out = [0.0] * args[2]
+                out = [0.0] * cast("int", args[2])
                 function(callback, tuple(args[:2]), out, [0.0] * len(out))
             else:
-                out = [0.0] * args[3]
-                count = function(callback, tuple(args[:2]), args[2], out, [0.0] * args[4])
+                out = [0.0] * cast("int", args[3])
+                work = [0.0] * cast("int", args[4])
+                count = function(callback, tuple(args[:2]), args[2], out, work)
                 return out[:count]
         case _:
             message = f"no call layout: {row.name}"
@@ -275,7 +292,9 @@ def test_every_function_covered() -> None:
     """Given the reference file, when checked, then every function and END count match."""
     rows, end = read_rows()
     assert len(rows) == end, f"R count {len(rows)} != END {end}"
-    public = {name.removesuffix("_f32") for name in rc.__all__ if name.islower()}
+    public = {
+        name.removesuffix("_f32") for name in vars(rc)["__all__"] if name.islower()
+    }
     assert set(FUNCTIONS) == public
     for kind in ("f64", "f32"):
         covered = {row.name for row in rows if row.kind == kind}

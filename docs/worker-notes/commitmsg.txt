@@ -1,0 +1,6 @@
+CHEB-PERL-1: Perl dist perl/ (Math::RiceMath::Cheb), lint configs and Perl gate steps
+
+Adds the dist files, 00-dist.t, the Perl steps of tools/gate.sh and the AGENTS.md item.
+No public function changed since the base commit; none is added in this row.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

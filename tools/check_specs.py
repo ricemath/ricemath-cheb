@@ -87,6 +87,7 @@ def check_status(
     status: str,
     listed: list[str],
     mod: str,
+    *,
     fns: dict[str, str],
     tests: list[str],
     where: pathlib.Path,
@@ -104,9 +105,7 @@ def check_status(
         )
     elif status == "implemented":
         errors += [
-            f"{where}: test file {t} missing"
-            for t in set(tests)
-            if not (ROOT / t).is_file()
+            f"{where}: test file {t} missing" for t in set(tests) if not (ROOT / t).is_file()
         ]
 
 
@@ -116,6 +115,7 @@ def check_spec(
     top: dict[str, str],
     where: pathlib.Path,
     fns: dict[str, str],
+    *,
     owner: dict[str, pathlib.Path],
     errors: list[str],
 ) -> None:
@@ -136,7 +136,7 @@ def check_spec(
             errors.append(f"{where}: signatures do not name pub fn {f}")
     check_fixture(top["fixture"], where, errors)
     tests = check_validation(text, where, errors)
-    check_status(status, listed, mod, fns, tests, where, errors)
+    check_status(status, listed, mod, fns=fns, tests=tests, where=where, errors=errors)
 
 
 def main() -> None:
@@ -147,13 +147,9 @@ def main() -> None:
     for mod in MODULES:
         path = ROOT / "src" / f"{mod}.rs"
         if not path.is_file() or f"pub mod {mod};" not in lib:
-            errors.append(
-                f"module {mod}: src/{mod}.rs missing or not declared in src/lib.rs"
-            )
+            errors.append(f"module {mod}: src/{mod}.rs missing or not declared in src/lib.rs")
             continue
-        for name in re.findall(
-            r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE
-        ):
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE):
             fns[name] = mod
     owner = {}
     specs = sorted((ROOT / "spec").glob("*.yaml"))
@@ -165,18 +161,17 @@ def main() -> None:
         if missing:
             errors.append(f"{where}: missing keys {missing}")
             continue
-        check_spec(spec, text, top, where, fns, owner, errors)
+        check_spec(spec, text, top, where, fns, owner=owner, errors=errors)
     errors += [
-        f"src/{mod}.rs: pub fn {n} is in no spec"
-        for n, mod in fns.items()
-        if n not in owner
+        f"src/{mod}.rs: pub fn {n} is in no spec" for n, mod in fns.items() if n not in owner
     ]
     for e in errors:
         print(f"check_specs: {e}", file=sys.stderr)
     if errors:
         sys.exit(1)
     print(
-        f"check_specs: {len(specs)} specs, {len(owner)} routines, {len(fns)} implemented, all consistent"
+        f"check_specs: {len(specs)} specs, {len(owner)} routines, "
+        f"{len(fns)} implemented, all consistent"
     )
 
 

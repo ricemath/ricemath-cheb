@@ -1,24 +1,17 @@
 //! Given the fixture rows of the eight added routines, the C exports give the bits of the Rust core.
+use core::ptr::{null, null_mut};
 use ricemath_cheb::Interval;
 use ricemath_cheb_capi::*;
 
 fn input<T>(s: &[T]) -> RmChebSlice<T> {
     RmChebSlice {
-        ptr: if s.is_empty() {
-            core::ptr::null()
-        } else {
-            s.as_ptr()
-        },
+        ptr: if s.is_empty() { null() } else { s.as_ptr() },
         len: s.len(),
     }
 }
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
-        ptr: if s.is_empty() {
-            core::ptr::null_mut()
-        } else {
-            s.as_mut_ptr()
-        },
+        ptr: if s.is_empty() { null_mut() } else { s.as_mut_ptr() },
         len: s.len(),
     }
 }
@@ -45,16 +38,10 @@ fn same<T: Copy + Bits>(a: &[T], b: &[T]) -> bool {
 trait Bits {
     fn bits(self) -> u64;
 }
-impl Bits for f64 {
-    fn bits(self) -> u64 {
-        self.to_bits()
-    }
+macro_rules! bits_of {
+    ($($t:ty),*) => {$(impl Bits for $t { fn bits(self) -> u64 { u64::from(self.to_bits()) } })*};
 }
-impl Bits for f32 {
-    fn bits(self) -> u64 {
-        u64::from(self.to_bits())
-    }
-}
+bits_of!(f64, f32);
 
 macro_rules! suite {
     ($test:ident, $t:ty, $suffix:literal, [$mx:ident, $fm:ident, $tm:ident, $da:ident, $dn:ident, $ib:ident, $cc:ident, $fj:ident]) => {

@@ -9,50 +9,9 @@ values that set the tolerance factors. tests/common/mod.rs holds the same formul
 """
 
 from collections.abc import Callable
-from typing import Protocol, Self, TypeVar
+from typing import TypeVar
 
-
-class Arithmetic(Protocol):
-    """Define the scalar operations used by the fixture formulas."""
-
-    def __add__(self, other: Self | float, /) -> Self:
-        """Add a scalar or an exact constant."""
-        ...
-
-    def __radd__(self, other: float, /) -> Self:
-        """Add the scalar to an exact constant."""
-        ...
-
-    def __sub__(self, other: Self | float, /) -> Self:
-        """Subtract a scalar or an exact constant."""
-        ...
-
-    def __rsub__(self, other: float, /) -> Self:
-        """Subtract from an exact constant."""
-        ...
-
-    def __mul__(self, other: Self | float, /) -> Self:
-        """Multiply by a scalar or an exact constant."""
-        ...
-
-    def __rmul__(self, other: float, /) -> Self:
-        """Multiply an exact constant by the scalar."""
-        ...
-
-    def __truediv__(self, other: Self | float, /) -> Self:
-        """Divide by a scalar or an exact constant."""
-        ...
-
-    def __rtruediv__(self, other: float, /) -> Self:
-        """Divide an exact constant by the scalar."""
-        ...
-
-    def __abs__(self) -> Self:
-        """Return the absolute value in the scalar type."""
-        ...
-
-
-Scalar = TypeVar("Scalar", bound=Arithmetic)
+Scalar = TypeVar("Scalar")
 
 NAMES = ["const3", "line", "poly5", "exp", "runge", "nearpole", "abs", "osc"]
 

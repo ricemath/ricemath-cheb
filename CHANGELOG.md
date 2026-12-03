@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Python package `python/ricemath_cheb/` uses ctypes, with fixture replay, thread checks, and a checked example in [docs/python.md](docs/python.md); not published.
+
 - C library `capi/` (static and shared library, header `capi/include/ricemath_cheb.h`, every routine in f64 and f32, callbacks for the construction routines, not published).
 - WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (`@ricemath/cheb`, private, not published); every fixture row replays under Node with the bits of the native build.
 

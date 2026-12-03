@@ -13,3 +13,5 @@ Focused tests pass in 5.10 s, including the thread test in 4.83 s. Added thread 
 All three new tests pass in 5.32 s; Ruff check and format pass. Gate passed Rust, C, and WebAssembly, then staticcheck could not write its default cache outside the checkout.
 Restarted the unchanged gate with cache paths in /tmp. Rechecking the full Python suite with concise failure output.
 Full Python suite result: 103 passed, 52 failed. All failures are in unchanged test_part1.py, test_part2.py, or test_replay.py (old dispatch, reason assertions, and missing later-export coverage). New thread test took 2.95 s.
+Final source review found no remaining placeholders. All new Python code passes Ruff with all rules enabled, and git diff --check passes. Waiting for Go checks in the gate with writable caches.
+The repeated gate passed Rust, C, and WebAssembly again, then reached Go static analysis with the writable caches. No protected file was changed.

@@ -22,3 +22,4 @@ Checked the focused mutation run and gate progress. No production edits are need
 Checked the focused mutation run and gate progress. No production edits are needed; verification continues.
 Checked the focused mutation run and gate progress. No production edits are needed; verification continues.
 The gate passed Rust, C, and WebAssembly, then failed because the staticcheck cache is read-only. Restarted it with XDG_CACHE_HOME under target/. The focused mutation baseline passed.
+The mutation tool applied trailing target flags only to test execution, and still rebuilt every integration test. Restarted with --cargo-arg target flags so both build and test use the four relevant targets. Limited its jobserver to two tasks.

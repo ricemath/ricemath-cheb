@@ -1,0 +1,229 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Replay every Rust result row through the Python package with equal bits."""
+
+from __future__ import annotations
+
+import ctypes
+import os
+import re
+import struct
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import ricemath_cheb as rc
+
+# Each entry names the package function and the integer positions in the R arguments.
+FUNCTIONS = {
+    "chebyshev_points_first": (rc.chebyshev_points_first, (0,)),
+    "chebyshev_points_second": (rc.chebyshev_points_second, (0,)),
+    "eval_series": (rc.eval_series, ()),
+    "eval_series_on": (rc.eval_series_on, ()),
+    "values_to_coeffs": (rc.values_to_coeffs, ()),
+    "coeffs_to_values": (rc.coeffs_to_values, ()),
+    "values_first_to_coeffs": (rc.values_first_to_coeffs, ()),
+    "coeffs_to_values_first": (rc.coeffs_to_values_first, ()),
+    "barycentric_weights_first": (rc.barycentric_weights_first, (0,)),
+    "barycentric_weights_second": (rc.barycentric_weights_second, (0,)),
+    "barycentric_eval": (rc.barycentric_eval, ()),
+    "barycentric_eval_first": (rc.barycentric_eval_first, ()),
+    "derivative": (rc.derivative, ()),
+    "integral": (rc.integral, ()),
+    "definite_integral": (rc.definite_integral, ()),
+    "series_add": (rc.series_add, (0,)),
+    "series_multiply": (rc.series_multiply, (0, 1)),
+    "hessenberg_eigenvalues": (rc.hessenberg_eigenvalues, (0,)),
+    "roots": (rc.roots, ()),
+    "from_fn": (rc.from_fn, (2,)),
+    "from_fn_adaptive": (rc.from_fn_adaptive, (3, 4)),
+}
+TEST_FUNCTIONS = ("const3", "line", "poly5", "exp", "runge", "nearpole", "abs", "osc", "nan")
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class Row:
+    """One decoded R record. Results keep the f64 encoding used by the emitter."""
+
+    kind: str
+    name: str
+    case: str
+    callback: str
+    args: tuple[float | int, ...]
+    status: int
+    results: tuple[str, ...]
+    field: str
+
+
+def decode_numbers(encoded: str) -> tuple[float, ...]:
+    """Decode the f64 bit patterns used for both input precisions."""
+    if not encoded:
+        return ()
+    tokens = encoded.split(",")
+    assert all(re.fullmatch(r"[0-9a-f]{16}", token) for token in tokens), encoded
+    return tuple(struct.unpack(">d", bytes.fromhex(token))[0] for token in tokens)
+
+
+def decode_line(line: str) -> Row:
+    """Decode and validate one R line for replay or a thread test."""
+    fields = line.split("\t")
+    assert len(fields) == 9, f"record field count: {line}"
+    tag, kind, name, case, callback, encoded, status, results, field = fields
+    assert tag == "R", tag
+    assert kind in {"f64", "f32"}, kind
+    assert name in FUNCTIONS, f"no table entry: {name}"
+    assert re.fullmatch(r"[0-9]+", status), status
+    args = list(decode_numbers(encoded))
+    for position in FUNCTIONS[name][1]:
+        value = args[position]
+        assert 0 <= value <= 16777216 and value == int(value), (name, position, value)
+        args[position] = int(value)
+    if status == "0":
+        decode_numbers(results)
+        assert field == "-", field
+    else:
+        assert results == "-", results
+    return Row(
+        kind, name, case, callback, tuple(args), int(status),
+        tuple(results.split(",")) if results and status == "0" else (),
+        "" if field == "-" else field,
+    )
+
+
+def read_rows() -> tuple[list[Row], int]:
+    """Require the reference file, validate its framing, and return its rows and END count."""
+    path = os.environ.get("RICEMATH_CHEB_RESULTS")
+    assert path, "RICEMATH_CHEB_RESULTS must name the Rust fixture_results.tsv file"
+    rows = []
+    end = None
+    for line in Path(path).read_text().splitlines():
+        assert end is None, "record after END"
+        if line.startswith("END "):
+            assert re.fullmatch(r"END [0-9]+", line), line
+            end = int(line[4:])
+        else:
+            rows.append(decode_line(line))
+    assert end is not None, "missing END count"
+    return rows, end
+
+
+def test_function(name: str, kind: str) -> object:
+    """Use the Rust callback formulas, as the JavaScript replay does.
+
+    The native library is built with the reference emitter. Its test functions use
+    libm and round each operation to the requested precision. Python math uses the
+    host math library and cannot supply this bit equality for exp and sin.
+    Only callback values come from this library; all calls under test use the package.
+    """
+    extension = ".dylib" if sys.platform == "darwin" else ".so"
+    filename = "ricemath_cheb_wasm.dll" if sys.platform == "win32" else (
+        f"libricemath_cheb_wasm{extension}"
+    )
+    library = ctypes.CDLL(str(ROOT / "target" / "release" / filename))
+    scalar = ctypes.c_float if kind == "f32" else ctypes.c_double
+    suffix = "_f32" if kind == "f32" else ""
+    function = getattr(library, f"rm_cheb_wasm_test_function{suffix}")
+    function.argtypes = [ctypes.c_uint32, scalar]
+    function.restype = scalar
+    index = TEST_FUNCTIONS.index(name)
+    return lambda t: function(index, t)
+
+
+# This helper accepts a fixture function name; pytest must not collect it as a test.
+test_function.__test__ = False
+
+
+def call_row(row: Row) -> list[float]:
+    """Call the package with the same array sizes and argument order as the emitter."""
+    base = FUNCTIONS[row.name][0]
+    function = getattr(rc, base.__name__ + "_f32") if row.kind == "f32" else base
+    args = list(row.args)
+    match row.name:
+        case (
+            "chebyshev_points_first" | "chebyshev_points_second"
+            | "barycentric_weights_first" | "barycentric_weights_second"
+        ):
+            out = [0.0] * args[0]
+            function(out)
+        case "values_to_coeffs" | "coeffs_to_values" | "values_first_to_coeffs" | "coeffs_to_values_first":
+            out = [0.0] * len(args)
+            function(args, out)
+        case "eval_series" | "barycentric_eval" | "barycentric_eval_first":
+            return [function(args[1:], args[0])]
+        case "eval_series_on":
+            return [function(tuple(args[:2]), args[3:], args[2])]
+        case "definite_integral":
+            return [function(tuple(args[:2]), args[2:])]
+        case "derivative" | "integral":
+            out = [0.0] * (len(args) - 2 + (row.name == "integral"))
+            function(tuple(args[:2]), args[2:], out)
+        case "series_add" | "series_multiply":
+            offset = 1 if row.name == "series_add" else 2
+            n = args[offset - 1]
+            left, right = args[offset : offset + n], args[offset + n :]
+            size = max(len(left), len(right)) if offset == 1 else args[0]
+            out = [0.0] * size
+            function(left, right, out)
+        case "hessenberg_eigenvalues":
+            n = args[0]
+            real, imag = [0.0] * n, [0.0] * n
+            function(args[1:], n, real, imag)
+            return real + imag
+        case "roots":
+            degree = min(max(len(args) - 3, 0), 256)
+            out = [0.0] * max(degree, 1)
+            work = [0.0] * max(degree * degree + 2 * degree, 1)
+            count = function(tuple(args[:2]), args[2:], out, work)
+            return out[:count]
+        case "from_fn" | "from_fn_adaptive":
+            callback = test_function(row.callback, row.kind)
+            if row.name == "from_fn":
+                out = [0.0] * args[2]
+                function(callback, tuple(args[:2]), out, [0.0] * len(out))
+            else:
+                out = [0.0] * args[3]
+                count = function(callback, tuple(args[:2]), args[2], out, [0.0] * args[4])
+                return out[:count]
+        case _:
+            raise AssertionError(f"no call layout: {row.name}")
+    return out
+
+
+def compare_row(row: Row) -> None:
+    """Compare one package call with its Rust status, result bits, and detail field."""
+    try:
+        actual = call_row(row)
+    except rc.ChebError as error:
+        assert error.status == row.status, f"status: {error.status} != {row.status}"
+        assert error.name == row.field, f"detail field: {error.name!r} != {row.field!r}"
+    else:
+        assert row.status == 0, f"status: 0 != {row.status}"
+        bits = tuple(struct.pack(">d", value).hex() for value in actual)
+        assert bits == row.results, f"result bits or count: {bits} != {row.results}"
+
+
+def test_fixture_rows_replay() -> None:
+    """Given Rust rows, when the package replays each row, then bits and errors match."""
+    rows, end = read_rows()
+    assert len(rows) == end, "END count"
+    differences = []
+    failed = 0
+    for row in rows:
+        try:
+            compare_row(row)
+        except Exception as error:  # Report call failures without stopping the remaining replay.
+            failed += 1
+            if len(differences) < 10:
+                differences.append(f"{row.kind} {row.name} {row.case}: {error}")
+    assert not failed, f"{failed} replay differences:\n" + "\n".join(differences)
+
+
+def test_every_function_covered() -> None:
+    """Given the reference file, when checked, then every function and END count match."""
+    rows, end = read_rows()
+    assert len(rows) == end, f"R count {len(rows)} != END {end}"
+    public = {name.removesuffix("_f32") for name in rc.__all__ if name.islower()}
+    assert set(FUNCTIONS) == public
+    for kind in ("f64", "f32"):
+        covered = {row.name for row in rows if row.kind == kind}
+        assert covered == set(FUNCTIONS), f"{kind} missing: {set(FUNCTIONS) - covered}"

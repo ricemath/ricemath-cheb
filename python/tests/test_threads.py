@@ -70,7 +70,7 @@ def test_threads_equal_serial_bits() -> None:
         for name in sorted(ADDED_FUNCTIONS):
             rows.extend((replace(seed, name=name), replace(seed, name=name, args=seed.args[:2])))
     covered = {row.name + ("_f32" if row.kind == "f32" else "") for row in rows}
-    assert covered == {name for name in rc.__all__ if name.islower()}
+    assert covered == {name for name in vars(rc)["__all__"] if name.islower()}
     serial = [outcome(row) for row in rows]
     # The C library has no state. Each call makes its own detail struct.
     # ctypes releases the lock during C calls; Python callbacks acquire it again.

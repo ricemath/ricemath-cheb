@@ -493,8 +493,8 @@ more_exports!(rm_cheb_series_to_monomial, rm_cheb_series_to_monomial_f32, monomi
 more_exports!(rm_cheb_derivative_at, rm_cheb_derivative_at_f32, point_value, ricemath_cheb::calculus::derivative_at, (interval:I, coeffs:S, t:V, out:O));
 more_exports!(rm_cheb_derivative_n, rm_cheb_derivative_n_f32, derivative_order, ricemath_cheb::calculus::derivative_n, (interval:I, coeffs:S, m:N, out:M));
 more_exports!(rm_cheb_integral_between, rm_cheb_integral_between_f32, between, ricemath_cheb::calculus::integral_between, (interval:I, coeffs:S, u:V, v:V, out:O));
-more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, weights, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
-more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, weights, ricemath_cheb::calculus::fejer_weights, (out:M));
+more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, points, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
+more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, points, ricemath_cheb::calculus::fejer_weights, (out:M));
 // Eight more series routines. Their cores are reached by module path, so they have a macro of their own.
 unsafe fn monomial_work<T: Float>(
     f: fn(&[T], &mut [T], &mut [T]) -> Core,
@@ -553,11 +553,6 @@ unsafe fn between<T: Float>(
     };
     // SAFETY: the export caller guarantees valid scalar storage.
     unsafe { scalar(out, value) }
-}
-unsafe fn weights<T: Float>(f: fn(&mut [T]) -> Core, out: RmChebSliceMut<T>) -> Boundary {
-    // SAFETY: the export caller guarantees writable storage.
-    let o = unsafe { write(out, "out")? };
-    f(o).map_err(Into::into)
 }
 macro_rules! more_exports {
     ($name:ident, $single:ident, $helper:ident, $core:path, ($($arg:ident : $kind:ident),*) $(, $names:expr)?) => {

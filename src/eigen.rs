@@ -634,6 +634,14 @@ mod tests {
     }
 
     #[test]
+    fn repeated_shift_reverses_a_jordan_chain() {
+        // Given a Jordan chain and its repeated eigenvalue shift, then QR reverses the chain.
+        let mut h = [1.0_f64, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+        assert_eq!(francis_step(&mut h, 3, 0, 2, 2.0, 1.0), Ok(()));
+        assert_eq!(h, [1.0, -1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
     fn stable_quadratic_selects_the_large_root() {
         // Given roots 1 and 2^-100, when solved, then retain the small root by division.
         let tiny = libm::scalbn(1.0, -100);

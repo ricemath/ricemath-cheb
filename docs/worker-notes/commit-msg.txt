@@ -1,5 +1,0 @@
-Cut the eight-series change to the line budget
-
-Remove the results-dump example, trim the Python test and compact the capi test.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

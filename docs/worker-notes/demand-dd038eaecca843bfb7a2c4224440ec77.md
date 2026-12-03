@@ -1,1 +1,0 @@
-Gate was already green. Fixing bloat finding (589 lines over 400): removed capi/examples/more_series_results.rs and its baseline line, shrank python/tests/test_part3.py (bits are proved in capi/tests/more_series.rs), compacted more_series.rs. Diff vs merged head is now 398 lines.

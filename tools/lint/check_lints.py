@@ -234,7 +234,7 @@ class LintCheck:
             self.fault(name, str(error))
 
     def scan_sources(self) -> tuple[dict[str, int], list[str]]:
-        """Count exceptions and collect Python self.paths."""
+        """Count exceptions and collect Python paths."""
         actual = {}
         python_files = []
         for path in self.paths:

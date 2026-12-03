@@ -23,6 +23,9 @@ fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     }
 }
 fn list(field: &str) -> Vec<f64> {
+    if field.is_empty() || field == "-" {
+        return Vec::new();
+    }
     field.split(',').map(|v| v.parse().unwrap()).collect()
 }
 fn rows(text: &str) -> Vec<Vec<&str>> {
@@ -71,12 +74,15 @@ macro_rules! suite {
                         vec![<$t>::NAN]
                     }
                 } else {
-                    list(row[1]).into_iter().map(|v| v as $t).collect()
+                    list(row[1])
+                        .into_iter()
+                        .map(|v| <$t as Cast>::cast(v))
+                        .collect()
                 };
                 let out_len = if is_error { 2 } else { list(row[2]).len() };
                 let mut want = vec![<$t>::NAN; out_len];
                 let mut got = want.clone();
-                let mut work = vec![1.0 as $t; 2 * a.len() + 1];
+                let mut work = vec![<$t>::from(1u8); 2 * a.len() + 1];
                 let mut work2 = work.clone();
                 let mut d = detail();
                 let (core, status) = match row[0] {
@@ -121,7 +127,10 @@ macro_rules! suite {
                     a: iv.a(),
                     b: iv.b(),
                 };
-                let c: Vec<$t> = list(row[3]).into_iter().map(|v| v as $t).collect();
+                let c: Vec<$t> = list(row[3])
+                    .into_iter()
+                    .map(|v| <$t as Cast>::cast(v))
+                    .collect();
                 let (u, v) = (row[4].parse::<$t>().unwrap(), row[5].parse::<$t>().unwrap());
                 let m: usize = row[6].parse().unwrap();
                 let (mut d, mut got) = (detail(), <$t>::NAN);
@@ -214,3 +223,17 @@ suite!(
         rm_cheb_fejer_weights_f32
     ]
 );
+trait Cast {
+    fn cast(v: f64) -> Self;
+}
+impl Cast for f64 {
+    fn cast(v: f64) -> Self {
+        v
+    }
+}
+impl Cast for f32 {
+    #[allow(clippy::cast_possible_truncation)]
+    fn cast(v: f64) -> Self {
+        v as f32
+    }
+}

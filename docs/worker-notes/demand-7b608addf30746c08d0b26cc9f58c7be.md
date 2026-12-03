@@ -28,3 +28,4 @@ Checked mutation result counters, survivors, and timeouts. The focused build fla
 Checked mutation result counters, survivors, and timeouts. The focused build flags are in use. The full gate is still being checked.
 Checked mutation result counters, survivors, and timeouts. The focused build flags are in use. The full gate is still being checked.
 Checked mutation result counters, survivors, and timeouts. The focused build flags are in use. The full gate is still being checked.
+The first 24 mutations were caught. Enabled incremental compilation on the checkout filesystem and resumed with --iterate, which keeps the caught results. This reduces repeated compile work without changing tests or mutation selection.

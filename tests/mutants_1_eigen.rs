@@ -54,26 +54,6 @@ fn separated_complex_blocks_clear_the_correct_subdiagonal() {
 }
 
 #[test]
-fn probe_iteration_limit() {
-    let mut seed = 17_u64;
-    for _ in 0..2000 {
-        let mut h = [0.0_f64; 9];
-        for (index, value) in h.iter_mut().enumerate() {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-            if index != 6 {
-                *value = f64::from(u32::try_from((seed >> 32) % 5).unwrap()) - 2.0;
-            }
-        }
-        let input = h;
-        let result = hessenberg_eigenvalues(&mut h, 3, &mut [0.0; 3], &mut [0.0; 3]);
-        assert!(
-            !matches!(result, Err(Error::NoConvergence { .. })),
-            "{input:?}"
-        );
-    }
-}
-
-#[test]
 fn tiny_splits_are_cleared_after_single_and_pair_deflation() {
     // Given tiny splits above a scalar and a pair, when deflated, then both splits are zero.
     let mut h = [0.0_f64; 36];

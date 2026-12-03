@@ -1,3 +1,5 @@
 Will add Python thread coverage, a checked example, and the user document.
 Will keep binding code and fixtures unchanged, and use existing replay helpers.
 Will run focused Python checks and the declared project gate.
+Read project rules and replay helpers. The index has no code symbols; used direct reads after CodeGraph returned no match.
+The gate has no Python test step; will run Python checks separately without changing the protected gate.

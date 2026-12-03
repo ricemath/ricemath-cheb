@@ -18,7 +18,7 @@ fn python(script: &str) {
 fn fixture_checks_report_digest_header_and_rows() {
     // Given an invalid fixture, when it is checked, then all three faults keep their order.
     python(
-        r#"
+        r"
 import hashlib, runpy, tempfile
 from pathlib import Path
 checker = runpy.run_path('tools/check_fixtures.py')
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as directory:
     checker['check_file'](path, 'probe.tsv', hashlib.sha256(path.read_bytes()).hexdigest(),
                           '1', errors)
     assert errors == [], errors
-"#,
+",
     );
 }
 
@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory() as directory:
 fn spec_checks_report_missing_keys_and_bad_routes() {
     // Given invalid specs, when checked, then missing keys and invalid routes are reported.
     python(
-        r#"
+        r"
 import runpy, tempfile
 from pathlib import Path
 checker = runpy.run_path('tools/check_specs.py')
@@ -68,6 +68,6 @@ assert errors == [
     'probe.yaml: each citation with read: via needs a via: line',
     'probe.yaml: needs the routes O, X and P, each with a test',
 ], errors
-"#,
+",
     );
 }

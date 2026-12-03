@@ -73,3 +73,36 @@ fn tiny_splits_are_cleared_after_single_and_pair_deflation() {
         assert_eq!(h.get(index).copied(), Some(0.0));
     }
 }
+
+#[test]
+fn qr_iteration_limit_reports_stagnation_in_a_tiny_block() {
+    // Given an isolated tiny Jordan block, when QR stagnates, then report its step limit.
+    let tiny = 1e-100_f64;
+    let mut h = [
+        1.0, 0.0, 0.0, 0.0, 0.0, tiny, 0.0, 0.0, 0.0, tiny, tiny, 0.0, 0.0, 0.0, tiny, tiny,
+    ];
+    assert_eq!(
+        hessenberg_eigenvalues(&mut h, 4, &mut [0.0; 4], &mut [0.0; 4]),
+        Err(Error::NoConvergence {
+            reason: "Francis QR"
+        })
+    );
+}
+
+#[test]
+fn cyclic_permutation_requires_exceptional_shifts() {
+    // Given a three-cycle, when solved, then return the cube roots of one.
+    let mut h = [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+    let mut re = [0.0_f64; 3];
+    let mut im = [0.0_f64; 3];
+    assert_eq!(hessenberg_eigenvalues(&mut h, 3, &mut re, &mut im), Ok(()));
+    for (actual, expected) in re.iter().zip([-0.5, -0.5, 1.0]) {
+        assert!((actual - expected).abs() < 1e-14);
+    }
+    for (actual, expected) in im
+        .iter()
+        .zip([-libm::sqrt(3.0) / 2.0, libm::sqrt(3.0) / 2.0, 0.0])
+    {
+        assert!((actual - expected).abs() < 1e-14);
+    }
+}

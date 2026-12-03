@@ -7,3 +7,5 @@ Added thread and example tests first. Initial collection fails because the C lib
 Example tests fail on missing documentation as expected. The example now uses integer power-series arithmetic so it needs only package and sys imports.
 Wrote the full API document, captured example output from a run, and added the requested README, changelog, and row-table entries.
 Completed API tables and captured the exact example output. Corrected shell quoting before the documentation generation.
+New example runs with exact C output. Ruff checks pass. The full Python run exposes existing failures in part1/part2 and replay coverage; those files are outside this row.
+Fixed the new API-table test to exclude the error-field table. Running focused checks again while the project gate runs.

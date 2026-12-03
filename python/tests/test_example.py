@@ -52,5 +52,6 @@ def test_document_covers_public_api() -> None:
     for section in ("Status", "Why ctypes", "Setup", "API", "Threads", "Equal bits", "Example"):
         assert f"## {section}\n" in document
     api = document.split("## API\n", 1)[1].split("## Threads\n", 1)[0]
+    api = api.split("Each `ChebError` has these fields:", 1)[0]
     names = set(re.findall(r"^\| `([a-zA-Z_][a-zA-Z_0-9]*)` \|", api, re.MULTILINE))
     assert names == set(rc.__all__)

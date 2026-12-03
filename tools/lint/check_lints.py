@@ -161,55 +161,63 @@ def exceptions(text: str) -> tuple[int, list[str]]:
     return count, faults
 
 
-def check(root: Path) -> list[str]:
-    """Return one path and fault for each violation."""
-    faults = []
+class LintCheck:
+    """Check one repository and collect diagnostics in their check order."""
 
-    def fault(path: str, message: str) -> None:
-        faults.append(f"check_lints: {path}: {message}")
+    def __init__(self, root: Path) -> None:
+        """Set the repository root and its source paths."""
+        self.root = root
+        self.paths = files(root)
+        self.faults: list[str] = []
 
-    def read(path: str) -> str:
+    def fault(self, path: str, message: str) -> None:
+        self.faults.append(f"check_lints: {path}: {message}")
+
+    def read(self, path: str) -> str:
         try:
-            return (root / path).read_text(encoding="utf-8")
+            return (self.root / path).read_text(encoding="utf-8")
         except OSError as error:
-            fault(path, str(error))
+            self.fault(path, str(error))
             return ""
 
-    def toml(path: str) -> dict:
+    def toml(self, path: str) -> dict:
         try:
-            return tomllib.loads(read(path))
+            return tomllib.loads(self.read(path))
         except tomllib.TOMLDecodeError as error:
-            fault(path, str(error))
+            self.fault(path, str(error))
             return {}
 
-    def check_config() -> None:
+    def check_config(self) -> None:
         """Check the standard configuration files."""
-        cargo = toml("Cargo.toml")
+        cargo = self.toml("Cargo.toml")
         for name, expected in TABLES.items():
             if cargo.get("workspace", {}).get("lints", {}).get(name) != tomllib.loads(expected):
-                fault("Cargo.toml", f"workspace.lints.{name} differs from standard")
+                self.fault("Cargo.toml", f"workspace.lints.{name} differs from standard")
             block = re.search(
-                rf"(?m)^\[workspace\.lints\.{name}\]\s*\n([^\[]*)", read("Cargo.toml")
+                rf"(?m)^\[workspace\.lints\.{name}\]\s*\n([^\[]*)", self.read("Cargo.toml")
             )
             if not block or lines(block[1]) != lines(expected):
-                fault("Cargo.toml", f"workspace.lints.{name} lines differ from standard")
-        for path in paths:
+                self.fault("Cargo.toml", f"workspace.lints.{name} lines differ from standard")
+        for path in self.paths:
             if path.name == "Cargo.toml":
-                name = path.relative_to(root).as_posix()
-                if toml(name).get("lints") != {"workspace": True}:
-                    fault(name, "use only [lints] workspace = true")
-        if not re.search(r"#!\[forbid\(unsafe_code\)\]", rust_mask(read("src/lib.rs"))):
-            fault("src/lib.rs", "missing forbid(unsafe_code)")
-        for path, expected in TEXTS.items():
-            if lines(read(path)) != lines(expected):
-                fault(path, "configuration differs from standard")
-        try:
-            if json.loads(read("tools/lint/tsconfig.lint.json")) != TSCONFIG:
-                fault("tools/lint/tsconfig.lint.json", "configuration differs from standard")
-        except json.JSONDecodeError as error:
-            fault("tools/lint/tsconfig.lint.json", str(error))
+                name = path.relative_to(self.root).as_posix()
+                if self.toml(name).get("lints") != {"workspace": True}:
+                    self.fault(name, "use only [lints] workspace = true")
 
-    def check_comments(path: Path, name: str) -> None:
+    def check_language_config(self) -> None:
+        """Check Rust safety and the other language configurations."""
+        if not re.search(r"#!\[forbid\(unsafe_code\)\]", rust_mask(self.read("src/lib.rs"))):
+            self.fault("src/lib.rs", "missing forbid(unsafe_code)")
+        for path, expected in TEXTS.items():
+            if lines(self.read(path)) != lines(expected):
+                self.fault(path, "configuration differs from standard")
+        try:
+            if json.loads(self.read("tools/lint/tsconfig.lint.json")) != TSCONFIG:
+                self.fault("tools/lint/tsconfig.lint.json", "configuration differs from standard")
+        except json.JSONDecodeError as error:
+            self.fault("tools/lint/tsconfig.lint.json", str(error))
+
+    def check_comments(self, path: Path, name: str) -> None:
         """Reject Python suppression comments."""
         try:
             with path.open("rb") as stream:
@@ -218,16 +226,16 @@ def check(root: Path) -> list[str]:
                     and re.search(r"#\s*noqa\b", token.string, re.IGNORECASE)
                     for token in tokenize.tokenize(stream.readline)
                 ):
-                    fault(name, "noqa comment is forbidden")
+                    self.fault(name, "noqa comment is forbidden")
         except (SyntaxError, tokenize.TokenError) as error:
-            fault(name, str(error))
+            self.fault(name, str(error))
 
-    def scan_sources() -> tuple[dict[str, int], list[str]]:
-        """Count exceptions and collect Python paths."""
+    def scan_sources(self) -> tuple[dict[str, int], list[str]]:
+        """Count exceptions and collect Python self.paths."""
         actual = {}
         python_files = []
-        for path in paths:
-            name = path.relative_to(root).as_posix()
+        for path in self.paths:
+            name = path.relative_to(self.root).as_posix()
             if path.suffix not in {
                 ".rs",
                 ".py",
@@ -241,16 +249,16 @@ def check(root: Path) -> list[str]:
                 ".ts",
             }:
                 continue
-            text = read(name)
+            text = self.read(name)
             count = 0
             if path.suffix == ".rs":
                 count, errors = exceptions(text)
                 for error in errors:
-                    fault(name, error)
+                    self.fault(name, error)
             if path.suffix == ".py":
                 if name.startswith(("tools/", "tests/")):
                     python_files.append(name)
-                check_comments(path, name)
+                self.check_comments(path, name)
             else:
                 count += len(
                     re.findall(r"\bNOLINT(?:NEXTLINE)?\b|\bcppcheck-suppress\b|//\s*nolint:", text)
@@ -259,10 +267,10 @@ def check(root: Path) -> list[str]:
                 actual[name] = count
         return actual, python_files
 
-    def check_baseline(actual: dict[str, int]) -> None:
+    def check_baseline(self, actual: dict[str, int]) -> None:
         """Compare exception counts with their baseline."""
         baseline = {}
-        for line in lines(read("tools/lint/baseline.txt")):
+        for line in lines(self.read("tools/lint/baseline.txt")):
             fields = line.split()
             if (
                 len(fields) != 2
@@ -270,19 +278,20 @@ def check(root: Path) -> list[str]:
                 or int(fields[1]) < 1
                 or fields[0] in baseline
             ):
-                fault("tools/lint/baseline.txt", f"invalid or duplicate entry: {line}")
+                self.fault("tools/lint/baseline.txt", f"invalid or duplicate entry: {line}")
             else:
                 baseline[fields[0]] = int(fields[1])
         for name in sorted(actual.keys() | baseline.keys()):
             if actual.get(name, 0) != baseline.get(name, 0):
-                fault(
+                self.fault(
                     name,
-                    f"exception count {actual.get(name, 0)} differs from baseline {baseline.get(name, 0)}",
+                    f"exception count {actual.get(name, 0)} "
+                    f"differs from baseline {baseline.get(name, 0)}",
                 )
 
-    def check_ruff(python_files: list[str]) -> None:
+    def check_ruff(self, python_files: list[str]) -> None:
         """Compare Ruff findings with the recorded pairs."""
-        ruff = toml("tools/lint/ruff-baseline.toml")
+        ruff = self.toml("tools/lint/ruff-baseline.toml")
         ignores = ruff.get("lint", {}).get("extend-per-file-ignores", {})
         if (
             set(ruff) != {"extend", "lint"}
@@ -296,10 +305,11 @@ def check(root: Path) -> list[str]:
                 for codes in ignores.values()
             )
         ):
-            fault("tools/lint/ruff-baseline.toml", "invalid baseline structure")
+            self.fault("tools/lint/ruff-baseline.toml", "invalid baseline structure")
         elif executable := shutil.which("ruff"):
+            # Resolve the fixed tool name with PATH; pass each repo path as one argument.
             result = subprocess.run(
-                [
+                args=[
                     executable,
                     "check",
                     "--config",
@@ -308,36 +318,40 @@ def check(root: Path) -> list[str]:
                     "json",
                     *python_files,
                 ],
-                cwd=root,
+                cwd=self.root,
                 capture_output=True,
                 text=True,
                 check=False,
             )
             if result.returncode not in {0, 1}:
-                fault("tools/lint/ruff-baseline.toml", f"ruff failed: {result.stderr.strip()}")
+                self.fault("tools/lint/ruff-baseline.toml", f"ruff failed: {result.stderr.strip()}")
                 return
             try:
                 observed = {
-                    (Path(item["filename"]).relative_to(root).as_posix(), item["code"])
+                    (Path(item["filename"]).relative_to(self.root).as_posix(), item["code"])
                     for item in json.loads(result.stdout)
                 }
                 recorded = {(name, code) for name, codes in ignores.items() for code in codes}
                 if observed != recorded:
-                    fault(
+                    self.fault(
                         "tools/lint/ruff-baseline.toml",
                         f"ruff pairs differ: {sorted(observed ^ recorded)}",
                     )
             except (ValueError, KeyError, TypeError) as error:
-                fault("tools/lint/ruff-baseline.toml", f"ruff failed: {error}")
+                self.fault("tools/lint/ruff-baseline.toml", f"ruff failed: {error}")
 
-    paths = files(root)
-    check_config()
-    actual, python_files = scan_sources()
-    check_baseline(actual)
-    check_ruff(python_files)
-    if not faults:
+
+def check(root: Path) -> list[str]:
+    """Return one path and fault for each violation."""
+    checker = LintCheck(root)
+    checker.check_config()
+    checker.check_language_config()
+    actual, python_files = checker.scan_sources()
+    checker.check_baseline(actual)
+    checker.check_ruff(python_files)
+    if not checker.faults:
         print(f"lint standard v1: ok, {sum(actual.values())} baseline exceptions")
-    return faults
+    return checker.faults
 
 
 def self_test() -> bool:

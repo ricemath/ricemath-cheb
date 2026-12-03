@@ -54,21 +54,9 @@ MAX_POINTS = 4097
 X_DROP = 1e-9
 KINDS = ("first", "second")
 X_UNIT = [
-    -1.0,
-    -0.96875,
-    -0.875,
-    -0.7,
-    -0.375,
-    -0.125,
-    0.0,
-    0.0625,
-    0.3,
-    0.5,
-    0.75,
-    0.9375,
-    0.999,
-    1.0,
-]
+             -1.0, -0.96875, -0.875, -0.7, -0.375, -0.125, 0.0, 0.0625, 0.3, 0.5, 0.75, 0.9375,
+             0.999, 1.0,
+         ]
 
 
 Scalar = int | float | Fraction | mpmath.mpf
@@ -541,19 +529,8 @@ def coeff_rows(kind_t: str, notes: list[str]) -> Rows:
                              / (eps * float(vscale + dscale) * sq))
                     rows.append(
                         [
-                            name,
-                            fmt(a),
-                            fmt(b),
-                            kind,
-                            str(n),
-                            flist(vals),
-                            flist(c),
-                            fmt(vscale),
-                            fmt(csum),
-                            fmt(dscale),
-                            None,
-                            None,
-                            None,
+                            name, fmt(a), fmt(b), kind, str(n), flist(vals), flist(c), fmt(vscale),
+                            fmt(csum), fmt(dscale), None, None, None,
                         ]
                     )
     ks = [str(kfac(wvc, 16)), str(kfac(wcv, 16)), str(kfac(wf, 16))]
@@ -627,16 +604,8 @@ def eval_rows(kind_t: str, notes: list[str]) -> Rows:
                 worst = max(worst, abs(float(y) - float(o)) / unit)
                 rows.append(
                     [
-                        f"{pattern}{n}",
-                        fmt(a),
-                        fmt(b),
-                        fmt(t),
-                        flist(c),
-                        fmt(o),
-                        mpmath.nstr(o, 30),
-                        fmt(csum),
-                        fmt(dsum * s),
-                        None,
+                        f"{pattern}{n}", fmt(a), fmt(b), fmt(t), flist(c), fmt(o),
+                        mpmath.nstr(o, 30), fmt(csum), fmt(dsum * s), None,
                     ]
                 )
     k = str(kfac(worst, 16))
@@ -732,15 +701,8 @@ def interp_rows(kind_t: str, notes: list[str]) -> Rows:
                 worst[kind] = max(worst[kind], abs(float(y) - float(o)) / (eps * float(lam)))
                 rows.append(
                     [
-                        kind,
-                        name,
-                        str(n),
-                        fmt(x),
-                        flist(vals),
-                        fmt(o),
-                        mpmath.nstr(o, 30),
-                        fmt(lam),
-                        None,
+                        kind, name, str(n), fmt(x), flist(vals), fmt(o), mpmath.nstr(o, 30),
+                        fmt(lam), None,
                     ]
                 )
     ks = {k: str(kfac(v, 32)) for k, v in worst.items()}
@@ -759,17 +721,12 @@ def tols(kind_t: str) -> list[float]:
     return [2.0**-43, 2.0**-20] if kind_t == "f64" else [2.0**-19, 2.0**-10]
 
 
-ADAPT_CASES = [  # name, a, b, cap
-    ("const3", -1.0, 1.0, 33),
-    ("line", 0.0, 4.0, 33),
-    ("poly5", -1.0, 1.0, 65),
-    ("exp", -1.0, 1.0, 129),
-    ("exp", 0.0, 4.0, 129),
-    ("osc", 0.0, 2.0, 257),
-    ("nearpole", -1.0, 1.0, 513),
-    ("runge", -1.0, 1.0, 1025),
-    ("abs", -1.0, 1.0, 129),
-]
+ADAPT_CASES = [
+                  ("const3", -1.0, 1.0, 33), ("line", 0.0, 4.0, 33), ("poly5", -1.0, 1.0, 65),
+                  ("exp", -1.0, 1.0, 129), ("exp", 0.0, 4.0, 129), ("osc", 0.0, 2.0, 257),
+                  ("nearpole", -1.0, 1.0, 513), ("runge", -1.0, 1.0, 1025),
+                  ("abs", -1.0, 1.0, 129),
+              ]
 
 
 def sizes_for(cap: int) -> list[int]:
@@ -861,18 +818,8 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
             if nf is None:
                 rows.append(
                     [
-                        name,
-                        fmt(a),
-                        fmt(b),
-                        fmt(tol),
-                        str(cap),
-                        "-",
-                        "-",
-                        "-",
-                        flist(ts),
-                        flist(ft),
-                        "-",
-                        "NoConvergence",
+                        name, fmt(a), fmt(b), fmt(tol), str(cap), "-", "-", "-", flist(ts),
+                        flist(ft), "-", "NoConvergence",
                     ]
                 )
                 continue
@@ -905,18 +852,8 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
             bound = max(4 * e_tr, 4 * e_np, 32 * math.sqrt(nf) * eps * vs)
             rows.append(
                 [
-                    name,
-                    fmt(a),
-                    fmt(b),
-                    fmt(tol),
-                    str(cap),
-                    str(nf),
-                    str(l_lo),
-                    str(l_hi),
-                    flist(ts),
-                    flist(ft),
-                    fmt(bound),
-                    "-",
+                    name, fmt(a), fmt(b), fmt(tol), str(cap), str(nf), str(l_lo), str(l_hi),
+                    flist(ts), flist(ft), fmt(bound), "-",
                 ]
             )
     # error rows: bad tol, short slices (the error column names the input)
@@ -930,18 +867,8 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
     ):
         rows.append(
             [
-                "exp",
-                fmt(-1.0),
-                fmt(1.0),
-                fmt(tol) if not math.isnan(tol) else "nan",
-                f"{cap}/{work}",
-                "-",
-                "-",
-                "-",
-                "-",
-                "-",
-                "-",
-                err,
+                "exp", fmt(-1.0), fmt(1.0), fmt(tol) if not math.isnan(tol) else "nan",
+                f"{cap}/{work}", "-", "-", "-", "-", "-", "-", err,
             ]
         )
     return rows
@@ -1064,14 +991,8 @@ def calc_rows(kind_t: str, notes: list[str]) -> Rows:
                 )
                 rows.append(
                     [
-                        op,
-                        f"{pattern}{n}",
-                        fmt(a),
-                        fmt(b),
-                        flist(c),
-                        flist(float(v) for v in o),
-                        fmt(unit),
-                        None,
+                        op, f"{pattern}{n}", fmt(a), fmt(b), flist(c),
+                        flist((float(v) for v in o)), fmt(unit), None,
                     ]
                 )
     ks = {k: str(kfac(v, 16)) for k, v in worst.items()}
@@ -1087,13 +1008,10 @@ def calc_rows(kind_t: str, notes: list[str]) -> Rows:
 
 
 ALG_PAIRS = [
-    (("mixed", 1), ("decay", 1)),
-    (("mixed", 5), ("decay", 3)),
-    (("mixed", 16), ("decay", 16)),
-    (("decay", 50), ("mixed", 7)),
-    (("unit", 4), ("unit", 6)),
-    (("mixed", 30), ("mixed", 30)),
-]
+                (("mixed", 1), ("decay", 1)), (("mixed", 5), ("decay", 3)),
+                (("mixed", 16), ("decay", 16)), (("decay", 50), ("mixed", 7)),
+                (("unit", 4), ("unit", 6)), (("mixed", 30), ("mixed", 30)),
+            ]
 
 
 def product_exact(a: Sequence[Scalar], b: Sequence[Scalar]) -> list[Fraction]:
@@ -1134,14 +1052,9 @@ def alg_rows(kind_t: str, notes: list[str]) -> Rows:
         add = [Fraction(a[k] if k < na else 0) + Fraction(b[k] if k < nb else 0) for k in range(ln)]
         rows.append(
             [
-                "add",
-                f"{pa}{na}+{pb}{nb}",
-                flist(a),
-                flist(b),
-                str(ln),
-                flist(float(v) for v in add),
-                fmt(eps * max(abs(float(v)) for v in add) if any(add) else eps),
-                "2",
+                "add", f"{pa}{na}+{pb}{nb}", flist(a), flist(b), str(ln),
+                flist((float(v) for v in add)),
+                fmt(eps * max((abs(float(v)) for v in add)) if any(add) else eps), "2",
             ]
         )
         full = product_exact(a, b)
@@ -1341,16 +1254,8 @@ def roots_rows(kind_t: str, notes: list[str], mats: list[tuple[str, np.ndarray]]
             units = [eps * (float(half) * cd + abs(float(mid)) + float(half)) for cd in conds]
             rows.append(
                 [
-                    name,
-                    fmt(a),
-                    fmt(b),
-                    flist(c),
-                    str(d),
-                    str(len(rs)),
-                    flist(rt),
-                    flist(units),
-                    kset,
-                    "-",
+                    name, fmt(a), fmt(b), flist(c), str(d), str(len(rs)), flist(rt), flist(units),
+                    kset, "-",
                 ]
             )
         if (
@@ -1740,19 +1645,8 @@ def main(args: argparse.Namespace) -> None:
                     versions,
                     f"{kind} values and Chebyshev coefficients",
                     [
-                        "function",
-                        "a",
-                        "b",
-                        "kind",
-                        "n",
-                        "values",
-                        "coeffs",
-                        "vscale",
-                        "csum",
-                        "dscale",
-                        "k_vc",
-                        "k_cv",
-                        "k_f",
+                        "function", "a", "b", "kind", "n", "values", "coeffs", "vscale", "csum",
+                        "dscale", "k_vc", "k_cv", "k_f",
                     ],
                     COEFF_RULES,
                     notes,
@@ -1799,18 +1693,8 @@ def main(args: argparse.Namespace) -> None:
                     versions,
                     f"{kind} adaptive construction",
                     [
-                        "function",
-                        "a",
-                        "b",
-                        "tol",
-                        "cap",
-                        "n_final",
-                        "l_lo",
-                        "l_hi",
-                        "ts",
-                        "fts",
-                        "bound",
-                        "error",
+                        "function", "a", "b", "tol", "cap", "n_final", "l_lo", "l_hi", "ts", "fts",
+                        "bound", "error",
                     ],
                     ADAPT_RULES,
                     notes,

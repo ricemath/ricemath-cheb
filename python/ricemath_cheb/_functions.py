@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """The public functions, made from the table `PROTOTYPES`."""
 
 from __future__ import annotations

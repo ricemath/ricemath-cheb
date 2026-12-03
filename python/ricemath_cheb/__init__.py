@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Python binding of the ricemath_cheb C library, with ctypes. Standard library only."""
 
 from ricemath_cheb._errors import (

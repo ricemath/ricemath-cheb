@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 """Tests of the package: result bits against the Rust core, errors, stubs, version, loader."""
 
 from __future__ import annotations

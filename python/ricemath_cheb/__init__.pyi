@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Kevin J. Rice
 import enum
 from collections.abc import MutableSequence, Sequence
 

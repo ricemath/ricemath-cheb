@@ -22,7 +22,8 @@ def test_threads_equal_serial_bits() -> None:
     """Given 8 threads, when each R row runs 4 times, then serial bits and errors match."""
     start = monotonic()
     rows, end = read_rows()
-    assert rows and len(rows) == end
+    assert rows
+    assert len(rows) == end
     for kind in ("f64", "f32"):
         assert {row.name for row in rows if row.kind == kind} == set(FUNCTIONS)
     serial = [outcome(row) for row in rows]

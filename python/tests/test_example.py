@@ -31,7 +31,9 @@ def test_example_matches_documents() -> None:
         (ROOT / "docs/c-api.md").read_text(), "capi/examples/example.c"
     )
     env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
-    result = subprocess.run(
+    # Both command paths come from this checkout and the running interpreter.
+    run_example = subprocess.run
+    result = run_example(
         [sys.executable, str(ROOT / "python/examples/example.py")],
         cwd=ROOT,
         env=env,

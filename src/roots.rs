@@ -276,6 +276,7 @@ pub fn series_extrema<T: Float>(
 #[cfg(test)]
 mod tests {
     use super::{insert_sorted, polish, value_derivative};
+    use crate::Float;
 
     #[test]
     fn newton_keeps_only_in_range_improvements() {
@@ -315,8 +316,8 @@ mod tests {
                 (value, derivative)
             );
             assert_eq!(
-                value_derivative(&[1.0_f32, 2.0, 3.0, 4.0, 5.0], 8.0, x as f32),
-                (value as f32 / 8.0, derivative as f32 / 8.0)
+                value_derivative(&[1.0_f32, 2.0, 3.0, 4.0, 5.0], 8.0, f32::from_f64(x)),
+                (f32::from_f64(value) / 8.0, f32::from_f64(derivative) / 8.0)
             );
         }
     }

@@ -148,6 +148,8 @@ Use separate mutable outputs and work arrays for calls in progress.
 Do not change an input sequence while another thread copies it.
 `python/tests/test_threads.py` uses eight workers. Each R record runs four times.
 Results match serial bits, and errors match class, status, and name.
+For the eight routines added after the reference emitter, the test reuses
+derivative R arguments and also checks empty coefficient arrays in both precisions.
 The test must finish in less than 20 seconds.
 
 ## Equal bits

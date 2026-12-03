@@ -9,3 +9,4 @@ Wrote the full API document, captured example output from a run, and added the r
 Completed API tables and captured the exact example output. Corrected shell quoting before the documentation generation.
 New example runs with exact C output. Ruff checks pass. The full Python run exposes existing failures in part1/part2 and replay coverage; those files are outside this row.
 Fixed the new API-table test to exclude the error-field table. Running focused checks again while the project gate runs.
+Focused tests pass in 5.10 s, including the thread test in 4.83 s. Added thread coverage for all eight later exports using existing R inputs and empty-array edge cases.

@@ -66,6 +66,30 @@ fn probe_iteration_limit() {
         }
         let input = h;
         let result = hessenberg_eigenvalues(&mut h, 3, &mut [0.0; 3], &mut [0.0; 3]);
-        assert!(!matches!(result, Err(Error::NoConvergence { .. })), "{input:?}");
+        assert!(
+            !matches!(result, Err(Error::NoConvergence { .. })),
+            "{input:?}"
+        );
+    }
+}
+
+#[test]
+fn tiny_splits_are_cleared_after_single_and_pair_deflation() {
+    // Given tiny splits above a scalar and a pair, when deflated, then both splits are zero.
+    let mut h = [0.0_f64; 36];
+    for diagonal in h.iter_mut().step_by(7) {
+        *diagonal = 1.0;
+    }
+    for index in [6, 27] {
+        *h.get_mut(index).unwrap() = f64::EPSILON;
+    }
+    *h.get_mut(29).unwrap() = -1.0;
+    *h.get_mut(34).unwrap() = 1.0;
+    assert_eq!(
+        hessenberg_eigenvalues(&mut h, 6, &mut [0.0; 6], &mut [0.0; 6]),
+        Ok(())
+    );
+    for index in [6, 27] {
+        assert_eq!(h.get(index).copied(), Some(0.0));
     }
 }

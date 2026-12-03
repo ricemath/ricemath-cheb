@@ -117,11 +117,8 @@ def dense_sets(cases: list[tuple[str, int]]) -> list[tuple[str, int]]:
     if DENSITY == 1:
         return cases
     patterns = dict.fromkeys(pattern for pattern, _ in cases)
-    return [
-        (pattern, n)
-        for pattern in patterns
-        for n in dense_grid([n for p, n in cases if p == pattern], DENSITY)
-    ]
+    return [(pattern, n) for pattern in patterns
+            for n in dense_grid([n for p, n in cases if p == pattern], DENSITY)]
 
 
 def dense_pairs(na: int, nb: int) -> list[tuple[int, int]]:
@@ -136,9 +133,8 @@ def dense_intervals(intervals: list[tuple[float, float]]) -> list[tuple[float, f
     """Keep each interval and add intervals with the same left end and shorter widths."""
     if DENSITY == 1:
         return intervals
-    return [
-        (a, a + (b - a) * width) for a, b in intervals for width in dense_grid([0.5, 1.0], DENSITY)
-    ]
+    return [(a, a + (b - a) * width) for a, b in intervals
+            for width in dense_grid([0.5, 1.0], DENSITY)]
 
 
 # ---------------------------------------------------------------- number text
@@ -418,14 +414,8 @@ def bary_weights_mp(kind: str, n: int) -> list[mpmath.mpf]:
 
 
 COEFF_SIZES = {
-    "const3": [1, 2, 17],
-    "line": [2, 3, 17],
-    "poly5": [6, 9, 33],
-    "exp": [1, 5, 17, 33],
-    "runge": [17, 65, 129, 1025],
-    "nearpole": [33, 129],
-    "abs": [16, 17],
-    "osc": [17, 33],
+    "const3": [1, 2, 17], "line": [2, 3, 17], "poly5": [6, 9, 33], "exp": [1, 5, 17, 33],
+    "runge": [17, 65, 129, 1025], "nearpole": [33, 129], "abs": [16, 17], "osc": [17, 33],
 }
 
 
@@ -475,12 +465,8 @@ def exp_cheb_closed(n: int, kind: str, a: Scalar, b: Scalar) -> list[mpmath.mpf]
             if k == 0:
                 out.append(s(0) + mpmath.fsum((-1) ** j * s(2 * j * n) for j in range(1, 60)))
             else:
-                out.append(
-                    s(k)
-                    + mpmath.fsum(
-                        (-1) ** j * (s(2 * j * n - k) + s(2 * j * n + k)) for j in range(1, 60)
-                    )
-                )
+                out.append(s(k) + mpmath.fsum((-1) ** j * (s(2 * j * n - k) + s(2 * j * n + k))
+                                              for j in range(1, 60)))
     return out
 
 
@@ -497,12 +483,8 @@ def check_coefficients(
     if name in ("const3", "line", "poly5") and n > {"const3": 0, "line": 1, "poly5": 5}[name]:
         exact = poly_cheb(name, a, b)
         for k in range(n):
-            check_close(
-                f"{name} {kind} n={n} c_{k}",
-                c[k],
-                exact[k] if k < len(exact) else 0,
-                abs(c[0]),
-            )
+            check_close(f"{name} {kind} n={n} c_{k}", c[k],
+                        exact[k] if k < len(exact) else 0, abs(c[0]))
 
 
 def coeff_rows(kind_t: str, notes: list[str]) -> Rows:
@@ -551,18 +533,12 @@ def coeff_rows(kind_t: str, notes: list[str]) -> Rows:
                     cin = np.array([rnd(float(v), kind_t) for v in c], dtype=dt)
                     xt = nodes_t(kind, n, dt)
                     vt = clenshaw_t(cin, xt, dt)
-                    wcv = max(
-                        wcv,
-                        max(abs(float(vt[j]) - float(vals[j])) for j in range(n))
-                        / (eps * float(csum) * sq),
-                    )
+                    wcv = max(wcv, max(abs(float(vt[j]) - float(vals[j])) for j in range(n))
+                              / (eps * float(csum) * sq))
                     tt = map_t(xt, rnd(a, kind_t), rnd(b, kind_t), dt)
                     cf = dct_t(kind, f_t(name, tt, dt), dt)
-                    wf = max(
-                        wf,
-                        max(abs(float(cf[k]) - float(c[k])) for k in range(n))
-                        / (eps * float(vscale + dscale) * sq),
-                    )
+                    wf = max(wf, max(abs(float(cf[k]) - float(c[k])) for k in range(n))
+                             / (eps * float(vscale + dscale) * sq))
                     rows.append(
                         [
                             name,
@@ -593,16 +569,11 @@ def coeff_rows(kind_t: str, notes: list[str]) -> Rows:
 def poly_cheb(name: str, a: Scalar, b: Scalar) -> list[mpmath.mpf]:
     """Route S: exact Chebyshev coefficients of the polynomial test functions on [a, b] (sympy)."""
     x = sympy.Symbol("x")
-    a, b = (
-        sympy.Rational(Fraction(a).numerator, Fraction(a).denominator),
-        sympy.Rational(Fraction(b).numerator, Fraction(b).denominator),
-    )
+    a, b = sympy.Rational(Fraction(a).numerator, Fraction(a).denominator), \
+        sympy.Rational(Fraction(b).numerator, Fraction(b).denominator)
     t = (a + b) / 2 + (b - a) / 2 * x
-    expr = {
-        "const3": 3 + 0 * x,
-        "line": 2 * t - 1,
-        "poly5": t**5 - 2 * t**3 + sympy.Rational(1, 2) * t,
-    }[name]
+    expr = {"const3": 3 + 0 * x, "line": 2 * t - 1,
+            "poly5": t**5 - 2 * t**3 + sympy.Rational(1, 2) * t}[name]
     poly = sympy.Poly(sympy.expand(expr), x)
     co = [
         Fraction(int(sympy.fraction(v)[0]), int(sympy.fraction(v)[1]))
@@ -623,11 +594,8 @@ def coeff_set(pattern: str, n: int) -> list[float]:
     return [1.0 if k == n - 1 else 0.0 for k in range(n)]  # unit: T_{n-1}
 
 
-EVAL_SETS = (
-    [("mixed", n) for n in (1, 2, 5, 16, 50)]
-    + [("decay", n) for n in (2, 5, 16, 50)]
-    + [("unit", n) for n in (1, 2, 8, 41)]
-)
+EVAL_SETS = [("mixed", n) for n in (1, 2, 5, 16, 50)] + [("decay", n) for n in (2, 5, 16, 50)] + \
+    [("unit", n) for n in (1, 2, 8, 41)]
 EVAL_INTERVALS = [(-1.0, 1.0), (0.0, 4.0), (-3.0, -2.5), (1000.0, 1001.0)]
 
 
@@ -683,12 +651,8 @@ def eval_rows(kind_t: str, notes: list[str]) -> Rows:
 # Barycentric interpolation fixtures.
 
 
-INTERP_CASES = (
-    [("exp", n) for n in (1, 2, 5, 17)]
-    + [("runge", n) for n in (17, 65)]
-    + [("abs", n) for n in (16, 17)]
-    + [("poly5", n) for n in (6, 9)]
-)
+INTERP_CASES = [("exp", n) for n in (1, 2, 5, 17)] + [("runge", n) for n in (17, 65)] + \
+    [("abs", n) for n in (16, 17)] + [("poly5", n) for n in (6, 9)]
 X_INTERP = [-1.0, -0.999, -0.7, -0.3, 0.0, 0.123, 0.5, 0.9, 1.0, 0.70710678118654757]
 
 
@@ -746,11 +710,8 @@ def interp_rows(kind_t: str, notes: list[str]) -> Rows:
             xs = nodes_mp(kind, n)
             vals = [f_mp(name, x) for x in xs]
             vin = np.array([rnd(float(v), kind_t) for v in vals], dtype=dt)
-            denominators = (
-                [mpmath.fprod(xs[j] - xs[i] for i in range(n) if i != j) for j in range(n)]
-                if DENSITY > 1
-                else None
-            )
+            denominators = ([mpmath.fprod(xs[j] - xs[i] for i in range(n) if i != j)
+                             for j in range(n)] if DENSITY > 1 else None)
             for x0 in dense_grid(X_INTERP, DENSITY):
                 x = mpf(rnd(x0, kind_t))
                 # Route S below still uses the barycentric second form.
@@ -785,11 +746,8 @@ def interp_rows(kind_t: str, notes: list[str]) -> Rows:
     ks = {k: str(kfac(v, 32)) for k, v in worst.items()}
     for r in rows:
         r[8] = ks[r[0]]
-    notes.append(
-        "largest straight-float error of the barycentric formula: "
-        + ", ".join(f"{k} {v:.2f}" for k, v in worst.items())
-        + " (units of eps * lam)"
-    )
+    notes.append("largest straight-float error of the barycentric formula: " +
+                 ", ".join(f"{k} {v:.2f}" for k, v in worst.items()) + " (units of eps * lam)")
     return rows
 
 
@@ -882,11 +840,8 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
     """Build the adaptive fixture rows."""
     dt, eps = DT[kind_t], EPS[kind_t]
     rows = []
-    cases = [
-        (name, a, b, cap)
-        for name, a0, b0, cap in ADAPT_CASES
-        for a, b in dense_intervals([(a0, b0)])
-    ]
+    cases = [(name, a, b, cap) for name, a0, b0, cap in ADAPT_CASES
+             for a, b in dense_intervals([(a0, b0)])]
     for name, a, b, cap in cases:
         for tol in dense_grid(tols(kind_t), DENSITY):
             nf, c, vs, th, ratios = adaptive_mp(name, (a, b), tol, cap, eps)
@@ -995,11 +950,8 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
 # ---------------------------------------------------------------- calculus.tsv
 
 
-CALC_SETS = (
-    [("mixed", n) for n in (1, 2, 5, 16, 50)]
-    + [("decay", n) for n in (3, 16, 50)]
-    + [("unit", n) for n in (1, 2, 7, 30)]
-)
+CALC_SETS = [("mixed", n) for n in (1, 2, 5, 16, 50)] + [("decay", n) for n in (3, 16, 50)] + \
+    [("unit", n) for n in (1, 2, 7, 30)]
 CALC_INTERVALS = [(-1.0, 1.0), (0.0, 4.0), (1000.0, 1001.0)]
 
 
@@ -1174,11 +1126,8 @@ def alg_rows(kind_t: str, notes: list[str]) -> Rows:
     """Build the alg fixture rows."""
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    pairs = [
-        ((pa, na), (pb, nb))
-        for (pa, na0), (pb, nb0) in ALG_PAIRS
-        for na, nb in dense_pairs(na0, nb0)
-    ]
+    pairs = [((pa, na), (pb, nb)) for (pa, na0), (pb, nb0) in ALG_PAIRS
+             for na, nb in dense_pairs(na0, nb0)]
     for (pa, na), (pb, nb) in dict.fromkeys(pairs):
         a, b = coeff_set(pa, na), coeff_set(pb, nb)
         ln = max(na, nb)
@@ -1218,18 +1167,8 @@ def alg_rows(kind_t: str, notes: list[str]) -> Rows:
             o = [full[k] if k < len(full) else Fraction(0) for k in range(out_len)]
             y = product_t(a, b, out_len, dt)
             worst = max(worst, max(abs(float(y[k]) - float(o[k])) for k in range(out_len)) / unit)
-            rows.append(
-                [
-                    "multiply",
-                    f"{pa}{na}*{pb}{nb}",
-                    flist(a),
-                    flist(b),
-                    str(out_len),
-                    flist(float(v) for v in o),
-                    fmt(unit),
-                    None,
-                ]
-            )
+            rows.append(["multiply", f"{pa}{na}*{pb}{nb}", flist(a), flist(b), str(out_len),
+                         flist(float(v) for v in o), fmt(unit), None])
     k = str(kfac(worst, 16))
     for r in rows:
         if r[7] is None:
@@ -1342,9 +1281,8 @@ def real_roots_mp(c: Sequence[Scalar]) -> list[mpmath.mpf]:
         pw.pop()
     if len(pw) == 1:
         return []
-    rs = mpmath.polyroots(
-        [mpf(v.numerator) / v.denominator for v in reversed(pw)], maxsteps=400, extraprec=400
-    )
+    rs = mpmath.polyroots([mpf(v.numerator) / v.denominator for v in reversed(pw)], maxsteps=400,
+                          extraprec=400)
     out = [
         mpmath.re(r) for r in rs if abs(mpmath.im(r)) < mpf(10) ** -40 and -1 <= mpmath.re(r) <= 1
     ]
@@ -1479,17 +1417,10 @@ def eigen_rows(kind_t: str, _notes: list[str], mats: list[tuple[str, np.ndarray]
     cases += [(name, h.tolist()) for name, h in mats]
     if DENSITY > 1:
         # Diagonal shifts preserve the Hessenberg form. Every new matrix runs all routes.
-        cases = [
-            (
-                name if shift == 0 else f"{name}_shift{shift}",
-                [
-                    [v + (shift if i == j else 0) for j, v in enumerate(row)]
-                    for i, row in enumerate(h)
-                ],
-            )
-            for name, h in cases
-            for shift in dense_grid([0.0, 0.5], DENSITY)
-        ]
+        cases = [(name if shift == 0 else f"{name}_shift{shift}",
+                  [[v + (shift if i == j else 0) for j, v in enumerate(row)]
+                   for i, row in enumerate(h)])
+                 for name, h in cases for shift in dense_grid([0.0, 0.5], DENSITY)]
     rows = []
     for name, h in cases:
         n = len(h)
@@ -1531,17 +1462,9 @@ def eigen_rows(kind_t: str, _notes: list[str], mats: list[tuple[str, np.ndarray]
                 worst, error_ratio(abs(complex(got[best]) - complex(ev[i])), eps * normf * conds[i])
             )
         k = max(16 * n, pow2ceil(8 * worst))
-        rows.append(
-            [
-                name,
-                str(n),
-                flist(chain.from_iterable(hr)),
-                flist(mpmath.re(ev[i]) for i in order),
-                flist(mpmath.im(ev[i]) for i in order),
-                flist(eps * normf * conds[i] for i in order),
-                str(k),
-            ]
-        )
+        rows.append([name, str(n), flist(chain.from_iterable(hr)),
+                     flist(mpmath.re(ev[i]) for i in order), flist(mpmath.im(ev[i]) for i in order),
+                     flist(eps * normf * conds[i] for i in order), str(k)])
     return rows
 
 
@@ -1964,11 +1887,9 @@ def write_manifest(files: list[tuple[str | Path, int]], out_dir: str | Path) -> 
     tracked = [*files, (here / "funcs.py", 0), (Path(__file__).resolve(), 0)]
     root = here.parent.parent
     with (Path(out_dir) / "MANIFEST").open("w", encoding="utf-8", newline="\n") as fh:
-        fh.write(
-            "# sha256 of each fixture file and of the generator sources; rows = data rows "
-            "(0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by "
-            "tools/check_fixtures.py.\n"
-        )
+        fh.write("# sha256 of each fixture file and of the generator sources; rows = data rows "
+                 "(0 for a source file). Written by tools/oracle/gen_fixtures.py; checked by "
+                 "tools/check_fixtures.py.\n")
         fh.writelines(
             f"{sha256(path)}  {n}  {os.path.relpath(Path(path).resolve(), root)}\n"
             for path, n in tracked

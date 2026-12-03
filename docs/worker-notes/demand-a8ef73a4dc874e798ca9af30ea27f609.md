@@ -10,3 +10,5 @@ Completed API tables and captured the exact example output. Corrected shell quot
 New example runs with exact C output. Ruff checks pass. The full Python run exposes existing failures in part1/part2 and replay coverage; those files are outside this row.
 Fixed the new API-table test to exclude the error-field table. Running focused checks again while the project gate runs.
 Focused tests pass in 5.10 s, including the thread test in 4.83 s. Added thread coverage for all eight later exports using existing R inputs and empty-array edge cases.
+All three new tests pass in 5.32 s; Ruff check and format pass. Gate passed Rust, C, and WebAssembly, then staticcheck could not write its default cache outside the checkout.
+Restarted the unchanged gate with cache paths in /tmp. Rechecking the full Python suite with concise failure output.

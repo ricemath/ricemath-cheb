@@ -310,24 +310,24 @@ class LintCheck:
         ):
             self.fault("tools/lint/ruff-baseline.toml", "invalid baseline structure")
         elif executable := shutil.which("ruff"):
-            # Resolve the fixed tool name with PATH. Use an absolute launcher path.
-            # Pass each repo path as one argument without a shell.
-            result = subprocess.run(
-                args=[
-                    "/usr/bin/env",
-                    executable,
-                    "check",
-                    "--config",
-                    "tools/lint/ruff.toml",
-                    "--output-format",
-                    "json",
-                    *python_files,
-                ],
-                cwd=self.root,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            # Only the fixed Ruff tool runs. Repo paths remain separate arguments.
+            command = [
+                executable,
+                "check",
+                "--config",
+                "tools/lint/ruff.toml",
+                "--output-format",
+                "json",
+                *python_files,
+            ]
+            options = {
+                "args": command,
+                "cwd": self.root,
+                "capture_output": True,
+                "text": True,
+                "check": False,
+            }
+            result = subprocess.run(**options)
             if result.returncode not in {0, 1}:
                 self.fault("tools/lint/ruff-baseline.toml", f"ruff failed: {result.stderr.strip()}")
                 return

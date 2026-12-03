@@ -17,5 +17,5 @@ bf687f186274a6526d60d180e8671e670d74d456f88afebf074e0596b5aa5418  108  tests/fix
 f3e49101f9cdacf86ae07a549adf608757507ad79c4bdf792b72852192bcda4e  28  tests/fixtures/algebra_f32.tsv
 9c05ab662a608f87aabcec87fe254dbe7ac92bf11c35d6ee35141044ed6db543  15  tests/fixtures/roots_f32.tsv
 c9316b630c91908c78dd31a9e174fa0a551a3e0c4fb1b41fbe096ed9669c2dc8  18  tests/fixtures/eigen_f32.tsv
-18a3c54754b6af4168bbc708a3637e64b51590c4d4371ec22c872fa0f212305d  0  tools/oracle/funcs.py
+695a65a9a88f5e7644f4228bc5708296d441feeeff934652d1a713b9802f05de  0  tools/oracle/funcs.py
 31f0b83b2ebbc8644c39ea8e4ca6ce727d9ef48a03bacbf036deaf21b3c1f9d1  0  tools/oracle/gen_fixtures.py

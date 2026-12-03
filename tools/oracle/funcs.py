@@ -19,6 +19,10 @@ class Arithmetic(Protocol):
         """Add a scalar or an exact constant."""
         ...
 
+    def __radd__(self, other: float, /) -> Self:
+        """Add the scalar to an exact constant."""
+        ...
+
     def __sub__(self, other: Self | float, /) -> Self:
         """Subtract a scalar or an exact constant."""
         ...

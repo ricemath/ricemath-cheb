@@ -28,15 +28,16 @@ def _make(name: str, suffix: str) -> Callable[..., float | None]:
     params = PROTOTYPES[name]
     function = getattr(LIB, f"rm_cheb_{name}{suffix}")
     has_result = any(kind == "O" for _, kind in params)
+    has_count = any(kind == "C" for _, kind in params)
     signature = inspect.Signature(
         [
             inspect.Parameter(
                 pname, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=_ANNOTATIONS[kind]
             )
             for pname, kind in params
-            if kind != "O"
+            if kind not in "OC"
         ],
-        return_annotation="float" if has_result else "None",
+        return_annotation="int" if has_count else ("float" if has_result else "None"),
     )
 
     def call(*args: object, **kwargs: object) -> float | None:
@@ -63,6 +64,8 @@ def _make(name: str, suffix: str) -> Callable[..., float | None]:
             if kind == "M":
                 for index, value in enumerate(holders[pname]):
                     given[pname][index] = value
+        if has_count:
+            return count.value
         return result.value if has_result else None
 
     call.__name__ = call.__qualname__ = f"{name}{suffix}"
@@ -142,7 +145,7 @@ def _make_callback(name: str, suffix: str) -> Callable[..., int | None]:
         def wrapper(t: float, _ctx: object) -> float:
             try:
                 return float(given["f"](t))
-            except BaseException as error:  # noqa-free: saved and raised again below
+            except BaseException as error:
                 saved.append(error)
                 return float("nan")
 

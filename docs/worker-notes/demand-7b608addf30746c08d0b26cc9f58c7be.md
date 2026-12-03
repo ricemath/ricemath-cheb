@@ -4,3 +4,4 @@ I will check representative mutations and record equivalent changes.
 I will keep production code fixed and run the project gate.
 - 2026-12-03T09:44:45Z launcher: no commit for 61 s; 245 s elapsed. Files changed so far: docs/worker-notes/demand-7b608addf30746c08d0b26cc9f58c7be.md, python/ricemath_cheb/__init__.py, python/ricemath_cheb/__init__.pyi, python/ricemath_cheb/_errors.py, python/ricemath_cheb/_functions.py, python/ricemath_cheb/_native.py, python/tests/test_part1.py, python/tests/test_part2.py.
 The mutation tool is installed. The first run needed a target folder; the run now tests 188 mutations with two workers. Added public boundary tests and private helper tests.
+All five new tests pass in under 0.01 seconds. The public checks cover both float types. The first mutation run is still in progress; next I will compare its survivors with the new tests.

@@ -84,6 +84,14 @@ Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 | algebra | `series_multiply` | `S a, S b, M out` | `out.len` coefficients of the product, truncated; all lengths 1 to MAX_LEN |
 | eigen | `hessenberg_eigenvalues` | `M h, size_t n, M re, M im` | `re.len = im.len = n`; h.len = n*n; 1 <= n <= MAX_ORDER; h changes |
 | roots | `roots` | `I interval, S coeffs, M out, M work, size_t *count` | First `*count` roots; out.len >= d; work.len >= d*d + 2*d |
+| algebra | `series_multiply_x` | `S coeffs, M out` | `out.len` coefficients of x times the series, truncated; lengths 1 to MAX_LEN |
+| algebra | `series_from_monomial` | `S a, M out` | `out.len = a.len`; 1 to MAX_LEN; Chebyshev coefficients of the monomial series |
+| algebra | `series_to_monomial` | `S coeffs, M out, M work` | `out.len = coeffs.len`; 1 to MAX_LEN; work.len >= 2 * coeffs.len |
+| calculus | `derivative_at` | `I interval, S coeffs, double t, double *out` | One scalar; 1 <= N <= MAX_LEN |
+| calculus | `derivative_n` | `I interval, S coeffs, size_t m, M out` | `out.len = N`; m-th derivative series; 1 <= N <= MAX_LEN |
+| calculus | `integral_between` | `I interval, S coeffs, double u, double v, double *out` | One scalar; 1 <= N <= MAX_LEN |
+| calculus | `clenshaw_curtis_weights` | `M out` | `out.len` weights; 1 to MAX_LEN |
+| calculus | `fejer_weights` | `M out` | `out.len` weights; 1 to MAX_LEN |
 
 Adaptive construction needs finite `0 < tol < 1`. It tries sizes 17, 33, 65,
 and so on, up to `min(N, MAX_LEN)`. `work.len` must hold the largest size
@@ -179,6 +187,13 @@ All function names have the prefix `rm_cheb_`; each also has an `_f32` form.
 | `series_add`, `series_multiply` | `a`, `b`, `out` |
 | `hessenberg_eigenvalues` | `h`, `n`, `re`, `im` |
 | `roots` | `interval`, `coeffs`, `out`, `work`, `count` |
+| `series_multiply_x` | `coeffs`, `out` |
+| `series_from_monomial` | `a`, `out` |
+| `series_to_monomial` | `coeffs`, `out`, `work` |
+| `derivative_at` | `interval`, `coeffs`, `t`, `out` |
+| `derivative_n` | `interval`, `coeffs`, `m`, `out` |
+| `integral_between` | `interval`, `coeffs`, `u`, `v`, `out` |
+| `clenshaw_curtis_weights`, `fejer_weights` | `out` |
 | `from_fn` | `f`, `ctx`, `interval`, `coeffs`, `work` |
 | `from_fn_adaptive` | `f`, `ctx`, `interval`, `tol`, `coeffs`, `work`, `len` |
 

@@ -125,6 +125,31 @@ int32_t rm_cheb_hessenberg_eigenvalues_f32(rm_cheb_slice_mut_f32 h, size_t n, rm
  * work.len >= d*d + 2*d. Only out[0..*count] holds roots on success. */
 int32_t rm_cheb_roots(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, size_t *count, rm_cheb_error_detail *detail);
 int32_t rm_cheb_roots_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, size_t *count, rm_cheb_error_detail *detail);
+/* Added series routines. Same error codes and argument order as the routines above. */
+/* coeffs.len and out.len are each from 1 to MAX_LEN; the product with x is truncated to out.len. */
+int32_t rm_cheb_series_multiply_x(rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_series_multiply_x_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
+/* a.len = out.len, from 1 to MAX_LEN; a holds monomial coefficients, out Chebyshev coefficients. */
+int32_t rm_cheb_series_from_monomial(rm_cheb_slice a, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_series_from_monomial_f32(rm_cheb_slice_f32 a, rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
+/* coeffs.len = out.len, from 1 to MAX_LEN; work.len >= 2 * coeffs.len. */
+int32_t rm_cheb_series_to_monomial(rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_series_to_monomial_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+/* coeffs.len is from 1 to MAX_LEN; out holds one derivative value at t. */
+int32_t rm_cheb_derivative_at(rm_cheb_interval interval, rm_cheb_slice coeffs, double t, double *out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_derivative_at_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, float t, float *out, rm_cheb_error_detail *detail);
+/* out.len = coeffs.len; out holds the m-th derivative series. */
+int32_t rm_cheb_derivative_n(rm_cheb_interval interval, rm_cheb_slice coeffs, size_t m, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_derivative_n_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, size_t m, rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
+/* coeffs.len is from 1 to MAX_LEN; out holds the integral from u to v. */
+int32_t rm_cheb_integral_between(rm_cheb_interval interval, rm_cheb_slice coeffs, double u, double v, double *out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_integral_between_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, float u, float v, float *out, rm_cheb_error_detail *detail);
+/* out.len weights, from 1 to MAX_LEN. */
+int32_t rm_cheb_clenshaw_curtis_weights(rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_clenshaw_curtis_weights_f32(rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
+/* out.len weights, from 1 to MAX_LEN. */
+int32_t rm_cheb_fejer_weights(rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_fejer_weights_f32(rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
 /* Construction: 1 <= coeffs.len <= MAX_LEN; work.len >= coeffs.len. */
 int32_t rm_cheb_from_fn(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
 int32_t rm_cheb_from_fn_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 interval, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);

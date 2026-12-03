@@ -11,7 +11,11 @@ fn input<T>(s: &[T]) -> RmChebSlice<T> {
 }
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
-        ptr: if s.is_empty() { null_mut() } else { s.as_mut_ptr() },
+        ptr: if s.is_empty() {
+            null_mut()
+        } else {
+            s.as_mut_ptr()
+        },
         len: s.len(),
     }
 }
@@ -56,14 +60,10 @@ macro_rules! suite {
                     ".tsv"
                 ))) {
                     let is_error = row[1] == "error";
-                    let a: Vec<$t> = if is_error {
-                        if row[2] == "empty" {
-                            vec![]
-                        } else {
-                            vec![<$t>::NAN]
-                        }
-                    } else {
-                        list::<$t>(row[1])
+                    let a: Vec<$t> = match (is_error, row[2]) {
+                        (true, "empty") => vec![],
+                        (true, _) => vec![<$t>::NAN],
+                        _ => list::<$t>(row[1]),
                     };
                     let out_len = if is_error {
                         2

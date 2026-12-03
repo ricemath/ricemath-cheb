@@ -1,5 +1,11 @@
 //! Emit the Rust core results for the eight added series routines, from the fixture inputs.
 //! Columns: precision, routine, input bits (comma list), result bits. Only successful calls.
+#![expect(
+    clippy::indexing_slicing,
+    clippy::print_stdout,
+    clippy::cast_precision_loss,
+    reason = "a fixture-dump tool: it prints rows to stdout and indexes tab fields of fixed-shape fixture lines"
+)]
 use ricemath_cheb::{Float, Interval, algebra, calculus};
 
 fn hex(values: &[f64]) -> String {

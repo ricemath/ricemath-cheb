@@ -53,3 +53,25 @@ fn linear_roots_at_tolerance_and_beyond() {
     linear_boundaries::<f64>();
     linear_boundaries::<f32>();
 }
+
+#[test]
+fn cubic_roots_are_polished_before_mapping() {
+    // Given (x+3/4)(x-1/4)(x-1/2), when solved, then dyadic roots map exactly.
+    let mut out = [9.0_f64; 4];
+    let mut work = [0.0; 15];
+    let interval = Interval::new(2.0, 6.0);
+    let Ok(interval) = interval else {
+        assert!(interval.is_ok());
+        return;
+    };
+    assert_eq!(
+        roots(
+            interval,
+            &[3.0 / 32.0, 5.0 / 16.0, 0.0, 0.25],
+            &mut out,
+            &mut work
+        ),
+        Ok(3)
+    );
+    assert_eq!(out, [2.5, 4.5, 5.0, 9.0]);
+}

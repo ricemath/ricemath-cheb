@@ -56,22 +56,20 @@ fn linear_roots_at_tolerance_and_beyond() {
 
 #[test]
 fn cubic_roots_are_polished_before_mapping() {
-    // Given (x+3/4)(x-1/4)(x-1/2), when solved, then dyadic roots map exactly.
-    let mut out = [9.0_f64; 4];
+    // Given (x+1/2)(x+1/4)(x-1/4), when solved, then Newton steps
+    // reduce the eigenvalue error to at most one epsilon at each exact root.
+    let mut out = [9.0_f64; 3];
     let mut work = [0.0; 15];
+    let coeffs = [7.0 / 32.0, 11.0 / 16.0, 0.25, 0.25];
+    assert_eq!(roots(Interval::unit(), &coeffs, &mut out, &mut work), Ok(3));
+    for (actual, exact) in out.into_iter().zip([-0.5, -0.25, 0.25]) {
+        assert!((actual - exact).abs() <= f64::EPSILON);
+    }
     let interval = Interval::new(2.0, 6.0);
     let Ok(interval) = interval else {
         assert!(interval.is_ok());
         return;
     };
-    assert_eq!(
-        roots(
-            interval,
-            &[3.0 / 32.0, 5.0 / 16.0, 0.0, 0.25],
-            &mut out,
-            &mut work
-        ),
-        Ok(3)
-    );
-    assert_eq!(out, [2.5, 4.5, 5.0, 9.0]);
+    assert_eq!(roots(interval, &coeffs, &mut out, &mut work), Ok(3));
+    assert_eq!(out, [3.0, 3.5, 4.5]);
 }

@@ -322,25 +322,3 @@ mod tests {
         }
     }
 }
-
-#[cfg(test)]
-mod probe {
-    #[test]
-    fn find_polishing_case() {
-        let points = [-0.875_f64, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 0.875];
-        for a in points { for b in points { for c in points {
-            if !(a < b && b < c) { continue; }
-            let quadratic = -(a+b+c);
-            let coeffs = [-a*b*c+quadratic/2.0, a*b+a*c+b*c+0.75, quadratic/2.0, 0.25];
-            let mut matrix = [0.0; 9];
-            assert_eq!(super::fill_companion(&mut matrix, &coeffs, 3), Ok(()));
-            let mut re = [0.0; 3]; let mut im = [0.0; 3];
-            assert_eq!(super::hessenberg_eigenvalues(&mut matrix, 3, &mut re, &mut im), Ok(()));
-            let mut out = [0.0; 3]; let mut work = [0.0; 15];
-            assert_eq!(super::roots(crate::Interval::unit(), &coeffs, &mut out, &mut work), Ok(3));
-            let raw = re.into_iter().zip([a,b,c]).map(|(x,y)| (x-y).abs()).fold(0.0_f64, f64::max);
-            let polished = out.into_iter().zip([a,b,c]).map(|(x,y)| (x-y).abs()).fold(0.0_f64, f64::max);
-            assert!(raw <= 8.0*f64::EPSILON || polished > f64::EPSILON, "roots={a},{b},{c} coeffs={coeffs:?} raw={raw} polished={polished}");
-        }}}
-    }
-}

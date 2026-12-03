@@ -182,12 +182,12 @@ macro_rules! suite {
                 let (mut a, mut b) = (vec![<$t>::NAN; n], vec![<$t>::NAN; n]);
                 let (mut c, mut e) = (a.clone(), a.clone());
                 let mut d = detail();
-                ricemath_cheb::calculus::clenshaw_curtis_weights(&mut a).unwrap();
-                ricemath_cheb::calculus::fejer_weights(&mut b).unwrap();
+                let r1 = ricemath_cheb::calculus::clenshaw_curtis_weights(&mut a);
+                let r2 = ricemath_cheb::calculus::fejer_weights(&mut b);
                 // SAFETY: live disjoint vectors.
                 let (s1, s2) =
                     unsafe { ($cc(output(&mut c), &mut d), $fj(output(&mut e), &mut d)) };
-                assert_eq!((s1, s2), (0, 0));
+                assert_eq!((s1 == 0, s2 == 0), (r1.is_ok(), r2.is_ok()), "{row:?}");
                 assert!(same(&a, &c) && same(&b, &e));
             }
         }

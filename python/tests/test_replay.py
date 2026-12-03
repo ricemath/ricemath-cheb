@@ -298,3 +298,23 @@ def test_every_function_covered() -> None:
     for kind in ("f64", "f32"):
         covered = {row.name for row in rows if row.kind == kind}
         assert covered == set(FUNCTIONS), f"{kind} missing: {set(FUNCTIONS) - covered}"
+
+
+
+def test_c_status_keeps_argument_position() -> None:
+    """Given bad inputs, when either twin runs, then full C status and position match."""
+    cases = (
+        ("series_add", ([], [1.0], [0.0]), 261, "a", 0),
+        ("eval_series", ([1.0], float("nan")), 513, "x", 1),
+        ("derivative", ((1.0, 0.0), [1.0], [0.0]), 257, "b", 0),
+    )
+    for suffix in ("", "_f32"):
+        for name, args, status, field, position in cases:
+            try:
+                getattr(rc, name + suffix)(*args)
+            except rc.ChebError as error:
+                assert (error.status, error.name, error.position) == (status, field, position)
+                assert error.kind == status & 255
+            else:
+                message = f"{name}{suffix}: expected C status {status}"
+                raise AssertionError(message)

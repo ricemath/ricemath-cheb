@@ -93,7 +93,7 @@ pub fn hessenberg_eigenvalues<T: Float>(
     check_finite_band(h, n)?;
     clear_strict_lower(h, n)?;
     let factor = scale_to_unit(h, n)?;
-    drive_qr(h, n, re, im)?;
+    drive_qr(h, n, re, im, 30 * n)?;
     if factor != T::ONE {
         for k in 0..n {
             *entry_mut(re, k)? = entry(re, k)? * factor;
@@ -179,8 +179,14 @@ fn scale_band<T: Float>(h: &mut [T], n: usize, factor: T) -> Result<(), Error> {
 }
 
 /// QR steps until every block has deflated.
-fn drive_qr<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Result<(), Error> {
-    let mut total = 0usize;
+fn drive_qr<T: Float>(
+    h: &mut [T],
+    n: usize,
+    re: &mut [T],
+    im: &mut [T],
+    max_steps: usize,
+) -> Result<(), Error> {
+    let mut steps = 0..max_steps;
     let mut since_deflation = 0usize;
     let mut high = n - 1;
     loop {
@@ -212,12 +218,10 @@ fn drive_qr<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Resu
             continue;
         }
         let low = unreduced_start(h, n, high)?;
-        if total >= 30 * n {
-            return Err(Error::NoConvergence {
-                reason: "Francis QR",
-            });
-        }
-        total += 1;
+        // Deflation does not use a step. Check the budget only before a QR step.
+        steps.next().ok_or(Error::NoConvergence {
+            reason: "Francis QR",
+        })?;
         since_deflation += 1;
         let (sum, product) = shift_pair(h, n, high, since_deflation)?;
         francis_step(h, n, low, high, sum, product)?;
@@ -514,6 +518,26 @@ fn entry_mut<T: Float>(values: &mut [T], index: usize) -> Result<&mut T, Error> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn qr_budget_allows_deflation_after_the_last_step() {
+        // Given a Jordan chain, when no step is allowed, then report the QR limit.
+        let h = [1.0_f64, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+        let mut unstepped = h;
+        assert_eq!(
+            drive_qr(&mut unstepped, 3, &mut [0.0; 3], &mut [0.0; 3], 0),
+            Err(Error::NoConvergence {
+                reason: "Francis QR"
+            })
+        );
+        // Given one allowed step, when the chain deflates, then return its exact roots.
+        let mut re = [0.0; 3];
+        let mut im = [1.0; 3];
+        let mut stepped = h;
+        assert_eq!(drive_qr(&mut stepped, 3, &mut re, &mut im, 1), Ok(()));
+        assert_eq!(re.map(f64::to_bits), [1.0_f64.to_bits(); 3]);
+        assert_eq!(im.map(f64::to_bits), [0; 3]);
+    }
 
     #[test]
     fn scale_powers_and_boundaries() {

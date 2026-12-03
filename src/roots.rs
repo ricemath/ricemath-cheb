@@ -272,3 +272,53 @@ pub fn series_extrema<T: Float>(
     }
     Ok(result)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{insert_sorted, polish, value_derivative};
+    use crate::Float;
+
+    #[test]
+    fn newton_keeps_only_in_range_improvements() {
+        // Given a linear polynomial, when polished, then one step finds its root.
+        assert_eq!(polish(&[-0.5_f64, 2.0], 2.0, 0.75), 0.25);
+        assert_eq!(polish(&[0.5_f64, 2.0], 2.0, -0.75), -0.25);
+        // Given an outside step or zero derivative, then the start is kept.
+        assert_eq!(polish(&[2.0_f64, 1.0], 2.0, 0.0), 0.0);
+        assert_eq!(polish(&[-2.0_f64, 1.0], 2.0, 0.0), 0.0);
+        assert_eq!(polish(&[1.0_f64], 1.0, 0.25), 0.25);
+        // Given an endpoint root, then a step to the closed boundary is kept.
+        assert_eq!(polish(&[1.0_f64, 1.0], 1.0, 0.0), -1.0);
+        assert_eq!(polish(&[-1.0_f64, 1.0], 1.0, 0.0), 1.0);
+    }
+
+    #[test]
+    fn insertion_shifts_suffix_and_preserves_equal_bits() {
+        // Given a sorted prefix, when inserted, then only its suffix moves.
+        let mut out = [-0.75_f64, 0.25, 0.75, 9.0, 9.0];
+        assert_eq!(insert_sorted(&mut out, 3, -0.25), Ok(()));
+        assert_eq!(out, [-0.75, -0.25, 0.25, 0.75, 9.0]);
+        assert_eq!(insert_sorted(&mut out, 4, -1.0), Ok(()));
+        assert_eq!(out, [-1.0, -0.75, -0.25, 0.25, 0.75]);
+        // Given equal zeros, then insertion preserves their bit order.
+        let mut zeros = [-0.0_f64, 9.0];
+        assert_eq!(insert_sorted(&mut zeros, 1, 0.0), Ok(()));
+        assert_eq!(zeros.map(f64::to_bits), [(-0.0_f64).to_bits(), 0]);
+    }
+
+    #[test]
+    fn value_and_derivative_match_expanded_polynomial() {
+        // Given 1+2T1+3T2+4T3+5T4, then exact dyadic values agree with
+        // 40x^4+16x^3-34x^2-10x+3 and 160x^3+48x^2-68x-10.
+        for (x, value, derivative) in [(0.5, -6.0, -12.0), (-0.5, 0.0, 16.0)] {
+            assert_eq!(
+                value_derivative(&[1.0_f64, 2.0, 3.0, 4.0, 5.0], 1.0, x),
+                (value, derivative)
+            );
+            assert_eq!(
+                value_derivative(&[1.0_f32, 2.0, 3.0, 4.0, 5.0], 8.0, f32::from_f64(x)),
+                (f32::from_f64(value) / 8.0, f32::from_f64(derivative) / 8.0)
+            );
+        }
+    }
+}

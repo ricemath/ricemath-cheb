@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
+from unittest.mock import patch
 
 import ricemath_cheb as rc
 
@@ -300,7 +301,6 @@ def test_every_function_covered() -> None:
         assert covered == set(FUNCTIONS), f"{kind} missing: {set(FUNCTIONS) - covered}"
 
 
-
 def test_c_status_keeps_argument_position() -> None:
     """Given bad inputs, when either twin runs, then full C status and position match."""
     cases = (
@@ -313,8 +313,22 @@ def test_c_status_keeps_argument_position() -> None:
             try:
                 getattr(rc, name + suffix)(*args)
             except rc.ChebError as error:
-                assert (error.status, error.name, error.position) == (status, field, position)
-                assert error.kind == status & 255
+                actual = (error.status, error.name, error.position, error.kind)
             else:
                 message = f"{name}{suffix}: expected C status {status}"
                 raise AssertionError(message)
+            assert actual == (status, field, position, status & 255)
+
+
+def test_reference_environment_is_required() -> None:
+    """Given no reference variable, when rows load, then the failure names the variable."""
+    with patch.dict(os.environ):
+        os.environ.pop("RICEMATH_CHEB_RESULTS", None)
+        try:
+            read_rows()
+        except AssertionError as error:
+            message = str(error)
+        else:
+            message = "read_rows accepted a missing reference variable"
+            raise AssertionError(message)
+    assert "RICEMATH_CHEB_RESULTS" in message

@@ -9,3 +9,4 @@ The repaired stagnation test passes under s390x QEMU, as does the new budget tes
 The complete s390x crate suite and doctests pass. The aarch64 suite is running; its new budget boundary test passes. I will finish the cross runs before changing any source for the base bit comparison.
 The full aarch64 suite passes. The riscv64gc suite is now running and its eigenvalue fixture replay passes. No fixture or tolerance has changed.
 All three complete cross-target suites pass, including doctests and the original failing input. The fixture bit comparison is running through the existing native fixture emitter. It compares the current output with the base eigen source and restores the current source in a finally block.
+The direct base read was truncated by the command wrapper. I instead reversed the small source diff, ran the native fixture emitter, and restored the current source. All fixture result bits match the base. I am now running tools/gate.sh.

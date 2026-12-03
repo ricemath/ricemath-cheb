@@ -6,6 +6,7 @@ from __future__ import annotations
 import ctypes
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -134,10 +135,10 @@ def reference_callback(name: str, kind: str) -> object:
     if not path.is_file():
         subprocess.run(
             [
-                "nice",
+                shutil.which("nice") or "/usr/bin/nice",
                 "-n",
                 "10",
-                "cargo",
+                shutil.which("cargo") or "/usr/bin/cargo",
                 "build",
                 "--offline",
                 "--locked",

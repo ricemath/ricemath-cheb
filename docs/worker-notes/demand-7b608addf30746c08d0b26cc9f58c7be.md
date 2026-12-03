@@ -6,3 +6,4 @@ I will keep production code fixed and run the project gate.
 The mutation tool is installed. The first run needed a target folder; the run now tests 188 mutations with two workers. Added public boundary tests and private helper tests.
 All five new tests pass in under 0.01 seconds. The public checks cover both float types. The first mutation run is still in progress; next I will compare its survivors with the new tests.
 Clippy found narrowing casts in the exact-value test. Replaced them with the Float conversion method. Production code is unchanged.
+The baseline confirmed the MAX_ORDER boundary survivor. I stopped that run to avoid repeating the old suite for every mutation. Started the full 188-mutation run with the new tests; the packet supplies the prior 42 survivors.

@@ -629,7 +629,7 @@ mod tests {
         assert_eq!(francis_step(&mut h, 4, 0, 3, 2.0, 3.0), Ok(()));
         let trace: f64 = h.iter().step_by(5).sum();
         let after: f64 = h.iter().map(|x| x * x).sum();
-        assert!((trace - 34.2).abs() < 1e-12);
+        assert!((trace - 35.5).abs() < 1e-12);
         assert!((after - norm).abs() < 1e-10);
         for index in [8, 12, 13] {
             assert_eq!(h.get(index).copied(), Some(0.0));

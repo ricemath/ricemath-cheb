@@ -83,7 +83,7 @@ class UnknownError(ChebError):
     """Kind 9: an error that the C library cannot name."""
 
 
-_CLASSES = {
+_CLASSES: dict[int, type[ChebError]] = {
     Kind.INVALID_INPUT: InvalidInputError,
     Kind.TOO_LARGE: TooLargeError,
     Kind.LENGTH_MISMATCH: LengthMismatchError,

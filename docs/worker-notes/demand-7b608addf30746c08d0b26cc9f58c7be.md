@@ -10,3 +10,4 @@ The baseline confirmed the MAX_ORDER boundary survivor. I stopped that run to av
 Added a cubic with exact dyadic roots to check that the public search calls polishing before interval mapping. The mutation run and full Rust test run are in progress.
 The full Rust tests and clippy passed. The final mutation baseline failed because the filesystem filled during compilation. I will use builds without debug data or incremental data and run the roots-related test targets for mutation checks.
 The disk failure was confined to /tmp. Restarted the full mutation command with a temporary folder under target/. Added the equivalent degree-one polishing case to the report, with counts pending measured results.
+An exact-bit assertion for the unmapped cubic was too strict: rounding leaves small errors even after polishing. I removed that assertion and am finding a polynomial whose exact-root error clearly detects skipped polishing.

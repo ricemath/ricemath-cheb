@@ -7,8 +7,10 @@ import ctypes
 import os
 import re
 import struct
+import subprocess
 import sys
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 import ricemath_cheb as rc
@@ -76,7 +78,8 @@ def decode_line(line: str) -> Row:
     args = list(decode_numbers(encoded))
     for position in FUNCTIONS[name][1]:
         value = args[position]
-        assert 0 <= value <= 16777216 and value == int(value), (name, position, value)
+        assert 0 <= value <= 16777216, (name, position, value)
+        assert value == int(value), (name, position, value)
         args[position] = int(value)
     if status == "0":
         decode_numbers(results)
@@ -84,7 +87,12 @@ def decode_line(line: str) -> Row:
     else:
         assert results == "-", results
     return Row(
-        kind, name, case, callback, tuple(args), int(status),
+        kind,
+        name,
+        case,
+        callback,
+        tuple(args),
+        int(status),
         tuple(results.split(",")) if results and status == "0" else (),
         "" if field == "-" else field,
     )
@@ -107,7 +115,8 @@ def read_rows() -> tuple[list[Row], int]:
     return rows, end
 
 
-def test_function(name: str, kind: str) -> object:
+@cache
+def reference_callback(name: str, kind: str) -> object:
     """Use the Rust callback formulas, as the JavaScript replay does.
 
     The native library is built with the reference emitter. Its test functions use
@@ -116,10 +125,35 @@ def test_function(name: str, kind: str) -> object:
     Only callback values come from this library; all calls under test use the package.
     """
     extension = ".dylib" if sys.platform == "darwin" else ".so"
-    filename = "ricemath_cheb_wasm.dll" if sys.platform == "win32" else (
-        f"libricemath_cheb_wasm{extension}"
+    filename = (
+        "ricemath_cheb_wasm.dll"
+        if sys.platform == "win32"
+        else (f"libricemath_cheb_wasm{extension}")
     )
-    library = ctypes.CDLL(str(ROOT / "target" / "release" / filename))
+    path = ROOT / "target" / "release" / filename
+    if not path.is_file():
+        subprocess.run(
+            [
+                "nice",
+                "-n",
+                "10",
+                "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j",
+                "2",
+                "--release",
+                "-p",
+                "ricemath-cheb-wasm",
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    library = ctypes.CDLL(str(path))
     scalar = ctypes.c_float if kind == "f32" else ctypes.c_double
     suffix = "_f32" if kind == "f32" else ""
     function = getattr(library, f"rm_cheb_wasm_test_function{suffix}")
@@ -129,10 +163,6 @@ def test_function(name: str, kind: str) -> object:
     return lambda t: function(index, t)
 
 
-# This helper accepts a fixture function name; pytest must not collect it as a test.
-test_function.__test__ = False
-
-
 def call_row(row: Row) -> list[float]:
     """Call the package with the same array sizes and argument order as the emitter."""
     base = FUNCTIONS[row.name][0]
@@ -140,12 +170,19 @@ def call_row(row: Row) -> list[float]:
     args = list(row.args)
     match row.name:
         case (
-            "chebyshev_points_first" | "chebyshev_points_second"
-            | "barycentric_weights_first" | "barycentric_weights_second"
+            "chebyshev_points_first"
+            | "chebyshev_points_second"
+            | "barycentric_weights_first"
+            | "barycentric_weights_second"
         ):
             out = [0.0] * args[0]
             function(out)
-        case "values_to_coeffs" | "coeffs_to_values" | "values_first_to_coeffs" | "coeffs_to_values_first":
+        case (
+            "values_to_coeffs"
+            | "coeffs_to_values"
+            | "values_first_to_coeffs"
+            | "coeffs_to_values_first"
+        ):
             out = [0.0] * len(args)
             function(args, out)
         case "eval_series" | "barycentric_eval" | "barycentric_eval_first":
@@ -169,6 +206,14 @@ def call_row(row: Row) -> list[float]:
             real, imag = [0.0] * n, [0.0] * n
             function(args[1:], n, real, imag)
             return real + imag
+        case _:
+            return call_roots_or_callback(row, function, args)
+    return out
+
+
+def call_roots_or_callback(row: Row, function: object, args: list[float | int]) -> list[float]:
+    """Allocate the reference work arrays for roots and construction calls."""
+    match row.name:
         case "roots":
             degree = min(max(len(args) - 3, 0), 256)
             out = [0.0] * max(degree, 1)
@@ -176,7 +221,7 @@ def call_row(row: Row) -> list[float]:
             count = function(tuple(args[:2]), args[2:], out, work)
             return out[:count]
         case "from_fn" | "from_fn_adaptive":
-            callback = test_function(row.callback, row.kind)
+            callback = reference_callback(row.callback, row.kind)
             if row.name == "from_fn":
                 out = [0.0] * args[2]
                 function(callback, tuple(args[:2]), out, [0.0] * len(out))
@@ -185,7 +230,8 @@ def call_row(row: Row) -> list[float]:
                 count = function(callback, tuple(args[:2]), args[2], out, [0.0] * args[4])
                 return out[:count]
         case _:
-            raise AssertionError(f"no call layout: {row.name}")
+            message = f"no call layout: {row.name}"
+            raise AssertionError(message)
     return out
 
 
@@ -194,12 +240,13 @@ def compare_row(row: Row) -> None:
     try:
         actual = call_row(row)
     except rc.ChebError as error:
-        assert error.status == row.status, f"status: {error.status} != {row.status}"
-        assert error.name == row.field, f"detail field: {error.name!r} != {row.field!r}"
+        status, field = error.status, error.name
     else:
-        assert row.status == 0, f"status: 0 != {row.status}"
+        status, field = 0, ""
         bits = tuple(struct.pack(">d", value).hex() for value in actual)
         assert bits == row.results, f"result bits or count: {bits} != {row.results}"
+    assert status == row.status, f"status: {status} != {row.status}"
+    assert field == row.field, f"detail field: {field!r} != {row.field!r}"
 
 
 def test_fixture_rows_replay() -> None:
@@ -211,7 +258,13 @@ def test_fixture_rows_replay() -> None:
     for row in rows:
         try:
             compare_row(row)
-        except Exception as error:  # Report call failures without stopping the remaining replay.
+        except (
+            AssertionError,
+            ValueError,
+            TypeError,
+            OSError,
+            subprocess.SubprocessError,
+        ) as error:
             failed += 1
             if len(differences) < 10:
                 differences.append(f"{row.kind} {row.name} {row.case}: {error}")

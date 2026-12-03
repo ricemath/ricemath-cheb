@@ -26,11 +26,14 @@ import os
 import sys
 import time
 import warnings
-from collections.abc import Iterable, Sequence
 from fractions import Fraction
 from importlib import import_module
 from itertools import chain
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -173,7 +176,7 @@ def nodes_mp(kind: str, n: int) -> list[mpmath.mpf]:
 
 
 def nodes_t(kind: str, n: int, dt: Dtype) -> np.ndarray:
-    """The same points by the method of the spec (sine form, exact ends and middle), in the type."""
+    """Compute points with the spec sine form and exact ends and middle."""
     pi = dt(np.pi)
     out = np.zeros(n, dtype=dt)
     if kind == "second":
@@ -244,8 +247,9 @@ def dct_mp(kind: str, vals: Sequence[Scalar]) -> list[mpmath.mpf]:
 
 
 def dct_t(kind: str, v: np.ndarray, dt: Dtype) -> np.ndarray:
-    """The straight float transform of the spec: direct cosine sums, reduced angle index,
-    sequential summation, in the type.
+    """Compute the straight float transform of the spec.
+
+    Use direct cosine sums, reduced angle indices and sequential summation in the type.
     """
     v = np.asarray(v, dtype=dt)
     n = len(v)
@@ -314,8 +318,9 @@ def series_cos(c: Sequence[Scalar], x: Scalar) -> mpmath.mpf:
 
 
 def power_to_cheb(p: Sequence[Scalar]) -> list[Fraction]:
-    """Exact Chebyshev coefficients of a polynomial with Fraction coefficients in the power basis
-    (p[i] is the coefficient of x^i).
+    """Convert exact power coefficients to Chebyshev coefficients.
+
+    p[i] is the Fraction coefficient of x^i.
     """
     p = list(p)
     d = len(p) - 1
@@ -368,7 +373,7 @@ def points_rows(kind_t: str, notes: list[str]) -> Rows:
             xs = nodes_mp(kind, n)
             ws = bary_weights_mp(kind, n)
             xt = nodes_t(kind, n, dt)
-            worst = max(worst, max(abs(float(xt[j]) - float(xs[j])) / eps for j in range(n)))
+            worst = max(worst, *(abs(float(xt[j]) - float(xs[j])) / eps for j in range(n)))
             for j in range(n):
                 # route S: the cosine form at 60 digits
                 alt = (
@@ -430,15 +435,17 @@ def f_t(name: str, t: Scalar, dt: Dtype) -> np.ndarray:
 
 
 def exp_cheb_closed(n: int, kind: str, a: Scalar, b: Scalar) -> list[mpmath.mpf]:
-    """Route S for exp: the interpolant coefficients from the closed-form series
-    exp(mid + half x) = e^mid (I_0(half) + 2 sum_{l >= 1} I_l(half) T_l(x)) and the aliasing rule of the
-    points (second kind, m = n - 1: T_{2jm +- k} -> T_k; first kind: T_{2jn +- k} -> (-1)^j T_k).
+    """Compute the exp interpolant coefficients from its closed form series (route S).
+
+    Use exp(mid + half x) = e^mid (I_0(half) + 2 sum_{l >= 1} I_l(half) T_l(x)).
+    For second kind points, m = n - 1 and T_{2jm +- k} maps to T_k.
+    For first kind points, T_{2jn +- k} maps to (-1)^j T_k.
     """
     mid, half = mpf(a) / 2 + mpf(b) / 2, mpf(b) / 2 - mpf(a) / 2
     em = mpmath.exp(mid)
 
-    def s(l: int) -> mpmath.mpf:
-        return em * (1 if l == 0 else 2) * mpmath.besseli(l, half)
+    def s(degree: int) -> mpmath.mpf:
+        return em * (1 if degree == 0 else 2) * mpmath.besseli(degree, half)
 
     out = []
     if kind == "second":
@@ -466,6 +473,27 @@ def exp_cheb_closed(n: int, kind: str, a: Scalar, b: Scalar) -> list[mpmath.mpf]
     return out
 
 
+def check_coefficients(
+    name: str, kind: str, c: Sequence[Scalar], interval: tuple[Scalar, Scalar]
+) -> None:
+    """Check coefficient values with the independent closed forms."""
+    a, b = interval
+    n = len(c)
+    if name == "exp" and n > 1:
+        alt = exp_cheb_closed(n, kind, a, b)
+        for k in range(n):
+            check_close(f"exp {kind} n={n} c_{k}", c[k], alt[k], abs(c[0]))
+    if name in ("const3", "line", "poly5") and n > {"const3": 0, "line": 1, "poly5": 5}[name]:
+        exact = poly_cheb(name, a, b)
+        for k in range(n):
+            check_close(
+                f"{name} {kind} n={n} c_{k}",
+                c[k],
+                exact[k] if k < len(exact) else 0,
+                abs(c[0]),
+            )
+
+
 def coeff_rows(kind_t: str, notes: list[str]) -> Rows:
     """Build the coeff fixture rows."""
     dt, eps = DT[kind_t], EPS[kind_t]
@@ -482,23 +510,7 @@ def coeff_rows(kind_t: str, notes: list[str]) -> Rows:
                     vscale = max(abs(v) for v in vals)
                     csum = mpmath.fsum(abs(v) for v in c)
                     dscale = max(abs(df_mp(name, t)) for t in ts) * max(abs(a), abs(b))
-                    # route S
-                    if name == "exp" and n > 1:
-                        alt = exp_cheb_closed(n, kind, a, b)
-                        for k in range(n):
-                            check_close(f"exp {kind} n={n} c_{k}", c[k], alt[k], abs(c[0]))
-                    if (
-                        name in ("const3", "line", "poly5")
-                        and n > {"const3": 0, "line": 1, "poly5": 5}[name]
-                    ):
-                        exact = poly_cheb(name, a, b)
-                        for k in range(n):
-                            check_close(
-                                f"{name} {kind} n={n} c_{k}",
-                                c[k],
-                                exact[k] if k < len(exact) else 0,
-                                abs(c[0]),
-                            )
+                    check_coefficients(name, kind, c, (a, b))
                     # route X (coarse): numpy chebfit at the same points in float64
                     xr = (
                         npc.chebfit(
@@ -732,7 +744,7 @@ def interp_rows(kind_t: str, notes: list[str]) -> Rows:
                 x = mpf(rnd(x0, kind_t))
                 # Route S below still uses the barycentric second form.
                 ell = lagrange_basis(xs, x, denominators)
-                o = mpmath.fsum(ell[j] * vals[j] for j in range(n))
+                o = mpmath.fsum(elleft[j] * vals[j] for j in range(n))
                 lam = mpmath.fsum(abs(v) for v in ell) * max(abs(v) for v in vals)
                 # route S: the barycentric second form at 60 digits with the closed-form weights
                 ws = bary_weights_mp(kind, n)
@@ -770,7 +782,7 @@ def interp_rows(kind_t: str, notes: list[str]) -> Rows:
     return rows
 
 
-# ---------------------------------------------------------------- adaptive.tsv
+# Adaptive construction fixtures.
 
 
 def tols(kind_t: str) -> list[float]:
@@ -806,10 +818,12 @@ def threshold(vscale: float, tol: float, n: int, eps: float) -> float:
 
 
 def adaptive_mp(
-    name: str, a: Scalar, b: Scalar, tol: float, cap: int, eps: float
+    name: str, a: Scalar, b: Scalar, tol: float, *, cap: int, eps: float
 ) -> tuple[int | None, list[mpmath.mpf], float, float, list[float]]:
-    """The rule of the spec in mpmath. Returns (n_final or None, coefficients at the last size,
-    vscale, th, ratios) where ratios are max_{k >= m/2} |c_k| / th per size.
+    """Apply the adaptive rule at oracle precision.
+
+    Return (n_final or None, last coefficients, vscale, th, ratios).
+    Each ratio is max_{k >= m/2} |c_k| / th for that size.
     """
     prev, ratios = False, []
     c, vs, th = [], 0.0, 0.0
@@ -830,9 +844,9 @@ def adaptive_mp(
 
 
 def adaptive_t(
-    name: str, a: Scalar, b: Scalar, tol: float, cap: int, kind_t: str
+    name: str, a: Scalar, b: Scalar, tol: float, *, cap: int, kind_t: str
 ) -> tuple[int | None, np.ndarray | None]:
-    """The same rule as a straight float implementation in the type."""
+    """Apply the adaptive rule with straight float operations in the type."""
     dt, eps = DT[kind_t], EPS[kind_t]
     prev = False
     for n in sizes_for(cap):
@@ -862,7 +876,7 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
     ]
     for name, a, b, cap in cases:
         for tol in dense_grid(tols(kind_t), DENSITY):
-            nf, c, vs, th, ratios = adaptive_mp(name, a, b, tol, cap, eps)
+            nf, c, vs, th, ratios = adaptive_mp(name, a, b, tol, cap=cap, eps=eps)
             near = [r for r in ratios if 0.25 <= r <= 4]
             if near:
                 notes.append(
@@ -904,7 +918,7 @@ def adaptive_rows(kind_t: str, notes: list[str]) -> Rows:
                     x = (mpf(t) - mid) / half
                     x = max(min(x, mpf(1)), mpf(-1))
                     e_tr = max(e_tr, abs(float(series_mp(c[:ln], x) - f)))
-            nt, ct = adaptive_t(name, a, b, tol, cap, kind_t)
+            nt, ct = adaptive_t(name, a, b, tol, cap=cap, kind_t=kind_t)
             e_np = 0.0
             if ct is None or nt != nf or not (l_lo <= len(ct) <= l_hi):
                 notes.append(
@@ -1029,6 +1043,24 @@ def calc_t(op: str, c: Sequence[Scalar], half: Scalar, dt: Dtype) -> np.ndarray:
     return np.array([s * half], dtype=dt)
 
 
+def check_calculus(pattern: str, exact: tuple, symbolic: tuple, half: Fraction) -> None:
+    """Check exact calculus results against the independent power basis route."""
+    dO, iO, qO = exact
+    dS, iS, pw = symbolic
+    n = len(dO)
+    for k in range(n):
+        if dO[k] != (dS[k] / half if k < len(dS) else 0):
+            message = f"route S check failed: derivative {pattern} k={k}"
+            raise SystemExit(message)
+    for k in range(n + 1):
+        if iO[k] != iS[k] * half:
+            message = f"route S check failed: integral {pattern} k={k}"
+            raise SystemExit(message)
+    if qO != half * (sum(pw[i] / (i + 1) * (1 - (-1) ** (i + 1)) for i in range(len(pw)))):
+        message = f"route S check failed: definite integral {pattern}"
+        raise SystemExit(message)
+
+
 def calc_rows(kind_t: str, notes: list[str]) -> Rows:
     """Build the calc fixture rows."""
     dt, eps = DT[kind_t], EPS[kind_t]
@@ -1045,17 +1077,7 @@ def calc_rows(kind_t: str, notes: list[str]) -> Rows:
             ip[0] = -sum((ip[i] * (-1) ** i for i in range(len(ip))), Fraction(0))
             iS = power_to_cheb(ip)
             dO, iO, qO = deriv_exact(c, half), integ_exact(c, half), defint_exact(c, half)
-            for k in range(n):
-                if dO[k] != (dS[k] / half if k < len(dS) else 0):
-                    message = f"route S check failed: derivative {pattern}{n} k={k}"
-                    raise SystemExit(message)
-            for k in range(n + 1):
-                if iO[k] != iS[k] * half:
-                    message = f"route S check failed: integral {pattern}{n} k={k}"
-                    raise SystemExit(message)
-            if qO != half * (sum(pw[i] / (i + 1) * (1 - (-1) ** (i + 1)) for i in range(len(pw)))):
-                message = f"route S check failed: definite integral {pattern}{n}"
-                raise SystemExit(message)
+            check_calculus(f"{pattern}{n}", (dO, iO, qO), (dS, iS, pw), half)
             # route X (coarse)
             if n > 1:
                 xd = npc.chebder(np.array(c)) / float(half)
@@ -1209,10 +1231,10 @@ def alg_rows(kind_t: str, notes: list[str]) -> Rows:
 
 
 def from_roots(rs: Sequence[Scalar], extra: Sequence[Scalar] | None = None) -> list[float]:
-    """Chebyshev coefficients (exact) of prod (x - r) for dyadic roots r, times an optional power-basis factor."""
+    """Build exact coefficients for dyadic roots and an optional power factor."""
     p = [Fraction(1)]
-    for r in rs:
-        r = Fraction(r)
+    for root in rs:
+        r = Fraction(root)
         q = [Fraction(0)] * (len(p) + 1)
         for i, v in enumerate(p):
             q[i + 1] += v
@@ -1301,7 +1323,7 @@ def colleague_mp(c: Sequence[Scalar], d: int) -> mpmath.matrix:
 
 
 def real_roots_mp(c: Sequence[Scalar]) -> list[mpmath.mpf]:
-    """Real roots in [-1, 1] of sum c_k T_k (exact input), by mpmath.polyroots on the power basis."""
+    """Find real roots in [-1, 1] with mpmath.polyroots in the power basis."""
     pw = cheb_to_power([Fraction(v) for v in c])
     while len(pw) > 1 and pw[-1] == 0:
         pw.pop()
@@ -1320,7 +1342,8 @@ def roots_rows(kind_t: str, notes: list[str], mats: list[tuple[str, np.ndarray]]
     """Build the roots fixture rows."""
     dt, eps = DT[kind_t], EPS[kind_t]
     rows, worst = [], 0.0
-    for name, c0, intervals, known in root_sets(kind_t):
+    for name, c0, intervals, known_roots in root_sets(kind_t):
+        known = known_roots
         c = [rnd(v, kind_t) for v in c0]
         d = trim_degree(c, eps)
         rs = real_roots_mp(c)
@@ -1411,7 +1434,7 @@ def lcg_matrix(n: int, seed: int, split: int | None = None) -> list[list[float]]
 
 
 def error_ratio(error: float, unit: float) -> float:
-    """A zero tolerance unit requires an exact result."""
+    """Require an exact result when the tolerance unit is zero."""
     if unit == 0:
         if error != 0:
             message = "nonzero oracle error with a zero tolerance unit"
@@ -1420,7 +1443,7 @@ def error_ratio(error: float, unit: float) -> float:
     return error / unit
 
 
-def eigen_rows(kind_t: str, notes: list[str], mats: list[tuple[str, np.ndarray]]) -> Rows:
+def eigen_rows(kind_t: str, _notes: list[str], mats: list[tuple[str, np.ndarray]]) -> Rows:
     """Build the eigen fixture rows."""
     dt, eps = DT[kind_t], EPS[kind_t]
     cases = [
@@ -1462,10 +1485,10 @@ def eigen_rows(kind_t: str, notes: list[str], mats: list[tuple[str, np.ndarray]]
         ev = list(E)
         conds = []
         for i in range(n):
-            l = EL[i, :]
+            left = EL[i, :]
             r = ER[:, i]
-            dot = mpmath.fsum(l[j] * r[j] for j in range(n))
-            nl = mpmath.sqrt(mpmath.fsum(abs(l[j]) ** 2 for j in range(n)))
+            dot = mpmath.fsum(left[j] * r[j] for j in range(n))
+            nl = mpmath.sqrt(mpmath.fsum(abs(left[j]) ** 2 for j in range(n)))
             nr = mpmath.sqrt(mpmath.fsum(abs(r[j]) ** 2 for j in range(n)))
             conds.append(float(nl * nr / abs(dot)))
         # route S: trace and determinant
@@ -1517,10 +1540,11 @@ def write(
     what: str,
     columns: list[str],
     rows: Rows,
+    *,
     rules: list[str],
     notes: list[str],
 ) -> tuple[str | Path, int]:
-    """Build the write fixture rows."""
+    """Write a fixture header and its data rows."""
     with Path(path).open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(f"# generator: tools/oracle/gen_fixtures.py {GENERATOR_VERSION}; {versions}\n")
         fh.write(f"# file: {what}; {len(rows)} rows\n")
@@ -1537,131 +1561,175 @@ def write(
 
 COMMON = (
     "eps = 2^-52 (f64 file) or 2^-23 (f32 file); inputs of the f32 file are rounded to f32 and the "
-    "oracle is computed at the rounded inputs; values are the nearest binary64 value of the oracle; "
+    "oracle is computed at the rounded inputs; values are the nearest binary64 value "
+    "of the oracle; "
     "lists are comma separated; points are in rising order"
 )
 POINT_RULES = [
     COMMON,
     (
-        "kind first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); kind second: x_j = sin(pi (2j-m) / (2m)) "
+        "kind first: x_j = sin(pi (2j+1-n) / (2n)) = -cos(pi (2j+1) / (2n)); kind "
+        "second: x_j = sin(pi (2j-m) / (2m)) "
         "= -cos(pi j / m), m = n-1 (n = 1: x_0 = 0); route S: the cosine form; "
-        "w: the barycentric weight of the spec (second: (-1)^j, halved at both ends; first: (-1)^j sin(pi (2j+1) / (2n)))"
+        "w: the barycentric weight of the spec (second: (-1)^j, halved at both ends; "
+        "first: (-1)^j sin(pi (2j+1) / (2n)))"
     ),
     (
-        "check |y - x| <= k * eps and |y_w - w| <= k * eps; route P: y_j = -y_{n-1-j} exactly, the middle point "
+        "check |y - x| <= k * eps and |y_w - w| <= k * eps; route P: y_j = -y_{n-1-j} "
+        "exactly, the middle point "
         "of an odd n is 0 exactly, the second-kind ends are -1 and 1 exactly, rising order"
     ),
 ]
 COEFF_RULES = [
     COMMON,
     (
-        "values: f(t_j), t_j = mid + half x_j, x_j the points of the kind, mid = a/2 + b/2, half = b/2 - a/2; "
-        "coeffs: the exact Chebyshev coefficients of the interpolant of these values (mpmath cosine sums; route S: "
+        "values: f(t_j), t_j = mid + half x_j, x_j the points of the kind, mid = a/2 "
+        "+ b/2, half = b/2 - a/2; "
+        "coeffs: the exact Chebyshev coefficients of the interpolant of these values "
+        "(mpmath cosine sums; route S: "
         "sympy for const3, line, poly5 and the closed form 2 I_k(half) e^mid with aliasing for exp)"
     ),
     (
-        "vscale = max |values|; csum = sum |coeffs|; dscale = max_j |f'(t_j)| * max(|a|, |b|); the checks, with "
-        "s = sqrt(n): values_to_coeffs of the rounded values |y_k - c_k| <= k_vc * eps * vscale * s; "
-        "coeffs_to_values of the rounded coeffs |y_j - v_j| <= k_cv * eps * csum * s; a closure sampled by the "
+        "vscale = max |values|; csum = sum |coeffs|; dscale = max_j |f'(t_j)| * "
+        "max(|a|, |b|); the checks, with "
+        "s = sqrt(n): values_to_coeffs of the rounded values |y_k - c_k| <= k_vc * "
+        "eps * vscale * s; "
+        "coeffs_to_values of the rounded coeffs |y_j - v_j| <= k_cv * eps * csum * s; "
+        "a closure sampled by the "
         "crate (tests/common func) |y_k - c_k| <= k_f * eps * (vscale + dscale) * s"
     ),
     (
-        "k_vc, k_cv, k_f: the smallest power of two >= 4 * (largest error of the straight float method in this type, "
-        "numpy), at least 16; route X: numpy chebfit (float64) at the same points (a difference above 1e-6 * csum "
+        "k_vc, k_cv, k_f: the smallest power of two >= 4 * (largest error of the "
+        "straight float method in this type, "
+        "numpy), at least 16; route X: numpy chebfit (float64) at the same points (a "
+        "difference above 1e-6 * csum "
         "is a note)"
     ),
 ]
 EVAL_RULES = [
     COMMON,
     (
-        "set: mixedN c_k = ((37 k) mod 17 - 8) / 16; decayN c_k = (-1)^k / 2^floor(k/2); unitN c = T_{N-1}; "
-        "t in [a, b]; o = sum_k c_k T_k(x), x = (t - mid) / half, by mpmath.chebyt (route S: cos(k acos x))"
+        "set: mixedN c_k = ((37 k) mod 17 - 8) / 16; decayN c_k = (-1)^k / "
+        "2^floor(k/2); unitN c = T_{N-1}; "
+        "t in [a, b]; o = sum_k c_k T_k(x), x = (t - mid) / half, by mpmath.chebyt "
+        "(route S: cos(k acos x))"
     ),
     (
-        "csum = sum |c_k|; dterm = sum k^2 |c_k| * (|a| + |b|) / (b - a) (0 for [-1, 1]: the map is exact there); "
-        "check |y - o| <= k * eps * (csum + dterm); k: smallest power of two >= 4 * (largest error of a straight "
-        "float Clenshaw sum, numpy), at least 16. Rows with a = -1, b = 1 are also replayed by eval_series(coeffs, t)"
+        "csum = sum |c_k|; dterm = sum k^2 |c_k| * (|a| + |b|) / (b - a) (0 for [-1, "
+        "1]: the map is exact there); "
+        "check |y - o| <= k * eps * (csum + dterm); k: smallest power of two >= 4 * "
+        "(largest error of a straight "
+        "float Clenshaw sum, numpy), at least 16. Rows with a = -1, b = 1 are also "
+        "replayed by eval_series(coeffs, t)"
     ),
 ]
 INTERP_RULES = [
     COMMON,
     (
-        "values: f at the exact points of the kind on [-1, 1] (n = len); o: the interpolant at x (Lagrange form "
+        "values: f at the exact points of the kind on [-1, 1] (n = len); o: the "
+        "interpolant at x (Lagrange form "
         "at 60 digits; route S: the barycentric second form with the closed-form weights); lam = "
         "(sum_j |l_j(x)|) * max_j |f_j| (the Lebesgue function times the largest value)"
     ),
     (
-        "check |y - o| <= k * eps * lam; k per kind: smallest power of two >= 4 * (largest error of the straight "
+        "check |y - o| <= k * eps * lam; k per kind: smallest power of two >= 4 * "
+        "(largest error of the straight "
         "float barycentric second form, numpy, nodes and weights in the type), at least 32"
     ),
 ]
 ADAPT_RULES = [
     COMMON,
     (
-        "the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= min(cap, 4097); at each size the "
-        "second-kind samples on [a, b], their coefficients, vscale = max |samples|, th = vscale * max(tol, "
-        "8 sqrt(n) eps); resolved: every |c_k| with k >= n/2 (integer division of n) is <= th; done at the first "
-        "size n where n and the size before it are resolved; L = 1 + the largest k with |c_k| > th (L = 1 if none)"
+        "the rule of spec/from_fn_adaptive.yaml: sizes n = 17, 33, 65, ... <= "
+        "min(cap, 4097); at each size the "
+        "second-kind samples on [a, b], their coefficients, vscale = max |samples|, "
+        "th = vscale * max(tol, "
+        "8 sqrt(n) eps); resolved: every |c_k| with k >= n/2 (integer division of n) "
+        "is <= th; done at the first "
+        "size n where n and the size before it are resolved; L = 1 + the largest k "
+        "with |c_k| > th (L = 1 if none)"
     ),
     (
-        "n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] (L_lo: 1 + largest k with "
-        "|c_k| > 4 th, L_hi: with |c_k| > th / 4, exact coefficients); ts, fts: check points and the oracle f; "
-        "check |S(t) - f(t)| <= bound with S the returned series of length L; bound = max(4 * truncation error "
-        "over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 sqrt(n_final) eps vscale)"
+        "n_final: the size where the rule stops (mpmath); L must be in [L_lo, L_hi] "
+        "(L_lo: 1 + largest k with "
+        "|c_k| > 4 th, L_hi: with |c_k| > th / 4, exact coefficients); ts, fts: check "
+        "points and the oracle f; "
+        "check |S(t) - f(t)| <= bound with S the returned series of length L; bound = "
+        "max(4 * truncation error "
+        "over L in [L_lo, L_hi], 4 * error of a straight float run of the rule, 32 "
+        "sqrt(n_final) eps vscale)"
     ),
     (
-        "a case where a size is within a factor 4 of th is not in the file (note). error: NoConvergence (the rule "
-        "does not stop within cap), or the name of the bad input; cap column 'c/w': coeffs.len() c, work.len() w"
+        "a case where a size is within a factor 4 of th is not in the file (note). "
+        "error: NoConvergence (the rule "
+        "does not stop within cap), or the name of the bad input; cap column 'c/w': "
+        "coeffs.len() c, work.len() w"
     ),
 ]
 CALC_RULES = [
     COMMON,
     (
-        "derivative: out has the length of coeffs, the last entry 0, scaled by 1 / half; integral: out has length "
-        "N + 1, F(a) = 0, scaled by half; definite_integral: one value; o: exact rational results (route O: the "
+        "derivative: out has the length of coeffs, the last entry 0, scaled by 1 / "
+        "half; integral: out has length "
+        "N + 1, F(a) = 0, scaled by half; definite_integral: one value; o: exact "
+        "rational results (route O: the "
         "recurrences in Fractions; route S: sympy in the power basis; they agree exactly)"
     ),
     (
-        "unit: derivative eps * sum k^2 |c_k| / half; integral and definite eps * half * sum |c_k|; check "
-        "|y_i - o_i| <= k * unit; k per operation: smallest power of two >= 4 * (largest error of the straight "
+        "unit: derivative eps * sum k^2 |c_k| / half; integral and definite eps * "
+        "half * sum |c_k|; check "
+        "|y_i - o_i| <= k * unit; k per operation: smallest power of two >= 4 * "
+        "(largest error of the straight "
         "float recurrence, numpy), at least 16"
     ),
 ]
 ALG_RULES = [
     COMMON,
     (
-        "add: out_k = a_k + b_k (the shorter padded with 0), out_len = max(len a, len b), check |y - o| <= k * unit; "
-        "multiply: the first out_len coefficients of the exact product (T_i T_j = (T_{i+j} + T_{|i-j|}) / 2, "
+        "add: out_k = a_k + b_k (the shorter padded with 0), out_len = max(len a, len "
+        "b), check |y - o| <= k * unit; "
+        "multiply: the first out_len coefficients of the exact product (T_i T_j = "
+        "(T_{i+j} + T_{|i-j|}) / 2, "
         "padded with 0); route S: sympy product in the power basis; unit eps * sum|a| * sum|b|"
     ),
     (
-        "k for multiply: smallest power of two >= 4 * (largest error of the straight float double loop, numpy), at "
+        "k for multiply: smallest power of two >= 4 * (largest error of the straight "
+        "float double loop, numpy), at "
         "least 16"
     ),
 ]
 ROOT_RULES = [
     COMMON,
     (
-        "coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k with |c_k| > eps max |c|); "
-        "count: the number of real roots in [a, b]; roots: rising order, in t; oracle: mpmath.polyroots of the "
+        "coeffs: the series on [a, b]; deg: the degree after the trim rule (largest k "
+        "with |c_k| > eps max |c|); "
+        "count: the number of real roots in [a, b]; roots: rising order, in t; "
+        "oracle: mpmath.polyroots of the "
         "power form at 60 digits (route S: the constructed roots, T_n roots cos((2j+1) pi / 2n))"
     ),
     (
-        "unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; "
-        "k: smallest power of two >= 4 * (largest error of the colleague matrix with numpy eigvals in the type), "
-        "at least 64, per set; error: '-' or the name of the bad input (the zero series names coeffs)"
+        "unit_i = eps * (half * (sum|c| / |p'(x_i)| + 1) + |mid| + half) (x_i the "
+        "root in [-1, 1]); check count exact and |y_i - r_i| <= k * unit_i; "
+        "k: smallest power of two >= 4 * (largest error of the colleague matrix with "
+        "numpy eigvals in the type), "
+        "at least 64, per set; error: '-' or the name of the bad input (the zero "
+        "series names coeffs)"
     ),
 ]
 EIGEN_RULES = [
     COMMON,
     (
-        "h: the n x n upper Hessenberg matrix, row major; re, im: the eigenvalues (mpmath.eig) sorted by real part, "
+        "h: the n x n upper Hessenberg matrix, row major; re, im: the eigenvalues "
+        "(mpmath.eig) sorted by real part, "
         "then imaginary part; route S: their sum is the trace and their product the determinant"
     ),
     (
-        "unit_i = eps * |h|_F * cond_i (cond_i = |l_i| |r_i| / |l_i^H r_i|, left and right eigenvectors); check: "
-        "match each computed eigenvalue to the nearest unused oracle eigenvalue and |y - lambda_i| <= k * unit_i; "
-        "k per matrix: the largest of 16 n and the smallest power of two >= 8 * (largest error of numpy eigvals "
+        "unit_i = eps * |h|_F * cond_i (cond_i = |l_i| |r_i| / |l_i^H r_i|, left and "
+        "right eigenvectors); check: "
+        "match each computed eigenvalue to the nearest unused oracle eigenvalue and "
+        "|y - lambda_i| <= k * unit_i; "
+        "k per matrix: the largest of 16 n and the smallest power of two >= 8 * "
+        "(largest error of numpy eigvals "
         "(LAPACK) in the type)"
     ),
 ]
@@ -1728,8 +1796,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} Chebyshev points and barycentric weights",
                 ["kind", "n", "j", "x", "w", "k"],
                 rows,
-                POINT_RULES,
-                notes,
+                rules=POINT_RULES,
+                notes=notes,
             )
         )
         notes = []
@@ -1755,8 +1823,8 @@ def main(args: argparse.Namespace) -> None:
                     "k_f",
                 ],
                 rows,
-                COEFF_RULES,
-                notes,
+                rules=COEFF_RULES,
+                notes=notes,
             )
         )
         notes = []
@@ -1768,8 +1836,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} Clenshaw sums",
                 ["set", "a", "b", "t", "coeffs", "o", "o_dec", "csum", "dterm", "k"],
                 rows,
-                EVAL_RULES,
-                notes,
+                rules=EVAL_RULES,
+                notes=notes,
             )
         )
         notes = []
@@ -1781,8 +1849,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} barycentric interpolation",
                 ["kind", "function", "n", "x", "values", "o", "o_dec", "lam", "k"],
                 rows,
-                INTERP_RULES,
-                notes,
+                rules=INTERP_RULES,
+                notes=notes,
             )
         )
         notes = []
@@ -1807,8 +1875,8 @@ def main(args: argparse.Namespace) -> None:
                     "error",
                 ],
                 rows,
-                ADAPT_RULES,
-                notes,
+                rules=ADAPT_RULES,
+                notes=notes,
             )
         )
         notes = []
@@ -1820,8 +1888,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} derivative and integrals",
                 ["op", "set", "a", "b", "coeffs", "o", "unit", "k"],
                 rows,
-                CALC_RULES,
-                notes,
+                rules=CALC_RULES,
+                notes=notes,
             )
         )
         notes = []
@@ -1833,8 +1901,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} sum and product of series",
                 ["op", "set", "a", "b", "out_len", "o", "unit", "k"],
                 rows,
-                ALG_RULES,
-                notes,
+                rules=ALG_RULES,
+                notes=notes,
             )
         )
         notes, mats = [], []
@@ -1846,8 +1914,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} real roots of series",
                 ["set", "a", "b", "coeffs", "deg", "count", "roots", "units", "k", "error"],
                 rows,
-                ROOT_RULES,
-                notes,
+                rules=ROOT_RULES,
+                notes=notes,
             )
         )
         rows = eigen_rows(kind, [], mats)
@@ -1858,8 +1926,8 @@ def main(args: argparse.Namespace) -> None:
                 f"{kind} eigenvalues of upper Hessenberg matrices",
                 ["matrix", "n", "h", "re", "im", "units", "k"],
                 rows,
-                EIGEN_RULES,
-                [],
+                rules=EIGEN_RULES,
+                notes=[],
             )
         )
         print(f"{kind}: {time.time() - t0:.1f} s")

@@ -15,3 +15,4 @@ Restarted the unchanged gate with cache paths in /tmp. Rechecking the full Pytho
 Full Python suite result: 103 passed, 52 failed. All failures are in unchanged test_part1.py, test_part2.py, or test_replay.py (old dispatch, reason assertions, and missing later-export coverage). New thread test took 2.95 s.
 Final source review found no remaining placeholders. All new Python code passes Ruff with all rules enabled, and git diff --check passes. Waiting for Go checks in the gate with writable caches.
 The repeated gate passed Rust, C, and WebAssembly again, then reached Go static analysis with the writable caches. No protected file was changed.
+Go static analysis reports 0 issues. The gate is now building and running race tests; no implementation work remains.

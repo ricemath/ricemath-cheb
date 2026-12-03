@@ -112,6 +112,14 @@ _PART2 = {
     "barycentric_eval": "values:S x:V out:O",
     "barycentric_eval_first": "values:S x:V out:O",
     "roots": "interval:I coeffs:S out:M work:M count:C",
+    "series_multiply_x": "coeffs:S out:M",
+    "series_from_monomial": "a:S out:M",
+    "series_to_monomial": "coeffs:S out:M work:M",
+    "derivative_at": "interval:I coeffs:S t:V out:O",
+    "derivative_n": "interval:I coeffs:S m:N out:M",
+    "integral_between": "interval:I coeffs:S u:V v:V out:O",
+    "clenshaw_curtis_weights": "out:M",
+    "fejer_weights": "out:M",
 }
 #: Callback functions: the C arguments between `ctx` and `detail`.
 _CALLBACKS = {

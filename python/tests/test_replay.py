@@ -253,11 +253,12 @@ def call_roots_or_callback(
 
 
 def compare_row(row: Row) -> None:
-    """Compare one package call with its Rust status, result bits, and detail field."""
+    """Compare one package call with its Rust error kind, result bits, and detail field."""
     try:
         actual = call_row(row)
     except rc.ChebError as error:
-        status, field = error.status, error.name
+        # Rust rows contain the core kind. C status also includes the argument position.
+        status, field = error.kind, error.name
     else:
         status, field = 0, ""
         bits = tuple(struct.pack(">d", value).hex() for value in actual)

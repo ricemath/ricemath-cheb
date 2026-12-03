@@ -1,0 +1,334 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Replay every Rust result row through the Python package with equal bits."""
+
+from __future__ import annotations
+
+import ctypes
+import os
+import re
+import struct
+import subprocess
+import sys
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
+from unittest.mock import patch
+
+import ricemath_cheb as rc
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+# Each entry names the package function and the integer positions in the R arguments.
+FUNCTIONS = {
+    "chebyshev_points_first": (rc.chebyshev_points_first, (0,)),
+    "chebyshev_points_second": (rc.chebyshev_points_second, (0,)),
+    "eval_series": (rc.eval_series, ()),
+    "eval_series_on": (rc.eval_series_on, ()),
+    "values_to_coeffs": (rc.values_to_coeffs, ()),
+    "coeffs_to_values": (rc.coeffs_to_values, ()),
+    "values_first_to_coeffs": (rc.values_first_to_coeffs, ()),
+    "coeffs_to_values_first": (rc.coeffs_to_values_first, ()),
+    "barycentric_weights_first": (rc.barycentric_weights_first, (0,)),
+    "barycentric_weights_second": (rc.barycentric_weights_second, (0,)),
+    "barycentric_eval": (rc.barycentric_eval, ()),
+    "barycentric_eval_first": (rc.barycentric_eval_first, ()),
+    "derivative": (rc.derivative, ()),
+    "integral": (rc.integral, ()),
+    "definite_integral": (rc.definite_integral, ()),
+    "series_add": (rc.series_add, (0,)),
+    "series_multiply": (rc.series_multiply, (0, 1)),
+    "hessenberg_eigenvalues": (rc.hessenberg_eigenvalues, (0,)),
+    "roots": (rc.roots, ()),
+    "from_fn": (rc.from_fn, (2,)),
+    "from_fn_adaptive": (rc.from_fn_adaptive, (3, 4)),
+}
+TEST_FUNCTIONS = (
+    "const3",
+    "line",
+    "poly5",
+    "exp",
+    "runge",
+    "nearpole",
+    "abs",
+    "osc",
+    "nan",
+)
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass(frozen=True)
+class Row:
+    """One decoded R record. Results keep the f64 encoding used by the emitter."""
+
+    kind: str
+    name: str
+    case: str
+    callback: str
+    args: tuple[float | int, ...]
+    status: int
+    results: tuple[str, ...]
+    field: str
+
+
+def decode_numbers(encoded: str) -> tuple[float, ...]:
+    """Decode the f64 bit patterns used for both input precisions."""
+    if not encoded:
+        return ()
+    tokens = encoded.split(",")
+    assert all(re.fullmatch(r"[0-9a-f]{16}", token) for token in tokens), encoded
+    return tuple(struct.unpack(">d", bytes.fromhex(token))[0] for token in tokens)
+
+
+def decode_line(line: str) -> Row:
+    """Decode and validate one R line for replay or a thread test."""
+    fields = line.split("\t")
+    assert len(fields) == 9, f"record field count: {line}"
+    tag, kind, name, case, callback, encoded, status, results, field = fields
+    assert tag == "R", tag
+    assert kind in {"f64", "f32"}, kind
+    assert name in FUNCTIONS, f"no table entry: {name}"
+    assert re.fullmatch(r"[0-9]+", status), status
+    args = list(decode_numbers(encoded))
+    for position in FUNCTIONS[name][1]:
+        value = args[position]
+        assert 0 <= value <= 16777216, (name, position, value)
+        assert value == int(value), (name, position, value)
+        args[position] = int(value)
+    if status == "0":
+        decode_numbers(results)
+        assert field == "-", field
+    else:
+        assert results == "-", results
+    return Row(
+        kind,
+        name,
+        case,
+        callback,
+        tuple(args),
+        int(status),
+        tuple(results.split(",")) if results and status == "0" else (),
+        "" if field == "-" else field,
+    )
+
+
+def read_rows() -> tuple[list[Row], int]:
+    """Require the reference file, validate its framing, and return its rows and END count."""
+    path = os.environ.get("RICEMATH_CHEB_RESULTS")
+    assert path, "RICEMATH_CHEB_RESULTS must name the Rust fixture_results.tsv file"
+    rows = []
+    end = None
+    for line in Path(path).read_text().splitlines():
+        assert end is None, "record after END"
+        if line.startswith("END "):
+            assert re.fullmatch(r"END [0-9]+", line), line
+            end = int(line[4:])
+        else:
+            rows.append(decode_line(line))
+    assert end is not None, "missing END count"
+    return rows, end
+
+
+@cache
+def reference_callback(name: str, kind: str) -> Callable[[float], float]:
+    """Use the Rust callback formulas, as the JavaScript replay does.
+
+    The native library is built with the reference emitter. Its test functions use
+    libm and round each operation to the requested precision. Python math uses the
+    host math library and cannot supply this bit equality for exp and sin.
+    Only callback values come from this library; all calls under test use the package.
+    """
+    extension = ".dylib" if sys.platform == "darwin" else ".so"
+    filename = (
+        "ricemath_cheb_wasm.dll"
+        if sys.platform == "win32"
+        else (f"libricemath_cheb_wasm{extension}")
+    )
+    path = ROOT / "target" / "release" / filename
+    if not path.is_file():
+        subprocess.run(
+            [
+                "/usr/bin/nice",
+                "-n",
+                "10",
+                "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "-j",
+                "2",
+                "--release",
+                "-p",
+                "ricemath-cheb-wasm",
+            ],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+    library = ctypes.CDLL(str(path))
+    scalar = ctypes.c_float if kind == "f32" else ctypes.c_double
+    suffix = "_f32" if kind == "f32" else ""
+    function = getattr(library, f"rm_cheb_wasm_test_function{suffix}")
+    function.argtypes = [ctypes.c_uint32, scalar]
+    function.restype = scalar
+    index = TEST_FUNCTIONS.index(name)
+    return lambda t: function(index, t)
+
+
+def call_row(row: Row) -> list[float]:
+    """Call the package with the same array sizes and argument order as the emitter."""
+    base = FUNCTIONS[row.name][0]
+    function = getattr(rc, base.__name__ + "_f32") if row.kind == "f32" else base
+    args = list(row.args)
+    match row.name:
+        case (
+            "chebyshev_points_first"
+            | "chebyshev_points_second"
+            | "barycentric_weights_first"
+            | "barycentric_weights_second"
+        ):
+            out = [0.0] * cast("int", args[0])
+            function(out)
+        case (
+            "values_to_coeffs"
+            | "coeffs_to_values"
+            | "values_first_to_coeffs"
+            | "coeffs_to_values_first"
+        ):
+            out = [0.0] * len(args)
+            function(args, out)
+        case "eval_series" | "barycentric_eval" | "barycentric_eval_first":
+            return [function(args[1:], args[0])]
+        case "eval_series_on":
+            return [function(tuple(args[:2]), args[3:], args[2])]
+        case "definite_integral":
+            return [function(tuple(args[:2]), args[2:])]
+        case "derivative" | "integral":
+            out = [0.0] * (len(args) - 2 + (row.name == "integral"))
+            function(tuple(args[:2]), args[2:], out)
+        case "series_add" | "series_multiply":
+            offset = 1 if row.name == "series_add" else 2
+            n = cast("int", args[offset - 1])
+            left, right = args[offset : offset + n], args[offset + n :]
+            size = max(len(left), len(right)) if offset == 1 else cast("int", args[0])
+            out = [0.0] * size
+            function(left, right, out)
+        case "hessenberg_eigenvalues":
+            n = cast("int", args[0])
+            real, imag = [0.0] * n, [0.0] * n
+            function(args[1:], n, real, imag)
+            return real + imag
+        case _:
+            return call_roots_or_callback(row, function, args)
+    return out
+
+
+def call_roots_or_callback(
+    row: Row, function: Callable[..., Any], args: list[float | int]
+) -> list[float]:
+    """Allocate the reference work arrays for roots and construction calls."""
+    match row.name:
+        case "roots":
+            degree = min(max(len(args) - 3, 0), 256)
+            out = [0.0] * max(degree, 1)
+            work = [0.0] * max(degree * degree + 2 * degree, 1)
+            count = function(tuple(args[:2]), args[2:], out, work)
+            return out[:count]
+        case "from_fn" | "from_fn_adaptive":
+            callback = reference_callback(row.callback, row.kind)
+            if row.name == "from_fn":
+                out = [0.0] * cast("int", args[2])
+                function(callback, tuple(args[:2]), out, [0.0] * len(out))
+            else:
+                out = [0.0] * cast("int", args[3])
+                work = [0.0] * cast("int", args[4])
+                count = function(callback, tuple(args[:2]), args[2], out, work)
+                return out[:count]
+        case _:
+            message = f"no call layout: {row.name}"
+            raise AssertionError(message)
+    return out
+
+
+def compare_row(row: Row) -> None:
+    """Compare one package call with its Rust error kind, result bits, and detail field."""
+    try:
+        actual = call_row(row)
+    except rc.ChebError as error:
+        # Rust rows contain the core kind. C status also includes the argument position.
+        status, field = error.kind, error.name
+    else:
+        status, field = 0, ""
+        bits = tuple(struct.pack(">d", value).hex() for value in actual)
+        assert bits == row.results, f"result bits or count: {bits} != {row.results}"
+    assert status == row.status, f"status: {status} != {row.status}"
+    assert field == row.field, f"detail field: {field!r} != {row.field!r}"
+
+
+def test_fixture_rows_replay() -> None:
+    """Given Rust rows, when the package replays each row, then bits and errors match."""
+    rows, end = read_rows()
+    assert len(rows) == end, "END count"
+    differences = []
+    failed = 0
+    for row in rows:
+        try:
+            compare_row(row)
+        except (
+            AssertionError,
+            ValueError,
+            TypeError,
+            OSError,
+            subprocess.SubprocessError,
+        ) as error:
+            failed += 1
+            if len(differences) < 10:
+                differences.append(f"{row.kind} {row.name} {row.case}: {error}")
+    assert not failed, f"{failed} replay differences:\n" + "\n".join(differences)
+
+
+def test_every_function_covered() -> None:
+    """Given the reference file, when checked, then every function and END count match."""
+    rows, end = read_rows()
+    assert len(rows) == end, f"R count {len(rows)} != END {end}"
+    public = {name.removesuffix("_f32") for name in vars(rc)["__all__"] if name.islower()}
+    assert set(FUNCTIONS) == public
+    for kind in ("f64", "f32"):
+        covered = {row.name for row in rows if row.kind == kind}
+        assert covered == set(FUNCTIONS), f"{kind} missing: {set(FUNCTIONS) - covered}"
+
+
+def test_c_status_keeps_argument_position() -> None:
+    """Given bad inputs, when either twin runs, then full C status and position match."""
+    cases = (
+        ("series_add", ([], [1.0], [0.0]), 261, "a", 0),
+        ("eval_series", ([1.0], float("nan")), 513, "x", 1),
+        ("derivative", ((1.0, 0.0), [1.0], [0.0]), 257, "b", 0),
+    )
+    for suffix in ("", "_f32"):
+        for name, args, status, field, position in cases:
+            try:
+                getattr(rc, name + suffix)(*args)
+            except rc.ChebError as error:
+                actual = (error.status, error.name, error.position, error.kind)
+            else:
+                message = f"{name}{suffix}: expected C status {status}"
+                raise AssertionError(message)
+            assert actual == (status, field, position, status & 255)
+
+
+def test_reference_environment_is_required() -> None:
+    """Given no reference variable, when rows load, then the failure names the variable."""
+    with patch.dict(os.environ):
+        os.environ.pop("RICEMATH_CHEB_RESULTS", None)
+        try:
+            read_rows()
+        except AssertionError as error:
+            message = str(error)
+        else:
+            message = "read_rows accepted a missing reference variable"
+            raise AssertionError(message)
+    assert "RICEMATH_CHEB_RESULTS" in message

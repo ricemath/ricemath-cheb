@@ -12,3 +12,4 @@ Fixed the new API-table test to exclude the error-field table. Running focused c
 Focused tests pass in 5.10 s, including the thread test in 4.83 s. Added thread coverage for all eight later exports using existing R inputs and empty-array edge cases.
 All three new tests pass in 5.32 s; Ruff check and format pass. Gate passed Rust, C, and WebAssembly, then staticcheck could not write its default cache outside the checkout.
 Restarted the unchanged gate with cache paths in /tmp. Rechecking the full Python suite with concise failure output.
+Full Python suite result: 103 passed, 52 failed. All failures are in unchanged test_part1.py, test_part2.py, or test_replay.py (old dispatch, reason assertions, and missing later-export coverage). New thread test took 2.95 s.

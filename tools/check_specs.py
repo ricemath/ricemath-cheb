@@ -84,16 +84,15 @@ def check_validation(text: str, where: pathlib.Path, errors: list[str]) -> list[
 
 
 def check_status(
-    status: str,
-    listed: list[str],
-    mod: str,
-    *,
+    top: dict[str, str],
     fns: dict[str, str],
     tests: list[str],
     where: pathlib.Path,
     errors: list[str],
 ) -> None:
     """Check implementation status and its test files."""
+    status, mod = top["status"], top["module"]
+    listed = [f.strip() for f in top["functions"].strip("[]").split(",") if f.strip()]
     exist = [fns.get(f) == mod for f in listed]
     if status not in ("planned", "implemented"):
         errors.append(f"{where}: status must be planned or implemented")
@@ -111,16 +110,19 @@ def check_status(
 
 def check_spec(
     spec: pathlib.Path,
-    text: str,
-    top: dict[str, str],
-    where: pathlib.Path,
     fns: dict[str, str],
-    *,
     owner: dict[str, pathlib.Path],
     errors: list[str],
 ) -> None:
     """Check the names, ownership, references, and status of one spec."""
-    name, mod, status = top["name"], top["module"], top["status"]
+    text = spec.read_text(encoding="utf-8")
+    top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.MULTILINE))
+    where = spec.relative_to(ROOT)
+    missing = [k for k in KEYS if k not in top]
+    if missing:
+        errors.append(f"{where}: missing keys {missing}")
+        return
+    name, mod = top["name"], top["module"]
     if spec.stem != name:
         errors.append(f"{where}: file name differs from name {name}")
     if mod not in MODULES:
@@ -136,7 +138,7 @@ def check_spec(
             errors.append(f"{where}: signatures do not name pub fn {f}")
     check_fixture(top["fixture"], where, errors)
     tests = check_validation(text, where, errors)
-    check_status(status, listed, mod, fns=fns, tests=tests, where=where, errors=errors)
+    check_status(top, fns, tests, where, errors)
 
 
 def main() -> None:
@@ -154,14 +156,7 @@ def main() -> None:
     owner = {}
     specs = sorted((ROOT / "spec").glob("*.yaml"))
     for spec in specs:
-        text = spec.read_text(encoding="utf-8")
-        top = dict(re.findall(r"^(\w+):\s*(.*)$", text, re.MULTILINE))
-        where = spec.relative_to(ROOT)
-        missing = [k for k in KEYS if k not in top]
-        if missing:
-            errors.append(f"{where}: missing keys {missing}")
-            continue
-        check_spec(spec, text, top, where, fns, owner=owner, errors=errors)
+        check_spec(spec, fns, owner, errors)
     errors += [
         f"src/{mod}.rs: pub fn {n} is in no spec" for n, mod in fns.items() if n not in owner
     ]

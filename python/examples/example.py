@@ -8,10 +8,11 @@ import ricemath_cheb as rc
 
 def exponential(t: float) -> float:
     """Evaluate exp(t) on [0, 1] with its convergent power series."""
-    terms = [1.0]
-    for k in range(1, 24):
-        terms.append(terms[-1] * t / k)
-    return sum(reversed(terms))
+    numerator, denominator = t.as_integer_ratio()
+    p, q = 1, 1
+    for k in range(24, 0, -1):
+        p, q = q * k * denominator + p * numerator, q * k * denominator
+    return p / q
 
 
 coeffs = [0.0] * 65

@@ -325,9 +325,8 @@ class LintCheck:
                 "cwd": self.root,
                 "capture_output": True,
                 "text": True,
-                "check": False,
             }
-            result = subprocess.run(**options)
+            result = subprocess.run(check=False, **options)
             if result.returncode not in {0, 1}:
                 self.fault("tools/lint/ruff-baseline.toml", f"ruff failed: {result.stderr.strip()}")
                 return

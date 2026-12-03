@@ -1,7 +1,8 @@
 """The test functions of the fixtures, in one text for every number type.
 
 `value(name, t, exp, sin)` gives f(t); `derivative(name, t, exp, cos)` gives f'(t) (used only for
-the scale of the sampling error). With mpmath numbers and mpmath.exp / mpmath.sin they are the route O
+the scale of the sampling error). With mpmath numbers and mpmath.exp / mpmath.sin they give
+route O
 values; with numpy float64 or float32 scalars and numpy.exp / numpy.sin they are the straight float
 values that set the tolerance factors. tests/common/mod.rs holds the same formulas in Rust
 (`common::func`); keep the two texts equal. Every constant is exact in f32.
@@ -50,7 +51,7 @@ def value(
         result = 1 / (POLE - t)
     elif name == "abs":
         result = abs(t)
-    if name == "osc":
+    elif name == "osc":
         result = sin(6 * t)
     else:
         raise ValueError(name)
@@ -79,7 +80,7 @@ def derivative(
         result = 1 / ((POLE - t) * (POLE - t))
     elif name == "abs":
         result = t * 0 + 1
-    if name == "osc":
+    elif name == "osc":
         result = 6 * cos(6 * t)
     else:
         raise ValueError(name)

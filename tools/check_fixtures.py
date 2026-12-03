@@ -16,15 +16,11 @@ FIX = ROOT / "tests" / "fixtures"
 HEADER = "# generator: tools/oracle/gen_fixtures.py "
 
 
-def check_file(
-    path: pathlib.Path, rel: str, digest: str, rows: str, errors: list[str]
-) -> None:
+def check_file(path: pathlib.Path, rel: str, digest: str, rows: str, errors: list[str]) -> None:
     """Check one file digest and the fixture header and row count."""
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != digest:
-        errors.append(
-            f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)"
-        )
+        errors.append(f"{rel}: sha256 differs from MANIFEST (hand edit, or generator not run)")
     if path.parent == FIX:
         text = data.decode("utf-8").splitlines()
         if not text or not text[0].startswith(HEADER):

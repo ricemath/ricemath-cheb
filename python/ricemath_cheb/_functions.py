@@ -22,6 +22,38 @@ _ANNOTATIONS = {
 }
 
 
+def _convert(
+    pname: str,
+    kind: str,
+    given: Mapping[str, Any],
+    scalar: type,
+    holders: dict[str, ctypes.Array[Any]],
+) -> object:
+    """Convert one input argument. An array is copied to a C array kept in `holders`."""
+    ctype = PRECISIONS["" if scalar is ctypes.c_double else "_f32"][1][kind]
+    if kind in "SM":
+        holders[pname] = (scalar * len(given[pname]))(*given[pname])
+        return ctype(holders[pname], len(holders[pname]))
+    if kind == "I":
+        return ctype(*given[pname])
+    return given[pname]
+
+
+class _Catch:
+    """A context manager that saves the first exception of its block and stops it."""
+
+    def __init__(self) -> None:
+        self.saved: BaseException | None = None
+
+    def __enter__(self) -> None:
+        return None
+
+    def __exit__(self, _kind: object, error: BaseException | None, _trace: object) -> bool:
+        if error is not None and self.saved is None:
+            self.saved = error
+        return error is not None
+
+
 def _make(name: str, suffix: str) -> Callable[..., float | None]:
     """Make the function `name`, with the suffix `_f32` for single precision."""
     scalar, kinds = PRECISIONS[suffix]
@@ -47,17 +79,12 @@ def _make(name: str, suffix: str) -> Callable[..., float | None]:
         result = scalar()
         count = ctypes.c_size_t()
         for pname, kind in params:
-            if kind in "SM":
-                holders[pname] = (scalar * len(given[pname]))(*given[pname])
-                converted.append(kinds[kind](holders[pname], len(holders[pname])))
-            elif kind == "I":
-                converted.append(kinds[kind](*given[pname]))
-            elif kind == "O":
+            if kind == "O":
                 converted.append(ctypes.byref(result))
             elif kind == "C":
                 converted.append(ctypes.byref(count))
             else:
-                converted.append(given[pname])
+                converted.append(_convert(pname, kind, given, scalar, holders))
         detail = Detail()
         check(function(*converted, ctypes.byref(detail)), detail)
         for pname, kind in params:
@@ -180,5 +207,9 @@ def _make_callback(name: str, suffix: str) -> Callable[..., int | None]:
 _register()
 FUNCTIONS = {f"{name}{suffix}": _make(name, suffix) for name in PROTOTYPES for suffix in PRECISIONS}
 FUNCTIONS.update(
-    {f"{name}{suffix}": _make_callback(name, suffix) for name in _CALLBACKS for suffix in PRECISIONS}
+    {
+        f"{name}{suffix}": _make_callback(name, suffix)
+        for name in _CALLBACKS
+        for suffix in PRECISIONS
+    }
 )

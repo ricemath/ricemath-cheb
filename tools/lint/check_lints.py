@@ -171,9 +171,11 @@ class LintCheck:
         self.faults: list[str] = []
 
     def fault(self, path: str, message: str) -> None:
+        """Append a diagnostic with its repository path."""
         self.faults.append(f"check_lints: {path}: {message}")
 
     def read(self, path: str) -> str:
+        """Read UTF-8 text or record an operating system error."""
         try:
             return (self.root / path).read_text(encoding="utf-8")
         except OSError as error:
@@ -181,6 +183,7 @@ class LintCheck:
             return ""
 
     def toml(self, path: str) -> dict:
+        """Parse TOML or record a syntax error."""
         try:
             return tomllib.loads(self.read(path))
         except tomllib.TOMLDecodeError as error:
@@ -307,9 +310,11 @@ class LintCheck:
         ):
             self.fault("tools/lint/ruff-baseline.toml", "invalid baseline structure")
         elif executable := shutil.which("ruff"):
-            # Resolve the fixed tool name with PATH; pass each repo path as one argument.
+            # Resolve the fixed tool name with PATH. Use an absolute launcher path.
+            # Pass each repo path as one argument without a shell.
             result = subprocess.run(
                 args=[
+                    "/usr/bin/env",
                     executable,
                     "check",
                     "--config",

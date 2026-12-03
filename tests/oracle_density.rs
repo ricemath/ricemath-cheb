@@ -9,7 +9,9 @@ use std::process::Command;
 fn density_grids_and_output_guard() {
     // Given the generator, when grids and arguments are refined, then inputs stay nested and output is safe.
     let script = r##"
-import argparse, ast, os, tempfile
+import argparse, ast, os, tempfile, __future__
+from collections import namedtuple
+FixtureHeader = namedtuple("FixtureHeader", "versions what columns rules notes")
 from pathlib import Path
 __file__ = str(Path("tools/oracle/gen_fixtures.py").resolve())
 source = Path(__file__).read_text()
@@ -17,7 +19,7 @@ tree = ast.parse(source)
 names = {"dense_grid", "dense_sets", "dense_pairs", "dense_intervals", "parse_args", "write", "error_ratio"}
 selected = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
 assert len(selected) == len(names), "density helpers are missing"
-exec(compile(ast.Module(body=selected, type_ignores=[]), "generator", "exec"))
+exec(compile(ast.Module(body=selected, type_ignores=[]), "generator", "exec", flags=__future__.annotations.compiler_flag))
 for values in ([1, 2, 3, 9], [-1.0, 0.0, 0.25, 1.0], [1], [0.0]):
     assert dense_grid(values, 1) == values
     for density in (2, 10):
@@ -108,10 +110,10 @@ with tempfile.TemporaryDirectory() as tmp:
         rows = [line.split("\t") for line in lines[index + 1:]]
         output = Path(tmp) / fixture.name
         DENSITY = 1
-        write(output, versions, what, columns, rows, rules, notes)
+        write(output, FixtureHeader(versions, what, columns, rules, notes), rows)
         assert output.read_bytes() == fixture.read_bytes(), fixture
         DENSITY = 10
-        write(output, versions, what, columns, rows, rules, notes)
+        write(output, FixtureHeader(versions, what, columns, rules, notes), rows)
         assert output.read_text().replace("# density: 10\n", "", 1) == original
 assert "--density" in Path("tools/oracle/README.md").read_text()
 assert "--out" in Path("tools/oracle/README.md").read_text()

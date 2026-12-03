@@ -93,13 +93,13 @@ fn qr_iteration_limit_reports_stagnation_in_a_tiny_block() {
                 assert!(status.success());
                 return;
             }
-            let expired = start.elapsed() > std::time::Duration::from_secs(2);
+            let expired = start.elapsed() > core::time::Duration::from_secs(2);
             if expired {
                 child.kill().unwrap();
                 child.wait().unwrap();
             }
             assert!(!expired, "QR did not enforce its iteration limit");
-            std::thread::sleep(std::time::Duration::from_millis(1));
+            std::thread::sleep(core::time::Duration::from_millis(1));
         }
     }
     // Given an isolated tiny Jordan block, when QR stagnates, then report its step limit.

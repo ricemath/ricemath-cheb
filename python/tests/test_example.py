@@ -30,7 +30,7 @@ def test_example_matches_documents() -> None:
     assert expected == expected_output(
         (ROOT / "docs/c-api.md").read_text(), "capi/examples/example.c"
     )
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "python"))
+    env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
     # Both command paths come from this checkout and the running interpreter.
     run_example = subprocess.run
     result = run_example(
@@ -54,4 +54,4 @@ def test_document_covers_public_api() -> None:
     api = document.split("## API\n", 1)[1].split("## Threads\n", 1)[0]
     api = api.split("Each `ChebError` has these fields:", 1)[0]
     names = set(re.findall(r"^\| `([a-zA-Z_][a-zA-Z_0-9]*)` \|", api, re.MULTILINE))
-    assert names == set(rc.__all__)
+    assert names == set(vars(rc)["__all__"])

@@ -1,8 +1,5 @@
 Before: 74 missed; killed by this row: 68; equivalent: 6.
 
-The row tests exact values, input errors, overwritten storage, and QR similarity.
-No production line changes. The source locations below refer to the packet.
-
 | Location in src/eigen.rs | Mutation | Code fact |
 |---|---|---|
 | scale_to_unit:144, guard comparison | `<` to `<=` | Finite f64 values need at most 1023 halvings, so the guard cannot reach 4096. |
@@ -23,5 +20,3 @@ Timeout audit:
 | sort_pairs:487 | `-=` to `/=` | No iteration limit; division by one leaves j fixed and the predecessor comparison can stay true. |
 
 The removed QR limit is checked in a child process with a two-second deadline.
-The other tests finish in less than one second. The exact Jordan-chain cases
-use the identity plus a nilpotent chain; the shift reverses the chain and its signs.

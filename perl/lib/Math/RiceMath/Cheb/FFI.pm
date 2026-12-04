@@ -101,6 +101,7 @@ sub arguments {
 sub binding {
     my ( $name, $signature, $single, $scalar ) = @_;
     if ( $scalar == 4 ) {
+
         # C order is (..., out, work): out comes before the last (work) argument.
         my @with_out = ( @{$signature}[ 0 .. $#{$signature} - 1 ], q{out:m}, $signature->[-1] );
         my $inner    = binding( $name, \@with_out, $single, 0 );

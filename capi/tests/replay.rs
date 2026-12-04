@@ -378,91 +378,80 @@ macro_rules! extension_replay {
                 let started = std::time::Instant::now();
                 let mut coverage = [0; 5];
                 let mut detail = filled_detail(0xA5);
- for line in include_str!(concat!("../../tests/data/bary_derivative", $suffix, ".tsv")) .lines() .filter(|l| !l.starts_with('#')) { let fields: Vec<_> = line.split('\t').collect();
-if fields.first() == Some(&"error") { continue;
-} for (kind, pair) in fields .iter() .skip(2) .copied() .collect::<Vec<_>>() .chunks_exact(2) .enumerate() { let [samples, queries] = pair else { continue };
-let values = parse_list::<$t>(samples).unwrap();
-let mut nodes = vec![0.0;
-values.len()];
-let (core, foreign): ( fn(&[$t], $t) -> Result<$t, Error>, unsafe extern "C" fn( RmChebSlice<$t>, $t, *mut $t, *mut RmChebErrorDetail, ) -> i32, ) = if kind == 0 { ricemath_cheb::chebyshev_points_second(&mut nodes).unwrap();
-(ricemath_cheb::barycentric::barycentric_derivative, $bd) }
-else { ricemath_cheb::chebyshev_points_first(&mut nodes).unwrap();
-( ricemath_cheb::barycentric::barycentric_derivative_first, $bf, ) };
-for query in queries.split(';') { let token = query.split(',').next().unwrap();
-let x = token.strip_prefix('n').map_or_else( || token.parse::<$t>().unwrap(), |n| *nodes.get(n.parse::<usize>().unwrap()).unwrap(), );
-let expected = core(&values, x).unwrap();
-let mut out: $t = 99.0;
-assert_eq!(
-// SAFETY: all input and output storage is live, aligned, and disjoint.
-unsafe { foreign(input(&values), x, &raw mut out, &raw mut detail) }, 0 );
-assert_eq!(out.to_bits(), expected.to_bits());
-assert_eq!(detail, filled_detail(0));
-*coverage.get_mut(kind).unwrap() += 1;
-} }
-}
-assert!(coverage.iter().take(2).all(|n| *n > 0));
-assert!(started.elapsed().as_secs() < 60);
+                for line in include_str!(concat!("../../tests/data/bary_derivative", $suffix, ".tsv")) .lines() .filter(|l| !l.starts_with('#')) { let fields: Vec<_> = line.split('\t').collect();
+                    if fields.first() == Some(&"error") { continue;
+                    }
+                    for (kind, pair) in fields .iter() .skip(2) .copied() .collect::<Vec<_>>() .chunks_exact(2) .enumerate() { let [samples, queries] = pair else { continue };
+                        let values = parse_list::<$t>(samples).unwrap();
+                        let mut nodes = vec![0.0; values.len()];
+                        let (core, foreign): ( fn(&[$t], $t) -> Result<$t, Error>, unsafe extern "C" fn( RmChebSlice<$t>, $t, *mut $t, *mut RmChebErrorDetail, ) -> i32, ) = if kind == 0 { ricemath_cheb::chebyshev_points_second(&mut nodes).unwrap();
+                            (ricemath_cheb::barycentric::barycentric_derivative, $bd) } else { ricemath_cheb::chebyshev_points_first(&mut nodes).unwrap();
+                            ( ricemath_cheb::barycentric::barycentric_derivative_first, $bf, ) };
+                        for query in queries.split(';') { let token = query.split(',').next().unwrap();
+                            let x = token.strip_prefix('n').map_or_else( || token.parse::<$t>().unwrap(), |n| *nodes.get(n.parse::<usize>().unwrap()).unwrap(), );
+                            let expected = core(&values, x).unwrap();
+                            let mut out: $t = 99.0;
+                            assert_eq!(
+                            // SAFETY: all input and output storage is live, aligned, and disjoint.
+                            unsafe { foreign(input(&values), x, &raw mut out, &raw mut detail) }, 0 );
+                            assert_eq!(out.to_bits(), expected.to_bits());
+                            assert_eq!(detail, filled_detail(0));
+                            *coverage.get_mut(kind).unwrap() += 1;
+                        } }
+                }
+                assert!(coverage.iter().take(2).all(|n| *n > 0));
+                assert!(started.elapsed().as_secs() < 60);
             }
             #[test]
             fn constructs() {
                 let started = std::time::Instant::now();
                 let mut coverage = [0; 5];
                 let mut detail = filled_detail(0xA5);
- for line in include_str!(concat!( "../../tests/data/quotient_compose", $suffix, ".tsv" )) .lines() .filter(|l| !l.starts_with('#')) { let fields: [&str;
-8] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
-let [op, a, b, n, result, _, _, work_len] = fields;
-let (a, b) = (parse_list::<$t>(a).unwrap(), parse_list::<$t>(b).unwrap());
-let n = n.parse::<usize>().unwrap();
-let mut expected = vec![99.0;
-n];
-let mut out = expected.clone();
-let mut work = vec![ 0.0;
-if result == "error" { work_len.parse().unwrap() }
-else { 2 * n }
-];
-let (core, foreign, names, slot): ( ConstructCore<$t>, ConstructC<$t>, &[&str], usize, ) = if op == "series_quotient" { ( ricemath_cheb::construct::series_quotient, $quot, &["a", "b", "coeffs", "work"], 3, ) }
-else { ( ricemath_cheb::construct::series_compose, $comp, &["f", "g", "coeffs", "work"], 4, ) };
-let result = core(&a, &b, &mut expected, &mut work);
-let status =
-// SAFETY: all input and output storage is live, aligned, and disjoint.
-unsafe { foreign( input(&a), input(&b), output(&mut out), output(&mut work), &raw mut detail, ) };
-assert_eq!( status, result.as_ref().err().map_or(0, |e| expected_code(e, names)) );
-assert_eq!( detail, result .as_ref() .err() .map_or_else(|| filled_detail(0), |e| fault_of(e, names).detail()) );
-assert!( out.iter() .map(|v| v.to_bits()) .eq(expected.iter().map(|v| v.to_bits())) );
-*coverage.get_mut(slot).unwrap() += 1;
-}
-assert!(coverage.iter().skip(3).all(|n| *n > 0));
-assert!(started.elapsed().as_secs() < 60);
+                for line in include_str!(concat!( "../../tests/data/quotient_compose", $suffix, ".tsv" )) .lines() .filter(|l| !l.starts_with('#')) { let fields: [&str; 8] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+                    let [op, a, b, n, result, _, _, work_len] = fields;
+                    let (a, b) = (parse_list::<$t>(a).unwrap(), parse_list::<$t>(b).unwrap());
+                    let n = n.parse::<usize>().unwrap();
+                    let mut expected = vec![99.0; n];
+                    let mut out = expected.clone();
+                    let mut work = vec![ 0.0;
+                    if result == "error" { work_len.parse().unwrap() } else { 2 * n }
+                    ];
+                    let (core, foreign, names, slot): ( ConstructCore<$t>, ConstructC<$t>, &[&str], usize, ) = if op == "series_quotient" { ( ricemath_cheb::construct::series_quotient, $quot, &["a", "b", "coeffs", "work"], 3, ) } else { ( ricemath_cheb::construct::series_compose, $comp, &["f", "g", "coeffs", "work"], 4, ) };
+                    let result = core(&a, &b, &mut expected, &mut work);
+                    let status =
+                    // SAFETY: all input and output storage is live, aligned, and disjoint.
+                    unsafe { foreign( input(&a), input(&b), output(&mut out), output(&mut work), &raw mut detail, ) };
+                    assert_eq!( status, result.as_ref().err().map_or(0, |e| expected_code(e, names)) );
+                    assert_eq!( detail, result .as_ref() .err() .map_or_else(|| filled_detail(0), |e| fault_of(e, names).detail()) );
+                    assert!( out.iter() .map(|v| v.to_bits()) .eq(expected.iter().map(|v| v.to_bits())) );
+                    *coverage.get_mut(slot).unwrap() += 1;
+                }
+                assert!(coverage.iter().skip(3).all(|n| *n > 0));
+                assert!(started.elapsed().as_secs() < 60);
             }
             #[test]
             fn extrema() {
                 let started = std::time::Instant::now();
                 let mut coverage = [0; 5];
                 let mut detail = filled_detail(0xA5);
- for line in include_str!(concat!("../../tests/data/extrema", $suffix, ".tsv")) .lines() .filter(|l| !l.starts_with('#')) { let fields: [&str;
-10] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
-let [_, a, b, coeffs, len, _, _, _, _, _] = fields;
-let iv = Interval::new(a.parse::<$t>().unwrap(), b.parse::<$t>().unwrap()).unwrap();
-let coeffs = if coeffs.is_empty() { Vec::new() }
-else { parse_list::<$t>(coeffs).unwrap() };
-let mut work = vec![0.0;
-len.parse().unwrap()];
-let result = ricemath_cheb::roots::series_extrema(iv, &coeffs, &mut work);
-let mut out: [$t;
-4] = [99.0;
-4];
-let status =
-// SAFETY: all input and output storage is live, aligned, and disjoint.
-unsafe { $ext( RmChebInterval { a: iv.a(), b: iv.b(), }, input(&coeffs), output(&mut out), output(&mut work), &raw mut detail, ) };
-let names = &["interval", "coeffs", "out", "work"];
-assert_eq!( status, result.as_ref().err().map_or(0, |e| expected_code(e, names)) );
-assert_eq!( detail, result .as_ref() .err() .map_or_else(|| filled_detail(0), |e| fault_of(e, names).detail()) );
-assert_eq!( out.map(<$t>::to_bits), result.unwrap_or([99.0;
-4]).map(<$t>::to_bits) );
-*coverage.get_mut(2).unwrap() += 1;
-}
-assert!(coverage.get(2).is_some_and(|n| *n > 0));
-assert!(started.elapsed().as_secs() < 60);
+                for line in include_str!(concat!("../../tests/data/extrema", $suffix, ".tsv")) .lines() .filter(|l| !l.starts_with('#')) { let fields: [&str; 10] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+                    let [_, a, b, coeffs, len, _, _, _, _, _] = fields;
+                    let iv = Interval::new(a.parse::<$t>().unwrap(), b.parse::<$t>().unwrap()).unwrap();
+                    let coeffs = if coeffs.is_empty() { Vec::new() } else { parse_list::<$t>(coeffs).unwrap() };
+                    let mut work = vec![0.0; len.parse().unwrap()];
+                    let result = ricemath_cheb::roots::series_extrema(iv, &coeffs, &mut work);
+                    let mut out: [$t; 4] = [99.0; 4];
+                    let status =
+                    // SAFETY: all input and output storage is live, aligned, and disjoint.
+                    unsafe { $ext( RmChebInterval { a: iv.a(), b: iv.b(), }, input(&coeffs), output(&mut out), output(&mut work), &raw mut detail, ) };
+                    let names = &["interval", "coeffs", "out", "work"];
+                    assert_eq!( status, result.as_ref().err().map_or(0, |e| expected_code(e, names)) );
+                    assert_eq!( detail, result .as_ref() .err() .map_or_else(|| filled_detail(0), |e| fault_of(e, names).detail()) );
+                    assert_eq!( out.map(<$t>::to_bits), result.unwrap_or([99.0; 4]).map(<$t>::to_bits) );
+                    *coverage.get_mut(2).unwrap() += 1;
+                }
+                assert!(coverage.get(2).is_some_and(|n| *n > 0));
+                assert!(started.elapsed().as_secs() < 60);
             }
         }
     )+};

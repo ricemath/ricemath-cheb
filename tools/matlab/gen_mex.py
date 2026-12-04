@@ -56,7 +56,7 @@ def thunk(name: str, sig: str, *, single: bool) -> str:
     args, slots = [], {"S": 0, "V": 0, "N": 0}
     for param in PARAMS[name]:
         typ, _, arg = param.rpartition(" ")
-        if typ in CODE:
+        if typ in CODE and "*" not in param:
             c = CODE[typ]
             slot = slots.get(c, 0)
             args.append({"S": f"({real})a->x[{slot}]",

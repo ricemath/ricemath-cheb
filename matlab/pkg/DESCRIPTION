@@ -1,0 +1,10 @@
+Name: ricemath-cheb
+Version: 0.1.0
+Date: 2026-12-04
+Title: Chebyshev series and interpolation
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
+Description: Chebyshev points, transforms, interpolation, calculus, algebra,
+ approximation, eigenvalues, and roots through the RiceMath C library.
+Depends: octave (>= 8.0.0)
+License: MIT OR Apache-2.0

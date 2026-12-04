@@ -1,0 +1,181 @@
+# MATLAB and Octave functions
+
+## Status
+
+`ricemath.cheb` calls the C library through one MEX gateway. It is not published.
+The Octave archive contains a host MEX binary. Rebuild for another OS, architecture, or incompatible ABI.
+
+## Build with Octave
+
+Use Octave 8 or later, `mkoctfile`, a C compiler, Python 3 (standard library only), and Rust.
+From the repository root, run the gate's Unix build commands:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_cheb_mex.mex
+```
+
+In Octave, from the same root, run:
+
+```octave
+addpath(fullfile(pwd, 'matlab', 'src'), fullfile(pwd, 'matlab', 'generated'), ...
+        fullfile(pwd, 'target', 'matlab'), fullfile(pwd, 'matlab', 'pkg'));
+run('matlab/examples/example.m');
+archive = build_pkg(tempname(), which('ricemath_cheb_mex'));
+pkg('install', '-local', archive);
+```
+
+In a fresh session, use `pkg load ricemath-cheb`; remove with `pkg uninstall -local ricemath-cheb`.
+`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-cheb-0.1.0.tar.gz`.
+Use an output folder outside the checkout. The temporary stage holds `matlab/src`, generated `+ricemath`,
+the MEX binary, DESCRIPTION, both licences, and an INDEX from `--list`. The stage is removed on return.
+Installation needs no Rust build. The package test checks both precisions in a temporary prefix, then removes it.
+
+## Build with MATLAB
+
+Build the Rust library as above. In MATLAB, configure a C compiler and run this Unix command from the root:
+
+```sh
+mex -R2017b -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -outdir target/matlab -output ricemath_cheb_mex
+```
+
+`-R2017b` selects the separate complex C API. Add the same three source and MEX paths; MATLAB does not use `pkg`.
+The gate has no MATLAB licence. The MEX build and `checkcode` are owner checks (D54).
+On Windows, use the Rust `.lib` and the host compiler's link options.
+
+## API
+
+Numeric C exports also have an `_f32` variant for the same MATLAB call; `rm_cheb_version` has no suffix.
+The table lists all functions. See [the C API](c-api.md) for numerical limits and input rules.
+
+Inputs must be full real `double` or `single` arrays. Any `single` input selects f32 and `single` output;
+otherwise the output is `double`. MATLAB names have no `_f32` suffix.
+Lengths and orders are nonnegative integer scalars. An interval is `[a b]`, with finite `a < b`.
+Coefficients have rising degree order and full `c_0`. Values follow rising points.
+Vectors can be rows or columns; vector results are columns. Scalar coordinates accept arrays of equal
+size or scalar broadcasts. Output has the first nonscalar coordinate's shape. Inputs are copied.
+
+`N` is the input vector length; `n` is the output length or matrix order. Results are arrays unless noted.
+Limits: `MAX_LEN = 4097` for series and points; `MAX_ORDER = 256` for eigenvalue and root problems.
+
+| C export (also `_f32`) | MATLAB call and arguments | Result fields or array contents |
+|---|---|---|
+| `rm_cheb_barycentric_derivative` | `ricemath.cheb.barycentric_derivative(values, x)` | Derivative in unit coordinates; second-kind values; shape of x |
+| `rm_cheb_barycentric_derivative_first` | `ricemath.cheb.barycentric_derivative_first(values, x)` | Derivative in unit coordinates; first-kind values; shape of x |
+| `rm_cheb_barycentric_eval` | `ricemath.cheb.barycentric_eval(values, x)` | Interpolated values; second-kind values; shape of x |
+| `rm_cheb_barycentric_eval_first` | `ricemath.cheb.barycentric_eval_first(values, x)` | Interpolated values; first-kind values; shape of x |
+| `rm_cheb_barycentric_weights_first` | `ricemath.cheb.barycentric_weights_first(n)` | n first-kind weights |
+| `rm_cheb_barycentric_weights_second` | `ricemath.cheb.barycentric_weights_second(n)` | n second-kind weights |
+| `rm_cheb_chebyshev_points_first` | `ricemath.cheb.chebyshev_points_first(n)` | n first-kind points in rising order |
+| `rm_cheb_chebyshev_points_second` | `ricemath.cheb.chebyshev_points_second(n)` | n second-kind points in rising order |
+| `rm_cheb_clenshaw_curtis_weights` | `ricemath.cheb.clenshaw_curtis_weights(n)` | n second-kind quadrature weights |
+| `rm_cheb_coeffs_to_values` | `ricemath.cheb.coeffs_to_values(coeffs)` | N values at second-kind points |
+| `rm_cheb_coeffs_to_values_first` | `ricemath.cheb.coeffs_to_values_first(coeffs)` | N values at first-kind points |
+| `rm_cheb_definite_integral` | `ricemath.cheb.definite_integral(interval, coeffs)` | Scalar integral over interval |
+| `rm_cheb_derivative` | `ricemath.cheb.derivative(interval, coeffs)` | N derivative coefficients in interval coordinates |
+| `rm_cheb_derivative_at` | `ricemath.cheb.derivative_at(interval, coeffs, t)` | Derivative values at t; shape of t |
+| `rm_cheb_derivative_n` | `ricemath.cheb.derivative_n(interval, coeffs, m)` | N coefficients of the m-th derivative |
+| `rm_cheb_eval_series` | `ricemath.cheb.eval_series(coeffs, x)` | Series values at unit x; shape of x |
+| `rm_cheb_eval_series_on` | `ricemath.cheb.eval_series_on(interval, coeffs, t)` | Series values at interval t; shape of t |
+| `rm_cheb_fejer_weights` | `ricemath.cheb.fejer_weights(n)` | n first-kind quadrature weights |
+| `rm_cheb_from_fn` | `ricemath.cheb.from_fn(f, interval, n)` | n coefficients from the scalar callback f(t) |
+| `rm_cheb_from_fn_adaptive` | `ricemath.cheb.from_fn_adaptive(f, interval, tol, n)` | Resolved coefficients only; n is capacity, at least 33; 0 < tol < 1 |
+| `rm_cheb_hessenberg_eigenvalues` | `ricemath.cheb.hessenberg_eigenvalues(h, n)` | n complex eigenvalues, sorted; h is a row-major vector of n*n elements |
+| `rm_cheb_integral` | `ricemath.cheb.integral(interval, coeffs)` | N+1 coefficients; antiderivative zero at the left end |
+| `rm_cheb_integral_between` | `ricemath.cheb.integral_between(interval, coeffs, u, v)` | Integral from u to v; coordinate array shape |
+| `rm_cheb_roots` | `ricemath.cheb.roots(interval, coeffs)` | Real roots in the interval; only the valid roots, possibly empty |
+| `rm_cheb_series_add` | `ricemath.cheb.series_add(a, b)` | max(length(a), length(b)) coefficients |
+| `rm_cheb_series_compose` | `ricemath.cheb.series_compose(f, g, n)` | n coefficients of f(g(x)); f and g are coefficient vectors |
+| `rm_cheb_series_extrema` | `ricemath.cheb.series_extrema(interval, coeffs)` | Four entries: min location, min value, max location, max value |
+| `rm_cheb_series_from_monomial` | `ricemath.cheb.series_from_monomial(a)` | N Chebyshev coefficients; a holds rising monomial powers |
+| `rm_cheb_series_multiply` | `ricemath.cheb.series_multiply(a, b, n)` | n product coefficients; truncates the exact product |
+| `rm_cheb_series_multiply_x` | `ricemath.cheb.series_multiply_x(coeffs)` | N+1 coefficients of x times the series |
+| `rm_cheb_series_quotient` | `ricemath.cheb.series_quotient(a, b, n)` | n quotient coefficients; b must be nonzero at sample points |
+| `rm_cheb_series_to_monomial` | `ricemath.cheb.series_to_monomial(coeffs)` | N coefficients of rising monomial powers |
+| `rm_cheb_values_first_to_coeffs` | `ricemath.cheb.values_first_to_coeffs(values)` | N coefficients from first-kind values |
+| `rm_cheb_values_to_coeffs` | `ricemath.cheb.values_to_coeffs(values)` | N coefficients from second-kind values |
+| `rm_cheb_version` | `ricemath.cheb.version()` | Version string; no _f32 export |
+
+`from_fn_adaptive` accepts an optional fifth argument: a `double` work length.
+The four-argument form supplies work space. Callbacks take a scalar in the selected precision and return
+one full real numeric scalar. Callback exceptions keep their identifier. Nested calls have separate buffers.
+
+### Two output forms and errors
+
+`out = ricemath.cheb.eval_series(coeffs, x)` returns the result on success. On a core error it throws
+`ricemath:cheb:<kind_name>` with the core message. `[out, err] = ricemath.cheb.eval_series(coeffs, x)` returns
+`err = []` on success. On a core error it returns `out = []` and this error struct:
+
+| Field | Meaning |
+|---|---|
+| `status`, `code` | Full C error code; `code` is copied from detail |
+| `kind_name` | Error kind name from the C library |
+| `position` | Zero-based C argument position, or -1 when absent |
+| `field`, `reason` | Core field name and reason text |
+| `set` | Bit mask of the optional detail fields |
+| `expected`, `found`, `index` | Optional uint64 values, present only when set |
+| `expected_value`, `found_value` | Optional double values, present only when set |
+| `message` | Core error message text |
+
+The kind is `mod(err.status, 256)`. Position counts C arguments, including output buffers and callback context.
+The struct supplies `rm_cheb_status_name`, `rm_cheb_error_kind`, and `rm_cheb_error_kind_name` information;
+these helpers have no MATLAB wrapper. `ricemath.cheb.version()` wraps `rm_cheb_version`.
+
+Core error identifiers use `ricemath:cheb:` plus these names, in kind order 1 through 9:
+`invalid_input`, `too_large`, `length_mismatch`, `slice_too_short`, `empty_slice`,
+`no_convergence`, `null_pointer`, `panic`, `unknown_error`.
+
+Gateway validation errors throw `ricemath:cheb:bad_argument` in both output forms. Unknown gateway names throw
+`ricemath:cheb:unknown_function`. Invalid callback result shapes throw `ricemath:cheb:callback` in both forms.
+Do not use an output after an error. The gateway returns no partial adaptive coefficients on failure.
+
+## Bits
+
+The static C library gives Rust core bits for equal rounded inputs and callbacks; host `exp` bits can differ.
+Replay uses native reference callback samples and checks every R record's result bits, status, and detail.
+Eigenvalues combine C real and imaginary arrays into a complex column. Core transcendental math uses `libm`.
+
+## Lint and tests
+
+Run `nice -n 10 tools/gate.sh`. A passing run ends with `GATE GREEN`. The gate checks generated files with
+`python3 -I tools/matlab/gen_mex.py --check`. It runs `mh_style matlab`, `mh_lint matlab`, and `mh_metric --ci
+matlab` when installed. The gateway C checks use strict GCC warnings, clang-tidy, and cppcheck when available.
+The Octave step builds the MEX file and native reference records, then runs every `matlab/tests/test_*.m`
+through `run_tests`.
+
+`test_docs.m` checks the script, output lines, API names, and a changed output line.
+`test_pkg.m` checks installation and function paths in a separate process with temporary folders.
+The Octave tests must finish in under one minute. Use these lint exception forms with a concrete reason:
+`%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
+
+## Example
+
+Run [the script](../matlab/examples/example.m) after the `addpath` calls above.
+
+```matlab
+% Chebyshev series use c_0, c_1, ... in rising degree order.
+% Copyright (c) 2026 Kevin J. Rice
+value = ricemath.cheb.eval_series([1 2 3], 0.5);
+fprintf('value: %.12g\n', value);
+area = ricemath.cheb.definite_integral([-1 1], [1 0 1]);
+fprintf('integral: %.12g\n', area);
+points = ricemath.cheb.chebyshev_points_second(3);
+fprintf('points: %.12g %.12g %.12g\n', points);
+product = ricemath.cheb.series_multiply([0 1], [0 1], 3);
+fprintf('product: %.12g %.12g %.12g\n', product);
+real_root = ricemath.cheb.roots(single([-1 1]), single([0.25 1]));
+fprintf('root: %.12g\n', real_root);
+[result, err] = ricemath.cheb.eval_series([], 0);
+fprintf('error: %.12g %s %s\n', err.status, err.kind_name, err.field);
+```
+
+<!-- expected output of matlab/examples/example.m -->
+```text
+value: 0.5
+integral: 1.33333333333
+points: -1 0 1
+product: 0.5 0 0.5
+root: -0.25
+error: 261 empty_slice coeffs
+```

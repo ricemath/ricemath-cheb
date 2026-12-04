@@ -95,6 +95,7 @@ def table(bound: Bound) -> str:
 def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -> str:
     """Return a wrapper with the common help and call format."""
     shown = ", ".join(names)
+    extra = ", varargin" if name == "from_fn_adaptive" else ""
     inputs = "\n".join(
         f"    %   {n}: {INPUTS[c]}; real, double or single."
         for c, n in zip(sig, names, strict=True)
@@ -103,8 +104,9 @@ def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -
     if name != "version":
         output = ("result column vector; input precision" if mode(name) else
                   "result; input shape and precision")
+    extra_call = ", varargin{:}" if extra else ""
     call_args = ", " + shown if shown else ""
-    return f"""function out = {name}({shown})
+    return f"""function [out, err] = {name}({shown}{extra})
     % {name.upper()}  Chebyshev C library routine.
     %   out = ricemath.cheb.{name}({shown})
     % Inputs (dimensionless):
@@ -114,7 +116,7 @@ def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     {COPYRIGHT}
-    out = ricemath_cheb_call('{name}'{call_args});
+    [out, err] = ricemath_cheb_call(nargout, '{name}'{call_args}{extra_call});
 end
 """
 

@@ -41,12 +41,36 @@ static double elem(const mxArray *a, size_t i)
     return mxIsSingle(a) ? (double)((const float *)mxGetData(a))[i]
                          : ((const double *)mxGetData(a))[i];
 }
-static void raise_status(int32_t code, const rm_cheb_error_detail *det)
+static void set_number(mxArray *out, const char *name, uint64_t value)
 {
-    char id[96];
-    (void)snprintf(id, sizeof id, "ricemath:cheb:%s", rm_cheb_error_kind_name(code));
-    mexErrMsgIdAndTxt(id, "%s (argument %d, field %s): %s",
-                   rm_cheb_error_kind_name(code), (int)(code >> 8), det->field, det->reason);
+    mxArray *v = mxCreateNumericMatrix(1, 1, mxUINT64_CLASS, mxREAL);
+    *((uint64_t *)mxGetData(v)) = value;
+    mxAddField(out, name);
+    mxSetField(out, 0, name, v);
+}
+static mxArray *error_detail(int32_t code, const rm_cheb_error_detail *d)
+{
+    const char *fields[] = {"status", "kind_name", "code", "set", "position", "field", "reason"};
+    mxArray *out = mxCreateStructMatrix(1, 1, 7, fields);
+    mxSetField(out, 0, "status", mxCreateDoubleScalar((double)code));
+    mxSetField(out, 0, "kind_name", mxCreateString(rm_cheb_error_kind_name(code)));
+    mxSetField(out, 0, "code", mxCreateDoubleScalar((double)d->code));
+    mxSetField(out, 0, "set", mxCreateDoubleScalar((double)d->set));
+    mxSetField(out, 0, "position", mxCreateDoubleScalar((double)(code >> 8) - 1));
+    mxSetField(out, 0, "field", mxCreateString(d->field));
+    mxSetField(out, 0, "reason", mxCreateString(d->reason));
+    if ((d->set & RM_CHEB_DETAIL_EXPECTED) != 0) { set_number(out, "expected", d->expected); }
+    if ((d->set & RM_CHEB_DETAIL_FOUND) != 0) { set_number(out, "found", d->found); }
+    if ((d->set & RM_CHEB_DETAIL_INDEX) != 0) { set_number(out, "index", d->index); }
+    if ((d->set & RM_CHEB_DETAIL_EXPECTED_VALUE) != 0) {
+        mxAddField(out, "expected_value");
+        mxSetField(out, 0, "expected_value", mxCreateDoubleScalar(d->expected_value));
+    }
+    if ((d->set & RM_CHEB_DETAIL_FOUND_VALUE) != 0) {
+        mxAddField(out, "found_value");
+        mxSetField(out, 0, "found_value", mxCreateDoubleScalar(d->found_value));
+    }
+    return out;
 }
 static const rm_entry *find_entry(const char *buf)
 {
@@ -67,7 +91,7 @@ static void check_shape(const mxArray *a, char kind, int mode)
     }
     if (kind == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
         elem(a, 0) < 0 || elem(a, 0) >= (double)SIZE_MAX ||
-        (mode != 1 && elem(a, 0) > 4097) || floor(elem(a, 0)) != elem(a, 0))) {
+        (mode != 1 && elem(a, 0) > 4098) || floor(elem(a, 0)) != elem(a, 0))) {
         mexErrMsgIdAndTxt(RM_BAD, "length or order must be a supported nonnegative integer");
     }
     if (mode != 0 && kind == 'S' && count != 1) {
@@ -179,9 +203,27 @@ static void *result_at(const mxArray *a, size_t index, size_t width)
     void *data = mxGetData(a);
     return index == 0 ? data : (char *)data + index * width;
 }
+static void finish_entry(const rm_entry *e, rm_args *a, mxArray *plhs[], size_t width,
+                         int32_t status, const rm_cheb_error_detail *det)
+{
+    if (status == 0 && e->mode == 5) { memcpy(mxGetImagData(plhs[0]), a->imag, a->nout * width); }
+    if (status == 0 && (e->mode == 6 || e->mode == 8)) { mxSetM(plhs[0], (mwSize)*a->count); }
+    mxFree(a->v[0]);
+    mxFree(a->v[1]);
+    mxFree(a->work);
+    mxFree(a->imag);
+    if (a->ctx != NULL) { mxDestroyArray(a->ctx); }
+    if (status != 0) {
+        mxDestroyArray(plhs[0]);
+        plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+        mxDestroyArray(plhs[1]);
+        plhs[1] = error_detail(status, det);
+    }
+}
 static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
 {
-    if ((size_t)(nrhs - 1) != strlen(e->sig)) {
+    const int extra = e->mode == 8 && (size_t)(nrhs - 2) == strlen(e->sig);
+    if ((size_t)(nrhs - 1) != strlen(e->sig) && !extra) {
         mexErrMsgIdAndTxt(RM_BAD, "wrong number of arguments for %s", e->name);
     }
     int single = 0;
@@ -192,6 +234,14 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     load_args(e, prhs, &args, single, 0);
     args.nout = output_length(e, &args);
     args.nw = scratch_length(e, &args);
+    if (extra) {
+        const mxArray *w = prhs[nrhs - 1];
+        if (!mxIsDouble(w) || mxIsComplex(w) || mxIsSparse(w)) {
+            mexErrMsgIdAndTxt(RM_BAD, "work length must be real double");
+        }
+        check_shape(w, 'N', 0);
+        args.nw = (size_t)elem(w, 0);
+    }
     const size_t width = single ? sizeof(float) : sizeof(double);
     args.work = mxMalloc(args.nw * width);
     args.imag = mxMalloc(args.nout * width);
@@ -206,14 +256,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
         st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
         if (st != 0) { break; }
     }
-    if (e->mode == 5) { memcpy(mxGetImagData(plhs[0]), args.imag, args.nout * width); }
-    if (e->mode == 6 || e->mode == 8) { mxSetM(plhs[0], (mwSize)count); }
-    mxFree(args.v[0]);
-    mxFree(args.v[1]);
-    mxFree(args.work);
-    mxFree(args.imag);
-    if (args.ctx != NULL) { mxDestroyArray(args.ctx); }
-    if (st != 0) { raise_status(st, &det); }
+    finish_entry(e, &args, plhs, width, st, &det);
 }
 static void list_functions(mxArray *plhs[])
 {
@@ -229,12 +272,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (nrhs < 1) {
         mexErrMsgIdAndTxt(RM_BAD, "a function name is required");
     }
-    if (nlhs > 1) {
-        mexErrMsgIdAndTxt(RM_BAD, "at most one output");
-    }
     if (!mxIsChar(prhs[0]) || mxGetString(prhs[0], cmd, sizeof cmd) != 0) {
         mexErrMsgIdAndTxt(RM_BAD, "first argument must be a function name");
     }
+    if (nlhs == 2) { plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL); }
     if (strcmp(cmd, "version") == 0) {
         plhs[0] = mxCreateString(rm_cheb_version());
         return;
@@ -242,6 +283,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (strcmp(cmd, "functions") == 0) {
         list_functions(plhs);
         return;
+    }
+    if (nlhs != 2) {
+        mexErrMsgIdAndTxt(RM_BAD, "numeric calls require the call helper");
     }
     run_entry(find_entry(cmd), nrhs, prhs, plhs);
 }

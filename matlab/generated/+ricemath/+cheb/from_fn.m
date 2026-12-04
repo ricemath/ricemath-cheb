@@ -1,4 +1,4 @@
-function out = from_fn(f, interval, n)
+function [out, err] = from_fn(f, interval, n)
     % FROM_FN  Chebyshev C library routine.
     %   out = ricemath.cheb.from_fn(f, interval, n)
     % Inputs (dimensionless):
@@ -10,5 +10,5 @@ function out = from_fn(f, interval, n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('from_fn', f, interval, n);
+    [out, err] = ricemath_cheb_call(nargout, 'from_fn', f, interval, n);
 end

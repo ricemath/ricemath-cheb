@@ -1,4 +1,4 @@
-function out = series_multiply(a, b, n)
+function [out, err] = series_multiply(a, b, n)
     % SERIES_MULTIPLY  Chebyshev C library routine.
     %   out = ricemath.cheb.series_multiply(a, b, n)
     % Inputs (dimensionless):
@@ -10,5 +10,5 @@ function out = series_multiply(a, b, n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_multiply', a, b, n);
+    [out, err] = ricemath_cheb_call(nargout, 'series_multiply', a, b, n);
 end

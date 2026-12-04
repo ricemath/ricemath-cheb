@@ -1,4 +1,4 @@
-function out = chebyshev_points_second(n)
+function [out, err] = chebyshev_points_second(n)
     % CHEBYSHEV_POINTS_SECOND  Chebyshev C library routine.
     %   out = ricemath.cheb.chebyshev_points_second(n)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = chebyshev_points_second(n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('chebyshev_points_second', n);
+    [out, err] = ricemath_cheb_call(nargout, 'chebyshev_points_second', n);
 end

@@ -1,4 +1,4 @@
-function out = roots(interval, coeffs)
+function [out, err] = roots(interval, coeffs)
     % ROOTS  Chebyshev C library routine.
     %   out = ricemath.cheb.roots(interval, coeffs)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = roots(interval, coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('roots', interval, coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'roots', interval, coeffs);
 end

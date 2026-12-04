@@ -1,4 +1,4 @@
-function out = fejer_weights(n)
+function [out, err] = fejer_weights(n)
     % FEJER_WEIGHTS  Chebyshev C library routine.
     %   out = ricemath.cheb.fejer_weights(n)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = fejer_weights(n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('fejer_weights', n);
+    [out, err] = ricemath_cheb_call(nargout, 'fejer_weights', n);
 end

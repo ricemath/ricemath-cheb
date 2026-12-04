@@ -1,4 +1,4 @@
-function out = clenshaw_curtis_weights(n)
+function [out, err] = clenshaw_curtis_weights(n)
     % CLENSHAW_CURTIS_WEIGHTS  Chebyshev C library routine.
     %   out = ricemath.cheb.clenshaw_curtis_weights(n)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = clenshaw_curtis_weights(n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('clenshaw_curtis_weights', n);
+    [out, err] = ricemath_cheb_call(nargout, 'clenshaw_curtis_weights', n);
 end

@@ -97,6 +97,7 @@ static void JOIN(calculus_and_algebra, S)(void) \
     T lhs[2] = {1, 2}; \
     T rhs[1] = {3}; \
     T factor[2] = {3, 0.5}; \
+    T work[4] = {0}; \
     T y = 99; \
     CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2 && a[1] == 0); \
@@ -108,6 +109,22 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(a[0] == 4 && a[1] == 2); \
     CHECK(API(series_multiply, S)(IN(lhs, 2), IN(factor, 2), OUT(a, 3), NULL) == RM_CHEB_OK); \
     JOIN(finite_array, S)(a, 3, label); \
+    CHECK(API(series_multiply_x, S)(IN(linear, 2), OUT(a, 3), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 2 && a[1] == 1 && a[2] == 2); \
+    CHECK(API(series_from_monomial, S)(IN(linear, 2), OUT(a, 2), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 1 && a[1] == 4); \
+    CHECK(API(series_to_monomial, S)(IN(linear, 2), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 1 && a[1] == 4); \
+    CHECK(API(derivative_at, S)(wide, IN(linear, 2), 1, &y, NULL) == RM_CHEB_OK); \
+    CHECK(y == 2); \
+    CHECK(API(derivative_n, S)(wide, IN(linear, 2), 1, OUT(a, 2), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 2 && a[1] == 0); \
+    CHECK(API(integral_between, S)(wide, IN(linear, 2), 0, 4, &y, NULL) == RM_CHEB_OK); \
+    CHECK(y == 4); \
+    CHECK(API(clenshaw_curtis_weights, S)(OUT(a, 1), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 2); \
+    CHECK(API(fejer_weights, S)(OUT(a, 1), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 2); \
 } \
 static void JOIN(eigenvalues_and_roots, S)(void) \
 { \

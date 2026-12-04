@@ -14,3 +14,4 @@ Final clippy passes. The validation report matches. The gate is compiling the no
 The no_std build is still compiling. Existing workspace tests, direct Rust bit checks, Perl lint, and final clippy all pass.
 Waited for the gate to finish the no_std build. The change remains within scope and below 400 added lines.
 no_std tests, microcontroller build, docs, C header, and C examples pass. C smoke passes 563 checks. Gate now checks WebAssembly and Go.
+Gate stopped at staticcheck because its default cache is read-only. Rerun with XDG_CACHE_HOME under target; no code or gate configuration change is needed.

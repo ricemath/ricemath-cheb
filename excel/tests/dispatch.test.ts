@@ -11,7 +11,7 @@ import {
 } from "../src/functions.ts";
 
 await test("engine requires setEngine", (): void => {
-  assert.throws(() => engine(), /engine/i);
+  assert.throws((): unknown => engine(), /engine/i);
 });
 const path = process.env.RICEMATH_CHEB_WASM;
 assert.ok(path, "RICEMATH_CHEB_WASM must name the wasm module");
@@ -36,18 +36,18 @@ await test("algebra columns equal wrapper bits, including short and long product
   assert.deepEqual(series_from_monomial(a, 4), column(cheb.f64.seriesFromMonomial(a.flat())));
 });
 await test("invalid inputs name the input and lengths are checked", (): void => {
-  assert.throws(() => series_add([[NaN]], [[1]], 1), /#NUM!.*a/);
+  assert.throws((): unknown => series_add([[NaN]], [[1]], 1), /#NUM!.*a/);
   for (const n of [NaN, Infinity, 1.5, 0, 4098]) {
-    assert.throws(() => series_multiply([[1]], [[1]], n), /#NUM!.*out/);
+    assert.throws((): unknown => series_multiply([[1]], [[1]], n), /#NUM!.*out/);
   }
-  assert.throws(() => series_add([[1]], [[1]], 2), /#VALUE!.*out/);
-  assert.throws(() => series_multiply_x([[1]], 1), /#VALUE!.*out/);
-  assert.throws(() => series_from_monomial([[1]], 2), /#VALUE!.*out/);
+  assert.throws((): unknown => series_add([[1]], [[1]], 2), /#VALUE!.*out/);
+  assert.throws((): unknown => series_multiply_x([[1]], 1), /#VALUE!.*out/);
+  assert.throws((): unknown => series_from_monomial([[1]], 2), /#VALUE!.*out/);
 });
 await test("error mapping and custom factory preserve other exceptions", (): void => {
   const other = new Error("other");
   assert.throws(
-    () =>
+    (): unknown =>
       call((): never => {
         throw other;
       }),
@@ -56,7 +56,7 @@ await test("error mapping and custom factory preserve other exceptions", (): voi
   for (const status of [STATUS.INVALID_INPUT, STATUS.EMPTY_SLICE, STATUS.NO_CONVERGENCE]) {
     const code = status === STATUS.NO_CONVERGENCE ? "#VALUE!" : "#NUM!";
     assert.throws(
-      () =>
+      (): unknown =>
         call((): never => {
           throw new ChebError(status, "test", "a", "bad", 0, 0);
         }),
@@ -66,5 +66,5 @@ await test("error mapping and custom factory preserve other exceptions", (): voi
   setErrorFactory(
     (code: string, message: string): Error => new Error(`custom ${code}: ${message}`),
   );
-  assert.throws(() => series_add([[NaN]], [[1]], 1), /custom #NUM!.*a/);
+  assert.throws((): unknown => series_add([[NaN]], [[1]], 1), /custom #NUM!.*a/);
 });

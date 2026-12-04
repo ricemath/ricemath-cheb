@@ -54,6 +54,21 @@ static const rm_entry *find_entry(const char *buf)
     mexErrMsgIdAndTxt("ricemath:cheb:unknown_function", "unknown function %s", buf);
     return NULL;
 }
+static void check_shape(const mxArray *a, char kind, int mode)
+{
+        const size_t count = mxGetNumberOfElements(a);
+        if ((kind == 'V' && mxGetNumberOfDimensions(a) != 2) ||
+            (kind == 'V' && count != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
+            mexErrMsgIdAndTxt(RM_BAD, "slice arguments must be vectors");
+        }
+        if (kind == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
+            elem(a, 0) < 0 || elem(a, 0) > 4097 || floor(elem(a, 0)) != elem(a, 0))) {
+            mexErrMsgIdAndTxt(RM_BAD, "length or order must be an integer from 0 to 4097");
+        }
+        if (mode != 0 && kind == 'S' && count != 1) {
+            mexErrMsgIdAndTxt(RM_BAD, "expected scalar");
+        }
+}
 /* Index of the array argument that sets the output shape, or 0 for a scalar result. */
 static size_t shape_arg(const rm_entry *e, const mxArray *prhs[], int *single)
 {
@@ -68,18 +83,7 @@ static size_t shape_arg(const rm_entry *e, const mxArray *prhs[], int *single)
             mexErrMsgIdAndTxt(RM_BAD, "arguments must be full real double or single arrays");
         }
         *single = *single || mxIsSingle(a);
-        const size_t count = mxGetNumberOfElements(a);
-        if ((e->sig[k] == 'V' && mxGetNumberOfDimensions(a) != 2) ||
-            (e->sig[k] == 'V' && count != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
-            mexErrMsgIdAndTxt(RM_BAD, "slice arguments must be vectors");
-        }
-        if (e->sig[k] == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
-            elem(a, 0) < 0 || elem(a, 0) > 4097 || floor(elem(a, 0)) != elem(a, 0))) {
-            mexErrMsgIdAndTxt(RM_BAD, "length or order must be an integer from 0 to 4097");
-        }
-        if (e->mode != 0 && e->sig[k] == 'S' && count != 1) {
-            mexErrMsgIdAndTxt(RM_BAD, "expected scalar");
-        }
+        check_shape(a, e->sig[k], e->mode);
         if (e->sig[k] != 'S' || mxGetNumberOfElements(a) == 1) {
             continue;
         }
@@ -147,6 +151,12 @@ static size_t output_length(const rm_entry *e, const rm_args *a)
     default: return 1;
     }
 }
+static mxArray *make_output(const rm_entry *e, const mxArray *ref, int single, size_t n)
+{
+    if (e->mode == 0) { return make_result(ref, single); }
+    return mxCreateNumericMatrix((mwSize)n, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
+                                 e->mode == 5 ? mxCOMPLEX : mxREAL);
+}
 static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
 {
     if ((size_t)(nrhs - 1) != strlen(e->sig)) {
@@ -155,6 +165,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     int single = 0;
     const size_t ref = shape_arg(e, prhs, &single);
     const size_t n = e->mode != 0 || ref == 0 ? 1 : mxGetNumberOfElements(prhs[ref]);
+    if (n == 0) { plhs[0] = make_result(prhs[ref], single); return; }
     rm_args args = {0};
     load_args(e, prhs, &args, single, 0);
     args.nout = output_length(e, &args);
@@ -166,9 +177,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     args.imag = mxMalloc(args.nout * width);
     size_t count = args.nout;
     args.count = &count;
-    plhs[0] = e->mode == 0 ? make_result(ref == 0 ? NULL : prhs[ref], single) :
-        mxCreateNumericMatrix((mwSize)args.nout, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
-                              e->mode == 5 ? mxCOMPLEX : mxREAL);
+    plhs[0] = make_output(e, ref == 0 ? NULL : prhs[ref], single, args.nout);
     rm_cheb_error_detail det = {0};
     int32_t st = 0;
     for (size_t i = 0; i < n; i++) {

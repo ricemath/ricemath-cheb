@@ -771,6 +771,12 @@ mod tests {
         // Given a nonnull pointer, lengths up to the byte bound must pass.
         assert!(check(ptr, max_len - 1, "coeffs").is_ok());
         assert!(check(ptr, max_len, "coeffs").is_ok());
+        // Given the exact bound, the boundary must also clear all error detail fields.
+        let result = run(&["coeffs"], || check(ptr, max_len, "coeffs"));
+        assert!(result.is_ok());
+        let mut detail = dirty_detail();
+        assert_eq!(finish(result, &raw mut detail), 0);
+        assert_eq!(detail, zero_detail());
         // When the length exceeds the bound, the helper must report the field and reason.
         assert!(matches!(
             check(ptr, max_len + 1, "coeffs"),

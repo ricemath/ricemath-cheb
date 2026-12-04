@@ -5,3 +5,4 @@ I will check a changed example line and run the project gate.
 The gate already builds and runs the XLL harness. I added the document check before writing the guide; it checks the 27 table rows and four exported UDF results.
 The first gate stopped at the lint exception baseline. I removed the added exception and am checking the C lint before the first Wine run.
 The focused link needs the native libraries reported by Rust, including synchronization. Wine needs a writable runtime directory in this sandbox. The lint baseline permits only the existing C include exception.
+- 2026-12-04T14:39:46Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: docs/worker-notes/demand-ce70c46ae37a4d84bbb2d96cfa887ddc.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.

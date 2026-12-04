@@ -1,7 +1,8 @@
 package Math::RiceMath::Cheb::FFI;
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp  qw(croak);
+use POSIX qw(nan);
 ## no critic (Modules::ProhibitMultiplePackages) -- The C records stay in this internal module.
 use FFI::Platypus 2.00;
 use FFI::Platypus::Buffer qw(scalar_to_pointer);
@@ -60,8 +61,49 @@ sub instance {
     return $ffi;
 }
 
+sub callback {
+    my ( $f, $saved ) = @_;
+    return instance()->closure(
+        sub {
+            return nan(0) if @{$saved};
+            my $result;
+            my $ok = eval { $result = $f->( $_[0] ); 1 };
+            if ( !$ok ) { @{$saved} = ($@); return nan(0); }
+            return $result;
+        }
+    );
+}
+
+sub arguments {
+    my ( $kinds, $values, $single, $pack, $saved ) = @_;
+    my ( @args, @buffers, @outputs );
+    for my $index ( 0 .. $#{$kinds} ) {
+        my ( $kind, $value ) = ( $kinds->[$index], $values->[$index] );
+        if ( $kind eq q{i} ) {
+            my $class = q{Math::RiceMath::Cheb::FFI::Interval} . ( $single ? q{32} : q{} );
+            push @args, $class->new( a => $value->[0], b => $value->[1] );
+        }
+        elsif ( $kind eq q{s} || $kind eq q{m} ) {
+            push @buffers, pack $pack, @{$value};
+            push @args,
+                Math::RiceMath::Cheb::FFI::Slice->new(
+                ptr => scalar_to_pointer( $buffers[-1] ),
+                len => scalar @{$value}
+                );
+            push @outputs, [ $value, $#buffers ] if $kind eq q{m};
+        }
+        elsif ( $kind eq q{c} ) { push @args, callback( $value, $saved ), undef; }
+        else                    { push @args, $value; }
+    }
+    return ( \@args, \@buffers, \@outputs );
+}
+
 sub binding {
     my ( $name, $signature, $single, $scalar ) = @_;
+    if ( $scalar == 4 ) {
+        my $inner = binding( $name, [ @{$signature}, q{out:m} ], $single, 0 );
+        return sub { my @out = (0) x 4; $inner->( @_, \@out ); return \@out; };
+    }
     my $type     = $single ? q{float} : q{double};
     my $pack     = $single ? q{f*}    : q{d*};
     my $interval = q{record(Math::RiceMath::Cheb::FFI::Interval} . ( $single ? q{32} : q{} ) . q{)};
@@ -73,8 +115,8 @@ sub binding {
         v => $type
     );
     my @kinds = map { ( split /:/x )[1] } @{$signature};
-    my @types = map { $types{$_} } @kinds;
-    push @types, "$type*" if $scalar;
+    my @types = map { $_ eq q{c} ? ( "($type,opaque)->$type", q{opaque} ) : $types{$_} } @kinds;
+    push @types, $scalar == 2 ? q{size_t*} : "$type*" if $scalar;
     push @types, q{record(Math::RiceMath::Cheb::FFI::Detail)*};
     my ( $function, $kind_name );
     return sub {
@@ -82,31 +124,19 @@ sub binding {
         $function //= instance()->function( $name => \@types => q{sint32} );
         $kind_name
             //= instance()->function( q{rm_cheb_error_kind_name} => [q{sint32}] => q{string} );
-        my ( @args, @buffers, @outputs );
-        for my $index ( 0 .. $#kinds ) {
-            my ( $kind, $value ) = ( $kinds[$index], $_[$index] );
-            if ( $kind eq q{i} ) {
-                my $class = q{Math::RiceMath::Cheb::FFI::Interval} . ( $single ? q{32} : q{} );
-                push @args, $class->new( a => $value->[0], b => $value->[1] );
-            }
-            elsif ( $kind eq q{s} || $kind eq q{m} ) {
-                push @buffers, pack $pack, @{$value};
-                push @args,
-                    Math::RiceMath::Cheb::FFI::Slice->new(
-                    ptr => scalar_to_pointer( $buffers[-1] ),
-                    len => scalar @{$value}
-                    );
-                push @outputs, [ $value, $#buffers ] if $kind eq q{m};
-            }
-            else { push @args, $value; }
-        }
+        my @saved;
+        my ( $args, $buffers, $outputs ) = arguments( \@kinds, \@_, $single, $pack, \@saved );
         my $result = 0;
-        push @args, \$result if $scalar;
+        push @{$args}, \$result if $scalar;
         my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
-        my $status = $function->call( @args, $detail );
+        my $status = $function->call( @{$args}, $detail );
+        ## no critic (ErrorHandling::RequireCarping) -- Preserve the callback exception unchanged.
+        die $saved[0] if @saved;
         croak( Math::RiceMath::Cheb::Error->from_detail( $detail, $kind_name->call($status) ) )
             if $status;
-        for my $output (@outputs) { @{ $output->[0] } = unpack $pack, $buffers[ $output->[1] ]; }
+        for my $output ( @{$outputs} ) {
+            @{ $output->[0] } = unpack $pack, $buffers->[ $output->[1] ];
+        }
         return $scalar ? $result : undef;
     };
 }

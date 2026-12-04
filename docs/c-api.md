@@ -53,7 +53,7 @@ Slice lengths count elements, not bytes. An interval requires finite ends,
 
 ## Routines
 
-The table lists all 21 routines by module. Each function name below has the
+The table lists all 34 routines by module. Each function name below has the
 prefix `rm_cheb_`; each also has an `_f32` form. Arguments are in C order.
 The table omits the final `detail` argument.
 Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
@@ -75,6 +75,8 @@ Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 | barycentric | `barycentric_weights_second` | `M out` | `out.len` weights; 1 to MAX_LEN |
 | barycentric | `barycentric_eval` | `S values, double x, double *out` | One scalar; 1 <= values.len <= MAX_LEN |
 | barycentric | `barycentric_eval_first` | `S values, double x, double *out` | One scalar; 1 <= values.len <= MAX_LEN |
+| barycentric | `barycentric_derivative` | `S values, double x, double *out` | One derivative value; 1 <= values.len <= MAX_LEN |
+| barycentric | `barycentric_derivative_first` | `S values, double x, double *out` | One derivative value at first-kind points; 1 <= values.len <= MAX_LEN |
 | construct | `from_fn` | `rm_cheb_fn f, void *ctx, I interval, M coeffs, M work` | N coefficients; 1 <= N <= MAX_LEN; work.len >= N |
 | adaptive | `from_fn_adaptive` | `rm_cheb_fn f, void *ctx, I interval, double tol, M coeffs, M work, size_t *len` | First `*len` coefficients; capacity N >= 33; see below |
 | calculus | `derivative` | `I interval, S coeffs, M out` | `out.len = N`; 1 <= N <= MAX_LEN |
@@ -84,6 +86,9 @@ Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 | algebra | `series_multiply` | `S a, S b, M out` | `out.len` coefficients of the product, truncated; all lengths 1 to MAX_LEN |
 | eigen | `hessenberg_eigenvalues` | `M h, size_t n, M re, M im` | `re.len = im.len = n`; h.len = n*n; 1 <= n <= MAX_ORDER; h changes |
 | roots | `roots` | `I interval, S coeffs, M out, M work, size_t *count` | First `*count` roots; out.len >= d; work.len >= d*d + 2*d |
+| roots | `series_extrema` | `I interval, S coeffs, M work, M out` | out.len = 4: min location, min value, max location, max value; work.len >= N + d*d + 2*d |
+| construct | `series_quotient` | `S a, S b, M coeffs, M work` | N coefficients; 1 <= N <= MAX_LEN; work.len >= 2*N |
+| construct | `series_compose` | `S f, S g, M coeffs, M work` | N coefficients; 1 <= N <= MAX_LEN; work.len >= 2*N |
 | algebra | `series_multiply_x` | `S coeffs, M out` | `out.len = a.len + 1`; coeffs.len 1 to MAX_LEN |
 | algebra | `series_from_monomial` | `S a, M out` | `out.len = a.len`; 1 to MAX_LEN; Chebyshev coefficients of the monomial series |
 | algebra | `series_to_monomial` | `S coeffs, M out, M work` | `out.len = coeffs.len`; 1 to MAX_LEN; work.len >= 2 * coeffs.len |
@@ -182,11 +187,14 @@ All function names have the prefix `rm_cheb_`; each also has an `_f32` form.
 | `eval_series_on` | `interval`, `coeffs`, `t`, `out` |
 | `values_to_coeffs`, `values_first_to_coeffs` | `values`, `coeffs` |
 | `coeffs_to_values`, `coeffs_to_values_first` | `coeffs`, `values` |
-| `barycentric_eval`, `barycentric_eval_first` | `values`, `x`, `out` |
+| `barycentric_eval`, `barycentric_eval_first`, `barycentric_derivative`, `barycentric_derivative_first` | `values`, `x`, `out` |
 | `derivative`, `integral`, `definite_integral` | `interval`, `coeffs`, `out` |
 | `series_add`, `series_multiply` | `a`, `b`, `out` |
 | `hessenberg_eigenvalues` | `h`, `n`, `re`, `im` |
 | `roots` | `interval`, `coeffs`, `out`, `work`, `count` |
+| `series_extrema` | `interval`, `coeffs`, `work`, `out` |
+| `series_quotient` | `a`, `b`, `coeffs`, `work` |
+| `series_compose` | `f`, `g`, `coeffs`, `work` |
 | `series_multiply_x` | `coeffs`, `out` |
 | `series_from_monomial` | `a`, `out` |
 | `series_to_monomial` | `coeffs`, `out`, `work` |
@@ -208,7 +216,7 @@ The code does not carry which interval end is wrong. It does not carry
 
 ## Error details
 
-The last argument of all 42 numeric functions is `rm_cheb_error_detail *detail`.
+The last argument of all 68 numeric functions is `rm_cheb_error_detail *detail`.
 It may be null. A null detail does not change the returned code.
 `rm_cheb_status_name`, `rm_cheb_error_kind`, `rm_cheb_error_kind_name`, and
 `rm_cheb_version` have no detail argument.
@@ -275,3 +283,16 @@ points: -1 -0.707106769 0 0.707106769 1
 error: 261 empty_slice 0 (kind 5)
 field: coeffs
 ```
+
+## Added interpolation and construction functions
+
+Each function below also has an `_f32` form. Each takes `detail` last.
+
+| Function | Arguments before detail | Result and length rules |
+|---|---|---|
+| `rm_cheb_barycentric_derivative`, `rm_cheb_barycentric_derivative_first` | `values`, `x`, `out` | Scalar derivative; 1 to MAX_LEN values. |
+| `rm_cheb_series_extrema` | `interval`, `coeffs`, `work`, `out` | out.len is 4: min location, min value, max location, max value. Work needs coeffs.len + d*d + 2*d, where d is the trimmed degree, at most MAX_ORDER. |
+| `rm_cheb_series_quotient` | `a`, `b`, `coeffs`, `work` | Samples a/b; coeffs.len is n, 1 to MAX_LEN; work needs 2*n. A zero denominator gives InvalidInput at b. |
+| `rm_cheb_series_compose` | `f`, `g`, `coeffs`, `work` | Samples f(g(x)); the same output and work rules apply. g must stay in [-1, 1]. |
+
+For composition, core fields `a` and `b` select C arguments `f` and `g`.

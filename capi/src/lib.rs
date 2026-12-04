@@ -241,6 +241,8 @@ unsafe fn write<'a, T: Float>(s: RmChebSliceMut<T>, name: &'static str) -> Bound
 fn error_code(kind: i32, name: &str, args: &[&str]) -> i32 {
     let name = if matches!(name, "a" | "b") && args.contains(&"interval") {
         "interval"
+    } else if args.starts_with(&["f", "g"]) && matches!(name, "a" | "b") {
+        if name == "a" { "f" } else { "g" }
     } else {
         name
     };
@@ -576,6 +578,55 @@ more_exports!(rm_cheb_derivative_n, rm_cheb_derivative_n_f32, derivative_order, 
 more_exports!(rm_cheb_integral_between, rm_cheb_integral_between_f32, between, ricemath_cheb::calculus::integral_between, (interval:I, coeffs:S, u:V, v:V, out:O));
 more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, points, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
 more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, points, ricemath_cheb::calculus::fejer_weights, (out:M));
+type ConstructRoutine<T> = fn(&[T], &[T], &mut [T], &mut [T]) -> Core;
+unsafe fn construct_series<T: Float>(
+    f: ConstructRoutine<T>,
+    a: RmChebSlice<T>,
+    b: RmChebSlice<T>,
+    coeffs: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
+    names: (&'static str, &'static str),
+) -> Boundary {
+    // SAFETY: the caller provides live input storage.
+    let a = unsafe { read(a, names.0)? };
+    // SAFETY: the caller provides live input storage.
+    let b = unsafe { read(b, names.1)? };
+    // SAFETY: the caller provides disjoint writable coefficient storage.
+    let c = unsafe { write(coeffs, "coeffs")? };
+    // SAFETY: the caller provides disjoint writable work storage.
+    let w = unsafe { write(work, "work")? };
+    f(a, b, c, w).map_err(Into::into)
+}
+type ExtremaRoutine<T> = fn(Interval<T>, &[T], &mut [T]) -> Core<[T; 4]>;
+unsafe fn extrema<T: Float>(
+    f: ExtremaRoutine<T>,
+    interval: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    work: RmChebSliceMut<T>,
+    out: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the caller provides live input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the caller provides disjoint writable work storage.
+    let w = unsafe { write(work, "work")? };
+    // SAFETY: the caller provides disjoint writable output storage.
+    let o = unsafe { write(out, "out")? };
+    if o.len() != 4 {
+        return Err(Error::LengthMismatch {
+            name: "out",
+            expected: 4,
+            found: o.len(),
+        }
+        .into());
+    }
+    o.copy_from_slice(&f(Interval::new(interval.a, interval.b)?, c, w)?);
+    Ok(())
+}
+more_exports!(rm_cheb_barycentric_derivative, rm_cheb_barycentric_derivative_f32, interpolate, ricemath_cheb::barycentric::barycentric_derivative, (values:S, x:V, out:O));
+more_exports!(rm_cheb_barycentric_derivative_first, rm_cheb_barycentric_derivative_first_f32, interpolate, ricemath_cheb::barycentric::barycentric_derivative_first, (values:S, x:V, out:O));
+more_exports!(rm_cheb_series_extrema, rm_cheb_series_extrema_f32, extrema, ricemath_cheb::roots::series_extrema, (interval:I, coeffs:S, work:M, out:M));
+more_exports!(rm_cheb_series_quotient, rm_cheb_series_quotient_f32, construct_series, ricemath_cheb::construct::series_quotient, (a:S, b:S, coeffs:M, work:M), ("a", "b"));
+more_exports!(rm_cheb_series_compose, rm_cheb_series_compose_f32, construct_series, ricemath_cheb::construct::series_compose, (f:S, g:S, coeffs:M, work:M), ("f", "g"));
 fn require_fn<T>(f: RmChebFn<T>) -> Result<unsafe extern "C" fn(T, *mut c_void) -> T, Failure> {
     f.ok_or(Failure::Null("f"))
 }

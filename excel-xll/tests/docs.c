@@ -46,7 +46,7 @@ static int docs_read_line(FILE *file, char *line, int capacity)
     line[strcspn(line, "\r\n")] = '\0';
     return 1;
 }
-static int docs_compare(FILE *file, char expected[4][256])
+static int docs_compare(FILE *file, const char expected[4][256])
 {
     char line[1024];
     if (!docs_read_line(file, line, sizeof line) || strcmp(line, "```text") != 0) {

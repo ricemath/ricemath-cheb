@@ -76,12 +76,7 @@ export function report(): string {
     cell("=CHEB.CHEBYSHEV_POINTS_SECOND(3)", (): number[][] => chebyshev_points_second(3)),
     cell("=CHEB.EVAL_SERIES({1.5,2,0.5},0.5)", (): number => eval_series([[1.5, 2, 0.5]], 0.5)),
     cell("=CHEB.DEFINITE_INTEGRAL({0,2},{1.5,2,0.5})", (): number =>
-      definite_integral(
-        [
-          [0, 2],
-        ],
-        [[1.5, 2, 0.5]],
-      ),
+      definite_integral([[0, 2]], [[1.5, 2, 0.5]]),
     ),
     cell("=CHEB.SERIES_FROM_MONOMIAL({1,2,3},3)", (): number[][] =>
       series_from_monomial([[1, 2, 3]], 3),

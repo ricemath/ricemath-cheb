@@ -1,8 +1,7 @@
-# Worker notes: demand-df52548b26cb4b59a1693d0d6e6eca4f
+# CHEB-EXCEL-4 document, example, README
 
-- 2026-12-04T15:32:53Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
-- 2026-12-04T15:33:54Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-df52548b26cb4b59a1693d0d6e6eca4f.md.
-- 2026-12-04T15:34:55Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-df52548b26cb4b59a1693d0d6e6eca4f.md.
-- 2026-12-04T15:35:55Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-df52548b26cb4b59a1693d0d6e6eca4f.md.
-- 2026-12-04T15:36:56Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-df52548b26cb4b59a1693d0d6e6eca4f.md.
-- 2026-12-04T15:37:57Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: docs/worker-notes/demand-df52548b26cb4b59a1693d0d6e6eca4f.md.
+The add-in already exposes 32 custom functions. This row only documents them.
+
+I will add `excel/examples/example.ts` (load wasm, setEngine, print four or five `=CHEB.<ID>` formulas from different modules plus `#NUM!` and `#VALUE!`), `docs/excel.md` in the style of `docs/wasm.md`, `excel/tests/docs.test.ts` to lock the example output, the source block, and every `functions.json` id, and one README bullet.
+
+No other files. Then run the Excel test and `tools/gate.sh`.

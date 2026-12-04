@@ -128,17 +128,9 @@ context; it is not the MATLAB argument position. The C helpers `rm_cheb_status_n
 `rm_cheb_error_kind_name` have no separate MATLAB wrapper. The struct supplies that information.
 `ricemath.cheb.version()` wraps `rm_cheb_version`.
 
-| Kind | Identifier |
-|---|---|
-| 1 | `ricemath:cheb:invalid_input` |
-| 2 | `ricemath:cheb:too_large` |
-| 3 | `ricemath:cheb:length_mismatch` |
-| 4 | `ricemath:cheb:slice_too_short` |
-| 5 | `ricemath:cheb:empty_slice` |
-| 6 | `ricemath:cheb:no_convergence` |
-| 7 | `ricemath:cheb:null_pointer` |
-| 8 | `ricemath:cheb:panic` |
-| 9 | `ricemath:cheb:unknown_error` |
+Core error identifiers use `ricemath:cheb:` plus these names, in kind order 1 through 9:
+`invalid_input`, `too_large`, `length_mismatch`, `slice_too_short`, `empty_slice`,
+`no_convergence`, `null_pointer`, `panic`, `unknown_error`.
 
 Gateway validation errors throw `ricemath:cheb:bad_argument` in both output forms. Unknown gateway names throw
 `ricemath:cheb:unknown_function`. Invalid callback result shapes throw `ricemath:cheb:callback` in both forms.
@@ -159,24 +151,14 @@ matlab` when installed. The gateway C checks use strict GCC warnings, clang-tidy
 The Octave step builds the MEX file and native reference records, then runs every `matlab/tests/test_*.m`
 through `run_tests`.
 
-For a focused Octave run after the build above:
-
-```sh
-nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results > target/matlab/fixture_results.tsv
-RICEMATH_CHEB_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
-```
-
-`test_docs.m` checks the example source, each output line, and every name from `--list`. It also changes an
-output line in memory and checks the failure line. `test_pkg.m` installs into temporary folders in a separate
-Octave process. It checks that the installed functions and MEX file resolve below that prefix. The Octave tests
-must finish in less than one minute. A MATLAB lint exception must use `%| pragma Justify(mh_metric, "<metric>",
-"<reason>");` or `% mh:ignore_style -- <reason>`. Give a concrete reason.
+`test_docs.m` checks the script, output lines, API names, and a changed output line.
+`test_pkg.m` checks installation and function paths in a separate process with temporary folders.
+The Octave tests must finish in under one minute. Use these lint exception forms with a concrete reason:
+`%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`.
 
 ## Example
 
-Run [the script](../matlab/examples/example.m) after the `addpath` calls above. It evaluates a series,
-integrates a series, makes points, multiplies series, finds a single-precision root, and returns an error in the
-two-output form.
+Run [the script](../matlab/examples/example.m) after the `addpath` calls above.
 
 ```matlab
 % Chebyshev series use c_0, c_1, ... in rising degree order.

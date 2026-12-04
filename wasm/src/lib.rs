@@ -165,7 +165,6 @@ pub const FUNCTION_NAMES: [&CStr; 34] = [
     c"series_extrema",
     c"series_quotient",
     c"series_compose",
-
 ];
 /// A malformed call has this status code.
 pub const RM_CHEB_WASM_BAD_CALL: i32 = 100;
@@ -291,33 +290,52 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
                 24 => result.push(calculus::derivative_at(interval, &a[3..], a[2])?),
                 25 => {
                     result.resize(a.len() - 3, T::ZERO);
-                    calculus::derivative_n(interval, &a[3..], whole(args[2], 16777216)?, &mut result)?;
+                    calculus::derivative_n(
+                        interval,
+                        &a[3..],
+                        whole(args[2], 16777216)?,
+                        &mut result,
+                    )?;
                 }
                 26 => result.push(calculus::integral_between(interval, &a[4..], a[2], a[3])?),
                 _ => {
                     let n = a.len() - 2;
                     let d = n.saturating_sub(1).min(256);
-                    result.extend(roots::series_extrema(interval, &a[2..], &mut vec![T::ZERO; n + d*d + 2*d])?);
+                    result.extend(roots::series_extrema(
+                        interval,
+                        &a[2..],
+                        &mut vec![T::ZERO; n + d * d + 2 * d],
+                    )?);
                 }
             }
         }
         27 | 28 => {
             result.resize(whole(args[0], 16777216)?, T::ZERO);
-            if function == 27 { calculus::clenshaw_curtis_weights(&mut result)?; }
-            else { calculus::fejer_weights(&mut result)?; }
+            if function == 27 {
+                calculus::clenshaw_curtis_weights(&mut result)?;
+            } else {
+                calculus::fejer_weights(&mut result)?;
+            }
         }
         29 | 30 => result.push(if function == 29 {
             b::barycentric_derivative(&a[1..], a[0])?
-        } else { b::barycentric_derivative_first(&a[1..], a[0])? }),
+        } else {
+            b::barycentric_derivative_first(&a[1..], a[0])?
+        }),
         32 | 33 => {
             let n = whole(args[0], 16777216)?;
             let na = whole(args[1], 16777216)?;
-            if na > a.len() - 2 { return Err(Fault::BadCall("na exceeds the list length")); }
+            if na > a.len() - 2 {
+                return Err(Fault::BadCall("na exceeds the list length"));
+            }
             let (left, right) = a[2..].split_at(na);
             result.resize(n, T::ZERO);
-            let mut work = vec![T::ZERO; 2*n];
-            if function == 32 { construct::series_quotient(left, right, &mut result, &mut work)?; }
-            else { construct::series_compose(left, right, &mut result, &mut work)?; }
+            let mut work = vec![T::ZERO; 2 * n];
+            if function == 32 {
+                construct::series_quotient(left, right, &mut result, &mut work)?;
+            } else {
+                construct::series_compose(left, right, &mut result, &mut work)?;
+            }
         }
         17 => {
             let n = whole(args[0], 16777216)?;

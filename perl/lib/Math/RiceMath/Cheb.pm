@@ -71,7 +71,7 @@ The _f32 forms round inputs and outputs to the C float type.
 
 =item series_multiply_x / series_multiply_x_f32
 
-=item series_from_monomial / series_from_monomial_f32
+=item series_from_monomial(a, out) / series_from_monomial_f32
 
 =item series_to_monomial / series_to_monomial_f32
 
@@ -85,9 +85,9 @@ The _f32 forms round inputs and outputs to the C float type.
 
 =item derivative_n / derivative_n_f32
 
-=item integral_between / integral_between_f32
+=item integral_between(interval, coeffs, u, v) / integral_between_f32
 
-=item clenshaw_curtis_weights / clenshaw_curtis_weights_f32
+=item clenshaw_curtis_weights(out) / clenshaw_curtis_weights_f32
 
 =item fejer_weights / fejer_weights_f32
 
@@ -95,11 +95,11 @@ The _f32 forms round inputs and outputs to the C float type.
 
 =item eval_series_on / eval_series_on_f32
 
-=item hessenberg_eigenvalues / hessenberg_eigenvalues_f32
+=item hessenberg_eigenvalues(h, n, re, im) / hessenberg_eigenvalues_f32
 
-=item chebyshev_points_first / chebyshev_points_first_f32
+=item chebyshev_points_first(out) / chebyshev_points_first_f32
 
-=item chebyshev_points_second / chebyshev_points_second_f32
+=item chebyshev_points_second(out) / chebyshev_points_second_f32
 
 =back
 

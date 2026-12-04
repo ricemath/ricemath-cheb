@@ -173,7 +173,7 @@ static void JOIN(eigenvalues_and_roots, S)(void) \
     JOIN(finite_array, S)(h, 4, label); \
     CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count, NULL) == RM_CHEB_OK); \
     CHECK(count == 1 && fabs((double)roots[0] + 0.25) < (TOL)); \
-    CHECK(API(series_extrema, S)(unit, IN(root_c, 2), OUT(work, 33), OUT(roots, 4), NULL) == RM_CHEB_OK); \
+    CHECK(API(series_extrema, S)(unit, IN(root_c, 2), OUT(roots, 4), OUT(work, 33), NULL) == RM_CHEB_OK); \
     CHECK(roots[0] == -1 && roots[1] == (T)-0.75 && roots[2] == 1 && roots[3] == (T)1.25); \
 } \
 static void JOIN(construction, S)(void) \

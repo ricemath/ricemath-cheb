@@ -21,7 +21,8 @@ MISSING = ("barycentric_derivative", "barycentric_derivative_first",
 # eigenvalues, roots, fixed construction, adaptive construction.
 MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
          "series_multiply": 4, "hessenberg_eigenvalues": 5, "roots": 6,
-         "from_fn": 7, "from_fn_adaptive": 8}
+         "from_fn": 7, "from_fn_adaptive": 8, "series_extrema": 9,
+         "series_quotient": 4, "series_compose": 4}
 Bound = dict[str, tuple[str, list[str]]]
 PARAMS: dict[str, list[str]] = {}
 

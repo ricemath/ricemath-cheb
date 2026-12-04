@@ -22,3 +22,42 @@ end
 %!                'series_compose: missing C export', ...
 %!                'series_extrema: missing C export', ...
 %!                'series_quotient: missing C export'});
+
+%!test
+%! % Expected bits from one direct Rust run of each named function (f64).
+%! cases = {};
+%! cases{end+1} = {@() ricemath.cheb.series_add([1 2 3], [1 2 3]), '4000000000000000 4010000000000000 4018000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.series_multiply([1 2 3], [1 2 3], 3), '401E000000000000 4024000000000000 4020000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.series_from_monomial([1 2 3]), '4004000000000000 4000000000000000 3FF8000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.series_to_monomial([1 2 3]), 'C000000000000000 4000000000000000 4018000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.derivative([-1 1], [1 2 3]), '4000000000000000 4028000000000000 0000000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.derivative_n([-1 1], [1 2 3], 2), '4028000000000000 0000000000000000 0000000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.chebyshev_points_first(3), 'BFEBB67AE8584CAA 0000000000000000 3FEBB67AE8584CAA' };
+%! cases{end+1} = {@() ricemath.cheb.chebyshev_points_second(3), 'BFF0000000000000 0000000000000000 3FF0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.barycentric_weights_first(3), '3FDFFFFFFFFFFFFF BFF0000000000000 3FDFFFFFFFFFFFFF' };
+%! cases{end+1} = {@() ricemath.cheb.barycentric_weights_second(3), '3FE0000000000000 BFF0000000000000 3FE0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.clenshaw_curtis_weights(3), '3FD5555555555556 3FF5555555555555 3FD5555555555556' };
+%! cases{end+1} = {@() ricemath.cheb.fejer_weights(3), '3FDC71C71C71C71C 3FF1C71C71C71C71 3FDC71C71C71C71C' };
+%! cases{end+1} = {@() ricemath.cheb.values_to_coeffs([1 2 3]), '4000000000000000 3FEFFFFFFFFFFFFF 0000000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.coeffs_to_values([1 2 3]), '4000000000000000 C000000000000000 4018000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.values_first_to_coeffs([1 2 3]), '4000000000000000 3FF279A74590331C 3CB5555555555555' };
+%! cases{end+1} = {@() ricemath.cheb.coeffs_to_values_first([1 2 3]), '3FE8930A2F4F66AC C000000000000000 4010ED9EBA16132A' };
+%! cases{end+1} = {@() ricemath.cheb.from_fn(@(x) x*x, [-1 1], 3), '3FE0000000000000 8000000000000000 3FE0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.series_multiply_x([1 2 3]), '3FF0000000000000 4004000000000000 3FF0000000000000 3FF8000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.integral([-1 1], [1 2 3]), 'BFE0000000000000 BFE0000000000000 3FE0000000000000 3FE0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.eval_series([1 2 3], 0.5), '3FE0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.eval_series_on([-1 1], [1 2 3], 0.5), '3FE0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.definite_integral([-1 1], [1 2 3]), '0000000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.derivative_at([-1 1], [1 2 3], 0.5), '4020000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.integral_between([-1 1], [1 2 3], 0, 0.5), 'BFE0000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.barycentric_eval([1 2 3], 0.5), '4003FFFFFFFFFFFF' };
+%! cases{end+1} = {@() ricemath.cheb.barycentric_eval_first([1 2 3], 0.5), '40049E69D1640CC7' };
+%! cases{end+1} = {@() ricemath.cheb.roots([-1 1], [0 1]), '0000000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.hessenberg_eigenvalues([1 2 0 3], 2), '3FF0000000000000 4008000000000000' };
+%! cases{end+1} = {@() ricemath.cheb.from_fn_adaptive(@(x) x*x, [-1 1], 1e-10, 33), '3FDFFFFFFFFFFFFF BC96000000000000 3FE0000000000000' };
+%! for k = 1:numel(cases)
+%!   got = cases{k}{1}();
+%!   want = hex2num(char(strsplit(cases{k}{2})));
+%!   assert(size(got), size(want));
+%!   assert(typecast(real(got), 'uint64'), typecast(want, 'uint64'));
+%! end

@@ -101,8 +101,16 @@ sub arguments {
 sub binding {
     my ( $name, $signature, $single, $scalar ) = @_;
     if ( $scalar == 4 ) {
-        my $inner = binding( $name, [ @{$signature}, q{out:m} ], $single, 0 );
-        return sub { my @out = (0) x 4; $inner->( @_, \@out ); return \@out; };
+        # C order is (..., out, work): out comes before the last (work) argument.
+        my @with_out = ( @{$signature}[ 0 .. $#{$signature} - 1 ], q{out:m}, $signature->[-1] );
+        my $inner    = binding( $name, \@with_out, $single, 0 );
+        return sub {
+            my @out  = (0) x 4;
+            my @args = @_;
+            my $work = pop @args;
+            $inner->( @args, \@out, $work );
+            return \@out;
+        };
     }
     my $type     = $single ? q{float} : q{double};
     my $pack     = $single ? q{f*}    : q{d*};

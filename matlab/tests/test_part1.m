@@ -1,8 +1,8 @@
 function test_part1()
-  % TEST_PART1  Tests of the MEX gateway and the generated wrappers, part 1.
-  %   Run through run_tests; the %! blocks below are the tests.
-  %
-  % Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1  Tests of the MEX gateway and the generated wrappers, part 1.
+    %   Run through run_tests; the %! blocks below are the tests.
+    %
+    % Copyright (c) 2026 Kevin J. Rice
 end
 
 %!test
@@ -46,5 +46,6 @@ end
 %! names = ricemath_cheb_mex('functions');
 %! for k = 1:numel(names)
 %!   assert(exist(['ricemath.cheb.' names{k}]) > 0 || ...
-%!          exist(fullfile('matlab', 'generated', '+ricemath', '+cheb', [names{k} '.m']), 'file') == 2);
+%!          exist(fullfile('matlab', 'generated', '+ricemath', '+cheb', ...
+%!                         [names{k} '.m']), 'file') == 2);
 %! end

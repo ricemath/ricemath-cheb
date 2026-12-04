@@ -10,3 +10,4 @@ All three Perl test files pass: 393 assertions, 0.71 seconds CPU. New bindings p
 Kept total additions below 400 lines. Removed generated formatter backups. Fixed the data-reader lint after compacting reference rows; full gate remains in Rust compilation.
 Rust workspace tests are now running and passing. Started a final clippy check for the composition error mapping added during the gate run.
 Workspace tests and doctests pass. The gate waits for the final clippy check, then runs the no_std and language binding checks.
+Final clippy passes. The validation report matches. The gate is compiling the no_std test build; no source changes are pending.

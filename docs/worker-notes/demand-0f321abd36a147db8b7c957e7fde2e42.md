@@ -9,3 +9,4 @@ Gate passed C, JavaScript, Python, and shell lint; Rust tests are running. No so
 Workspace and no_std Rust tests pass. Generator rejects an in-memory hand edit with a unified diff. Gate now checks documentation and bindings.
 Gate stopped at Go staticcheck: default cache is read-only. Retry with XDG_CACHE_HOME under writable /tmp; keep gate unchanged.
 Writable-cache rerun passed Go staticcheck and golangci-lint. Go race tests are running; no source edits needed.
+Go race tests and benchmarks pass, including cgo. Cross builds are running; MATLAB checks follow Perl.

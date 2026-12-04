@@ -37,3 +37,8 @@ final nul at the exact field and reason buffer lengths.
 Both full runs with cargo-mutants 27.1.0 tested 51 mutants: 46 caught,
 five unviable, zero missed, and zero timeouts. The requested line 216
 comparison mutant is caught in both runs.
+
+The workspace tests pass. The project gate exits 0 and ends with
+`GATE GREEN`. The gate uses `XDG_CACHE_HOME` under `target/gate-cache`
+to keep cache writes in the checkout. The gate skips checks that need
+Rust targets which are not installed.

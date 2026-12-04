@@ -65,7 +65,7 @@ macro_rules! slice_boundaries {
                 (ricemath_cheb::MAX_LEN, 0),
                 (ricemath_cheb::MAX_LEN + 1, 258),
             ] {
-                let mut actual = vec![99.0 as $t; len];
+                let mut actual: Vec<$t> = vec![99.0; len];
                 let mut expected = actual.clone();
                 let result = ricemath_cheb::chebyshev_points_first(&mut expected);
                 let mut detail = dirty_detail();

@@ -14,3 +14,4 @@ Go race tests and benchmarks passed. Cross-platform builds are running with a fr
 Gate reached Perl and failed: Replay::read_rows rejects native records for newly added wasm routines. R6 allows a narrow replay compatibility fix; inspect its parser next.
 Perl replay now validates and counts all native rows, and reports the 11 added routine names as unbound. Existing Perl bindings still replay their rows. This is the R6 base gate fault fix.
 Focused Perl suite passed all 500 tests in three seconds; perlcritic passed both changed files. Final full gate rerun is in progress.
+Full gate passed Perl and MATLAB, including Octave tests. It has reached Excel strict type checks; no further source fault found.

@@ -104,6 +104,7 @@ int main(int argc, char **argv)
     check(series_from_monomial(&a, 3)->val.err == xlerrNum);
     fail_coerce = 1; check(series_from_monomial(&a, 4)->val.err == xlerrValue); fail_coerce = 0;
     a.val.array.rows = -1; check(series_from_monomial(&a, 4)->val.err == xlerrNum); a.val.array.rows = 2;
+    // cppcheck-suppress unreadVariable ; The DLL reads this cell through the array pointer.
     cells[0].xltype = xltypeStr; check(series_add(&a, &a, 4)->val.err == xlerrValue);
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);

@@ -8,5 +8,15 @@ function varargout = ricemath_cheb_call(name, varargin)
     % Errors:
     %   ricemath:cheb:<kind name> from the C status, ricemath:cheb:bad_argument for a bad call.
     % Copyright (c) 2026 Kevin J. Rice
-    [varargout{1:max(nargout, 1)}] = ricemath_cheb_mex(name, varargin{:});
+    check = @() [];
+    if ~isempty(varargin) && isa(varargin{1}, 'function_handle')
+        [varargin{1}, check] = ricemath_cheb_guard(varargin{1});
+    end
+    try
+        [varargout{1:max(nargout, 1)}] = ricemath_cheb_mex(name, varargin{:});
+    catch err
+        check();
+        rethrow(err);
+    end
+    check();
 end

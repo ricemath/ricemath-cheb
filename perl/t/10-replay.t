@@ -6,6 +6,12 @@ use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Replay;
 
+{
+    local $ENV{RICEMATH_CHEB_RESULTS} = undef;
+    like( dies { Replay::read_rows() },
+        qr/RICEMATH_CHEB_RESULTS/x,
+        q{Given no results variable, when read, then the error names it} );
+}
 my ( $rows, $end ) = Replay::read_rows();
 is( scalar @{$rows}, $end, q{Given the file, when counted, then R count equals END} );
 my ( %coverage, %counts, @differences );

@@ -102,6 +102,7 @@ static void JOIN(calculus_and_algebra, S)(void) \
     T rhs[1] = {3}; \
     T factor[2] = {3, 0.5}; \
     T work[4] = {0}; \
+    T zero[1] = {0}; \
     T y = 99; \
     CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2 && a[1] == 0); \
@@ -129,6 +130,21 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(a[0] == 2); \
     CHECK(API(fejer_weights, S)(OUT(a, 1), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2); \
+    CHECK(API(barycentric_derivative, S)(IN(rhs, 1), 0, &y, NULL) == RM_CHEB_OK); \
+    CHECK(y == 0); \
+    CHECK(API(barycentric_derivative, S)(IN(NULL, 0), 0, &y, NULL) == 261); \
+    CHECK(API(barycentric_derivative_first, S)(IN(rhs, 1), 0, &y, NULL) == RM_CHEB_OK); \
+    CHECK(y == 0); \
+    CHECK(API(barycentric_derivative_first, S)(IN(NULL, 0), 0, &y, NULL) == 261); \
+    CHECK(API(series_extrema, S)(wide, IN(rhs, 1), OUT(a, 4), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == wide.a && a[1] == 3 && a[2] == wide.a && a[3] == 3); \
+    CHECK(API(series_extrema, S)(wide, IN(rhs, 1), OUT(a, 4), OUT(NULL, 0), NULL) == 1028); \
+    CHECK(API(series_quotient, S)(IN(rhs, 1), IN(rhs, 1), OUT(a, 1), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 1); \
+    CHECK(API(series_quotient, S)(IN(rhs, 1), IN(zero, 1), OUT(a, 1), OUT(work, 4), NULL) == 513); \
+    CHECK(API(series_compose, S)(IN(rhs, 1), IN(zero, 1), OUT(a, 1), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 3); \
+    CHECK(API(series_compose, S)(IN(rhs, 1), IN(rhs, 1), OUT(a, 1), OUT(work, 4), NULL) == 513); \
     CHECK(API(series_quotient, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
     CHECK(fabs((double)a[0] - 1.0 / 3.0) < 1e-6 && fabs((double)a[1] - 2.0 / 3.0) < 1e-6); \
     CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 0), OUT(a, 2), OUT(work, 4), NULL) == 517); \
@@ -157,7 +173,7 @@ static void JOIN(eigenvalues_and_roots, S)(void) \
     JOIN(finite_array, S)(h, 4, label); \
     CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count, NULL) == RM_CHEB_OK); \
     CHECK(count == 1 && fabs((double)roots[0] + 0.25) < (TOL)); \
-    CHECK(API(series_extrema, S)(unit, IN(root_c, 2), OUT(work, 33), OUT(roots, 4), NULL) == RM_CHEB_OK); \
+    CHECK(API(series_extrema, S)(unit, IN(root_c, 2), OUT(roots, 4), OUT(work, 33), NULL) == RM_CHEB_OK); \
     CHECK(roots[0] == -1 && roots[1] == (T)-0.75 && roots[2] == 1 && roots[3] == (T)1.25); \
 } \
 static void JOIN(construction, S)(void) \

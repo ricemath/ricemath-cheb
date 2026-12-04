@@ -125,6 +125,24 @@ int32_t rm_cheb_hessenberg_eigenvalues_f32(rm_cheb_slice_mut_f32 h, size_t n, rm
  * work.len >= d*d + 2*d. Only out[0..*count] holds roots on success. */
 int32_t rm_cheb_roots(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, size_t *count, rm_cheb_error_detail *detail);
 int32_t rm_cheb_roots_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, size_t *count, rm_cheb_error_detail *detail);
+/* values.len is from 1 to MAX_LEN; out holds the derivative in unit coordinates. */
+int32_t rm_cheb_barycentric_derivative(rm_cheb_slice values, double x, double *out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_barycentric_derivative_f32(rm_cheb_slice_f32 values, float x, float *out, rm_cheb_error_detail *detail);
+/* values.len is from 1 to MAX_LEN; out holds the derivative in unit coordinates. */
+int32_t rm_cheb_barycentric_derivative_first(rm_cheb_slice values, double x, double *out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_barycentric_derivative_first_f32(rm_cheb_slice_f32 values, float x, float *out, rm_cheb_error_detail *detail);
+/* out.len = 4: min location, min value, max location, max value.
+ * For trimmed degree d, work.len >= coeffs.len + d*d + 2*d. */
+int32_t rm_cheb_series_extrema(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_series_extrema_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+/* Input and coeffs lengths are from 1 to MAX_LEN; work.len >= 2*coeffs.len.
+ * b must be nonzero at each sample. */
+int32_t rm_cheb_series_quotient(rm_cheb_slice a, rm_cheb_slice b, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_series_quotient_f32(rm_cheb_slice_f32 a, rm_cheb_slice_f32 b, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+/* Input and coeffs lengths are from 1 to MAX_LEN; work.len >= 2*coeffs.len.
+ * g must map each sample into [-1, 1]; core fields a/b mean f/g. */
+int32_t rm_cheb_series_compose(rm_cheb_slice f, rm_cheb_slice g, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_series_compose_f32(rm_cheb_slice_f32 f, rm_cheb_slice_f32 g, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
 /* Added series routines. Same error codes and argument order as the routines above. */
 /* out.len = coeffs.len + 1; coeffs.len is from 1 to MAX_LEN; out holds x times the series. */
 int32_t rm_cheb_series_multiply_x(rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
@@ -158,20 +176,6 @@ int32_t rm_cheb_from_fn_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 in
 int32_t rm_cheb_from_fn_adaptive(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, double tol, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, size_t *len, rm_cheb_error_detail *detail);
 int32_t rm_cheb_from_fn_adaptive_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 interval, float tol, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, size_t *len, rm_cheb_error_detail *detail);
 
-/* Barycentric derivatives: values.len is 1 to MAX_LEN; out holds one value. */
-int32_t rm_cheb_barycentric_derivative(rm_cheb_slice values, double x, double *out, rm_cheb_error_detail *detail);
-int32_t rm_cheb_barycentric_derivative_f32(rm_cheb_slice_f32 values, float x, float *out, rm_cheb_error_detail *detail);
-int32_t rm_cheb_barycentric_derivative_first(rm_cheb_slice values, double x, double *out, rm_cheb_error_detail *detail);
-int32_t rm_cheb_barycentric_derivative_first_f32(rm_cheb_slice_f32 values, float x, float *out, rm_cheb_error_detail *detail);
-/* out.len = 4: min location, min value, max location, max value.
- * work.len >= coeffs.len + d*d + 2*d, trimmed degree d <= MAX_ORDER. */
-int32_t rm_cheb_series_extrema(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut work, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
-int32_t rm_cheb_series_extrema_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
-/* coeffs.len = n, 1 to MAX_LEN; work.len >= 2*n. Inputs are series. */
-int32_t rm_cheb_series_quotient(rm_cheb_slice a, rm_cheb_slice b, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
-int32_t rm_cheb_series_quotient_f32(rm_cheb_slice_f32 a, rm_cheb_slice_f32 b, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
-int32_t rm_cheb_series_compose(rm_cheb_slice f, rm_cheb_slice g, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
-int32_t rm_cheb_series_compose_f32(rm_cheb_slice_f32 f, rm_cheb_slice_f32 g, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
 
 int32_t rm_cheb_error_kind(int32_t code);
 const char *rm_cheb_error_kind_name(int32_t code);

@@ -28,10 +28,10 @@ pkg('install', '-local', archive);
 
 In a fresh session, use `pkg load ricemath-cheb`; remove with `pkg uninstall -local ricemath-cheb`.
 `build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-cheb-0.1.0.tar.gz`.
-Use an output folder outside the checkout. A temporary stage holds `matlab/src`, generated `+ricemath`,
-the MEX binary, DESCRIPTION, both licences, and an INDEX from the generator's `--list` output.
-The stage is removed on return. Installation needs no Rust build.
-The package test installs in a temporary prefix, tests both precisions, uninstalls, and removes the folders.
+Use an output folder outside the checkout. The temporary stage holds `matlab/src`, generated `+ricemath`,
+the MEX binary, DESCRIPTION, both licences, and an INDEX from `--list`. The stage is removed on return.
+Installation needs no Rust build. The package test installs in a temporary prefix, checks both precisions,
+then uninstalls and removes the folders.
 
 ## Build with MATLAB
 
@@ -60,9 +60,8 @@ Coefficients have rising degree order and full `c_0`. Values follow rising point
 Vectors can be rows or columns; vector results are columns. Scalar coordinates accept arrays of equal
 size or scalar broadcasts. Output has the first nonscalar coordinate's shape. Inputs are copied.
 
-In the table, `N` is the input vector length. `n` is an explicit output length or matrix order. Input series and
-point counts are at most `MAX_LEN = 4097`. An eigenvalue or root problem has order at most `MAX_ORDER = 256`.
-Results are arrays unless noted.
+`N` is the input vector length; `n` is the output length or matrix order. Results are arrays unless noted.
+Limits: `MAX_LEN = 4097` for series and points; `MAX_ORDER = 256` for eigenvalue and root problems.
 
 | C export (also `_f32`) | MATLAB call and arguments | Result fields or array contents |
 |---|---|---|

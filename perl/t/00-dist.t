@@ -22,9 +22,9 @@ find(
 open my $fh, '<', "$root/MANIFEST" or croak "MANIFEST: $!";
 chomp( my @lines = <$fh> );
 close $fh or croak "MANIFEST: $!";
-my %listed = map { ( $_ => 1 ) } grep { /\S/x } @lines;
+my %listed = map { ( $_ => 1 ) } grep {/\S/x} @lines;
 
-is( [ grep { !$listed{$_} } sort keys %on_disk ], [], 'every file is in MANIFEST' );
+is( [ grep { !$listed{$_} } sort keys %on_disk ],  [], 'every file is in MANIFEST' );
 is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );
 
 open my $cg, '<', "$root/../Cargo.toml" or croak "Cargo.toml: $!";

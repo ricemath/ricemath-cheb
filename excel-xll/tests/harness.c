@@ -77,6 +77,10 @@ static void compare(const XLOPER12 *result, const double *expected, size_t len)
         memcpy(&expected_bits, &expected[i], sizeof expected_bits); check(actual_bits == expected_bits);
     }
 }
+static void check_registration(void)
+{
+    for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
+}
 int main(int argc, char **argv)
 {
     wchar_t path[1024];
@@ -87,7 +91,7 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-    for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
+    check_registration();
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};

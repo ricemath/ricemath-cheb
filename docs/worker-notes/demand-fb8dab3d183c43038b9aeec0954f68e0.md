@@ -10,3 +10,5 @@ Runtime test now captures Office readiness and checks real wasm registration whe
 Gate stopped at Go staticcheck: its default cache is read-only. Retry with XDG_CACHE_HOME under target; no source fix needed.
 Build now copies the real wasm module. Added malformed XML checks; final strict lint and full gate retry are in progress.
 Go cache retry passed staticcheck and race tests. Kept the required map test; real wasm startup was also checked before trimming tests to the row limit.
+Built output passed a Node smoke check: all files, compiled wrapper imports, 32 associations, and NUM/VALUE error mappings. Full gate is running cross-language checks.
+Final Excel metadata, manifest, strict TypeScript, ESLint, and formatting checks pass. Five Node tests pass; waiting for the full gate.

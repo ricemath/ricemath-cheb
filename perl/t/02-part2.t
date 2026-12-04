@@ -1,5 +1,7 @@
+package main;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Test2::V0;
 use Math::RiceMath::Cheb ();
 use Math::RiceMath::Cheb::Error;
@@ -221,11 +223,12 @@ for my $suffix ( q{}, q{_f32} ) {
         else { is( $error->expected, undef, q{unset size is absent} ); }
     }
 }
-open my $pod, q{<}, "$Bin/../lib/Math/RiceMath/Cheb.pm" or die "POD: $!";
-my $text = do { local $/; <$pod> };
+open my $pod, q{<}, "$Bin/../lib/Math/RiceMath/Cheb.pm" or croak "POD: $!";
+my $text = do { local $/ = undef; <$pod> };
 close $pod;
 for my $name (@Math::RiceMath::Cheb::EXPORT_OK) {
     like( $text, qr/=item [^\n]*\b\Q$name\E\b/x, "Given export $name, then POD names it" );
 }
 is( scalar @Math::RiceMath::Cheb::EXPORT_OK, 36, q{all 18 pairs are exported} );
 done_testing;
+1;

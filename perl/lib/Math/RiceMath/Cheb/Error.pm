@@ -19,7 +19,7 @@ for my $field (
 
 sub throw {
     my ( $class, %fields ) = @_;
-    croak bless \%fields, $class;
+    croak( bless \%fields, $class );
 }
 
 sub from_detail {

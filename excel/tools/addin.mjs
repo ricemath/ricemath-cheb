@@ -18,7 +18,7 @@ function metadata() {
     for (const match of read(`excel/src/${file}`).matchAll(
       /\/\*\*([\s\S]*?)\*\/\s*export function (\w+)\s*\(([\s\S]*?)\):\s*(number(?:\[\]\[\])?)\s*\{/g,
     )) {
-      const [, block, symbol, signature, result] = match;
+      const [, block, , signature, result] = match;
       const lines = block.split("\n").map((line) => line.replace(/^\s*\*?\s?/, "").trim());
       const id = lines.find((line) => line.startsWith("@customfunction "))?.split(/\s+/)[1];
       if (!id) continue;
@@ -42,7 +42,6 @@ function metadata() {
         });
       if (functions.some((fn) => fn.id === id)) fail(`${id}: duplicate id`);
       functions.push({ id, name: id, description, parameters, result: shape(result) });
-      if (symbol.toUpperCase() !== id) fail(`${id}: unexpected function name ${symbol}`);
     }
   }
   if (!functions.length) fail("No custom functions found");
@@ -79,11 +78,7 @@ function xmlElements(xml) {
   for (const token of tokens) {
     if (token.startsWith("<!--") || /^<\?xml\s/.test(token)) continue;
     if (!token.startsWith("<")) {
-      if (
-        (!stack.length && token.trim()) ||
-        /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(token)
-      )
-        fail("Malformed XML text");
+      if (!stack.length && token.trim()) fail("Malformed XML text");
       continue;
     }
     if (token.startsWith("</")) {

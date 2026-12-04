@@ -122,10 +122,9 @@ one full real numeric scalar. Callback exceptions keep their identifier. Nested 
 | `expected_value`, `found_value` | Optional double values, present only when set |
 | `message` | Core error message text |
 
-The kind is `mod(err.status, 256)`. The position counts C arguments, including C output buffers and callback
-context; it is not the MATLAB argument position. The C helpers `rm_cheb_status_name`, `rm_cheb_error_kind`, and
-`rm_cheb_error_kind_name` have no separate MATLAB wrapper. The struct supplies that information.
-`ricemath.cheb.version()` wraps `rm_cheb_version`.
+The kind is `mod(err.status, 256)`. Position counts C arguments, including output buffers and callback context.
+The struct supplies `rm_cheb_status_name`, `rm_cheb_error_kind`, and `rm_cheb_error_kind_name` information;
+these helpers have no MATLAB wrapper. `ricemath.cheb.version()` wraps `rm_cheb_version`.
 
 Core error identifiers use `ricemath:cheb:` plus these names, in kind order 1 through 9:
 `invalid_input`, `too_large`, `length_mismatch`, `slice_too_short`, `empty_slice`,

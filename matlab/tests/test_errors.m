@@ -5,6 +5,17 @@ function test_errors()
 end
 
 %!test
+%! % Given errors in either precision, detail must retain every set size.
+%! for convert = {@double, @single}
+%!   [r, err] = ricemath.cheb.from_fn_adaptive(@abs, convert{1}([-1 1]), ...
+%!                                                convert{1}(1e-10), 17);
+%!   assert(err.expected, uint64(33));
+%!   assert(err.found, uint64(17));
+%!   assert(err.reason, '');
+%!   assert(~isfield(err, 'index') && ~isfield(err, 'expected_value'));
+%! end
+
+%!test
 %! % Given invalid inputs, both forms must retain the C code and detail.
 %! calls = {@() ricemath.cheb.eval_series([], 0), ...
 %!          @() ricemath.cheb.eval_series(1, NaN), ...

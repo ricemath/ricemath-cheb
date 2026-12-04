@@ -1,7 +1,13 @@
 /* Copyright (c) 2026 Kevin J. Rice */
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
-#include <windows.h>
+#include <windows.h> // NOLINT(misc-include-cleaner): MinGW headers need the Windows base declarations.
+#include <minwindef.h>
+#include <libloaderapi.h>
+#include <errhandlingapi.h>
+#include <winnls.h>
+#include <stringapiset.h>
+#include <wchar.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -66,7 +72,9 @@ static void compare(const XLOPER12 *result, const double *expected, size_t len)
     if (result->val.array.rows != 1 || result->val.array.columns != (int32_t)len) { return; }
     for (size_t i = 0; i < len; ++i) {
         check(result->val.array.lparray[i].xltype == xltypeNum);
-        check(memcmp(&result->val.array.lparray[i].val.num, &expected[i], sizeof(double)) == 0);
+        uint64_t actual_bits = 0; uint64_t expected_bits = 0;
+        memcpy(&actual_bits, &result->val.array.lparray[i].val.num, sizeof actual_bits);
+        memcpy(&expected_bits, &expected[i], sizeof expected_bits); check(actual_bits == expected_bits);
     }
 }
 int main(int argc, char **argv)
@@ -77,7 +85,7 @@ int main(int argc, char **argv)
     if (module == NULL) { fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 2; }
     LOAD(Lifecycle, open_xll, "xlAutoOpen"); LOAD(Lifecycle, close_xll, "xlAutoClose");
     LOAD(Manager, manager, "xlAddInManagerInfo12");
-    if (failures != 0) { return 1; }
+    if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
     for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
@@ -86,8 +94,8 @@ int main(int argc, char **argv)
     check(manager(&query)->xltype == xltypeStr);
     const double expected[] = {1, 2, 3, 4}; rm_cheb_slice input = {expected, 4};
     double output[5];
-#define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if (name == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare(name(&a, &a, 4), output, 4); check(name(&a, &a, 0)->val.err == xlerrNum)
-#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if (name == NULL) { return 1; } size_t name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare(name(&a, (double)name##_len), output, name##_len); check(name(&a, 0)->val.err == xlerrNum)
+#define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if ((name) == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare((name)(&a, &a, 4), output, 4); check((name)(&a, &a, 0)->val.err == xlerrNum)
+#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return 1; } size_t name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare((name)(&a, (double)name##_len), output, name##_len); check((name)(&a, 0)->val.err == xlerrNum)
 #define UDF(name, id, shape, help) TEST_##shape(name);
 #include "udf_list.h"
 #undef UDF

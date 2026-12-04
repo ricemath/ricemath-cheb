@@ -1,7 +1,6 @@
 /* Copyright (c) 2026 Kevin J. Rice */
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
-#include <windows.h> // NOLINT(misc-include-cleaner): MinGW headers need the Windows base declarations.
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <errhandlingapi.h>
@@ -111,8 +110,9 @@ int main(int argc, char **argv)
     check(series_from_monomial(&a, 3)->val.err == xlerrNum);
     fail_coerce = 1; check(series_from_monomial(&a, 4)->val.err == xlerrValue); fail_coerce = 0;
     a.val.array.rows = -1; check(series_from_monomial(&a, 4)->val.err == xlerrNum); a.val.array.rows = 2;
-    // cppcheck-suppress unreadVariable ; The DLL reads this cell through the array pointer.
-    cells[0].xltype = xltypeStr; check(series_add(&a, &a, 4)->val.err == xlerrValue);
+    XLOPER12 badcell = {.xltype = xltypeStr};
+    XLOPER12 badarray = {.val.array = {&badcell, 1, 1}, .xltype = xltypeMulti};
+    check(series_add(&badarray, &a, 4)->val.err == xlerrValue);
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);

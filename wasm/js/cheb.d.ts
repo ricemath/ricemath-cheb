@@ -47,6 +47,8 @@ export interface Functions {
   barycentricWeightsSecond(n: number): Float64Array;
   derivative(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
   integral(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
+  seriesMultiplyX(coeffs: ArrayLike<number>): Float64Array;
+  seriesFromMonomial(a: ArrayLike<number>): Float64Array;
   seriesAdd(x: ArrayLike<number>, y: ArrayLike<number>): Float64Array;
   seriesMultiply(x: ArrayLike<number>, y: ArrayLike<number>, outLen: number): Float64Array;
   roots(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;

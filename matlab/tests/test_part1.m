@@ -18,6 +18,7 @@ end
 %! % single input gives single output.
 %! y = ricemath.cheb.eval_series(single([1 2 3]), single(0.5));
 %! assert(class(y), 'single');
+%! assert(typecast(y, 'uint32'), uint32(0x3F000000));
 %!test
 %! x = [0.1 0.2; 0.3 0.4];
 %! y = ricemath.cheb.eval_series([1 2 3], x);
@@ -42,3 +43,4 @@ end
 %!          exist(fullfile('matlab', 'generated', '+ricemath', '+cheb', ...
 %!                         [names{k} '.m']), 'file') == 2);
 %! end
+%!error <full real> ricemath.cheb.eval_series(sparse(1), 0)

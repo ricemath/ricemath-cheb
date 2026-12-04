@@ -6,3 +6,4 @@ Confirmed five missing C exports. Wrote the first Perl test and proved that all 
 Added five C export pairs and all sixteen Perl pairs; callback exceptions use call-local storage. Next: direct Rust bit capture and focused verification.
 Captured expected bits with a direct Rust core program. Corrected test expectations for empty C reasons and callback argument positions.
 Focused tests and Perl lint pass. Gate found Rust unsafe-block lint issues; split each boundary operation and added composition argument mapping.
+All three Perl test files pass: 393 assertions, 0.71 seconds CPU. New bindings pass perlcritic. Gate is running the Rust workspace tests.

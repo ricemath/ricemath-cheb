@@ -232,20 +232,62 @@ exit 73`,
     checkWorkflowPins(resolve(".github/workflows"));
   });
 
-  const citation = readFileSync(new URL("../../CITATION.cff", import.meta.url), "utf8");
+  const citation = readFileSync(
+    new URL("../../CITATION.cff", import.meta.url),
+    "utf8",
+  );
   for (const [label, change, status] of [
     ["real files", () => {}, 0],
-    ["Zenodo doi", (z) => { z.doi = "filled"; }, 1],
-    ["Zenodo date", (z) => { z.publication_date = "filled"; }, 1],
-    ["creator orcid", (z) => { z.creators.push({ name: "Rice, Kevin J.", orcid: "filled" }); }, 1],
-    ["title mismatch", (z) => { z.title = "other"; }, 1],
-    ["Zenodo license", (z) => { z.license = "other"; }, 1],
+    [
+      "Zenodo doi",
+      (z) => {
+        z.doi = "filled";
+      },
+      1,
+    ],
+    [
+      "Zenodo date",
+      (z) => {
+        z.publication_date = "filled";
+      },
+      1,
+    ],
+    [
+      "creator orcid",
+      (z) => {
+        z.creators.push({ name: "Rice, Kevin J.", orcid: "filled" });
+      },
+      1,
+    ],
+    [
+      "title mismatch",
+      (z) => {
+        z.title = "other";
+      },
+      1,
+    ],
+    [
+      "Zenodo license",
+      (z) => {
+        z.license = "other";
+      },
+      1,
+    ],
     ["CFF doi", () => 'doi: "filled"\n', 1],
     ["CFF date", () => 'date-released: "filled"\n', 1],
     ["CFF orcid", () => '    orcid: "filled"\n', 1],
-    ["empty CFF owner fields", () => 'doi: ""\ndate-released: ""\n    orcid: ""\n', 0],
+    [
+      "empty CFF owner fields",
+      () => 'doi: ""\ndate-released: ""\n    orcid: ""\n',
+      0,
+    ],
     ["CFF version", () => citation.replace("1.2.0", "1.1.0"), 1],
-    ["CFF license", () => citation.replace('license: "MIT OR Apache-2.0"', 'license: "other"'), 1],
+    [
+      "CFF license",
+      () =>
+        citation.replace('license: "MIT OR Apache-2.0"', 'license: "other"'),
+      1,
+    ],
     ["invalid JSON", () => {}, 1],
   ]) {
     test(`Given ${label}, when the release file step runs, then status is ${status}`, () => {
@@ -253,12 +295,22 @@ exit 73`,
         /step "release files: CITATION\.cff and \.zenodo\.json"\npython3 -I - <<'PY'\n([\s\S]*?)\nPY\n/,
       );
       assert.ok(checker, "gate must contain the release file step");
-      const zenodo = JSON.parse(readFileSync(new URL("../../.zenodo.json", import.meta.url), "utf8"));
+      const zenodo = JSON.parse(
+        readFileSync(new URL("../../.zenodo.json", import.meta.url), "utf8"),
+      );
       const changed = change(zenodo);
       const folder = mkdtempSync(join(tmpdir(), "cheb-release-"));
       try {
-        writeFileSync(join(folder, "CITATION.cff"), changed?.startsWith("cff-version:") ? changed : citation + (changed ?? ""));
-        writeFileSync(join(folder, ".zenodo.json"), label === "invalid JSON" ? "{" : JSON.stringify(zenodo));
+        writeFileSync(
+          join(folder, "CITATION.cff"),
+          changed?.startsWith("cff-version:")
+            ? changed
+            : citation + (changed ?? ""),
+        );
+        writeFileSync(
+          join(folder, ".zenodo.json"),
+          label === "invalid JSON" ? "{" : JSON.stringify(zenodo),
+        );
         const result = spawnSync("python3", ["-I", "-"], {
           cwd: folder,
           input: checker[1],

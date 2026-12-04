@@ -44,6 +44,52 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflows
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY'
+import json
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("release files: " + message)
+
+
+# Read the scalar fields used by the seed CFF form, without a YAML dependency.
+citation = Path("CITATION.cff").read_text(encoding="utf-8")
+fields = {}
+for line in citation.splitlines():
+    match = re.fullmatch(r"(?:\s*-\s*)?\s*([\w-]+):\s*(.*?)\s*", line)
+    if match:
+        key, value = match.groups()
+        fields.setdefault(key, []).append(value)
+
+require(fields.get("cff-version") == ["1.2.0"], "CFF version must be 1.2.0")
+require(fields.get("license") == ['"MIT OR Apache-2.0"'], "CFF license must be MIT OR Apache-2.0")
+for key in ("orcid", "doi", "date-released"):
+    require(all(value == '""' for value in fields.get(key, [])), "CFF " + key + " must be empty")
+titles = fields.get("title", [])
+require(len(titles) == 1, "CFF must have one title")
+title = titles[0]
+if title.startswith('"'):
+    title = json.loads(title)
+elif title.startswith("'") and title.endswith("'"):
+    title = title[1:-1].replace("''", "'")
+require(bool(title), "CFF title must not be empty")
+
+zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+require(isinstance(zenodo, dict), "Zenodo metadata must be an object")
+require(zenodo.get("title") == title, "titles must match")
+require(zenodo.get("license") == "MIT OR Apache-2.0", "Zenodo license must be MIT OR Apache-2.0")
+for key in ("doi", "publication_date"):
+    require(zenodo.get(key) == "", "Zenodo " + key + " must be empty")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), "Zenodo must have creators")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "", "creator orcid must be empty")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 

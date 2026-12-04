@@ -1,7 +1,7 @@
 package Math::RiceMath::Cheb::FFI;
 use strict;
 use warnings;
-use Carp qw(croak);
+use Carp  qw(croak);
 use POSIX qw(nan);
 ## no critic (Modules::ProhibitMultiplePackages) -- The C records stay in this internal module.
 use FFI::Platypus 2.00;
@@ -63,20 +63,22 @@ sub instance {
 
 sub callback {
     my ( $f, $saved ) = @_;
-    return instance()->closure(sub {
-        return nan(q{}) if @{$saved};
-        my $result;
-        my $ok = eval { $result = $f->($_[0]); 1 };
-        if (!$ok) { @{$saved} = ($@); return nan(q{}); }
-        return $result;
-    });
+    return instance()->closure(
+        sub {
+            return nan(0) if @{$saved};
+            my $result;
+            my $ok = eval { $result = $f->( $_[0] ); 1 };
+            if ( !$ok ) { @{$saved} = ($@); return nan(0); }
+            return $result;
+        }
+    );
 }
 
 sub binding {
     my ( $name, $signature, $single, $scalar ) = @_;
-    if ($scalar == 4) {
-        my $inner = binding($name, [ @{$signature}, q{out:m} ], $single, 0);
-        return sub { my @out = (0) x 4; $inner->(@_, \@out); return \@out; };
+    if ( $scalar == 4 ) {
+        my $inner = binding( $name, [ @{$signature}, q{out:m} ], $single, 0 );
+        return sub { my @out = (0) x 4; $inner->( @_, \@out ); return \@out; };
     }
     my $type     = $single ? q{float} : q{double};
     my $pack     = $single ? q{f*}    : q{d*};
@@ -89,7 +91,7 @@ sub binding {
         v => $type
     );
     my @kinds = map { ( split /:/x )[1] } @{$signature};
-    my @types = map { $_ eq q{c} ? ("($type,opaque)->$type", q{opaque}) : $types{$_} } @kinds;
+    my @types = map { $_ eq q{c} ? ( "($type,opaque)->$type", q{opaque} ) : $types{$_} } @kinds;
     push @types, $scalar == 2 ? q{size_t*} : "$type*" if $scalar;
     push @types, q{record(Math::RiceMath::Cheb::FFI::Detail)*};
     my ( $function, $kind_name );
@@ -114,8 +116,8 @@ sub binding {
                     );
                 push @outputs, [ $value, $#buffers ] if $kind eq q{m};
             }
-            elsif ($kind eq q{c}) { push @args, callback($value, \@saved), undef; }
-            else { push @args, $value; }
+            elsif ( $kind eq q{c} ) { push @args, callback( $value, \@saved ), undef; }
+            else                    { push @args, $value; }
         }
         my $result = 0;
         push @args, \$result if $scalar;

@@ -88,6 +88,7 @@ static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_
         if (n < start || !(v[start - 1] >= 0 && v[start - 1] <= (double)(n - start))) { return NULL; }
         na = (SIZE_T)v[start - 1]; nb = n - start - na;
     } else { if (n < start) { return NULL; } na = n - start; }
+    if (nb > 4097) { return NULL; }
     static XLOPER12 storage[65536]; static XLOPER12 other[4097];
     XLOPER12 a = array(v + start, na, storage); XLOPER12 b = array(v + start + na, nb, other);
     typedef XLOPER12 *(*Invoker)(HMODULE, const double *, XLOPER12 *, XLOPER12 *, SIZE_T, SIZE_T);

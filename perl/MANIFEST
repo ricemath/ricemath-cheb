@@ -4,3 +4,6 @@ lib/Math/RiceMath/Cheb.pm
 Makefile.PL
 MANIFEST
 t/00-dist.t
+lib/Math/RiceMath/Cheb/FFI.pm
+lib/Math/RiceMath/Cheb/Error.pm
+t/02-part2.t

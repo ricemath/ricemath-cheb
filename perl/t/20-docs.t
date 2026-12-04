@@ -33,11 +33,11 @@ ok( $success, 'Given the example, when run, then it exits successfully' );
 my @expected = split /(?<=\n)/x, $expected // q{};
 is( scalar @actual, scalar @expected, 'Given the output, then the line count matches' );
 
-my $last = $#actual > $#expected ? $#actual : $#expected;
-for my $i ( 0 .. $last ) {
+my $last_line = $#actual > $#expected ? $#actual : $#expected;
+for my $i ( 0 .. $last_line ) {
     is( $actual[$i], $expected[$i], 'Example output line ' . ( $i + 1 ) );
 }
-my ($api) = $doc =~ /^##\ API\n(.*?)^##\ Errors\n/msx;
+my ($api) = $doc =~ /^[#]{2}\ API\n(.*?)^[#]{2}\ Errors\n/msx;
 ok( defined $api, 'Given the document, then its API section exists' );
 for my $name (@Math::RiceMath::Cheb::EXPORT_OK) {
     like(

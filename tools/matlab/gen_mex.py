@@ -62,7 +62,7 @@ def table(bound: Bound) -> str:
         rows.append(f'    {{"{name}", "{sig}", rm_call_{name}_d, rm_call_{name}_f}},')
     return text + "static const rm_entry rm_table[] = {\n" + "\n".join(rows) + "\n};\n"
 
-def wrapper(name: str, sig: str = "", names: list[str] = ()) -> str:
+def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -> str:
     """Return a wrapper with the common help and call format."""
     shown = ", ".join(names)
     inputs = "\n".join(

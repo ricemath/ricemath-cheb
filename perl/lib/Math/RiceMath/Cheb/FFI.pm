@@ -1,0 +1,129 @@
+package Math::RiceMath::Cheb::FFI;
+use strict;
+use warnings;
+use Carp qw(croak);
+## no critic (Modules::ProhibitMultiplePackages) -- The C records stay in this internal module.
+use FFI::Platypus 2.00;
+use FFI::Platypus::Buffer qw(scalar_to_pointer);
+use File::Basename        qw(dirname);
+use File::Spec;
+use Math::RiceMath::Cheb::Error;
+{
+
+    package Math::RiceMath::Cheb::FFI::Slice;
+    use FFI::Platypus::Record;
+    record_layout_1( q{opaque} => q{ptr}, q{size_t} => q{len} );
+}
+{
+
+    package Math::RiceMath::Cheb::FFI::Interval;
+    use FFI::Platypus::Record;
+    record_layout_1( q{double} => q{a}, q{double} => q{b} );
+}
+{
+
+    package Math::RiceMath::Cheb::FFI::Interval32;
+    use FFI::Platypus::Record;
+    record_layout_1( q{float} => q{a}, q{float} => q{b} );
+}
+{
+
+    package Math::RiceMath::Cheb::FFI::Detail;
+    use FFI::Platypus::Record;
+    record_layout_1(
+        q{sint32}      => q{code},
+        q{uint32}      => q{set},
+        q{uint64}      => q{expected},
+        q{uint64}      => q{found},
+        q{uint64}      => q{index},
+        q{double}      => q{expected_value},
+        q{double}      => q{found_value},
+        q{string(32)}  => q{field},
+        q{string(128)} => q{reason}
+    );
+}
+my $ffi;
+
+sub instance {
+    return $ffi if $ffi;
+    my $root = File::Spec->rel2abs(
+        dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) ) );
+    my $default
+        = "$root/target/release/libricemath_cheb_capi." . ( $^O eq q{darwin} ? q{dylib} : q{so} );
+    my $path = $ENV{RICEMATH_CHEB_LIB} // $default;
+    Math::RiceMath::Cheb::Error::LibraryNotFound->throw(
+              message => "C library missing: RICEMATH_CHEB_LIB="
+            . ( $ENV{RICEMATH_CHEB_LIB} // q{<unset>} )
+            . "; default=$default" )
+        if !-f $path;
+    $ffi = FFI::Platypus->new( api => 2, lib => $path );
+    return $ffi;
+}
+
+sub binding {
+    my ( $name, $signature, $single, $scalar ) = @_;
+    my $type     = $single ? q{float} : q{double};
+    my $pack     = $single ? q{f*}    : q{d*};
+    my $interval = q{record(Math::RiceMath::Cheb::FFI::Interval} . ( $single ? q{32} : q{} ) . q{)};
+    my %types    = (
+        s => q{record(Math::RiceMath::Cheb::FFI::Slice)},
+        m => q{record(Math::RiceMath::Cheb::FFI::Slice)},
+        i => $interval,
+        n => q{size_t},
+        v => $type
+    );
+    my @kinds = map { ( split /:/x )[1] } @{$signature};
+    my @types = map { $types{$_} } @kinds;
+    push @types, "$type*" if $scalar;
+    push @types, q{record(Math::RiceMath::Cheb::FFI::Detail)*};
+    my ( $function, $kind_name );
+    return sub {
+        croak "Wrong argument count for $name\n" if @_ != @kinds;
+        $function //= instance()->function( $name => \@types => q{sint32} );
+        $kind_name
+            //= instance()->function( q{rm_cheb_error_kind_name} => [q{sint32}] => q{string} );
+        my ( @args, @buffers, @outputs );
+        for my $index ( 0 .. $#kinds ) {
+            my ( $kind, $value ) = ( $kinds[$index], $_[$index] );
+            if ( $kind eq q{i} ) {
+                my $class = q{Math::RiceMath::Cheb::FFI::Interval} . ( $single ? q{32} : q{} );
+                push @args, $class->new( a => $value->[0], b => $value->[1] );
+            }
+            elsif ( $kind eq q{s} || $kind eq q{m} ) {
+                push @buffers, pack $pack, @{$value};
+                push @args,
+                    Math::RiceMath::Cheb::FFI::Slice->new(
+                    ptr => scalar_to_pointer( $buffers[-1] ),
+                    len => scalar @{$value}
+                    );
+                push @outputs, [ $value, $#buffers ] if $kind eq q{m};
+            }
+            else { push @args, $value; }
+        }
+        my $result = 0;
+        push @args, \$result if $scalar;
+        my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
+        my $status = $function->call( @args, $detail );
+        croak( Math::RiceMath::Cheb::Error->from_detail( $detail, $kind_name->call($status) ) )
+            if $status;
+        for my $output (@outputs) { @{ $output->[0] } = unpack $pack, $buffers[ $output->[1] ]; }
+        return $scalar ? $result : undef;
+    };
+}
+1;
+__END__
+=head1 NAME
+
+Math::RiceMath::Cheb::FFI - Internal C records and call adapter
+
+=head1 DESCRIPTION
+
+The loader uses RICEMATH_CHEB_LIB when set. Otherwise it uses the release
+shared library under the repository root. Each call owns its buffers and detail.
+The interval argument is an array reference [a, b]. Slices are array references.
+
+=head1 LICENSE
+
+MIT OR Apache-2.0
+
+=cut

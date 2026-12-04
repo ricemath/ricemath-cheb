@@ -15,11 +15,13 @@ end
 %! names = {'empty_slice', 'invalid_input', 'too_large', ...
 %!          'length_mismatch', 'slice_too_short', 'no_convergence'};
 %! fields = {'coeffs', 'x', 'coeffs', 'h', 'coeffs', ''};
+%! codes = [261 513 258 259 1284 6];
 %! for k = 1:numel(calls)
 %!   [r, err] = calls{k}();
 %!   assert(isempty(r));
 %!   assert(err.kind_name, names{k});
 %!   assert(err.field, fields{k});
+%!   assert(err.status, codes(k));
 %!   assert(err.code, err.status);
 %!   assert(err.position, floor(err.status / 256) - 1);
 %!   if k >= 3 && k <= 5
@@ -61,4 +63,22 @@ end
 %!   error('test:missing', 'expected callback error');
 %! catch thrown
 %!   assert(thrown.identifier, 'user:sample');
+%! end
+
+%!test
+%! % Given an oversized output, C must supply the error in both forms.
+%! for fun = {@ricemath.cheb.clenshaw_curtis_weights, @ricemath.cheb.fejer_weights}
+%!   [r, err] = fun{1}(4098);
+%!   assert(isempty(r));
+%!   assert(err.status, 258);
+%!   assert(err.expected, uint64(4097));
+%!   assert(err.found, uint64(4098));
+%!   assert(err.message, 'out = 4098 is above the limit 4097');
+%!   try
+%!     fun{1}(4098);
+%!     error('test:missing', 'expected error');
+%!   catch thrown
+%!     assert(thrown.identifier, 'ricemath:cheb:too_large');
+%!     assert(thrown.message, err.message);
+%!   end
 %! end

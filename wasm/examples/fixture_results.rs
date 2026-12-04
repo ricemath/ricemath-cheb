@@ -500,7 +500,7 @@ fn sample<T: Float>(index: u32, t: f64, single: bool) -> f64 {
     let y = test_function(index, T::from_f64(t)).to_f64();
     SAMPLES
         .lock()
-        .unwrap()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .insert((single, index, t.to_bits()), y.to_bits());
     y
 }
@@ -538,8 +538,13 @@ fn main() -> Outcome<ExitCode> {
     )?;
     writeln!(sink, "END {}", a.count + b.count)?;
     if samples_only {
-        for (&(single, index, t), &y) in SAMPLES.lock().unwrap().iter() {
-            println!("{} {index} {t:016x} {y:016x}", u8::from(single));
+        let mut stdout = std::io::stdout().lock();
+        for (&(single, index, t), &y) in SAMPLES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+        {
+            writeln!(stdout, "{} {index} {t:016x} {y:016x}", u8::from(single))?;
         }
     }
     Ok(if a.failed || b.failed {

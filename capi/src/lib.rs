@@ -584,15 +584,14 @@ unsafe fn construct_series<T: Float>(
     coeffs: RmChebSliceMut<T>,
     work: RmChebSliceMut<T>,
 ) -> Boundary {
-    // SAFETY: the caller provides live input slices and disjoint writable slices.
-    let (a, b, c, w) = unsafe {
-        (
-            read(a, "a")?,
-            read(b, "b")?,
-            write(coeffs, "coeffs")?,
-            write(work, "work")?,
-        )
-    };
+    // SAFETY: the caller provides live input storage.
+    let a = unsafe { read(a, "a")? };
+    // SAFETY: the caller provides live input storage.
+    let b = unsafe { read(b, "b")? };
+    // SAFETY: the caller provides disjoint writable coefficient storage.
+    let c = unsafe { write(coeffs, "coeffs")? };
+    // SAFETY: the caller provides disjoint writable work storage.
+    let w = unsafe { write(work, "work")? };
     f(a, b, c, w).map_err(Into::into)
 }
 type ExtremaRoutine<T> = fn(Interval<T>, &[T], &mut [T]) -> Core<[T; 4]>;
@@ -603,14 +602,12 @@ unsafe fn extrema<T: Float>(
     work: RmChebSliceMut<T>,
     out: RmChebSliceMut<T>,
 ) -> Boundary {
-    // SAFETY: the caller provides live input storage and disjoint writable storage.
-    let (c, w, o) = unsafe {
-        (
-            read(coeffs, "coeffs")?,
-            write(work, "work")?,
-            write(out, "out")?,
-        )
-    };
+    // SAFETY: the caller provides live input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the caller provides disjoint writable work storage.
+    let w = unsafe { write(work, "work")? };
+    // SAFETY: the caller provides disjoint writable output storage.
+    let o = unsafe { write(out, "out")? };
     if o.len() != 4 {
         return Err(Error::LengthMismatch {
             name: "out",

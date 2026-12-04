@@ -22,18 +22,12 @@ function trimFixed(text: string): string {
   return text.slice(0, end);
 }
 
-function exponentOf(abs: number): number {
-  const guess = Math.floor(Math.log10(abs));
-  const base = 10 ** guess;
-  if (abs < base) return guess - 1;
-  if (abs >= base * 10) return guess + 1;
-  return guess;
-}
-
-function rounded(abs: number, exponent: number, scientific: boolean): string {
-  const scaled = scientific ? abs / 10 ** exponent : abs;
-  const places = scientific ? 11 : 11 - exponent;
-  return scaled.toFixed(places);
+function fixedFromScientific(mantissa: string, exponent: number): string {
+  const figures = mantissa.replace(".", "");
+  const point = exponent + 1;
+  if (point <= 0) return `0.${"0".repeat(-point)}${figures}`;
+  if (point >= figures.length) return figures + "0".repeat(point - figures.length);
+  return `${figures.slice(0, point)}.${figures.slice(point)}`;
 }
 
 /** Twelve significant digits, trailing zeros omitted, as C printf "%.12g". */
@@ -42,18 +36,12 @@ export function digits(value: number): string {
   const sign = value < 0 || Object.is(value, -0) ? "-" : "";
   const abs = Math.abs(value);
   if (abs === 0) return `${sign}0`;
-  let exponent = exponentOf(abs);
-  let scientific = exponent < -4 || exponent >= 12;
-  let body = rounded(abs, exponent, scientific);
-  if (Number(body) >= 10) {
-    exponent += 1;
-    scientific = exponent < -4 || exponent >= 12;
-    body = rounded(abs, exponent, scientific);
-  }
-  const shown = trimFixed(body);
-  if (!scientific) return sign + shown;
+  const parts = abs.toExponential(11).split("e");
+  const mantissa = parts[0] ?? "0";
+  const exponent = Number(parts[1] ?? "0");
+  if (exponent >= -4 && exponent < 12) return sign + trimFixed(fixedFromScientific(mantissa, exponent));
   const exp = String(Math.abs(exponent)).padStart(2, "0");
-  return `${sign}${shown}e${exponent < 0 ? "-" : "+"}${exp}`;
+  return `${sign}${trimFixed(mantissa)}e${exponent < 0 ? "-" : "+"}${exp}`;
 }
 
 function cells(value: number | number[][]): string {

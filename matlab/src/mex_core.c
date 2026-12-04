@@ -91,7 +91,7 @@ static void check_shape(const mxArray *a, char kind, int mode)
     }
     if (kind == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
         elem(a, 0) < 0 || elem(a, 0) >= (double)SIZE_MAX ||
-        (mode != 1 && elem(a, 0) > 4097) || floor(elem(a, 0)) != elem(a, 0))) {
+        floor(elem(a, 0)) != elem(a, 0))) {
         mexErrMsgIdAndTxt(RM_BAD, "length or order must be a supported nonnegative integer");
     }
     if (mode != 0 && kind == 'S' && count != 1) {
@@ -186,16 +186,19 @@ static size_t output_length(const rm_entry *e, const rm_args *a)
 static size_t scratch_length(const rm_entry *e, const rm_args *a)
 {
     /* Bound scratch storage before multiplication, including rejected inputs. */
-    const size_t order = e->mode == 9 ? a->nv[0] : a->nout;
+    const size_t output = a->nout > 4097 ? 4097 : a->nout;
+    const size_t order = e->mode == 9 ? a->nv[0] : output;
     const size_t degree = order > 256 ? 256 : order;
     if (e->mode == 9) { return a->nv[0] + degree * degree + 2 * degree; }
     if (e->mode == 6) { return degree * degree + 2 * degree; }
-    return 2 * a->nout;
+    return 2 * output;
 }
 static mxArray *make_output(const rm_entry *e, const mxArray *ref, int single, size_t n)
 {
     if (e->mode == 0) { return make_result(ref, single); }
-    return mxCreateNumericMatrix((mwSize)n, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
+    /* Oversized lengths reach C validation without an oversized allocation. */
+    const size_t capacity = n > 4097 ? 1 : n;
+    return mxCreateNumericMatrix((mwSize)capacity, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                  e->mode == 5 ? mxCOMPLEX : mxREAL);
 }
 static void *result_at(const mxArray *a, size_t index, size_t width)
@@ -227,7 +230,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     }
     const size_t width = single ? sizeof(float) : sizeof(double);
     args.work = mxMalloc(args.nw * width);
-    args.imag = mxMalloc(args.nout * width);
+    args.imag = mxMalloc((args.nout > 4097 ? 1 : args.nout) * width);
     size_t count = args.nout;
     args.count = &count;
     plhs[0] = make_output(e, ref == 0 ? NULL : prhs[ref], single, args.nout);
@@ -239,8 +242,8 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
         st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
         if (st != 0) { break; }
     }
-    if (e->mode == 5) { memcpy(mxGetImagData(plhs[0]), args.imag, args.nout * width); }
-    if (e->mode == 6 || e->mode == 8) { mxSetM(plhs[0], (mwSize)count); }
+    if (st == 0 && e->mode == 5) { memcpy(mxGetImagData(plhs[0]), args.imag, args.nout * width); }
+    if (st == 0 && (e->mode == 6 || e->mode == 8)) { mxSetM(plhs[0], (mwSize)count); }
     mxFree(args.v[0]);
     mxFree(args.v[1]);
     mxFree(args.work);

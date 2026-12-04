@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static int failures, registrations[4], frees;
+static int failures, registrations[64], frees;
 static int fail_register, fail_coerce;
 static const char *const ids[] = {
 #define UDF(name, id, shape, help) "CHEB." #id,
@@ -80,6 +80,7 @@ static void check_registration(void)
 {
     for (SIZE_T i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
 }
+#include "replay.c"
 int main(int argc, char **argv)
 {
     wchar_t path[1024];
@@ -91,6 +92,9 @@ int main(int argc, char **argv)
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
     check_registration();
+    failures += coverage(module);
+    if (argc < 3) { return 2; }
+    failures += replay(module, argv[2]);
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};

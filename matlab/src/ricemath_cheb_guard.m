@@ -10,6 +10,7 @@ function [guarded, check] = ricemath_cheb_guard(f)
     saved = [];
     guarded = @sample;
     check = @finish;
+
     function y = sample(x)
         y = NaN;
         if ~isempty(saved)
@@ -25,9 +26,11 @@ function [guarded, check] = ricemath_cheb_guard(f)
             y = NaN;
         end
     end
+
     function finish()
         if ~isempty(saved)
             rethrow(saved);
         end
     end
+
 end

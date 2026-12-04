@@ -1,6 +1,9 @@
 /* Copyright (c) 2026 Kevin J. Rice */
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <math.h>
 #include <float.h>
 #include <string.h>
@@ -13,12 +16,12 @@ typedef int32_t (*UnaryCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_det
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
 static int read_array(XLOPER12 *arg, double *out, size_t *len)
 {
-    XLOPER12 coerced = {0}, type = {.val.w = xltypeMulti, .xltype = xltypeInt};
+    XLOPER12 coerced = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {arg, &type};
     if (arg == NULL || excel == NULL || excel(xlCoerce, 2, args, &coerced) != xlretSuccess) { return xlerrValue; }
     int code = xlerrNum;
     if ((coerced.xltype & 0xFFFU) == xltypeMulti && coerced.val.array.rows > 0 && coerced.val.array.columns > 0) {
-        size_t rows = (size_t)coerced.val.array.rows, columns = (size_t)coerced.val.array.columns;
+        size_t rows = (size_t)coerced.val.array.rows; size_t columns = (size_t)coerced.val.array.columns;
         if (rows <= 4097 && columns <= 4097 / rows && coerced.val.array.lparray != NULL) {
             *len = rows * columns; code = 0;
             for (size_t i = 0; i < *len; ++i) {
@@ -48,7 +51,7 @@ static int valid_length(double len, double max) { return len >= 1 && len <= max 
 static XLOPER12 *binary(BinaryCore core, XLOPER12 *a, XLOPER12 *b, double count)
 {
     if (!valid_length(count, 4097)) { return error(xlerrNum); }
-    double left[4097], right[4097]; size_t na = 0, nb = 0;
+    double left[4097]; double right[4097]; size_t na = 0; size_t nb = 0;
     int code = read_array(a, left, &na);
     if (code == 0) { code = read_array(b, right, &nb); }
     if (code != 0) { return error(code); }
@@ -97,7 +100,7 @@ int WINAPI xlAutoOpen(void)
 {
     FARPROC address = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12");
     _Static_assert(sizeof address == sizeof excel, "callback pointer size");
-    memcpy(&excel, &address, sizeof excel);
+    memcpy((void *)&excel, (const void *)&address, sizeof excel);
     if (excel == NULL) { return 0; }
     XLOPER12 module = {0};
     if (excel(xlGetName, 0, NULL, &module) != xlretSuccess) { return 0; }

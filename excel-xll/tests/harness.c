@@ -1,6 +1,9 @@
 /* Copyright (c) 2026 Kevin J. Rice */
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
+#include <windows.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -48,7 +51,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result)
     }
     ++failures; return 1;
 }
-#define LOAD(type, variable, symbol) type variable; do { FARPROC address = GetProcAddress(module, symbol); _Static_assert(sizeof variable == sizeof address, "function pointer size"); memcpy(&variable, &address, sizeof variable); check(variable != NULL); } while (0)
+#define LOAD(type, variable, symbol) type variable; do { FARPROC address = GetProcAddress(module, symbol); _Static_assert(sizeof(variable) == sizeof address, "function pointer size"); memcpy((void *)&(variable), (const void *)&address, sizeof(variable)); check((variable) != NULL); } while (0)
 typedef int (WINAPI *Lifecycle)(void);
 typedef XLOPER12 *(WINAPI *Binary)(XLOPER12 *, XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *Unary)(XLOPER12 *, double);

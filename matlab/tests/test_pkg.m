@@ -30,6 +30,8 @@ function test_pkg(scratch, archive)
     assert(version, expected);
     assert(archive, fullfile(scratch, ['ricemath-cheb-' version{1} '.tar.gz']));
     assert(exist(archive, 'file'), 2);
+    contents = dir(scratch);
+    assert(sort({contents.name}), sort({'.', '..', ['ricemath-cheb-' version{1} '.tar.gz']}));
     command = sprintf('addpath(''%s''); test_pkg(''%s'', ''%s'');', ...
                       strrep(fullfile(root, 'matlab', 'tests'), '''', ''''''), ...
                       strrep(scratch, '''', ''''''), strrep(archive, '''', ''''''));

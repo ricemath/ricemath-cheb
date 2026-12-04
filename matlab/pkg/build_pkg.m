@@ -6,6 +6,7 @@ function archive = build_pkg(out_dir, mex_file)
     % Errors: invalid paths, copy failure, or archive failure.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+    root = canonicalize_file_name(root);
     assert(exist(mex_file, 'file') == 3 || exist(mex_file, 'file') == 2, ...
            'mex_file must name a built MEX file');
     mex_file = canonicalize_file_name(mex_file);

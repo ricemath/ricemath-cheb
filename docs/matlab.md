@@ -78,8 +78,9 @@ the shape of the first nonscalar coordinate array. The gateway allocates output
 and work buffers and copies input vectors. It does not change the user's arrays.
 
 In the table, `N` is the input vector length. `n` is an explicit output length
-or matrix order. All lengths are at most `MAX_LEN = 4097`; an eigenvalue or root
-problem has order at most `MAX_ORDER = 256`. Results are arrays unless noted.
+or matrix order. Input series and point counts are at most `MAX_LEN = 4097`.
+An eigenvalue or root problem has order at most `MAX_ORDER = 256`.
+Results are arrays unless noted.
 
 | C export (also `_f32`) | MATLAB call and arguments | Result fields or array contents |
 |---|---|---|

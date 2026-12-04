@@ -1,20 +1,35 @@
 /* MEX gateway of the ricemath.cheb functions over the C library. */
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 #include "mex.h"
 #include "ricemath_cheb.h"
 typedef struct {
     double iv[2];
-    void *v;
-    size_t nv;
-    double x[2];
+    void *v[2];
+    size_t nv[2];
+    double x[3];
+    size_t z[2], nout, nw, *count;
+    void *work, *imag, *ctx;
 } rm_args;
 typedef struct {
     const char *name;
     const char *sig;
+    int mode;
     int32_t (*fd)(const rm_args *, void *, rm_cheb_error_detail *);
     int32_t (*ff)(const rm_args *, void *, rm_cheb_error_detail *);
 } rm_entry;
+static double callback_d(double t, void *ctx)
+{
+    mxArray *result = NULL, *arg = mxCreateDoubleScalar(t);
+    mxArray *inputs[] = {ctx, arg};
+    const int failed = mexCallMATLAB(1, &result, 2, inputs, "feval");
+    const double value = failed || result == NULL ? mxGetNaN() : mxGetScalar(result);
+    mxDestroyArray(arg);
+    if (result != NULL) { mxDestroyArray(result); }
+    return value;
+}
+static float callback_f(float t, void *ctx) { return (float)callback_d((double)t, ctx); }
 #include "ricemath_cheb_mex_table.h"
 #define RM_BAD "ricemath:cheb:bad_argument"
 static double elem(const mxArray *a, size_t i)
@@ -45,10 +60,26 @@ static size_t shape_arg(const rm_entry *e, const mxArray *prhs[], int *single)
     size_t ref = 0;
     for (size_t k = 0; e->sig[k] != '\0'; k++) {
         const mxArray *a = prhs[k + 1];
+        if (e->sig[k] == 'F') {
+            if (!mxIsClass(a, "function_handle")) { mexErrMsgIdAndTxt(RM_BAD, "expected handle"); }
+            continue;
+        }
         if ((!mxIsDouble(a) && !mxIsSingle(a)) || mxIsComplex(a) || mxIsSparse(a)) {
             mexErrMsgIdAndTxt(RM_BAD, "arguments must be full real double or single arrays");
         }
         *single = *single || mxIsSingle(a);
+        const size_t count = mxGetNumberOfElements(a);
+        if ((e->sig[k] == 'V' && mxGetNumberOfDimensions(a) != 2) ||
+            (e->sig[k] == 'V' && count != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
+            mexErrMsgIdAndTxt(RM_BAD, "slice arguments must be vectors");
+        }
+        if (e->sig[k] == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
+            elem(a, 0) < 0 || elem(a, 0) > 4097 || floor(elem(a, 0)) != elem(a, 0))) {
+            mexErrMsgIdAndTxt(RM_BAD, "length or order must be an integer from 0 to 4097");
+        }
+        if (e->mode != 0 && e->sig[k] == 'S' && count != 1) {
+            mexErrMsgIdAndTxt(RM_BAD, "expected scalar");
+        }
         if (e->sig[k] != 'S' || mxGetNumberOfElements(a) == 1) {
             continue;
         }
@@ -70,19 +101,24 @@ static void store(void *out, size_t i, int single, double value)
 static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int single,
                       size_t index)
 {
-    int slot = 0;
+    int slot = 0, vector = 0, integer = 0;
     for (size_t k = 0; e->sig[k] != '\0'; k++) {
         const mxArray *input = prhs[k + 1];
         if (e->sig[k] == 'S') {
             a->x[slot++] = elem(input, mxGetNumberOfElements(input) == 1 ? 0 : index);
         } else if (index != 0) {
             continue;
+        } else if (e->sig[k] == 'N') {
+            a->z[integer++] = (size_t)elem(input, 0);
+        } else if (e->sig[k] == 'F') {
+            a->ctx = mxDuplicateArray(input);
         } else if (e->sig[k] == 'V') {
-            a->nv = mxGetNumberOfElements(input);
-            a->v = mxMalloc(a->nv * (single ? sizeof(float) : sizeof(double)));
-            for (size_t i = 0; i < a->nv; i++) {
-                store(a->v, i, single, elem(input, i));
+            a->nv[vector] = mxGetNumberOfElements(input);
+            a->v[vector] = mxMalloc(a->nv[vector] * (single ? sizeof(float) : sizeof(double)));
+            for (size_t i = 0; i < a->nv[vector]; i++) {
+                store(a->v[vector], i, single, elem(input, i));
             }
+            vector++;
         } else if (e->sig[k] == 'I') {
             if (mxGetNumberOfElements(input) != 2) {
                 mexErrMsgIdAndTxt(RM_BAD, "an interval must have two elements");
@@ -100,6 +136,17 @@ static mxArray *make_result(const mxArray *ref, int single)
     }
     return mxCreateNumericArray(mxGetNumberOfDimensions(ref), mxGetDimensions(ref), cls, mxREAL);
 }
+static size_t output_length(const rm_entry *e, const rm_args *a)
+{
+    switch (e->mode) {
+    case 1: return a->nv[0];
+    case 2: return a->nv[0] + 1;
+    case 3: return a->nv[0] > a->nv[1] ? a->nv[0] : a->nv[1];
+    case 4: case 5: case 7: case 8: return a->z[0];
+    case 6: return a->nv[0] == 0 ? 0 : a->nv[0] - 1;
+    default: return 1;
+    }
+}
 static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
 {
     if ((size_t)(nrhs - 1) != strlen(e->sig)) {
@@ -107,18 +154,37 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     }
     int single = 0;
     const size_t ref = shape_arg(e, prhs, &single);
-    const size_t n = ref == 0 ? 1 : mxGetNumberOfElements(prhs[ref]);
-    plhs[0] = make_result(ref == 0 ? NULL : prhs[ref], single);
-    rm_args args = {{0.0, 0.0}, NULL, 0, {0.0, 0.0}};
+    const size_t n = e->mode != 0 || ref == 0 ? 1 : mxGetNumberOfElements(prhs[ref]);
+    rm_args args = {0};
+    load_args(e, prhs, &args, single, 0);
+    args.nout = output_length(e, &args);
+    /* Bound scratch storage before multiplication, including rejected inputs. */
+    const size_t degree = args.nout > 256 ? 256 : args.nout;
+    args.nw = e->mode == 6 ? degree * degree + 2 * degree : 2 * args.nout;
+    const size_t width = single ? sizeof(float) : sizeof(double);
+    args.work = mxMalloc(args.nw * width);
+    args.imag = mxMalloc(args.nout * width);
+    size_t count = args.nout;
+    args.count = &count;
+    plhs[0] = e->mode == 0 ? make_result(ref == 0 ? NULL : prhs[ref], single) :
+        mxCreateNumericMatrix((mwSize)args.nout, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
+                              e->mode == 5 ? mxCOMPLEX : mxREAL);
+    rm_cheb_error_detail det = {0};
+    int32_t st = 0;
     for (size_t i = 0; i < n; i++) {
-        rm_cheb_error_detail det;
-        load_args(e, prhs, &args, single, i);
-        void *out = (char *)mxGetData(plhs[0]) + i * (single ? sizeof(float) : sizeof(double));
-        const int32_t st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
-        if (st != 0) {
-            raise_status(st, &det);
-        }
+        if (i != 0) { load_args(e, prhs, &args, single, i); }
+        void *out = (char *)mxGetData(plhs[0]) + i * width;
+        st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
+        if (st != 0) { break; }
     }
+    if (e->mode == 5) { memcpy(mxGetImagData(plhs[0]), args.imag, args.nout * width); }
+    if (e->mode == 6 || e->mode == 8) { mxSetM(plhs[0], (mwSize)count); }
+    mxFree(args.v[0]);
+    mxFree(args.v[1]);
+    mxFree(args.work);
+    mxFree(args.imag);
+    if (args.ctx != NULL) { mxDestroyArray(args.ctx); }
+    if (st != 0) { raise_status(st, &det); }
 }
 static void list_functions(mxArray *plhs[])
 {

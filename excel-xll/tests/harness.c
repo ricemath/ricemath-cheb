@@ -9,10 +9,11 @@
 #include <wchar.h>
 #include <basetsd.h>
 #include <stdint.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
-static int failures, registrations[4], frees;
+static int failures, registrations[64], frees;
 static int fail_register, fail_coerce;
 static const char *const ids[] = {
 #define UDF(name, id, shape, help) "CHEB." #id,
@@ -22,6 +23,16 @@ static const char *const ids[] = {
 static const char *const types[] = {
 #define TYPE_binary "QQQB$"
 #define TYPE_unary "QQB$"
+#define TYPE_work "QQB$"
+#define TYPE_points "QB$"
+#define TYPE_eval "QQB$"
+#define TYPE_on "QBBQB$"
+#define TYPE_calculus "QBBQB$"
+#define TYPE_total "QBBQ$"
+#define TYPE_nth "QBBQBB$"
+#define TYPE_between "QBBQBB$"
+#define TYPE_root "QBBQB$"
+#define TYPE_eigen "QQB$"
 #define UDF(name, id, shape, help) TYPE_##shape,
 #include "udf_list.h"
 #undef UDF
@@ -80,6 +91,194 @@ static void check_registration(void)
 {
     for (SIZE_T i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
 }
+/* Copyright (c) 2026 Kevin J. Rice. Included by the harness. */
+#include <stdlib.h>
+#include <inttypes.h>
+static const char *const procedures[] = {
+#define UDF(name, id, shape, help) #name,
+#include "udf_list.h"
+#undef UDF
+};
+static int coverage(HMODULE module)
+{
+    FILE *file = fopen("capi/include/ricemath_cheb.h", "r");
+    if (file == NULL) { return 1; }
+    char line[1024]; char name[128]; int missing = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL) { continue; }
+        if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
+            strncmp(name, "barycentric_derivative", 22) == 0 || strcmp(name, "series_extrema") == 0 ||
+            strcmp(name, "series_quotient") == 0 || strcmp(name, "series_compose") == 0) { continue; }
+        int found = 0;
+        for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) {
+            if (strcmp(name, procedures[i]) == 0) { char symbol[160]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name); found = GetProcAddress(module, symbol) != NULL; }
+        }
+        if (!found) { fprintf(stderr, "missing UDF row: rm_cheb_%s\n", name); ++missing; }
+    }
+    (void)fclose(file); return missing;
+}
+static SIZE_T decode(const char *field, double *out)
+{
+    if (*field == '\0' || strcmp(field, "-") == 0) { return 0; }
+    SIZE_T n = 0; const char *next = field;
+    while (next != NULL && n < 65536) {
+        char *end = NULL; uint64_t bits = strtoull(next, &end, 16);
+        if (end == next || (SIZE_T)(end - next) != 16 || (*end != ',' && *end != '\0')) { return 65537; }
+        memcpy(&out[n++], &bits, sizeof bits); next = *end == ',' ? end + 1 : NULL;
+    }
+    return next == NULL ? n : 65537;
+}
+static XLOPER12 array(const double *data, SIZE_T len, XLOPER12 *storage)
+{
+    for (SIZE_T i = 0; i < len; ++i) { storage[i] = (XLOPER12){.val.num = data[i], .xltype = xltypeNum}; }
+    return (XLOPER12){.val.array = {storage, 1, (int32_t)len}, .xltype = xltypeMulti};
+}
+/* Given fixture calls, when invoked through the DLL, then bits and errors match. */
+static int replay(HMODULE module, const char *path);
+typedef XLOPER12 *(WINAPI *T_points)(double);
+typedef Unary T_unary;
+typedef Unary T_work;
+typedef Unary T_eigen;
+typedef Binary T_binary;
+typedef XLOPER12 *(WINAPI *T_eval)(XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *T_calculus)(double, double, XLOPER12 *, double);
+typedef T_calculus T_on;
+typedef T_calculus T_root;
+typedef XLOPER12 *(WINAPI *T_total)(double, double, XLOPER12 *);
+typedef XLOPER12 *(WINAPI *T_nth)(double, double, XLOPER12 *, double, double);
+typedef T_nth T_between;
+#define INV_points fn(v[0])
+#define INV_unary fn(&a, (double)na + (strcmp(name, "series_multiply_x") == 0 ? 1 : 0))
+#define INV_work fn(&a, (double)na)
+#define INV_eigen fn(&a, v[0])
+#define INV_binary fn(&a, &b, strcmp(name, "series_add") == 0 ? (double)(na > nb ? na : nb) : v[0])
+#define INV_eval fn(&a, v[0])
+#define INV_calculus fn(v[0], v[1], &a, (double)na + (strcmp(name, "integral") == 0 ? 1 : 0))
+#define INV_total fn(v[0], v[1], &a)
+#define INV_on fn(v[0], v[1], &a, v[2])
+#define INV_root fn(v[0], v[1], &a, 256)
+#define INV_nth fn(v[0], v[1], &a, v[2], (double)na)
+#define INV_between fn(v[0], v[1], &a, v[2], v[3])
+#define UDF(routine, id, shape, help) static XLOPER12 *invoke_##routine(HMODULE module, const double *v, XLOPER12 *left, XLOPER12 *right, SIZE_T na, SIZE_T nb) { (void)v; (void)na; (void)nb; (void)left; (void)right; const char *name = #routine; (void)name; LOAD(T_##shape, fn, "xll_" #routine); return fn == NULL ? NULL : INV_##shape; }
+#define a (*left)
+#define b (*right)
+#include "udf_list.h"
+#undef a
+#undef b
+#undef UDF
+static SIZE_T input_start(const char *name)
+{
+    if (strcmp(name, "eval_series_on") == 0 || strcmp(name, "derivative_at") == 0 || strcmp(name, "derivative_n") == 0) { return 3; }
+    if (strcmp(name, "integral_between") == 0) { return 4; }
+    if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { return 2; }
+    return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
+}
+static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
+{
+    SIZE_T start = input_start(name); SIZE_T na; SIZE_T nb = 0;
+    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0) {
+        start = strcmp(name, "series_add") == 0 ? 1U : 2U;
+        if (n < start || !(v[start - 1] >= 0 && v[start - 1] <= (double)(n - start))) { return NULL; }
+        na = (SIZE_T)v[start - 1]; nb = n - start - na;
+    } else { if (n < start) { return NULL; } na = n - start; }
+    if (nb > 4097) { return NULL; }
+    static XLOPER12 storage[65536]; static XLOPER12 other[4097];
+    XLOPER12 a = array(v + start, na, storage); XLOPER12 b = array(v + start + na, nb, other);
+    typedef XLOPER12 *(*Invoker)(HMODULE, const double *, XLOPER12 *, XLOPER12 *, SIZE_T, SIZE_T);
+    static const Invoker calls[] = {
+#define UDF(routine, id, shape, help) invoke_##routine,
+#include "udf_list.h"
+#undef UDF
+    };
+    for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) { if (strcmp(name, procedures[i]) == 0) { return calls[i](module, v, &a, &b, na, nb); } }
+    return NULL;
+}
+static int same(const XLOPER12 *actual, const double *expected, SIZE_T n, int32_t status)
+{
+    if (actual == NULL) { return 0; }
+    if (status != 0) { int kind = status & 255; return actual->xltype == xltypeErr && actual->val.err == (kind >= 1 && kind <= 6 ? xlerrNum : xlerrValue); }
+    const XLOPER12 *items = actual;
+    if (actual->xltype == xltypeMulti) {
+        if (actual->val.array.rows != 1 || actual->val.array.columns != (int32_t)n) { return 0; }
+        items = actual->val.array.lparray;
+    } else if (n != 1 || actual->xltype != xltypeNum) { return 0; }
+    for (SIZE_T i = 0; i < n; ++i) {
+        uint64_t a = 0; uint64_t b = 0; memcpy(&a, &items[i].val.num, sizeof a); memcpy(&b, &expected[i], sizeof b);
+        if (items[i].xltype != xltypeNum || a != b) { return 0; }
+    }
+    return 1;
+}
+static int replay_line(HMODULE module, char **fields, SIZE_T *skipped)
+{
+    int registered = 0;
+    for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) { if (strcmp(fields[2], procedures[i]) == 0) { registered = 1; } }
+    if (!registered) { ++*skipped; return 0; }
+    static double input[65536]; static double expected[65536];
+    SIZE_T n = decode(fields[5], input); SIZE_T out = decode(fields[7], expected);
+    if (n > 65536 || out > 65536) { return 1; }
+    return !same(invoke(module, fields[2], input, n), expected, out, (int32_t)strtol(fields[6], NULL, 10));
+}
+static int fields_of(char *line, char **fields)
+{
+    fields[0] = line; SIZE_T count = 1;
+    for (char *c = line; *c != '\0'; ++c) { if (*c == '\t' && count < 9) { *c = '\0'; fields[count++] = c + 1; } }
+    return count == 9 && strcmp(fields[0], "R") == 0;
+}
+static int replay(HMODULE module, const char *path)
+{
+    FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results file: %s\n", path); return 1; }
+    static char line[1200000]; SIZE_T total = 0; SIZE_T checked = 0; SIZE_T skipped = 0; SIZE_T differences = 0; int ended = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        if (strncmp(line, "END ", 4) == 0) { ended = !ended && strtoull(line + 4, NULL, 10) == total; break; }
+        char *fields[9];
+        if (!fields_of(line, fields)) { ++differences; continue; }
+        ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
+        SIZE_T before = skipped; int bad = replay_line(module, fields, &skipped); if (before == skipped) { ++checked; }
+        if (bad && differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[2], fields[3]); }
+    }
+    int invalid = !ended || fgetc(file) != EOF || ferror(file); (void)fclose(file);
+    printf("XLL replay: %llu checked f64 lines, %llu unregistered, %llu total, %llu differences\n", (unsigned long long)checked, (unsigned long long)skipped, (unsigned long long)total, (unsigned long long)differences);
+    return invalid || checked == 0 || differences != 0;
+}
+
+#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles only the harness translation unit.
+static double case_expected[] = {1, 2, 3, 4}; static rm_cheb_slice case_input = {case_expected, 4};
+static double case_output[256]; static double case_work[66048];
+static double case_iv[] = {0, 2, 1, 2, 3, 4}; static double case_at[] = {0, 2, 1, 1, 2, 3, 4}; static double case_bt[] = {0, 2, 0, 2, 1, 2, 3, 4}; static double case_eig[] = {2, 1, 0, 0, 2};
+static double case_point[] = {4}; static rm_cheb_interval case_interval = {0, 2};
+static XLOPER12 case_a;
+#define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if ((name) == NULL) { return; } check(rm_cheb_##name(case_input, case_input, (rm_cheb_slice_mut){case_output, 4}, NULL) == 0); compare((name)(&case_a, &case_a, 4), case_output, 4); check((name)(&case_a, &case_a, 0)->val.err == xlerrNum)
+#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return; } SIZE_T name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(case_input, (rm_cheb_slice_mut){case_output, name##_len}, NULL) == 0); compare((name)(&case_a, (double)name##_len), case_output, name##_len); check((name)(&case_a, 0)->val.err == xlerrNum)
+/* Given each new UDF, when called with valid inputs, then its C bits match. */
+#define VERIFY(name, args, count, call, size) do { check((call) == 0); check(same(invoke(module, #name, args, count), case_output, size, 0)); } while (0)
+#define TEST_points(name) VERIFY(name, case_point, 1, rm_cheb_##name((rm_cheb_slice_mut){case_output, 4}, NULL), 4)
+#define TEST_work(name) VERIFY(name, case_expected, 4, rm_cheb_##name(case_input, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_work, 8}, NULL), 4)
+#define TEST_calculus(name) do { SIZE_T n = strcmp(#name, "integral") == 0 ? 5U : 4U; VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, n}, NULL), n); } while (0)
+#define TEST_total(name) VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, case_output, NULL), 1)
+#define TEST_on(name) VERIFY(name, case_at, 7, rm_cheb_##name(case_interval, case_input, 1, case_output, NULL), 1)
+#define TEST_eval(name) do { const double args[] = {0, 1, 2, 3, 4}; VERIFY(name, args, 5, rm_cheb_##name(case_input, 0, case_output, NULL), 1); } while (0)
+#define TEST_nth(name) VERIFY(name, case_at, 7, rm_cheb_##name(case_interval, case_input, 1, (rm_cheb_slice_mut){case_output, 4}, NULL), 4)
+#define TEST_between(name) VERIFY(name, case_bt, 8, rm_cheb_##name(case_interval, case_input, 0, 2, case_output, NULL), 1)
+#define TEST_eigen(name) do { double h[] = {1, 0, 0, 2}; VERIFY(name, case_eig, 5, rm_cheb_##name((rm_cheb_slice_mut){h, 4}, 2, (rm_cheb_slice_mut){case_output, 2}, (rm_cheb_slice_mut){case_output + 2, 2}, NULL), 4); } while (0)
+#define TEST_root(name) do { SIZE_T n = 0; VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, 256}, (rm_cheb_slice_mut){case_work, 66048}, &n, NULL), n); } while (0)
+#define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
+#include "udf_list.h"
+#undef UDF
+/* Given invalid sizes and interval ends, when called, then UDFs return numeric errors. */
+static void check_edges(HMODULE module)
+{
+    LOAD(T_points, points, "xll_chebyshev_points_first"); LOAD(T_nth, nth, "xll_derivative_n");
+    LOAD(T_calculus, integral, "xll_integral"); LOAD(T_eigen, eigen, "xll_hessenberg_eigenvalues");
+    LOAD(T_between, between, "xll_integral_between");
+    if (points == NULL || nth == NULL || integral == NULL || eigen == NULL || between == NULL) { return; }
+    check(points(0)->val.err == xlerrNum); check(points(1.5)->val.err == xlerrNum); check(points(4098)->val.err == xlerrNum);
+    check(nth(0, 2, &case_a, -1, 4)->val.err == xlerrNum); check(nth(0, 2, &case_a, 1.5, 4)->val.err == xlerrNum);
+    check(same(nth(0, 2, &case_a, 0, 4), case_expected, 4, 0));
+    check(integral(0, 2, &case_a, 4)->val.err == xlerrNum); check(integral(2, 0, &case_a, 5)->val.err == xlerrNum);
+    check(eigen(&case_a, 3)->val.err == xlerrNum); check(eigen(&case_a, 257)->val.err == xlerrNum);
+    check(rm_cheb_integral_between(case_interval, case_input, 2, 0, case_output, NULL) == 0);
+    check(same(between(0, 2, &case_a, 2, 0), case_output, 1, 0));
+}
 int main(int argc, char **argv)
 {
     wchar_t path[1024];
@@ -90,18 +289,23 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
+    check(sizeof ids / sizeof ids[0] == 27);
     check_registration();
+    failures += docs_check(module);
+    failures += coverage(module);
+    if (argc < 3) { return 2; }
+    failures += replay(module, argv[2]);
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
     check(manager(&query)->xltype == xltypeStr);
-    const double expected[] = {1, 2, 3, 4}; rm_cheb_slice input = {expected, 4};
-    double output[5];
-#define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if ((name) == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare((name)(&a, &a, 4), output, 4); check((name)(&a, &a, 0)->val.err == xlerrNum)
-#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return 1; } SIZE_T name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare((name)(&a, (double)name##_len), output, name##_len); check((name)(&a, 0)->val.err == xlerrNum)
-#define UDF(name, id, shape, help) TEST_##shape(name);
+    case_a = a;
+    check_edges(module);
+#define UDF(name, id, shape, help) test_##name(module);
 #include "udf_list.h"
 #undef UDF
+    LOAD(Binary, series_add, "xll_series_add"); LOAD(Unary, series_from_monomial, "xll_series_from_monomial"); LOAD(Unary, series_multiply_x, "xll_series_multiply_x");
+    if (series_add == NULL || series_from_monomial == NULL || series_multiply_x == NULL) { return 1; }
     check(series_add(&a, &a, 3)->xltype == xltypeErr);
     check(series_add(&a, &a, 1.5)->val.err == xlerrNum);
     check(series_add(&a, &a, 4098)->val.err == xlerrNum);
@@ -116,6 +320,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 4 registrations, 4 UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

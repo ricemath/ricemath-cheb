@@ -41,6 +41,13 @@ for my $name ( keys %functions ) {
 
 sub function_names { return keys %functions; }
 
+# These native records have no Perl binding yet.
+my %unbound = map { $_ => 1 } qw(
+    series_to_monomial derivative_at derivative_n integral_between
+    clenshaw_curtis_weights fejer_weights barycentric_derivative
+    barycentric_derivative_first series_extrema series_quotient series_compose
+);
+
 sub number {
     my ($hex) = @_;
     croak "invalid f64 bits: $hex" if $hex !~ /\A[0-9a-f]{16}\z/x;
@@ -67,10 +74,10 @@ sub decode_line {
     croak q{invalid R record}
         if $tag ne q{R}
         || $kind !~ /\Af(?:32|64)\z/x
-        || !exists $functions{$name}
+        || ( !exists $functions{$name} && !exists $unbound{$name} )
         || $status !~ /\A[0-9]+\z/x;
     my @args = map { number($_) } split /,/x, $encoded;
-    for my $position ( @{ $functions{$name}[1] } ) {
+    for my $position ( @{ exists $functions{$name} ? $functions{$name}[1] : [] } ) {
         my $value = $args[$position];
         croak "invalid integer argument: $name"
             if !defined $value

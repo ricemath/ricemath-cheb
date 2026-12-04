@@ -1,0 +1,776 @@
+{
+  "functions": [
+    {
+      "id": "BARYCENTRIC_DERIVATIVE",
+      "name": "BARYCENTRIC_DERIVATIVE",
+      "description": "Evaluates the derivative of the interpolating polynomial.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising second-kind points; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_DERIVATIVE_FIRST",
+      "name": "BARYCENTRIC_DERIVATIVE_FIRST",
+      "description": "Evaluates the derivative of the interpolating polynomial.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising first-kind points; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_EVAL",
+      "name": "BARYCENTRIC_EVAL",
+      "description": "Evaluates the interpolating polynomial.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising second-kind points; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_EVAL_FIRST",
+      "name": "BARYCENTRIC_EVAL_FIRST",
+      "description": "Evaluates the interpolating polynomial.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising first-kind points; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_WEIGHTS_FIRST",
+      "name": "BARYCENTRIC_WEIGHTS_FIRST",
+      "description": "Makes weights for rising first-kind points.",
+      "parameters": [
+        {
+          "name": "out",
+          "description": "Point count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "BARYCENTRIC_WEIGHTS_SECOND",
+      "name": "BARYCENTRIC_WEIGHTS_SECOND",
+      "description": "Makes weights for rising second-kind points.",
+      "parameters": [
+        {
+          "name": "out",
+          "description": "Point count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHEBYSHEV_POINTS_FIRST",
+      "name": "CHEBYSHEV_POINTS_FIRST",
+      "description": "Makes rising first-kind points on [-1, 1].",
+      "parameters": [
+        {
+          "name": "out",
+          "description": "Point count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CHEBYSHEV_POINTS_SECOND",
+      "name": "CHEBYSHEV_POINTS_SECOND",
+      "description": "Makes rising second-kind points on [-1, 1].",
+      "parameters": [
+        {
+          "name": "out",
+          "description": "Point count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CLENSHAW_CURTIS_WEIGHTS",
+      "name": "CLENSHAW_CURTIS_WEIGHTS",
+      "description": "Makes second-kind quadrature weights on [-1, 1].",
+      "parameters": [
+        {
+          "name": "out",
+          "description": "Point count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COEFFS_TO_VALUES",
+      "name": "COEFFS_TO_VALUES",
+      "description": "Transforms second-kind samples and coefficients.",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COEFFS_TO_VALUES_FIRST",
+      "name": "COEFFS_TO_VALUES_FIRST",
+      "description": "Transforms first-kind samples and coefficients.",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DEFINITE_INTEGRAL",
+      "name": "DEFINITE_INTEGRAL",
+      "description": "Integrates over the full interval.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DERIVATIVE",
+      "name": "DERIVATIVE",
+      "description": "Forms the first derivative series.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to input count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "DERIVATIVE_AT",
+      "name": "DERIVATIVE_AT",
+      "description": "Evaluates the derivative at a coordinate.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite coordinate in interval units; outside accuracy is not promised.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DERIVATIVE_N",
+      "name": "DERIVATIVE_N",
+      "description": "Forms the derivative of order m.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "m",
+          "description": "Order; integer in 0 to 16777216; order zero copies.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "EVAL_SERIES",
+      "name": "EVAL_SERIES",
+      "description": "Evaluates the interpolating polynomial.",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EVAL_SERIES_ON",
+      "name": "EVAL_SERIES_ON",
+      "description": "Evaluates a series on its interval.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "t",
+          "description": "Finite coordinate in interval units; outside accuracy is not promised.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FEJER_WEIGHTS",
+      "name": "FEJER_WEIGHTS",
+      "description": "Makes first-kind quadrature weights on [-1, 1].",
+      "parameters": [
+        {
+          "name": "out",
+          "description": "Point count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "HESSENBERG_EIGENVALUES",
+      "name": "HESSENBERG_EIGENVALUES",
+      "description": "Finds eigenvalues of an upper Hessenberg matrix.",
+      "parameters": [
+        {
+          "name": "h",
+          "description": "Row-major n*n matrix; entries on and above the first subdiagonal finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Matrix order; integer in 1 to 256.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTEGRAL",
+      "name": "INTEGRAL",
+      "description": "Forms the integral series, zero at the left endpoint.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to input count plus 1, at most 4098.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INTEGRAL_BETWEEN",
+      "name": "INTEGRAL_BETWEEN",
+      "description": "Integrates between two coordinates.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Finite start in interval units.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "v",
+          "description": "Finite end in interval units; reversed limits change sign.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ROOTS",
+      "name": "ROOTS",
+      "description": "Finds real roots on the interval; trimmed degree at most 256.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_ADD",
+      "name": "SERIES_ADD",
+      "description": "Adds two series on the same interval.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Coefficient count; integer equal to the larger input count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_COMPOSE",
+      "name": "SERIES_COMPOSE",
+      "description": "Samples f(g(x)) on second-kind points; g must map into [-1, 1].",
+      "parameters": [
+        {
+          "name": "f",
+          "description": "Series on [-1, 1]; 1 to 4097 finite coefficients.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "g",
+          "description": "Series on [-1, 1]; 1 to 4097 finite coefficients.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output coefficient count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_EXTREMA",
+      "name": "SERIES_EXTREMA",
+      "description": "Finds extrema on the closed interval; trimmed degree at most 256.",
+      "parameters": [
+        {
+          "name": "interval",
+          "description": "Endpoints [a, b] in coordinate units; finite a < b.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_FROM_MONOMIAL",
+      "name": "SERIES_FROM_MONOMIAL",
+      "description": "Converts ascending powers of x = to_unit(t) to Chebyshev coefficients.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Power coefficients; 1 to 4097 finite values. Large lengths can lose precision.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Coefficient count; integer equal to the input count.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_MULTIPLY",
+      "name": "SERIES_MULTIPLY",
+      "description": "Multiplies two series on the same interval and truncates to out coefficients.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Coefficient count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_MULTIPLY_X",
+      "name": "SERIES_MULTIPLY_X",
+      "description": "Multiplies a series by the unit coordinate x = to_unit(t).",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Coefficient count; integer equal to the input count plus 1, at most 4098.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_QUOTIENT",
+      "name": "SERIES_QUOTIENT",
+      "description": "Samples a/b on second-kind points; b must have no zero.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Series on [-1, 1]; 1 to 4097 finite coefficients.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Series on [-1, 1]; 1 to 4097 finite coefficients.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output coefficient count; integer in 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SERIES_TO_MONOMIAL",
+      "name": "SERIES_TO_MONOMIAL",
+      "description": "Converts a series to ascending powers of the unit coordinate.",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VALUES_FIRST_TO_COEFFS",
+      "name": "VALUES_FIRST_TO_COEFFS",
+      "description": "Transforms first-kind samples and coefficients.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising first-kind points; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VALUES_TO_COEFFS",
+      "name": "VALUES_TO_COEFFS",
+      "description": "Transforms second-kind samples and coefficients.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising second-kind points; 1 to 4097 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}

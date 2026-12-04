@@ -130,7 +130,7 @@ fn whole(value: f64, max: u32) -> Result<usize, Fault> {
     Ok(value as usize)
 }
 /// The function number is the index in this list.
-pub const FUNCTION_NAMES: [&CStr; 23] = [
+pub const FUNCTION_NAMES: [&CStr; 34] = [
     c"chebyshev_points_first",
     c"chebyshev_points_second",
     c"eval_series",
@@ -154,6 +154,17 @@ pub const FUNCTION_NAMES: [&CStr; 23] = [
     c"from_fn_adaptive",
     c"series_multiply_x",
     c"series_from_monomial",
+    c"series_to_monomial",
+    c"derivative_at",
+    c"derivative_n",
+    c"integral_between",
+    c"clenshaw_curtis_weights",
+    c"fejer_weights",
+    c"barycentric_derivative",
+    c"barycentric_derivative_first",
+    c"series_extrema",
+    c"series_quotient",
+    c"series_compose",
 ];
 /// A malformed call has this status code.
 pub const RM_CHEB_WASM_BAD_CALL: i32 = 100;
@@ -184,6 +195,11 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         15 | 17 => 1,
         19 => 4,
         20 => 6,
+        23 => 0,
+        24 | 25 => 3,
+        26 => 4,
+        27..=30 => 1,
+        31..=33 => 2,
         _ => return Err(Fault::BadCall("unknown function number")),
     };
     if args.len() < fixed {
@@ -262,6 +278,63 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
                 algebra::series_multiply_x(&a, &mut result)?;
             } else {
                 algebra::series_from_monomial(&a, &mut result)?;
+            }
+        }
+        23 => {
+            result.resize(a.len(), T::ZERO);
+            algebra::series_to_monomial(&a, &mut result, &mut vec![T::ZERO; 2 * a.len()])?;
+        }
+        24..=26 | 31 => {
+            let interval = Interval::new(a[0], a[1])?;
+            match function {
+                24 => result.push(calculus::derivative_at(interval, &a[3..], a[2])?),
+                25 => {
+                    result.resize(a.len() - 3, T::ZERO);
+                    calculus::derivative_n(
+                        interval,
+                        &a[3..],
+                        whole(args[2], 16777216)?,
+                        &mut result,
+                    )?;
+                }
+                26 => result.push(calculus::integral_between(interval, &a[4..], a[2], a[3])?),
+                _ => {
+                    let n = a.len() - 2;
+                    let d = n.saturating_sub(1).min(256);
+                    result.extend(roots::series_extrema(
+                        interval,
+                        &a[2..],
+                        &mut vec![T::ZERO; n + d * d + 2 * d],
+                    )?);
+                }
+            }
+        }
+        27 | 28 => {
+            result.resize(whole(args[0], 16777216)?, T::ZERO);
+            if function == 27 {
+                calculus::clenshaw_curtis_weights(&mut result)?;
+            } else {
+                calculus::fejer_weights(&mut result)?;
+            }
+        }
+        29 | 30 => result.push(if function == 29 {
+            b::barycentric_derivative(&a[1..], a[0])?
+        } else {
+            b::barycentric_derivative_first(&a[1..], a[0])?
+        }),
+        32 | 33 => {
+            let n = whole(args[0], 16777216)?;
+            let na = whole(args[1], 16777216)?;
+            if na > a.len() - 2 {
+                return Err(Fault::BadCall("na exceeds the list length"));
+            }
+            let (left, right) = a[2..].split_at(na);
+            result.resize(n, T::ZERO);
+            let mut work = vec![T::ZERO; 2 * n];
+            if function == 32 {
+                construct::series_quotient(left, right, &mut result, &mut work)?;
+            } else {
+                construct::series_compose(left, right, &mut result, &mut work)?;
             }
         }
         17 => {
@@ -494,6 +567,57 @@ mod tests {
             same::<T>(18, args, &out[..n]);
         }
     }
+    fn extension_bits<T: Float>() {
+        use ricemath_cheb::{algebra, barycentric, calculus, construct, roots};
+        let iv = Interval::unit();
+        let c = [T::ONE, T::HALF, T::HALF];
+        let mut out = [T::ZERO; 3];
+        algebra::series_to_monomial(&c, &mut out, &mut [T::ZERO; 6]).unwrap();
+        same::<T>(23, &[1.0, 0.5, 0.5], &out);
+        same::<T>(
+            24,
+            &[-1.0, 1.0, 0.25, 1.0, 0.5, 0.5],
+            &[calculus::derivative_at(iv, &c, T::from_f64(0.25)).unwrap()],
+        );
+        calculus::derivative_n(iv, &c, 2, &mut out).unwrap();
+        same::<T>(25, &[-1.0, 1.0, 2.0, 1.0, 0.5, 0.5], &out);
+        same::<T>(
+            26,
+            &[-1.0, 1.0, -0.5, 0.25, 1.0, 0.5, 0.5],
+            &[calculus::integral_between(iv, &c, -T::HALF, T::from_f64(0.25)).unwrap()],
+        );
+        for (id, f) in [
+            (
+                27,
+                calculus::clenshaw_curtis_weights::<T> as fn(&mut [T]) -> _,
+            ),
+            (28, calculus::fejer_weights::<T>),
+        ] {
+            f(&mut out).unwrap();
+            same::<T>(id, &[3.0], &out);
+        }
+        same::<T>(
+            29,
+            &[0.25, 1.0, 0.5, 0.5],
+            &[barycentric::barycentric_derivative(&c, T::from_f64(0.25)).unwrap()],
+        );
+        same::<T>(
+            30,
+            &[0.25, 1.0, 0.5, 0.5],
+            &[barycentric::barycentric_derivative_first(&c, T::from_f64(0.25)).unwrap()],
+        );
+        let e = roots::series_extrema(iv, &c, &mut [T::ZERO; 11]).unwrap();
+        same::<T>(31, &[-1.0, 1.0, 1.0, 0.5, 0.5], &e);
+        construct::series_quotient(&c, &[T::TWO], &mut out, &mut [T::ZERO; 6]).unwrap();
+        same::<T>(32, &[3.0, 3.0, 1.0, 0.5, 0.5, 2.0], &out);
+        construct::series_compose(&c, &[T::ZERO, T::ONE], &mut out, &mut [T::ZERO; 6]).unwrap();
+        same::<T>(33, &[3.0, 3.0, 1.0, 0.5, 0.5, 0.0, 1.0], &out);
+    }
+    #[test]
+    fn extensions_match_core_bits() {
+        extension_bits::<f64>();
+        extension_bits::<f32>();
+    }
     #[test]
     fn calculus_algebra_roots_f64() {
         calculus_algebra_roots::<f64>();
@@ -680,7 +804,7 @@ mod tests {
         assert_eq!(invoke(3, &[2.0, 1.0, 0.0, 1.0]).0, 1);
         assert_eq!(invoke(0, &[4098.0]).0, 2);
         for (number, args) in [
-            (23, &[][..]),
+            (34, &[][..]),
             (24, &[]),
             (0, &[]),
             (0, &[1.5]),
@@ -708,11 +832,11 @@ mod tests {
     }
     #[test]
     fn names_and_version() {
-        assert_eq!(FUNCTION_NAMES.len(), 23);
+        assert_eq!(FUNCTION_NAMES.len(), 34);
         assert_eq!(FUNCTION_NAMES[0], c"chebyshev_points_first");
         assert_eq!(FUNCTION_NAMES[20], c"from_fn_adaptive");
-        assert_eq!(rm_cheb_wasm_function_count(), 23);
-        assert_eq!(rm_cheb_wasm_function_name(23), 0);
+        assert_eq!(rm_cheb_wasm_function_count(), 34);
+        assert_eq!(rm_cheb_wasm_function_name(34), 0);
         assert_eq!(status_name(100), c"bad_call".as_ptr());
         assert_eq!(
             // SAFETY: the C library returns a static zero-terminated version string.

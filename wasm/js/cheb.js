@@ -109,6 +109,8 @@ export class ChebError extends Error {
  *   barycentricWeightsSecond: (n: number) => Float64Array,
  *   derivative: (a: number, b: number, coeffs: Nums) => Float64Array,
  *   integral: (a: number, b: number, coeffs: Nums) => Float64Array,
+ *   seriesMultiplyX: (coeffs: Nums) => Float64Array,
+ *   seriesFromMonomial: (a: Nums) => Float64Array,
  *   seriesAdd: (x: Nums, y: Nums) => Float64Array,
  *   seriesMultiply: (x: Nums, y: Nums, outLen: number) => Float64Array,
  *   roots: (a: number, b: number, coeffs: Nums) => Float64Array,
@@ -279,6 +281,8 @@ function functions(wasm, slot, names, kind) {
       const right = Array.from(y);
       return call("series_multiply", [outLen, left.length, ...left, ...right]);
     },
+    seriesMultiplyX: (coeffs) => call("series_multiply_x", Array.from(coeffs)),
+    seriesFromMonomial: (a) => call("series_from_monomial", Array.from(a)),
     roots: (a, b, coeffs) => call("roots", [a, b, ...Array.from(coeffs)]),
     fromFn: (fn, a, b, n) => call("from_fn", [a, b, n], fn),
     fromFnAdaptive: (fn, a, b, tol, cap = 4097) => call("from_fn_adaptive", [a, b, tol, cap, cap], fn),

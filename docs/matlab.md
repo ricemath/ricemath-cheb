@@ -40,8 +40,7 @@ Build the Rust library as above. In MATLAB, configure a C compiler and run this 
 mex -R2017b -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -outdir target/matlab -output ricemath_cheb_mex
 ```
 
-`-R2017b` selects the gateway's separate complex C API. Add `matlab/src`, `matlab/generated`, and
-`target/matlab` as above. MATLAB does not use Octave's archive or `pkg`.
+`-R2017b` selects the separate complex C API. Add the same three source and MEX paths; MATLAB does not use `pkg`.
 The gate has no MATLAB licence. The MEX build and `checkcode` are owner checks (D54).
 On Windows, use the Rust `.lib` and the host compiler's link options.
 
@@ -133,8 +132,7 @@ Do not use an output after an error. The gateway returns no partial adaptive coe
 
 ## Bits
 
-The MEX gateway calls the static C library. Equal rounded inputs and callback values give Rust core bits
-in each precision. Host functions such as `exp` can produce different callback bits.
+The static C library gives Rust core bits for equal rounded inputs and callbacks; host `exp` bits can differ.
 Replay uses native reference callback samples and checks every R record's result bits, status, and detail.
 Eigenvalues combine C real and imaginary arrays into a complex column. Core transcendental math uses `libm`.
 

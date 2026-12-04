@@ -159,6 +159,15 @@ static size_t output_length(const rm_entry *e, const rm_args *a)
     default: return 1;
     }
 }
+static size_t scratch_length(const rm_entry *e, const rm_args *a)
+{
+    /* Bound scratch storage before multiplication, including rejected inputs. */
+    const size_t order = e->mode == 9 ? a->nv[0] : a->nout;
+    const size_t degree = order > 256 ? 256 : order;
+    if (e->mode == 9) { return a->nv[0] + degree * degree + 2 * degree; }
+    if (e->mode == 6) { return degree * degree + 2 * degree; }
+    return 2 * a->nout;
+}
 static mxArray *make_output(const rm_entry *e, const mxArray *ref, int single, size_t n)
 {
     if (e->mode == 0) { return make_result(ref, single); }
@@ -182,12 +191,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     rm_args args = {0};
     load_args(e, prhs, &args, single, 0);
     args.nout = output_length(e, &args);
-    /* Bound scratch storage before multiplication, including rejected inputs. */
-    const size_t order = e->mode == 9 ? args.nv[0] : args.nout;
-    const size_t degree = order > 256 ? 256 : order;
-    args.nw = e->mode == 6 || e->mode == 9 ? degree * degree + 2 * degree
-                                                   : 2 * args.nout;
-    if (e->mode == 9) { args.nw += args.nv[0]; }
+    args.nw = scratch_length(e, &args);
     const size_t width = single ? sizeof(float) : sizeof(double);
     args.work = mxMalloc(args.nw * width);
     args.imag = mxMalloc(args.nout * width);

@@ -164,7 +164,7 @@ static mxArray *make_output(const rm_entry *e, const mxArray *ref, int single, s
     return mxCreateNumericMatrix((mwSize)n, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                  e->mode == 5 ? mxCOMPLEX : mxREAL);
 }
-static void *result_at(mxArray *a, size_t index, size_t width)
+static void *result_at(const mxArray *a, size_t index, size_t width)
 {
     void *data = mxGetData(a);
     return index == 0 ? data : (char *)data + index * width;

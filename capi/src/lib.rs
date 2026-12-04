@@ -965,10 +965,13 @@ mod tests {
             fn $test() {
                 // Given polynomial samples, C returns the core derivative bits.
                 let mut detail = dirty_detail();
-                for (c, r, first) in [
+                type BaryC = unsafe extern "C" fn(RmChebSlice<$t>, $t, *mut $t, *mut RmChebErrorDetail) -> i32;
+                type BaryCore = fn(&[$t], $t) -> Core<$t>;
+                let derivatives: [(BaryC, BaryCore, bool); 2] = [
                     ($bd, ricemath_cheb::barycentric::barycentric_derivative::<$t>, false),
                     ($bf, ricemath_cheb::barycentric::barycentric_derivative_first::<$t>, true),
-                ] {
+                ];
+                for (c, r, first) in derivatives {
                     let mut nodes: [$t; 3] = [0.0; 3];
                     if !first {
                         ricemath_cheb::chebyshev_points_second(&mut nodes).unwrap();
@@ -1006,10 +1009,12 @@ mod tests {
                 assert_eq!(call!($ext(iv, input(&coeffs), RmChebSliceMut { ptr: ptr::null_mut(), len: 4 }, output(&mut work), &raw mut detail)), 775);
                 detail_text(&detail.field, "out");
                 // Given the core examples, constructed coefficients preserve each bit.
-                for (c, r, a, b) in [
+                type ConstructC = unsafe extern "C" fn(RmChebSlice<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>, RmChebSliceMut<$t>, *mut RmChebErrorDetail) -> i32;
+                let constructors: [(ConstructC, ConstructRoutine<$t>, [$t; 2], [$t; 2]); 2] = [
                     ($quot, ricemath_cheb::construct::series_quotient::<$t>, [0.0, 1.0], [2.0, 0.0]),
                     ($comp, ricemath_cheb::construct::series_compose::<$t>, [0.0, 1.0], [0.0, 1.0]),
-                ] {
+                ];
+                for (c, r, a, b) in constructors {
                     let mut expected: [$t; 2] = [0.0; 2];
                     let mut out: [$t; 2] = [99.0; 2];
                     r(&a, &b, &mut expected, &mut work).unwrap();

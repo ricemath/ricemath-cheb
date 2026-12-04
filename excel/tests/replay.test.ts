@@ -9,6 +9,24 @@ import { bits, fixture, numbers, results } from "./lib/fixtures.ts";
 type Argument = number | number[][];
 type Binding = (...args: Argument[]) => number | number[][];
 const bindings = functions as unknown as Record<string, Binding | undefined>;
+function requireBindings(members: string[], available: typeof bindings): void {
+  for (const member of members) {
+    if (["call", "fromFn", "fromFnAdaptive"].includes(member)) continue;
+    const name = member.replace(/[A-Z]/g, (letter: string): string => `_${letter.toLowerCase()}`);
+    assert.equal(typeof available[name], "function", `missing custom function for ${member}`);
+  }
+}
+await test("Given an unbound wrapper member, coverage fails and names it", (): void => {
+  assert.throws((): void => {
+    requireBindings(["derivativeAt"], {});
+  }, /derivativeAt/);
+});
+await test("Given absent fields and signed zero bits, decoding preserves their meaning", (): void => {
+  assert.deepEqual(numbers("-"), []);
+  assert.deepEqual(numbers(""), []);
+  assert.deepEqual(numbers(bits(-0)).map(bits), [bits(-0)]);
+  assert.throws((): number[] => numbers("0x-"));
+});
 function binaryArguments(name: string, a: number[]): Argument[] {
   const range = (values: number[]): number[][] => [values];
   const offset = name === "series_add" ? 1 : 2;
@@ -48,11 +66,7 @@ await test("Given native results, every f64 member has a binding and every bound
   assert.ok(path, "RICEMATH_CHEB_WASM must name the wasm module");
   const cheb = await load(await readFile(path));
   setEngine(cheb);
-  for (const member of Object.keys(cheb.f64)) {
-    if (["call", "fromFn", "fromFnAdaptive"].includes(member)) continue;
-    const name = member.replace(/[A-Z]/g, (letter: string): string => `_${letter.toLowerCase()}`);
-    assert.equal(typeof bindings[name], "function", `missing custom function for ${member}`);
-  }
+  requireBindings(Object.keys(cheb.f64), bindings);
   const covered = new Set<string>(),
     locations = new Set<string>();
   let count = 0,

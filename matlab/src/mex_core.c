@@ -19,10 +19,8 @@ typedef struct {
 #define RM_BAD "ricemath:cheb:bad_argument"
 static double elem(const mxArray *a, size_t i)
 {
-    if (mxIsSingle(a)) {
-        return (double)((const float *)mxGetData(a))[i];
-    }
-    return ((const double *)mxGetData(a))[i];
+    return mxIsSingle(a) ? (double)((const float *)mxGetData(a))[i]
+                         : ((const double *)mxGetData(a))[i];
 }
 static void raise_status(int32_t code, const rm_cheb_error_detail *det)
 {
@@ -142,7 +140,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (!mxIsChar(prhs[0]) || mxGetString(prhs[0], cmd, sizeof cmd) != 0) {
         mexErrMsgIdAndTxt(RM_BAD, "first argument must be a function name");
     }
-        if (strcmp(cmd, "version") == 0) {
+    if (strcmp(cmd, "version") == 0) {
         plhs[0] = mxCreateString(rm_cheb_version());
         return;
     }

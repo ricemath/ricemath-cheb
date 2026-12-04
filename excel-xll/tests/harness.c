@@ -93,7 +93,6 @@ static void check_registration(void)
 }
 /* Copyright (c) 2026 Kevin J. Rice. Included by the harness. */
 #include <stdlib.h>
-#include <inttypes.h>
 static const char *const procedures[] = {
 #define UDF(name, id, shape, help) #name,
 #include "udf_list.h"

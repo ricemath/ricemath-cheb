@@ -92,7 +92,6 @@ Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 | calculus | `integral_between` | `I interval, S coeffs, double u, double v, double *out` | One scalar; 1 <= N <= MAX_LEN |
 | calculus | `clenshaw_curtis_weights` | `M out` | `out.len` weights; 1 to MAX_LEN |
 | calculus | `fejer_weights` | `M out` | `out.len` weights; 1 to MAX_LEN |
-
 | barycentric | `barycentric_derivative` | `S values, double x, double *out` | One derivative in unit coordinates; second-kind samples |
 | barycentric | `barycentric_derivative_first` | `S values, double x, double *out` | One derivative in unit coordinates; first-kind samples |
 | roots | `series_extrema` | `I interval, S coeffs, M out, M work` | out.len = 4: min location, min value, max location, max value; work.len >= N + d*d + 2*d |

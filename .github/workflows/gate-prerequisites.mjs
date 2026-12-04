@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+
+const tools =
+  "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier".split(
+    " ",
+  );
+const targets = [
+  "thumbv7em-none-eabihf",
+  "wasm32-unknown-unknown",
+  "x86_64-pc-windows-gnu",
+];
+const script = readFileSync(
+  new URL("../../tools/gate.sh", import.meta.url),
+  "utf8",
+);
+
+function checkWorkflowPins(folder) {
+  for (const name of readdirSync(folder, { withFileTypes: true })) {
+    if (!name.isFile() || !name.name.endsWith(".yml")) continue;
+    const lines = readFileSync(join(folder, name.name), "utf8").split("\n");
+    for (const [index, line] of lines.entries()) {
+      if (!/^\s*(?:-\s*)?uses:/.test(line)) continue;
+      if (
+        !/^\s*(?:-\s*)?uses: [\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[a-fA-F0-9]{40} # \S.*$/.test(
+          line,
+        )
+      ) {
+        throw new Error(
+          `${name.name}:${index + 1}: workflow action must use a full commit hash and tag comment`,
+        );
+      }
+    }
+  }
+}
+
+if (process.argv[2] === "--check-workflows") {
+  try {
+    checkWorkflowPins(process.argv[3]);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+} else {
+  function runGate({
+    missingTool,
+    missingTarget,
+    rustupFails,
+    module,
+    component,
+    missingPackage,
+  } = {}) {
+    const root = mkdtempSync(join(tmpdir(), "cheb-gate-"));
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    for (const name of ["@types/node", "typescript-eslint"]) {
+      if (name !== missingPackage)
+        mkdirSync(join(root, "js/node_modules", name), { recursive: true });
+    }
+    mkdirSync(join(root, "tools"));
+    writeFileSync(join(root, "tools/gate.sh"), script);
+    const stub = (name, body) =>
+      writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
+    stub("dirname", 'printf "%s\\n" "${1%/*}"');
+    for (const tool of tools) {
+      if (tool !== missingTool) stub(tool, "exit 0");
+    }
+    if (missingTool !== "cargo")
+      stub(
+        "cargo",
+        `
+if [[ "$1" = "${component}" && "$2" = --version ]]; then exit 1; fi
+if [[ ( "$1" = fmt || "$1" = clippy ) && "$2" = --version ]]; then exit 0; fi
+echo 'unexpected cargo invocation' >&2
+exit 73`,
+      );
+    if (missingTool !== "rustup")
+      stub(
+        "rustup",
+        rustupFails
+          ? "exit 9"
+          : `printf '%s\\n' ${targets.filter((t) => t !== missingTarget).join(" ")}`,
+      );
+    if (missingTool !== "perl")
+      stub("perl", module ? `[[ "$1" != '-M${module}' ]]` : "exit 0");
+    try {
+      return spawnSync("/bin/bash", [join(root, "tools/gate.sh")], {
+        env: { HOME: root, PATH: bin, RICEMATH_JS_TOOLS: join(root, "js") },
+        encoding: "utf8",
+        timeout: 3000,
+      });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  function failure(result, message) {
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(message), result.stderr);
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /SKIPPED|GATE GREEN|unexpected cargo invocation/,
+    );
+  }
+
+  for (const tool of tools) {
+    test(`Given missing ${tool}, when the gate runs, then it fails before cargo`, () => {
+      failure(
+        runGate({ missingTool: tool }),
+        `required tool ${tool} is not installed`,
+      );
+    });
+  }
+  for (const target of targets) {
+    test(`Given missing ${target}, when the gate runs, then it fails before cargo`, () => {
+      failure(
+        runGate({ missingTarget: target }),
+        `required Rust target ${target} is not installed (rustup target add ${target})`,
+      );
+    });
+  }
+  test("Given rustup fails, when the gate runs, then it reports the list error", () => {
+    failure(
+      runGate({ rustupFails: true }),
+      "cannot list installed Rust targets",
+    );
+  });
+  for (const module of ["FFI::Platypus", "Test2::V0"]) {
+    test(`Given missing ${module}, when the gate runs, then it fails`, () => {
+      failure(runGate({ module }), `required Perl module ${module} is missing`);
+    });
+  }
+  for (const [component, name] of [
+    ["fmt", "rustfmt"],
+    ["clippy", "clippy"],
+  ]) {
+    test(`Given missing ${name}, when the gate runs, then it fails`, () => {
+      failure(
+        runGate({ component }),
+        `required Rust component ${name} is not installed`,
+      );
+    });
+  }
+  for (const name of ["@types/node", "typescript-eslint"]) {
+    test(`Given missing ${name}, when the gate runs, then it fails`, () => {
+      failure(
+        runGate({ missingPackage: name }),
+        `required JavaScript package ${name} is not installed`,
+      );
+    });
+  }
+  test("Given the gate steps, when read, then only repository files can be skipped", () => {
+    const skips = script
+      .split("\n")
+      .filter((line) => line.includes("SKIPPED:"));
+    assert.equal(skips.length, 5);
+    for (const line of skips)
+      assert.match(
+        line,
+        /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
+      );
+    assert.doesNotMatch(
+      script,
+      /\bhave(?:_go)?\(\)|xll_ready|CGO_ENABLED=0 go test/,
+    );
+  });
+  test("Given release CI, when read, then setup and tests precede the plain gate command", () => {
+    const workflow = readFileSync(
+      new URL("./release-ci.yml", import.meta.url),
+      "utf8",
+    );
+    assert.match(
+      workflow,
+      /run: bash \.github\/workflows\/gate-setup\.sh\n\s+- run: node --test \.github\/workflows\/gate-prerequisites\.mjs\n\s+- run: nice -n 10 tools\/gate\.sh\n/,
+    );
+    checkWorkflowPins(resolve(".github/workflows"));
+  });
+  test("Given the gate targets, when toolchain settings are read, then local and CI builds use the same version and targets", () => {
+    const toolchain = readFileSync(
+      new URL("../../rust-toolchain.toml", import.meta.url),
+      "utf8",
+    );
+    const workflow = readFileSync(
+      new URL("./release-ci.yml", import.meta.url),
+      "utf8",
+    );
+    const version = workflow.match(/toolchain: ([\d.]+)/)[1];
+    assert.match(
+      toolchain,
+      new RegExp(`channel = "${version.replaceAll(".", "\\.")}"`),
+    );
+    const localTargets = toolchain.match(/targets = \[([^\]]+)\]/)?.[1];
+    const ciTargets = workflow.match(/targets: ([^\n]+)/)?.[1];
+    assert.ok(localTargets, "repository toolchain must declare gate targets");
+    assert.ok(ciTargets, "CI toolchain must declare gate targets");
+    for (const target of targets) {
+      assert.ok(localTargets.includes(`"${target}"`), `local target ${target}`);
+      assert.ok(
+        ciTargets.split(/,\s*/).includes(target),
+        `CI target ${target}`,
+      );
+    }
+  });
+  for (const [label, content, status] of [
+    ["unpinned", "      - uses: actions/checkout@v4", 1],
+    [
+      "pinned",
+      "      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2",
+      0,
+    ],
+    ["no workflow", null, 0],
+  ]) {
+    test(`Given ${label} workflow, when the pin check runs, then status is ${status}`, () => {
+      const folder = mkdtempSync(join(tmpdir(), "cheb-workflow-"));
+      try {
+        if (content !== null)
+          writeFileSync(join(folder, "test.yml"), `${content}\n`);
+        const result = spawnSync(
+          process.execPath,
+          [
+            resolve(".github/workflows/gate-prerequisites.mjs"),
+            "--check-workflows",
+            folder,
+          ],
+          { encoding: "utf8", timeout: 3000 },
+        );
+        assert.equal(result.status, status, result.stderr);
+        if (status) assert.match(result.stderr, /full commit hash/);
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+    });
+  }
+}

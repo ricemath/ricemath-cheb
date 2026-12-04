@@ -11,3 +11,4 @@ The first native Perl call passes. I am generating exact reference bits with a d
 All 72 numeric bit comparisons pass, including scratch buffers and complex eigenvalues. Error checks exposed a Perl croak parsing issue, now corrected with explicit parentheses. The full gate is running.
 Near the final five minutes: exact Rust bits pass. I trimmed C string padding in error fields, corrected the eigen error expectation, and compressed generated test data to stay within the row line limit.
 The new Perl file passes 151 assertions in 0.3 seconds; perlcritic and perltidy pass. The unchanged part-1 test fails because this installed Test2::V0 does not export require_ok. I will not change the protected test without owner direction.
+The full gate stopped at the Go staticcheck cache because its default cache is read-only. I reran it with caches under /tmp. NEEDS_OWNER.json requests permission for the unrelated part-1 require_ok assertion fix.

@@ -105,6 +105,7 @@ Ranges per routine are in `spec/*.yaml`.
 ## Other languages
 
 - [Excel XLL](docs/excel-xll.md)
+- `matlab/`: MATLAB and Octave functions through the C library; see [docs/matlab.md](docs/matlab.md). Not published.
 - `capi/`: C library with every routine in `f64` and `f32`; see [docs/c-api.md](docs/c-api.md). Not published.
 - `wasm/`: WebAssembly module with JavaScript glue; see [docs/wasm.md](docs/wasm.md). Not published.
 - `perl/`: Perl binding with FFI::Platypus; see [docs/perl.md](docs/perl.md). Not on CPAN.

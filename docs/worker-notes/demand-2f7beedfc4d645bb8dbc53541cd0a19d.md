@@ -9,3 +9,4 @@ All 32 Excel functions are present. Coverage regression names derivativeAt when 
 Strict TypeScript, ESLint, and Prettier passed. Wasm replay passed 5077 calls (2540 f64, 2537 f32) plus 43 wrapper checks. Full gate continues.
 First gate stopped at staticcheck: default cache is read-only in this sandbox. Retry with cache directories under target; no source or gate change needed.
 Gate retry uses writable task caches. Rust workspace, no_std, C smoke checks, and wasm replay pass; waiting for the remaining language checks.
+Writable caches fixed staticcheck. Go lint reports zero issues; gate has reached Go race tests. Excel checks remain green.

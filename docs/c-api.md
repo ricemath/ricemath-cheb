@@ -208,7 +208,7 @@ The code does not carry which interval end is wrong. It does not carry
 
 ## Error details
 
-The last argument of all 42 numeric functions is `rm_cheb_error_detail *detail`.
+The last argument of all 68 numeric functions is `rm_cheb_error_detail *detail`.
 It may be null. A null detail does not change the returned code.
 `rm_cheb_status_name`, `rm_cheb_error_kind`, `rm_cheb_error_kind_name`, and
 `rm_cheb_version` have no detail argument.
@@ -286,3 +286,5 @@ Each function below also has an `_f32` form. Each takes `detail` last.
 | `rm_cheb_series_extrema` | `interval`, `coeffs`, `work`, `out` | out.len is 4: min location, min value, max location, max value. Work needs coeffs.len + d*d + 2*d, where d is the trimmed degree, at most MAX_ORDER. |
 | `rm_cheb_series_quotient` | `a`, `b`, `coeffs`, `work` | Samples a/b; coeffs.len is n, 1 to MAX_LEN; work needs 2*n. A zero denominator gives InvalidInput at b. |
 | `rm_cheb_series_compose` | `f`, `g`, `coeffs`, `work` | Samples f(g(x)); the same output and work rules apply. g must stay in [-1, 1]. |
+
+For composition, core fields `a` and `b` select C arguments `f` and `g`.

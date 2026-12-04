@@ -131,7 +131,9 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(a[0] == 2); \
     CHECK(API(series_quotient, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
     CHECK(fabs((double)a[0] - 1.0 / 3.0) < 1e-6 && fabs((double)a[1] - 2.0 / 3.0) < 1e-6); \
-    CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 0), OUT(a, 2), OUT(work, 4), NULL) != RM_CHEB_OK); \
+    CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 0), OUT(a, 2), OUT(work, 4), NULL) == 517); \
+    CHECK(API(series_compose, S)(IN(NULL, 1), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == 263); \
+    CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == 513); \
     rhs[0] = 0; \
     CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 1 && a[1] == 0); \

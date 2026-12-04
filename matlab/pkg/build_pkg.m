@@ -1,9 +1,7 @@
 function archive = build_pkg(out_dir, mex_file)
     % BUILD_PKG  Make an Octave archive for the current host.
-    %   archive = build_pkg(out_dir, mex_file)
     % Inputs: out_dir: external staging folder; mex_file: built MEX path.
-    % Output: archive: absolute path of the tar.gz file.
-    % Errors: invalid paths, copy failure, or archive failure.
+    % Returns the absolute archive path.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     root = canonicalize_file_name(root);

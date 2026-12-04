@@ -1,14 +1,12 @@
 import { load } from "../../wasm/js/cheb.js";
 import { setEngine, setErrorFactory } from "./engine.ts";
 import * as fn from "./functions.ts";
-
 declare const Office: { onReady(callback: () => Promise<void>): void };
 declare const CustomFunctions: {
   associate(id: string, fn: unknown): void;
   Error: new (code: string, message: string) => Error;
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
-
 export const functions = {
   SERIES_ADD: fn.series_add,
   SERIES_MULTIPLY: fn.series_multiply,

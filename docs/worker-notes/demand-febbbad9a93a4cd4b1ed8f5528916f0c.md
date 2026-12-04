@@ -8,3 +8,4 @@ Added the owner-approved baseline count for the existing replay include exceptio
 Rust tests, no_std tests, C smoke tests, and WebAssembly replay passed. The gate continues with the language bindings and XLL checks.
 The gate stopped at Staticcheck because its default cache is read-only. Rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/.
 The cache-only rerun is in progress. No source changes were needed after the merged XLL review.
+- 2026-12-04T14:16:44Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: README.md, capi/src/lib.rs, capi/tests/mutants_1_check.rs, docs/mutants/capi-1-check.md, docs/perl.md, docs/worker-notes/demand-febbbad9a93a4cd4b1ed8f5528916f0c.md, perl/MANIFEST, perl/examples/example.pl, perl/t/20-docs.t, perl/t/21-dist.t, tools/lint/baseline.txt.

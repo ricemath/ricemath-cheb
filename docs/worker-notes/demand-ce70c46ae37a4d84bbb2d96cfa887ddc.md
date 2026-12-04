@@ -13,3 +13,4 @@ The guide has all 27 function rows and the required unsigned install text. READM
 GCC, cppcheck, and clang-tidy pass for the final C code. The native comparator mutation checks pass. The full gate has reached Rust tests; all tests reported so far pass.
 The direct git diff confirms README has one added line and no removed line. A git-show based byte check was affected by the environment output filter, so it was not a valid comparison. All 27 table rows and the unchanged replay source were checked again.
 The Rust workspace tests and documentation tests passed. I am waiting for the remaining gate checks; Wine is still expected to fail before the XLL harness starts because its runtime path is read-only.
+The no_std tests, Rust docs, microcontroller build, and C smoke and example checks passed. The gate is building and checking WebAssembly next.

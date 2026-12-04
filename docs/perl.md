@@ -199,4 +199,9 @@ printf "error: %s at %s (status %d)\n", $error->kind_name, $error->field, $error
 
 <!-- expected output of perl/examples/example.pl -->
 ```text
+points: -1 0 1
+value: 2.250000
+integral: 2.666667
+roots: 1 -0.250000
+error: empty_slice at coeffs (status 261)
 ```

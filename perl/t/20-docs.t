@@ -3,6 +3,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
+use Cwd qw(abs_path);
 use FindBin              qw($Bin);
 use Math::RiceMath::Cheb ();
 
@@ -22,7 +23,8 @@ is( $code, $script, 'Given the document, when read, then its Perl block equals t
 my ($expected)
     = $doc =~ /<!--\ expected\ output\ of\ perl\/examples\/example.pl\ -->\s*```text\n(.*?)```/sx;
 ok( defined $expected, 'Given the document, then the marked output block exists' );
-open my $child, '-|', $^X, "-I$Bin/../lib", "$Bin/../examples/example.pl"
+my $lib = abs_path("$Bin/../lib");
+open my $child, '-|', $^X, "-I$lib", "$Bin/../examples/example.pl"
     or croak "example: $!";
 my @actual  = <$child>;
 my $success = close $child;

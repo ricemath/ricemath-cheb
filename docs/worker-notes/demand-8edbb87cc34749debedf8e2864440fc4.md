@@ -12,3 +12,4 @@ The second gate passes Rust formatting and clippy. MATLAB style, lint, and metri
 Focused Octave suite passes: 5,077 replay lines, f64 2,540 and f32 2,537, zero differences, 48.297 seconds; run_tests reports zero failures. Full gate remains active.
 Full gate has passed the core Rust suite and C API unit tests so far. No code changes after the passing focused replay; waiting for the binding and lint stages.
 The full gate is still running; no source edits while it checks the final tree.
+Gate passed Rust, no_std, C, and WebAssembly replay, then Go staticcheck failed on its read-only default cache. Rerun with XDG_CACHE_HOME inside target; no source fix is needed.

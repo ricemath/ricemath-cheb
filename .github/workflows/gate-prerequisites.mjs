@@ -196,14 +196,20 @@ exit 73`,
       "utf8",
     );
     const version = workflow.match(/toolchain: ([\d.]+)/)[1];
-    assert.match(toolchain, new RegExp(`channel = "${version.replaceAll(".", "\\.")}"`));
+    assert.match(
+      toolchain,
+      new RegExp(`channel = "${version.replaceAll(".", "\\.")}"`),
+    );
     const localTargets = toolchain.match(/targets = \[([^\]]+)\]/)?.[1];
     const ciTargets = workflow.match(/targets: ([^\n]+)/)?.[1];
     assert.ok(localTargets, "repository toolchain must declare gate targets");
     assert.ok(ciTargets, "CI toolchain must declare gate targets");
     for (const target of targets) {
       assert.ok(localTargets.includes(`"${target}"`), `local target ${target}`);
-      assert.ok(ciTargets.split(/,\s*/).includes(target), `CI target ${target}`);
+      assert.ok(
+        ciTargets.split(/,\s*/).includes(target),
+        `CI target ${target}`,
+      );
     }
   });
   for (const [label, content, status] of [

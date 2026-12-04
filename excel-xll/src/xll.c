@@ -3,7 +3,7 @@
 #include "ricemath_cheb.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
-#include <stddef.h>
+#include <basetsd.h>
 #include <stdint.h>
 #include <math.h>
 #include <float.h>
@@ -15,17 +15,17 @@ static _Thread_local double values[4098];
 typedef int32_t (*BinaryCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 typedef int32_t (*UnaryCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
-static int read_array(XLOPER12 *arg, double *out, size_t *len) // NOLINT(misc-include-cleaner): MinGW supplies size_t through the included stddef.h.
+static int read_array(XLOPER12 *arg, double *out, SIZE_T *len)
 {
     XLOPER12 coerced = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {arg, &type};
     if (arg == NULL || excel == NULL || excel(xlCoerce, 2, args, &coerced) != xlretSuccess) { return xlerrValue; }
     int code = xlerrNum;
     if ((coerced.xltype & 0xFFFU) == xltypeMulti && coerced.val.array.rows > 0 && coerced.val.array.columns > 0) {
-        size_t rows = (size_t)coerced.val.array.rows; size_t columns = (size_t)coerced.val.array.columns;
+        SIZE_T rows = (SIZE_T)coerced.val.array.rows; SIZE_T columns = (SIZE_T)coerced.val.array.columns;
         if (rows <= 4097 && columns <= 4097 / rows && coerced.val.array.lparray != NULL) {
             *len = rows * columns; code = 0;
-            for (size_t i = 0; i < *len; ++i) {
+            for (SIZE_T i = 0; i < *len; ++i) {
                 const XLOPER12 *cell = &coerced.val.array.lparray[i];
                 if (cell->xltype != xltypeNum) { code = xlerrValue; break; }
                 if (!(cell->val.num >= -DBL_MAX && cell->val.num <= DBL_MAX)) { code = xlerrNum; break; }
@@ -37,13 +37,13 @@ static int read_array(XLOPER12 *arg, double *out, size_t *len) // NOLINT(misc-in
     (void)excel(xlFree, 1, release, NULL);
     return code;
 }
-static XLOPER12 *finish(int32_t status, size_t len)
+static XLOPER12 *finish(int32_t status, SIZE_T len)
 {
     if (status != RM_CHEB_OK) {
         int32_t kind = rm_cheb_error_kind(status);
         return error(kind >= RM_CHEB_INVALID_INPUT && kind <= RM_CHEB_NO_CONVERGENCE ? xlerrNum : xlerrValue);
     }
-    for (size_t i = 0; i < len; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
+    for (SIZE_T i = 0; i < len; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
     result.xltype = xltypeMulti;
     result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)len;
     return &result;
@@ -52,19 +52,19 @@ static int valid_length(double len, double max) { return len >= 1 && len <= max 
 static XLOPER12 *binary(BinaryCore core, XLOPER12 *a, XLOPER12 *b, double count)
 {
     if (!valid_length(count, 4097)) { return error(xlerrNum); }
-    double left[4097]; double right[4097]; size_t na = 0; size_t nb = 0;
+    double left[4097]; double right[4097]; SIZE_T na = 0; SIZE_T nb = 0;
     int code = read_array(a, left, &na);
     if (code == 0) { code = read_array(b, right, &nb); }
     if (code != 0) { return error(code); }
-    return finish(core((rm_cheb_slice){left, na}, (rm_cheb_slice){right, nb}, (rm_cheb_slice_mut){values, (size_t)count}, NULL), (size_t)count);
+    return finish(core((rm_cheb_slice){left, na}, (rm_cheb_slice){right, nb}, (rm_cheb_slice_mut){values, (SIZE_T)count}, NULL), (SIZE_T)count);
 }
 static XLOPER12 *unary(UnaryCore core, XLOPER12 *a, double count)
 {
     if (!valid_length(count, core == rm_cheb_series_multiply_x ? 4098 : 4097)) { return error(xlerrNum); }
-    double input[4097]; size_t len = 0;
+    double input[4097]; SIZE_T len = 0;
     int code = read_array(a, input, &len);
     if (code != 0) { return error(code); }
-    return finish(core((rm_cheb_slice){input, len}, (rm_cheb_slice_mut){values, (size_t)count}, NULL), (size_t)count);
+    return finish(core((rm_cheb_slice){input, len}, (rm_cheb_slice_mut){values, (SIZE_T)count}, NULL), (SIZE_T)count);
 }
 #define DECL_binary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double count)
 #define DECL_unary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
@@ -75,10 +75,10 @@ static XLOPER12 *unary(UnaryCore core, XLOPER12 *a, double count)
 #undef UDF
 static XLOPER12 text(XCHAR *buffer, const char *source)
 {
-    size_t len = strlen(source);
+    SIZE_T len = strlen(source);
     if (len > 255) { len = 255; }
     buffer[0] = (XCHAR)len;
-    for (size_t i = 0; i < len; ++i) { buffer[i + 1] = (XCHAR)(unsigned char)source[i]; }
+    for (SIZE_T i = 0; i < len; ++i) { buffer[i + 1] = (XCHAR)(unsigned char)source[i]; }
     return (XLOPER12){.val.str = buffer, .xltype = xltypeStr};
 }
 static int register_udf(const XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *arguments, const char *help)
@@ -89,8 +89,8 @@ static int register_udf(const XLOPER12 *module, const char *procedure, const cha
         "Coefficients in input units; 1 to 4097 finite values, row by row.", arity == 3 ? "Chebyshev coefficients, c_0 first; 1 to 4097 finite values." : "Coefficient count; a checked integer with the required length.", "Coefficient count; integer in 1 to 4097, with the required length."};
     XLOPER12 fields[13] = {0}; XLOPER12 *args[13];
     fields[0] = *module; fields[5] = (XLOPER12){.val.num = 1, .xltype = xltypeNum};
-    size_t source = 0;
-    for (size_t i = 0; i < 13; ++i) {
+    SIZE_T source = 0;
+    for (SIZE_T i = 0; i < 13; ++i) {
         if (i != 0 && i != 5) { fields[i] = text(buffers[source], strings[source]); ++source; }
         args[i] = &fields[i];
     }

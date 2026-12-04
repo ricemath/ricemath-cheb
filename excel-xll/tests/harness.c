@@ -7,7 +7,7 @@
 #include <winnls.h>
 #include <stringapiset.h>
 #include <wchar.h>
-#include <stddef.h>
+#include <basetsd.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,9 +29,9 @@ static const char *const types[] = {
 static void check(int ok) { if (!ok) { ++failures; } }
 static int equals(const XLOPER12 *value, const char *text)
 {
-    size_t len = strlen(text); // NOLINT(misc-include-cleaner): MinGW supplies size_t through the included stddef.h.
+    SIZE_T len = strlen(text);
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
-    for (size_t i = 0; i < len; ++i) { if (value->val.str[i + 1] != (XCHAR)(unsigned char)text[i]) { return 0; } }
+    for (SIZE_T i = 0; i < len; ++i) { if (value->val.str[i + 1] != (XCHAR)(unsigned char)text[i]) { return 0; } }
     return 1;
 }
 __declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result);
@@ -47,7 +47,7 @@ int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result)
     }
     if (fn == xlfRegister && count >= 10) {
         int found = 0;
-        for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) {
+        for (SIZE_T i = 0; i < sizeof ids / sizeof ids[0]; ++i) {
             if (equals(args[3], ids[i])) { ++registrations[i]; ++found; check(equals(args[2], types[i])); }
         }
         check(found == 1 && equals(args[6], "ricemath cheb"));
@@ -61,7 +61,7 @@ typedef int (WINAPI *Lifecycle)(void);
 typedef XLOPER12 *(WINAPI *Binary)(XLOPER12 *, XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *Unary)(XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *Manager)(XLOPER12 *);
-static void compare(const XLOPER12 *result, const double *expected, size_t len)
+static void compare(const XLOPER12 *result, const double *expected, SIZE_T len)
 {
     check(result != NULL);
     if (result == NULL) { return; }
@@ -69,7 +69,7 @@ static void compare(const XLOPER12 *result, const double *expected, size_t len)
     if (result->xltype != xltypeMulti) { return; }
     check(result->val.array.rows == 1 && result->val.array.columns == (int32_t)len);
     if (result->val.array.rows != 1 || result->val.array.columns != (int32_t)len) { return; }
-    for (size_t i = 0; i < len; ++i) {
+    for (SIZE_T i = 0; i < len; ++i) {
         check(result->val.array.lparray[i].xltype == xltypeNum);
         uint64_t actual_bits = 0; uint64_t expected_bits = 0;
         memcpy(&actual_bits, &result->val.array.lparray[i].val.num, sizeof actual_bits);
@@ -78,7 +78,7 @@ static void compare(const XLOPER12 *result, const double *expected, size_t len)
 }
 static void check_registration(void)
 {
-    for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
+    for (SIZE_T i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
 }
 int main(int argc, char **argv)
 {
@@ -98,7 +98,7 @@ int main(int argc, char **argv)
     const double expected[] = {1, 2, 3, 4}; rm_cheb_slice input = {expected, 4};
     double output[5];
 #define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if ((name) == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare((name)(&a, &a, 4), output, 4); check((name)(&a, &a, 0)->val.err == xlerrNum)
-#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return 1; } size_t name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare((name)(&a, (double)name##_len), output, name##_len); check((name)(&a, 0)->val.err == xlerrNum)
+#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return 1; } SIZE_T name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare((name)(&a, (double)name##_len), output, name##_len); check((name)(&a, 0)->val.err == xlerrNum)
 #define UDF(name, id, shape, help) TEST_##shape(name);
 #include "udf_list.h"
 #undef UDF

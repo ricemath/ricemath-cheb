@@ -16,3 +16,4 @@ Perl replay now validates and counts all native rows, and reports the 11 added r
 Focused Perl suite passed all 500 tests in three seconds; perlcritic passed both changed files. Final full gate rerun is in progress.
 Full gate passed Perl and MATLAB, including Octave tests. It has reached Excel strict type checks; no further source fault found.
 Final gate passed Excel and XLL compilation/lint, then Wine could not write /run/user/1001. Retry with a private writable XDG_RUNTIME_DIR; source needs no change.
+Gate rerun uses writable caches and a private Wine runtime directory. Source diff checks pass; waiting for the last XLL harness check.

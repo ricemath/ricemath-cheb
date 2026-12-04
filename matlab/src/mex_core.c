@@ -96,12 +96,11 @@ static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int 
         }
     }
 }
-static mxArray *make_result(const mxArray *ref, size_t n, int single)
+static mxArray *make_result(const mxArray *ref, int single)
 {
-    const mwSize one[2] = {1, 1};
     const mxClassID cls = single ? mxSINGLE_CLASS : mxDOUBLE_CLASS;
-    if (n == 1 || ref == NULL) {
-        return mxCreateNumericArray(2, one, cls, mxREAL);
+    if (ref == NULL) {
+        return mxCreateNumericMatrix(1, 1, cls, mxREAL);
     }
     return mxCreateNumericArray(mxGetNumberOfDimensions(ref), mxGetDimensions(ref), cls, mxREAL);
 }
@@ -113,7 +112,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     int single = 0;
     const size_t ref = shape_arg(e, prhs, &single);
     const size_t n = ref == 0 ? 1 : mxGetNumberOfElements(prhs[ref]);
-    plhs[0] = make_result(ref == 0 ? NULL : prhs[ref], n, single);
+    plhs[0] = make_result(ref == 0 ? NULL : prhs[ref], single);
     rm_args args = {{0.0, 0.0}, NULL, 0, {0.0, 0.0}};
     for (size_t i = 0; i < n; i++) {
         rm_cheb_error_detail det;

@@ -17,7 +17,6 @@ DETAIL = "rm_cheb_error_detail *detail"
 SKIP_WHY = "slice, buffer or callback form"
 Bound = dict[str, tuple[str, list[str]]]
 
-
 def parse() -> tuple[Bound, dict[str, str]]:
     """Return (bound, skipped): bound maps a name to (signature, argument names)."""
     decls = {m[1]: m[2].split(", ")[:-1] for m in DECL.finditer(HEADER.read_text())
@@ -36,29 +35,25 @@ def parse() -> tuple[Bound, dict[str, str]]:
             bound[name] = (sig, names)
     return bound, skipped
 
-
 def thunk(name: str, sig: str, *, single: bool) -> str:
     """Return the C thunk that calls one export from the argument struct."""
     suffix = "_f32" if single else ""
     real = "float" if single else "double"
     tag = "f" if single else "d"
     args = []
-    k = 0
-    for c in sig:
-        if c == "S":
-            args.append(f"({real})a->x[{k}]")
-            k += 1
-        elif c == "I":
-            args.append(f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}")
-        else:
-            args.append(f"(rm_cheb_slice{suffix}){{a->v, a->nv}}")
+    for i, c in enumerate(sig):
+        forms = {
+            "S": f"({real})a->x[{sig[:i].count('S')}]",
+            "I": f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}",
+            "V": f"(rm_cheb_slice{suffix}){{a->v, a->nv}}",
+        }
+        args.append(forms[c])
     call = ", ".join([*args, "out", "d"])
     return (
         f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
         f"                                  rm_cheb_error_detail *d)\n"
         f"{{\n    return rm_cheb_{name}{suffix}({call});\n}}\n"
     )
-
 
 def table(bound: Bound) -> str:
     """Return the text of the gateway table header."""
@@ -68,7 +63,6 @@ def table(bound: Bound) -> str:
         text += thunk(name, sig, single=False) + thunk(name, sig, single=True)
         rows.append(f'    {{"{name}", "{sig}", rm_call_{name}_d, rm_call_{name}_f}},')
     return text + "static const rm_entry rm_table[] = {\n" + "\n".join(rows) + "\n};\n"
-
 
 def wrapper(name: str, sig: str = "", names: list[str] = ()) -> str:
     """Return a wrapper with the common help and call format."""
@@ -97,7 +91,6 @@ def wrapper(name: str, sig: str = "", names: list[str] = ()) -> str:
 end
 """
 
-
 def files() -> dict[pathlib.Path, str]:
     """Return every generated file with its text."""
     bound, _ = parse()
@@ -106,10 +99,8 @@ def files() -> dict[pathlib.Path, str]:
         OUT / "miss_hit.cfg": "enable: false\n",
         GEN / "version.m": wrapper("version"),
     }
-    for name, (sig, names) in bound.items():
-        out[GEN / (name + ".m")] = wrapper(name, sig, names)
+    out.update({GEN / (n + ".m"): wrapper(n, s, args) for n, (s, args) in bound.items()})
     return out
-
 
 def main(argv: list[str]) -> int:
     """List exports, check generated content, or write generated files."""
@@ -123,7 +114,8 @@ def main(argv: list[str]) -> int:
     for path, text in want.items():
         if mode == "--check":
             have = path.read_text() if path.exists() else ""
-            bad += difflib.unified_diff(have.splitlines(True), text.splitlines(True),
+            bad += difflib.unified_diff(have.splitlines(keepends=True),
+                                        text.splitlines(keepends=True),
                                         str(path), "expected")
         else:
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -54,7 +54,7 @@ close $pod;
 for my $name (@Math::RiceMath::Cheb::EXPORT_OK) {
     like( $text, qr/=item [^\n]*\b\Q$name\E\b/x, "Given export $name, then POD names it" );
 }
-is( scalar @Math::RiceMath::Cheb::EXPORT_OK, 36, q{all 18 pairs are exported} );
+is( scalar @Math::RiceMath::Cheb::EXPORT_OK, 68, q{all 34 pairs are exported} );
 done_testing;
 1;
 __DATA__

@@ -196,9 +196,9 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
 
 static void list_functions(mxArray *plhs[])
 {
-    const size_t count = sizeof rm_table / sizeof rm_table[0];
+    const mwSize count = (mwSize)(sizeof rm_table / sizeof rm_table[0]);
     plhs[0] = mxCreateCellMatrix(1, count);
-    for (size_t i = 0; i < count; i++) {
+    for (mwIndex i = 0; i < count; i++) {
         mxSetCell(plhs[0], i, mxCreateString(rm_table[i].name));
     }
 }

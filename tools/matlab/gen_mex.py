@@ -76,24 +76,19 @@ def wrapper(name: str, sig: str = "", names: list[str] = ()) -> str:
     return f"""function out = {name}({shown})
     % {name.upper()}  Chebyshev C library routine.
     %   out = ricemath.cheb.{name}({shown})
-    %
     % Inputs (dimensionless):
 {inputs}
-    %
     % Outputs:
     %   out: {output}.
-    %
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
-    %
     {COPYRIGHT}
     out = ricemath_cheb_call('{name}'{call_args});
 end
 """
 
-def files() -> dict[pathlib.Path, str]:
+def files(bound: Bound) -> dict[pathlib.Path, str]:
     """Return every generated file with its text."""
-    bound, _ = parse()
     out = {
         OUT / "ricemath_cheb_mex_table.h": table(bound),
         OUT / "miss_hit.cfg": "enable: false\n",
@@ -110,7 +105,7 @@ def main(argv: list[str]) -> int:
         print("\n".join(sorted(bound) if mode == "--list" else
                         (f"{n}: {r}" for n, r in sorted(skipped.items()))))
         return 0
-    want, bad = files(), []
+    want, bad = files(bound), []
     for path, text in want.items():
         if mode == "--check":
             have = path.read_text() if path.exists() else ""

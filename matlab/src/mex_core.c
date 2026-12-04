@@ -27,18 +27,12 @@ static double elem(const mxArray *a, size_t i)
 static void raise_status(int32_t code, const rm_cheb_error_detail *det)
 {
     char id[96];
-    char msg[256];
     (void)snprintf(id, sizeof id, "ricemath:cheb:%s", rm_cheb_error_kind_name(code));
-    (void)snprintf(msg, sizeof msg, "%s (argument %d, field %s): %s",
+    mexErrMsgIdAndTxt(id, "%s (argument %d, field %s): %s",
                    rm_cheb_error_kind_name(code), (int)(code >> 8), det->field, det->reason);
-    mexErrMsgIdAndTxt(id, "%s", msg);
 }
-static const rm_entry *find_entry(const mxArray *name)
+static const rm_entry *find_entry(const char *buf)
 {
-    char buf[64];
-    if (!mxIsChar(name) || mxGetString(name, buf, sizeof buf) != 0) {
-        mexErrMsgIdAndTxt(RM_BAD, "first argument must be a function name");
-    }
     for (size_t i = 0; i < sizeof rm_table / sizeof rm_table[0]; i++) {
         if (strcmp(buf, rm_table[i].name) == 0) {
             return &rm_table[i];
@@ -134,22 +128,23 @@ static void list_functions(mxArray *plhs[])
 }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
-    char cmd[16];
+    char cmd[64];
     if (nrhs < 1) {
         mexErrMsgIdAndTxt(RM_BAD, "a function name is required");
     }
     if (nlhs > 1) {
         mexErrMsgIdAndTxt(RM_BAD, "at most one output");
     }
-    if (mxIsChar(prhs[0]) && mxGetString(prhs[0], cmd, sizeof cmd) == 0) {
-        if (strcmp(cmd, "version") == 0) {
-            plhs[0] = mxCreateString(rm_cheb_version());
-            return;
-        }
-        if (strcmp(cmd, "functions") == 0) {
-            list_functions(plhs);
-            return;
-        }
+    if (!mxIsChar(prhs[0]) || mxGetString(prhs[0], cmd, sizeof cmd) != 0) {
+        mexErrMsgIdAndTxt(RM_BAD, "first argument must be a function name");
     }
-    run_entry(find_entry(prhs[0]), nrhs, prhs, plhs);
+        if (strcmp(cmd, "version") == 0) {
+        plhs[0] = mxCreateString(rm_cheb_version());
+        return;
+    }
+    if (strcmp(cmd, "functions") == 0) {
+        list_functions(plhs);
+        return;
+    }
+    run_entry(find_entry(cmd), nrhs, prhs, plhs);
 }

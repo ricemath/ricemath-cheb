@@ -4,15 +4,14 @@ function test_part1()
     %
     % Copyright (c) 2026 Kevin J. Rice
 end
+
 %!test
 %! % Expected bits from one Rust run: eval_series([1 2 3], 0.5) = 0.5 = 0x3FE0000000000000.
 %! y = ricemath.cheb.eval_series([1 2 3], 0.5);
 %! assert(typecast(y, 'uint64'), uint64(0x3FE0000000000000));
-%!test
 %! % Same bits as Rust: a result of a second module, the degree-zero integral over [-1, 1].
 %! y = ricemath.cheb.definite_integral([-1 1], 1);
 %! assert(typecast(y, 'uint64'), typecast(2, 'uint64'));
-%!test
 %! % Third module: Rust barycentric_eval([1], 0.5) gives 1, bits 0x3FF0000000000000.
 %! assert(typecast(ricemath.cheb.barycentric_eval(1, 0.5), 'uint64'), ...
 %!        typecast(1, 'uint64'));

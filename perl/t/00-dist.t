@@ -31,7 +31,7 @@ while (<$cg>) {
 }
 close $cg;
 
-require_ok('Math::RiceMath::Cheb');
+ok( lives { require Math::RiceMath::Cheb }, 'Math::RiceMath::Cheb loads' );
 is( $Math::RiceMath::Cheb::VERSION, $cargo, 'VERSION equals Cargo.toml' );
 
 done_testing;

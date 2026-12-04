@@ -67,75 +67,39 @@ The _f32 forms round inputs and outputs to the C float type.
 
 =item series_add / series_add_f32
 
-    series_add(a, b, out);
-
 =item series_multiply / series_multiply_f32
-
-    series_multiply(a, b, out);
 
 =item series_multiply_x / series_multiply_x_f32
 
-    series_multiply_x(coeffs, out);
-
 =item series_from_monomial / series_from_monomial_f32
-
-    series_from_monomial(a, out);
 
 =item series_to_monomial / series_to_monomial_f32
 
-    series_to_monomial(coeffs, out, work);
-
 =item derivative / derivative_f32
-
-    derivative(interval, coeffs, out);
 
 =item integral / integral_f32
 
-    integral(interval, coeffs, out);
-
 =item definite_integral / definite_integral_f32
-
-    definite_integral(interval, coeffs);
 
 =item derivative_at / derivative_at_f32
 
-    derivative_at(interval, coeffs, t);
-
 =item derivative_n / derivative_n_f32
-
-    derivative_n(interval, coeffs, m, out);
 
 =item integral_between / integral_between_f32
 
-    integral_between(interval, coeffs, u, v);
-
 =item clenshaw_curtis_weights / clenshaw_curtis_weights_f32
-
-    clenshaw_curtis_weights(out);
 
 =item fejer_weights / fejer_weights_f32
 
-    fejer_weights(out);
-
 =item eval_series / eval_series_f32
-
-    eval_series(coeffs, x);
 
 =item eval_series_on / eval_series_on_f32
 
-    eval_series_on(interval, coeffs, t);
-
 =item hessenberg_eigenvalues / hessenberg_eigenvalues_f32
-
-    hessenberg_eigenvalues(h, n, re, im);
 
 =item chebyshev_points_first / chebyshev_points_first_f32
 
-    chebyshev_points_first(out);
-
 =item chebyshev_points_second / chebyshev_points_second_f32
-
-    chebyshev_points_second(out);
 
 =back
 

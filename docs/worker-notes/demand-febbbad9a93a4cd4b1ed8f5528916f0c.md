@@ -12,3 +12,4 @@ The cache-only rerun is in progress. No source changes were needed after the mer
 The rerun passed the repeated Rust and C checks with writable lint caches; waiting for the binding and XLL stages.
 Go lint reports zero issues, and Go race tests pass. The gate continues with cross builds and the remaining bindings.
 Go cross builds and all 500 Perl tests passed. MATLAB lint passed; the gate continues toward XLL.
+The gate reached XLL. Its build and clang-tidy passed, but cppcheck requires a const local array in TEST_eval. Fixed that array; rerun the gate.

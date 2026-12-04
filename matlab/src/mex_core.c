@@ -154,6 +154,7 @@ static size_t output_length(const rm_entry *e, const rm_args *a)
     case 2: return a->nv[0] + 1;
     case 3: return a->nv[0] > a->nv[1] ? a->nv[0] : a->nv[1];
     case 4: case 5: case 7: case 8: return a->z[0];
+    case 9: return 4;
     case 6: return a->nv[0] == 0 ? 0 : a->nv[0] - 1;
     default: return 1;
     }
@@ -182,8 +183,11 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     load_args(e, prhs, &args, single, 0);
     args.nout = output_length(e, &args);
     /* Bound scratch storage before multiplication, including rejected inputs. */
-    const size_t degree = args.nout > 256 ? 256 : args.nout;
-    args.nw = e->mode == 6 ? degree * degree + 2 * degree : 2 * args.nout;
+    const size_t order = e->mode == 9 ? args.nv[0] : args.nout;
+    const size_t degree = order > 256 ? 256 : order;
+    args.nw = e->mode == 6 || e->mode == 9 ? degree * degree + 2 * degree
+                                                   : 2 * args.nout;
+    if (e->mode == 9) { args.nw += args.nv[0]; }
     const size_t width = single ? sizeof(float) : sizeof(double);
     args.work = mxMalloc(args.nw * width);
     args.imag = mxMalloc(args.nout * width);

@@ -92,6 +92,7 @@ static void check_registration(void)
     for (SIZE_T i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles only the harness translation unit.
+#include "docs.c"
 static double case_expected[] = {1, 2, 3, 4}; static rm_cheb_slice case_input = {case_expected, 4};
 static double case_output[256]; static double case_work[66048];
 static double case_iv[] = {0, 2, 1, 2, 3, 4}; static double case_at[] = {0, 2, 1, 1, 2, 3, 4}; static double case_bt[] = {0, 2, 0, 2, 1, 2, 3, 4}; static double case_eig[] = {2, 1, 0, 0, 2};
@@ -141,6 +142,7 @@ int main(int argc, char **argv)
     check(open_xll() == 1);
     check(sizeof ids / sizeof ids[0] == 27);
     check_registration();
+    failures += docs_check(module);
     failures += coverage(module);
     if (argc < 3) { return 2; }
     failures += replay(module, argv[2]);

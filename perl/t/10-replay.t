@@ -24,8 +24,10 @@ note($_) for @differences;
 note("Replay: $end lines; f64 $counts{f64}; f32 $counts{f32}; $failed differences");
 is( $failed, 0, q{Given Rust rows, when Perl replays, then status, bits and detail field match} );
 for my $kind (qw(f64 f32)) {
-    is( [ sort keys %{ $coverage{$kind} } ], [ sort Replay::function_names() ],
-        "Given the file, when checked, then every $kind function has a line" );
+    is( [ sort keys %{ $coverage{$kind} } ],
+        [ sort Replay::function_names() ],
+        "Given the file, when checked, then every $kind function has a line"
+    );
 }
 done_testing;
 1;

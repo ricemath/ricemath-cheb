@@ -164,6 +164,11 @@ static mxArray *make_output(const rm_entry *e, const mxArray *ref, int single, s
     return mxCreateNumericMatrix((mwSize)n, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS,
                                  e->mode == 5 ? mxCOMPLEX : mxREAL);
 }
+static void *result_at(mxArray *a, size_t index, size_t width)
+{
+    void *data = mxGetData(a);
+    return index == 0 ? data : (char *)data + index * width;
+}
 static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
 {
     if ((size_t)(nrhs - 1) != strlen(e->sig)) {
@@ -189,7 +194,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     int32_t st = 0;
     for (size_t i = 0; i < n; i++) {
         if (i != 0) { load_args(e, prhs, &args, single, i); }
-        void *out = (char *)mxGetData(plhs[0]) + i * width;
+        void *out = result_at(plhs[0], i, width);
         st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
         if (st != 0) { break; }
     }

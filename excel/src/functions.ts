@@ -45,7 +45,7 @@ export function series_add(a: number[][], b: number[][], out: number): number[][
  * @returns Chebyshev coefficients as a column, in the product of the input units.
  */
 export function series_multiply(a: number[][], b: number[][], out: number): number[][] {
-  return call(() => column(engine().f64.seriesMultiply(a.flat(), b.flat(), integer(out))));
+  return call(() => column(engine().f64.seriesMultiply(a.flat(), b.flat(), length(out))));
 }
 /**
  * Multiplies a series by the unit coordinate x = to_unit(t).

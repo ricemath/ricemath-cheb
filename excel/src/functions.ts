@@ -45,7 +45,7 @@ export function series_add(a: number[][], b: number[][], out: number): number[][
  * @returns Chebyshev coefficients as a column, in the product of the input units.
  */
 export function series_multiply(a: number[][], b: number[][], out: number): number[][] {
-  return call(() => column(engine().f64.seriesMultiply(a.flat(), b.flat(), length(out))));
+  return call(() => column(engine().f64.seriesMultiply(a.flat(), b.flat(), integer(out))));
 }
 /**
  * Multiplies a series by the unit coordinate x = to_unit(t).
@@ -76,6 +76,19 @@ export function series_from_monomial(a: number[][], out: number): number[][] {
   });
 }
 
+function integer(value: number, max = 16777216): number {
+  if (!Number.isInteger(value) || value < 0 || value > max) {
+    throw new ChebError(
+      STATUS.INVALID_INPUT,
+      "invalid_input",
+      "count",
+      "whole number in range",
+      0,
+      0,
+    );
+  }
+  return value;
+}
 function endpoints(interval: number[][]): [number, number] {
   const values = interval.flat();
   if (values.length !== 2)
@@ -221,7 +234,7 @@ export function derivative_n(
 ): number[][] {
   return call(() => {
     const v = coeffs.flat();
-    length(m + 1, undefined, 16777217);
+    integer(m);
     length(out, v.length);
     return column(engine().f64.derivativeN(...endpoints(interval), v, m));
   });
@@ -233,7 +246,7 @@ export function derivative_n(
  * @returns Dimensionless values as a column.
  */
 export function clenshaw_curtis_weights(out: number): number[][] {
-  return call(() => column(engine().f64.clenshawCurtisWeights(length(out))));
+  return call(() => column(engine().f64.clenshawCurtisWeights(integer(out))));
 }
 /**
  * Makes first-kind quadrature weights on [-1, 1].
@@ -242,7 +255,7 @@ export function clenshaw_curtis_weights(out: number): number[][] {
  * @returns Dimensionless values as a column.
  */
 export function fejer_weights(out: number): number[][] {
-  return call(() => column(engine().f64.fejerWeights(length(out))));
+  return call(() => column(engine().f64.fejerWeights(integer(out))));
 }
 /**
  * Makes rising first-kind points on [-1, 1].
@@ -251,7 +264,7 @@ export function fejer_weights(out: number): number[][] {
  * @returns Dimensionless values as a column.
  */
 export function chebyshev_points_first(out: number): number[][] {
-  return call(() => column(engine().f64.chebyshevPointsFirst(length(out))));
+  return call(() => column(engine().f64.chebyshevPointsFirst(integer(out))));
 }
 /**
  * Makes rising second-kind points on [-1, 1].
@@ -260,7 +273,7 @@ export function chebyshev_points_first(out: number): number[][] {
  * @returns Dimensionless values as a column.
  */
 export function chebyshev_points_second(out: number): number[][] {
-  return call(() => column(engine().f64.chebyshevPointsSecond(length(out))));
+  return call(() => column(engine().f64.chebyshevPointsSecond(integer(out))));
 }
 /**
  * Makes weights for rising first-kind points.
@@ -269,7 +282,7 @@ export function chebyshev_points_second(out: number): number[][] {
  * @returns Dimensionless values as a column.
  */
 export function barycentric_weights_first(out: number): number[][] {
-  return call(() => column(engine().f64.barycentricWeightsFirst(length(out))));
+  return call(() => column(engine().f64.barycentricWeightsFirst(integer(out))));
 }
 /**
  * Makes weights for rising second-kind points.
@@ -278,7 +291,7 @@ export function barycentric_weights_first(out: number): number[][] {
  * @returns Dimensionless values as a column.
  */
 export function barycentric_weights_second(out: number): number[][] {
-  return call(() => column(engine().f64.barycentricWeightsSecond(length(out))));
+  return call(() => column(engine().f64.barycentricWeightsSecond(integer(out))));
 }
 /**
  * Evaluates the interpolating polynomial.
@@ -395,7 +408,7 @@ export function coeffs_to_values_first(coeffs: number[][], out: number): number[
  */
 export function hessenberg_eigenvalues(h: number[][], n: number): number[][] {
   return call(() => {
-    length(n, undefined, 256);
+    integer(n);
     const v = engine().f64.hessenbergEigenvalues(h.flat(), n);
     return Array.from(v.re, (re: number, i: number): number[] => [re, v.im[i] ?? NaN]);
   });
@@ -409,7 +422,7 @@ export function hessenberg_eigenvalues(h: number[][], n: number): number[][] {
  * @returns Coefficients as a column in result units.
  */
 export function series_quotient(a: number[][], b: number[][], out: number): number[][] {
-  return call(() => column(engine().f64.seriesQuotient(a.flat(), b.flat(), length(out))));
+  return call(() => column(engine().f64.seriesQuotient(a.flat(), b.flat(), integer(out))));
 }
 /**
  * Samples f(g(x)) on second-kind points; g must map into [-1, 1].
@@ -420,5 +433,5 @@ export function series_quotient(a: number[][], b: number[][], out: number): numb
  * @returns Coefficients as a column in result units.
  */
 export function series_compose(f: number[][], g: number[][], out: number): number[][] {
-  return call(() => column(engine().f64.seriesCompose(f.flat(), g.flat(), length(out))));
+  return call(() => column(engine().f64.seriesCompose(f.flat(), g.flat(), integer(out))));
 }

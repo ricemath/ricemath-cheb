@@ -3,7 +3,6 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
-
 const root = resolve(import.meta.dirname, "../..");
 const read = (file: string): string => readFileSync(file, "utf8");
 function run(dir: string, ...args: string[]): ReturnType<typeof spawnSync> {
@@ -100,9 +99,9 @@ await test("Given runtime map, when loaded, then every metadata id has one funct
     process.env.RICEMATH_CHEB_WASM ?? resolve(root, "target/wasm/ricemath_cheb_wasm.wasm");
   if (existsSync(wasm)) {
     Object.assign(globalThis, {
-      fetch: async (url: URL): Promise<Response> => {
+      fetch: (url: URL): Promise<Response> => {
         assert.ok(url.pathname.endsWith("/excel/src/ricemath_cheb_wasm.wasm"));
-        return new Response(Uint8Array.from(readFileSync(wasm)));
+        return Promise.resolve(new Response(Uint8Array.from(readFileSync(wasm))));
       },
     });
     await ready();

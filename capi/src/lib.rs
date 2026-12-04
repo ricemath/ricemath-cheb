@@ -975,113 +975,89 @@ mod tests {
                 use super::*;
                 #[test]
                 fn derivative_bits_and_errors() {
- type BaryC = unsafe extern "C" fn( RmChebSlice<$t>, $t, *mut $t, *mut RmChebErrorDetail, ) -> i32;
-type BaryCore = fn(&[$t], $t) -> Core<$t>;
-let mut detail = dirty_detail();
-let derivatives: [(BaryC, BaryCore, bool);
-2] = [ ( $bd, ricemath_cheb::barycentric::barycentric_derivative::<$t>, false, ), ( $bf, ricemath_cheb::barycentric::barycentric_derivative_first::<$t>, true, ), ];
-for (c, r, first) in derivatives { let mut nodes: [$t;
-3] = [0.0;
-3];
-if !first { ricemath_cheb::chebyshev_points_second(&mut nodes).unwrap();
-} else { ricemath_cheb::chebyshev_points_first(&mut nodes).unwrap();
-} let values = nodes.map(|x| x * x);
-for x in nodes.into_iter().chain([0.234_375]) { let mut out: $t = 99.0;
-assert_eq!( call!(c(input(&values), x, &raw mut out, &raw mut detail)), 0 );
-assert_eq!(out.to_bits(), r(&values, x).unwrap().to_bits());
-assert_eq!(detail, zero_detail());
-} let mut out: $t = 99.0;
-assert_eq!( call!(c(input(&[]), 0.0, &raw mut out, &raw mut detail)), 261 );
-assert_eq!(detail.code, 261);
-detail_text(&detail.field, "values");
-assert_eq!(out, 99.0);
-assert_eq!( call!(c(input(&values), 0.0, ptr::null_mut(), &raw mut detail)), 775 );
-detail_text(&detail.field, "out");
-}
+                    type BaryC = unsafe extern "C" fn( RmChebSlice<$t>, $t, *mut $t, *mut RmChebErrorDetail, ) -> i32;
+                    type BaryCore = fn(&[$t], $t) -> Core<$t>;
+                    let mut detail = dirty_detail();
+                    let derivatives: [(BaryC, BaryCore, bool); 2] = [ ( $bd, ricemath_cheb::barycentric::barycentric_derivative::<$t>, false, ), ( $bf, ricemath_cheb::barycentric::barycentric_derivative_first::<$t>, true, ), ];
+                    for (c, r, first) in derivatives { let mut nodes: [$t; 3] = [0.0; 3];
+                        if !first { ricemath_cheb::chebyshev_points_second(&mut nodes).unwrap();
+                        } else { ricemath_cheb::chebyshev_points_first(&mut nodes).unwrap();
+                        }
+                        let values = nodes.map(|x| x * x);
+                        for x in nodes.into_iter().chain([0.234_375]) { let mut out: $t = 99.0;
+                            assert_eq!( call!(c(input(&values), x, &raw mut out, &raw mut detail)), 0 );
+                            assert_eq!(out.to_bits(), r(&values, x).unwrap().to_bits());
+                            assert_eq!(detail, zero_detail());
+                        }
+                        let mut out: $t = 99.0;
+                        assert_eq!( call!(c(input(&[]), 0.0, &raw mut out, &raw mut detail)), 261 );
+                        assert_eq!(detail.code, 261);
+                        detail_text(&detail.field, "values");
+                        assert_eq!(out, 99.0);
+                        assert_eq!( call!(c(input(&values), 0.0, ptr::null_mut(), &raw mut detail)), 775 );
+                        detail_text(&detail.field, "out");
+                    }
                 }
                 #[test]
                 fn extrema_bits_and_errors() {
-let mut detail = dirty_detail();
-let iv = RmChebInterval { a: -1.0, b: 1.0 };
-let coeffs: [$t;
-3] = [0.0, 0.0, 1.0];
-let mut out: [$t;
-4] = [99.0;
-4];
-let mut work: [$t;
-32] = [0.0;
-32];
-let expected = ricemath_cheb::roots::series_extrema(Interval::unit(), &coeffs, &mut work) .unwrap();
-assert_eq!( call!($ext( iv, input(&coeffs), output(&mut out), output(&mut work), &raw mut detail )), 0 );
-assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
-out.fill(99.0);
-assert_eq!( call!($ext( iv, input(&coeffs), output(&mut out), output(&mut []), &raw mut detail )), 1028 );
-assert_eq!(detail.code, 1028);
-detail_text(&detail.field, "work");
-assert_eq!(out, [99.0;
-4]);
-assert_eq!( call!($ext( iv, input(&coeffs), RmChebSliceMut { ptr: ptr::null_mut(), len: 4 }, output(&mut work), &raw mut detail )), 775 );
-detail_text(&detail.field, "out");
-let mut short: [$t;
-3] = [99.0;
-3];
-assert_eq!( call!($ext( iv, input(&coeffs), output(&mut short), output(&mut work), &raw mut detail )), 771 );
-assert_eq!(short, [99.0;
-3]);
-detail_text(&detail.field, "out");
+                    let mut detail = dirty_detail();
+                    let iv = RmChebInterval { a: -1.0, b: 1.0 };
+                    let coeffs: [$t; 3] = [0.0, 0.0, 1.0];
+                    let mut out: [$t; 4] = [99.0; 4];
+                    let mut work: [$t; 32] = [0.0; 32];
+                    let expected = ricemath_cheb::roots::series_extrema(Interval::unit(), &coeffs, &mut work) .unwrap();
+                    assert_eq!( call!($ext( iv, input(&coeffs), output(&mut out), output(&mut work), &raw mut detail )), 0 );
+                    assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                    out.fill(99.0);
+                    assert_eq!( call!($ext( iv, input(&coeffs), output(&mut out), output(&mut []), &raw mut detail )), 1028 );
+                    assert_eq!(detail.code, 1028);
+                    detail_text(&detail.field, "work");
+                    assert_eq!(out, [99.0; 4]);
+                    assert_eq!( call!($ext( iv, input(&coeffs), RmChebSliceMut { ptr: ptr::null_mut(), len: 4 }, output(&mut work), &raw mut detail )), 775 );
+                    detail_text(&detail.field, "out");
+                    let mut short: [$t; 3] = [99.0; 3];
+                    assert_eq!( call!($ext( iv, input(&coeffs), output(&mut short), output(&mut work), &raw mut detail )), 771 );
+                    assert_eq!(short, [99.0; 3]);
+                    detail_text(&detail.field, "out");
 
                 }
                 #[test]
                 fn construct_errors() {
-let mut detail = dirty_detail();
-let mut work: [$t;
-32] = [0.0;
-32];
-let mut scalar: [$t;
-1] = [99.0];
-assert_eq!( call!($quot( input(&[1.0]), input(&[0.0]), output(&mut scalar), output(&mut work), &raw mut detail )), 513 );
-detail_text(&detail.field, "b");
-assert_eq!(scalar, [99.0]);
-assert_eq!( call!($comp( input(&[1.0]), input(&[2.0]), output(&mut scalar), output(&mut work), &raw mut detail )), 513 );
-detail_text(&detail.field, "g");
-assert_eq!(scalar, [99.0]);
-let bad_inputs: [(&[$t], &[$t], i32, &str);
-2] = [(&[], &[0.0], 261, "a"), (&[1.0], &[], 517, "b")];
-for (a, b, code, field) in bad_inputs { assert_eq!( call!($comp( input(a), input(b), output(&mut scalar), output(&mut work), &raw mut detail )), code );
-detail_text(&detail.field, field);
-assert_eq!(scalar, [99.0]);
-}
+                    let mut detail = dirty_detail();
+                    let mut work: [$t; 32] = [0.0; 32];
+                    let mut scalar: [$t; 1] = [99.0];
+                    assert_eq!( call!($quot( input(&[1.0]), input(&[0.0]), output(&mut scalar), output(&mut work), &raw mut detail )), 513 );
+                    detail_text(&detail.field, "b");
+                    assert_eq!(scalar, [99.0]);
+                    assert_eq!( call!($comp( input(&[1.0]), input(&[2.0]), output(&mut scalar), output(&mut work), &raw mut detail )), 513 );
+                    detail_text(&detail.field, "g");
+                    assert_eq!(scalar, [99.0]);
+                    let bad_inputs: [(&[$t], &[$t], i32, &str); 2] = [(&[], &[0.0], 261, "a"), (&[1.0], &[], 517, "b")];
+                    for (a, b, code, field) in bad_inputs { assert_eq!( call!($comp( input(a), input(b), output(&mut scalar), output(&mut work), &raw mut detail )), code );
+                        detail_text(&detail.field, field);
+                        assert_eq!(scalar, [99.0]);
+                    }
                 }
                 #[test]
                 fn construct_bits_and_pointers() {
- type ConstructC = unsafe extern "C" fn( RmChebSlice<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>, RmChebSliceMut<$t>, *mut RmChebErrorDetail, ) -> i32;
-let mut detail = dirty_detail();
-let mut work: [$t;
-32] = [0.0;
-32];
-let constructors: [(ConstructC, ConstructRoutine<$t>, [$t;
-2], [$t;
-2]);
-2] = [ ( $quot, ricemath_cheb::construct::series_quotient::<$t>, [0.0, 1.0], [2.0, 0.0], ), ( $comp, ricemath_cheb::construct::series_compose::<$t>, [0.0, 1.0], [0.0, 1.0], ), ];
-for (c, r, a, b) in constructors { let mut expected: [$t;
-2] = [0.0;
-2];
-let mut out: [$t;
-2] = [99.0;
-2];
-r(&a, &b, &mut expected, &mut work).unwrap();
-assert_eq!( call!(c( input(&a), input(&b), output(&mut out), output(&mut work), &raw mut detail )), 0 );
-assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
-assert_eq!(detail, zero_detail());
-out.fill(99.0);
-assert_eq!( call!(c( input(&a), input(&b), output(&mut out), output(&mut []), &raw mut detail )), 1028 );
-assert_eq!(detail.code, 1028);
-detail_text(&detail.field, "work");
-assert_eq!(out, [99.0;
-2]);
-assert_eq!( call!(c( input(&a), input(&b), RmChebSliceMut { ptr: ptr::null_mut(), len: 2 }, output(&mut work), &raw mut detail )), 775 );
-detail_text(&detail.field, "coeffs");
-}
+                    type ConstructC = unsafe extern "C" fn( RmChebSlice<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>, RmChebSliceMut<$t>, *mut RmChebErrorDetail, ) -> i32;
+                    let mut detail = dirty_detail();
+                    let mut work: [$t; 32] = [0.0; 32];
+                    let constructors: [(ConstructC, ConstructRoutine<$t>, [$t; 2], [$t; 2]); 2] = [ ( $quot, ricemath_cheb::construct::series_quotient::<$t>, [0.0, 1.0], [2.0, 0.0], ), ( $comp, ricemath_cheb::construct::series_compose::<$t>, [0.0, 1.0], [0.0, 1.0], ), ];
+                    for (c, r, a, b) in constructors { let mut expected: [$t; 2] = [0.0; 2];
+                        let mut out: [$t; 2] = [99.0; 2];
+                        r(&a, &b, &mut expected, &mut work).unwrap();
+                        assert_eq!( call!(c( input(&a), input(&b), output(&mut out), output(&mut work), &raw mut detail )), 0 );
+                        assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                        assert_eq!(detail, zero_detail());
+                        out.fill(99.0);
+                        assert_eq!( call!(c( input(&a), input(&b), output(&mut out), output(&mut []), &raw mut detail )), 1028 );
+                        assert_eq!(detail.code, 1028);
+                        detail_text(&detail.field, "work");
+                        assert_eq!(out, [99.0; 2]);
+                        assert_eq!( call!(c( input(&a), input(&b), RmChebSliceMut { ptr: ptr::null_mut(), len: 2 }, output(&mut work), &raw mut detail )), 775 );
+                        detail_text(&detail.field, "coeffs");
+                    }
                 }
             }
         )+};

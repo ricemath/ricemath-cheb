@@ -6,3 +6,5 @@ The first build is running. The new fixture producer has 34 routines; replay nee
 Added the extended replay argument mappings. Plan: capture callback sample bits in the native producer so Octave passes Rust samples into C without Octave math.
 Baseline replay failed with 611 differences across 5,077 records in 32.654 seconds. Added native callback sample mode and removed Octave callback math; focused rerun is active.
 All four error test blocks pass. Started the full gate while replay runs; replay style, lint, and metrics pass.
+Replay fell to four differences in 37.580 seconds: MEX rejected oversized quadrature lengths before C. Bounded allocation now lets C return the detail. Added both-form regression checks and fixed producer clippy errors.
+The bounded-allocation regression and full replay are running. Native callback capture has 3,670 unique samples. Restarted the full gate after the lint fixes.

@@ -14,3 +14,5 @@ GCC, cppcheck, and clang-tidy pass for the final C code. The native comparator m
 The direct git diff confirms README has one added line and no removed line. A git-show based byte check was affected by the environment output filter, so it was not a valid comparison. All 27 table rows and the unchanged replay source were checked again.
 The Rust workspace tests and documentation tests passed. I am waiting for the remaining gate checks; Wine is still expected to fail before the XLL harness starts because its runtime path is read-only.
 The no_std tests, Rust docs, microcontroller build, and C smoke and example checks passed. The gate is building and checking WebAssembly next.
+WebAssembly replay passed all 4275 calls with equal bits. The gate reached Go lint. The final source passes all focused C lint and build checks.
+The full gate stopped at Go staticcheck because its default cache is read-only. I will retry with XDG_CACHE_HOME in target so the remaining checks can run without a repository configuration change.

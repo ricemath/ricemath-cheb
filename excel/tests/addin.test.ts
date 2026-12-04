@@ -67,13 +67,24 @@ await test("Given manifest errors, when checked, then namespace, resources and X
   }
 });
 await test("Given runtime map, when loaded, then every metadata id has one function", async (): Promise<void> => {
-  let ready = async (): Promise<void> => { await Promise.resolve(); };
+  let ready = async (): Promise<void> => {
+    await Promise.resolve();
+  };
   const associated: string[] = [];
   Object.assign(globalThis, {
-    Office: { onReady: (callback: typeof ready): void => { ready = callback; } },
+    Office: {
+      onReady: (callback: typeof ready): void => {
+        ready = callback;
+      },
+    },
     CustomFunctions: {
-      associate: (id: string): number => associated.push(id), Error,
-      ErrorCode: { invalidNumber: "invalidNumber", notAvailable: "notAvailable", invalidValue: "invalidValue" },
+      associate: (id: string): number => associated.push(id),
+      Error,
+      ErrorCode: {
+        invalidNumber: "invalidNumber",
+        notAvailable: "notAvailable",
+        invalidValue: "invalidValue",
+      },
     },
   });
   const { functions } = await import("../src/register.ts");
@@ -85,12 +96,15 @@ await test("Given runtime map, when loaded, then every metadata id has one funct
     metadata.functions.map((fn): string => fn.id).sort(),
   );
   assert.ok(Object.values(functions).every((fn): boolean => typeof fn === "function"));
-  const wasm = process.env.RICEMATH_CHEB_WASM ?? resolve(root, "target/wasm/ricemath_cheb_wasm.wasm");
+  const wasm =
+    process.env.RICEMATH_CHEB_WASM ?? resolve(root, "target/wasm/ricemath_cheb_wasm.wasm");
   if (existsSync(wasm)) {
-    Object.assign(globalThis, { fetch: async (url: URL): Promise<Response> => {
-      assert.ok(url.pathname.endsWith("/excel/src/ricemath_cheb_wasm.wasm"));
-      return new Response(Uint8Array.from(readFileSync(wasm)));
-    } });
+    Object.assign(globalThis, {
+      fetch: async (url: URL): Promise<Response> => {
+        assert.ok(url.pathname.endsWith("/excel/src/ricemath_cheb_wasm.wasm"));
+        return new Response(Uint8Array.from(readFileSync(wasm)));
+      },
+    });
     await ready();
     assert.deepEqual(associated.sort(), Object.keys(functions).sort());
     assert.throws((): unknown => functions.SERIES_ADD([[NaN]], [[1]], 1), /invalidNumber/);

@@ -16,3 +16,4 @@ The Rust workspace tests and documentation tests passed. I am waiting for the re
 The no_std tests, Rust docs, microcontroller build, and C smoke and example checks passed. The gate is building and checking WebAssembly next.
 WebAssembly replay passed all 4275 calls with equal bits. The gate reached Go lint. The final source passes all focused C lint and build checks.
 The full gate stopped at Go staticcheck because its default cache is read-only. I will retry with XDG_CACHE_HOME in target so the remaining checks can run without a repository configuration change.
+The gate retry uses only a local cache environment variable. No protected source or configuration file was changed. I am checking the remaining gate output.

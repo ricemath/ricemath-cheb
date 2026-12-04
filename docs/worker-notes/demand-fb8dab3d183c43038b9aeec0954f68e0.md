@@ -9,3 +9,4 @@ Formatting passed; strict ESLint found an empty test mock. Replacing it with cal
 Runtime test now captures Office readiness and checks real wasm registration when built. Fixed strict mock lint; gate is still running.
 Gate stopped at Go staticcheck: its default cache is read-only. Retry with XDG_CACHE_HOME under target; no source fix needed.
 Build now copies the real wasm module. Added malformed XML checks; final strict lint and full gate retry are in progress.
+Go cache retry passed staticcheck and race tests. Kept the required map test; real wasm startup was also checked before trimming tests to the row limit.

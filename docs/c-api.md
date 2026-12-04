@@ -53,7 +53,7 @@ Slice lengths count elements, not bytes. An interval requires finite ends,
 
 ## Routines
 
-The table lists all 21 routines by module. Each function name below has the
+The table lists all 34 routines by module. Each function name below has the
 prefix `rm_cheb_`; each also has an `_f32` form. Arguments are in C order.
 The table omits the final `detail` argument.
 Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
@@ -92,6 +92,11 @@ Here `S` means `rm_cheb_slice`, `M` means `rm_cheb_slice_mut`, and `I` means
 | calculus | `integral_between` | `I interval, S coeffs, double u, double v, double *out` | One scalar; 1 <= N <= MAX_LEN |
 | calculus | `clenshaw_curtis_weights` | `M out` | `out.len` weights; 1 to MAX_LEN |
 | calculus | `fejer_weights` | `M out` | `out.len` weights; 1 to MAX_LEN |
+| barycentric | `barycentric_derivative` | `S values, double x, double *out` | One derivative in unit coordinates; second-kind samples |
+| barycentric | `barycentric_derivative_first` | `S values, double x, double *out` | One derivative in unit coordinates; first-kind samples |
+| roots | `series_extrema` | `I interval, S coeffs, M out, M work` | out.len = 4: min location, min value, max location, max value; work.len >= N + d*d + 2*d |
+| construct | `series_quotient` | `S a, S b, M coeffs, M work` | N coefficients; work.len >= 2*N; b is nonzero at samples |
+| construct | `series_compose` | `S f, S g, M coeffs, M work` | N coefficients; work.len >= 2*N; g maps samples into [-1, 1] |
 
 Adaptive construction needs finite `0 < tol < 1`. It tries sizes 17, 33, 65,
 and so on, up to `min(N, MAX_LEN)`. `work.len` must hold the largest size
@@ -182,11 +187,14 @@ All function names have the prefix `rm_cheb_`; each also has an `_f32` form.
 | `eval_series_on` | `interval`, `coeffs`, `t`, `out` |
 | `values_to_coeffs`, `values_first_to_coeffs` | `values`, `coeffs` |
 | `coeffs_to_values`, `coeffs_to_values_first` | `coeffs`, `values` |
-| `barycentric_eval`, `barycentric_eval_first` | `values`, `x`, `out` |
+| `barycentric_eval`, `barycentric_eval_first`, `barycentric_derivative`, `barycentric_derivative_first` | `values`, `x`, `out` |
 | `derivative`, `integral`, `definite_integral` | `interval`, `coeffs`, `out` |
 | `series_add`, `series_multiply` | `a`, `b`, `out` |
 | `hessenberg_eigenvalues` | `h`, `n`, `re`, `im` |
 | `roots` | `interval`, `coeffs`, `out`, `work`, `count` |
+| `series_extrema` | `interval`, `coeffs`, `out`, `work` |
+| `series_quotient` | `a`, `b`, `coeffs`, `work` |
+| `series_compose` | `f`, `g`, `coeffs`, `work` |
 | `series_multiply_x` | `coeffs`, `out` |
 | `series_from_monomial` | `a`, `out` |
 | `series_to_monomial` | `coeffs`, `out`, `work` |
@@ -200,6 +208,7 @@ All function names have the prefix `rm_cheb_`; each also has an `_f32` form.
 The core error name selects the argument. In a function with `interval`,
 core names `a` and `b` both select `interval`. In `series_add` and
 `series_multiply`, they select the actual `a` and `b` arguments.
+In `series_compose`, core fields `a` and `b` select C arguments `f` and `g`.
 Any unmatched name has no position. A null pointer selects its own argument.
 The order of null checks stays the same.
 
@@ -208,7 +217,7 @@ The code does not carry which interval end is wrong. It does not carry
 
 ## Error details
 
-The last argument of all 42 numeric functions is `rm_cheb_error_detail *detail`.
+The last argument of all 68 numeric functions is `rm_cheb_error_detail *detail`.
 It may be null. A null detail does not change the returned code.
 `rm_cheb_status_name`, `rm_cheb_error_kind`, `rm_cheb_error_kind_name`, and
 `rm_cheb_version` have no detail argument.
@@ -275,3 +284,16 @@ points: -1 -0.707106769 0 0.707106769 1
 error: 261 empty_slice 0 (kind 5)
 field: coeffs
 ```
+
+## Added interpolation and construction functions
+
+Each function below also has an `_f32` form. Each takes `detail` last.
+
+| Function | Arguments before detail | Result and length rules |
+|---|---|---|
+| `rm_cheb_barycentric_derivative`, `rm_cheb_barycentric_derivative_first` | `values`, `x`, `out` | Scalar derivative; 1 to MAX_LEN values. |
+| `rm_cheb_series_extrema` | `interval`, `coeffs`, `out`, `work` | out.len is 4: min location, min value, max location, max value. Work needs coeffs.len + d*d + 2*d, where d is the trimmed degree, at most MAX_ORDER. |
+| `rm_cheb_series_quotient` | `a`, `b`, `coeffs`, `work` | Samples a/b; coeffs.len is n, 1 to MAX_LEN; work needs 2*n. A zero denominator gives InvalidInput at b. |
+| `rm_cheb_series_compose` | `f`, `g`, `coeffs`, `work` | Samples f(g(x)); the same output and work rules apply. g must stay in [-1, 1]. |
+
+For composition, core fields `a` and `b` select C arguments `f` and `g`.

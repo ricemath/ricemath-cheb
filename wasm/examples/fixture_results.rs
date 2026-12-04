@@ -101,6 +101,8 @@ fn algebra_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
     args.extend(a);
     args.extend(row.list::<T>("b")?);
     let mut calls = vec![(if adding { 15 } else { 16 }, args)];
+    calls.push((21, row.list::<T>("a")?));
+    calls.push((22, row.list::<T>("a")?));
     // Empty and NaN left inputs make argument-order faults observable.
     if adding {
         let b = row.list::<T>("b")?;
@@ -238,7 +240,7 @@ impl Replay {
     ) -> Outcome<()> {
         let test = row.get("function").unwrap_or("-");
         let mut input = args.clone();
-        if id >= 19 {
+        if id == 19 || id == 20 {
             let index = TEST_FUNCTION_NAMES
                 .iter()
                 .position(|&n| n == test)

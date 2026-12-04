@@ -203,6 +203,23 @@ static void *result_at(const mxArray *a, size_t index, size_t width)
     void *data = mxGetData(a);
     return index == 0 ? data : (char *)data + index * width;
 }
+static void finish_entry(const rm_entry *e, rm_args *a, mxArray *plhs[], size_t width,
+                         int32_t status, const rm_cheb_error_detail *det)
+{
+    if (status == 0 && e->mode == 5) { memcpy(mxGetImagData(plhs[0]), a->imag, a->nout * width); }
+    if (status == 0 && (e->mode == 6 || e->mode == 8)) { mxSetM(plhs[0], (mwSize)*a->count); }
+    mxFree(a->v[0]);
+    mxFree(a->v[1]);
+    mxFree(a->work);
+    mxFree(a->imag);
+    if (a->ctx != NULL) { mxDestroyArray(a->ctx); }
+    if (status != 0) {
+        mxDestroyArray(plhs[0]);
+        plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+        mxDestroyArray(plhs[1]);
+        plhs[1] = error_detail(status, det);
+    }
+}
 static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArray *plhs[])
 {
     const int extra = e->mode == 8 && (size_t)(nrhs - 2) == strlen(e->sig);
@@ -239,19 +256,7 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
         st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
         if (st != 0) { break; }
     }
-    if (st == 0 && e->mode == 5) { memcpy(mxGetImagData(plhs[0]), args.imag, args.nout * width); }
-    if (st == 0 && (e->mode == 6 || e->mode == 8)) { mxSetM(plhs[0], (mwSize)count); }
-    mxFree(args.v[0]);
-    mxFree(args.v[1]);
-    mxFree(args.work);
-    mxFree(args.imag);
-    if (args.ctx != NULL) { mxDestroyArray(args.ctx); }
-    if (st != 0) {
-        mxDestroyArray(plhs[0]);
-        plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
-        mxDestroyArray(plhs[1]);
-        plhs[1] = error_detail(st, &det);
-    }
+    finish_entry(e, &args, plhs, width, st, &det);
 }
 static void list_functions(mxArray *plhs[])
 {

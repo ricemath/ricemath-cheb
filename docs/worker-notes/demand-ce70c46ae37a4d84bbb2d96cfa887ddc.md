@@ -19,3 +19,4 @@ The full gate stopped at Go staticcheck because its default cache is read-only. 
 The gate retry uses only a local cache environment variable. No protected source or configuration file was changed. I am checking the remaining gate output.
 With the local cache, Go staticcheck and golangci-lint passed with zero issues. The gate is running Go race tests and then the other binding checks.
 Go race tests and benchmarks passed. The gate is building the six Go platform targets. No implementation change is needed from the checks so far.
+Final: the gate retry passed every step before Wine, including Go cross builds, Perl tests, available MATLAB and Excel checks, and the XLL cross build and lint. It exited 1 at the Wine harness because wineserver cannot create /run/user/1000/wine on this read-only sandbox. The harness did not start, so no GATE GREEN claim is made. The document, harness check, README bullet, and native comparator mutation checks are complete.

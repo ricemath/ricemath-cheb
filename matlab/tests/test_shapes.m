@@ -143,3 +143,5 @@ end
 %! end
 %! y = ricemath.cheb.from_fn(@(x) double(isa(x, 'single')), single([-1 1]), 1);
 %! assert(y, single(1));
+%!test
+%! assert(ricemath.cheb.derivative_n([-1 1], [1 2], 10000), [0; 0]);

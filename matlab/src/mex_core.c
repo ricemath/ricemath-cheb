@@ -60,18 +60,19 @@ static const rm_entry *find_entry(const char *buf)
 }
 static void check_shape(const mxArray *a, char kind, int mode)
 {
-        const size_t count = mxGetNumberOfElements(a);
-        if ((kind == 'V' && mxGetNumberOfDimensions(a) != 2) ||
-            (kind == 'V' && count != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
-            mexErrMsgIdAndTxt(RM_BAD, "slice arguments must be vectors");
-        }
-        if (kind == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
-            elem(a, 0) < 0 || elem(a, 0) > 4097 || floor(elem(a, 0)) != elem(a, 0))) {
-            mexErrMsgIdAndTxt(RM_BAD, "length or order must be an integer from 0 to 4097");
-        }
-        if (mode != 0 && kind == 'S' && count != 1) {
-            mexErrMsgIdAndTxt(RM_BAD, "expected scalar");
-        }
+    const size_t count = mxGetNumberOfElements(a);
+    if ((kind == 'V' && mxGetNumberOfDimensions(a) != 2) ||
+        (kind == 'V' && count != 0 && mxGetM(a) != 1 && mxGetN(a) != 1)) {
+        mexErrMsgIdAndTxt(RM_BAD, "slice arguments must be vectors");
+    }
+    if (kind == 'N' && (count != 1 || !isfinite(elem(a, 0)) ||
+        elem(a, 0) < 0 || elem(a, 0) >= (double)SIZE_MAX ||
+        (mode != 1 && elem(a, 0) > 4097) || floor(elem(a, 0)) != elem(a, 0))) {
+        mexErrMsgIdAndTxt(RM_BAD, "length or order must be a supported nonnegative integer");
+    }
+    if (mode != 0 && kind == 'S' && count != 1) {
+        mexErrMsgIdAndTxt(RM_BAD, "expected scalar");
+    }
 }
 /* Index of the array argument that sets the output shape, or 0 for a scalar result. */
 static size_t shape_arg(const rm_entry *e, const mxArray *prhs[], int *single)

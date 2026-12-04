@@ -14,3 +14,4 @@ Full gate has passed the core Rust suite and C API unit tests so far. No code ch
 The full gate is still running; no source edits while it checks the final tree.
 Gate passed Rust, no_std, C, and WebAssembly replay, then Go staticcheck failed on its read-only default cache. Rerun with XDG_CACHE_HOME inside target; no source fix is needed.
 Review found C slices must cover the full reported length even on rejection. Retain full allocation and allow one size above MAX_LEN through the gateway, so C supplies the fixture error safely. Final gate will compile this correction.
+Final gate continues with the writable cache. No further source changes are planned.

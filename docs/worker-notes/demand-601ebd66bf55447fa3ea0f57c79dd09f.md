@@ -10,3 +10,4 @@ The base test failure is confirmed. I corrected the FFI signed integer type and 
 The first native Perl call passes. I am generating exact reference bits with a direct Rust executable. The adapter copies writable buffers only after success and creates a new detail record per call.
 All 72 numeric bit comparisons pass, including scratch buffers and complex eigenvalues. Error checks exposed a Perl croak parsing issue, now corrected with explicit parentheses. The full gate is running.
 Near the final five minutes: exact Rust bits pass. I trimmed C string padding in error fields, corrected the eigen error expectation, and compressed generated test data to stay within the row line limit.
+The new Perl file passes 151 assertions in 0.3 seconds; perlcritic and perltidy pass. The unchanged part-1 test fails because this installed Test2::V0 does not export require_ok. I will not change the protected test without owner direction.

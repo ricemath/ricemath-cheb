@@ -20,3 +20,5 @@ Gate passed Go and Perl, then MATLAB C lint rejected run_entry complexity (26, l
 C lint now passes. The full gate is checking the final helper split and replay.
 C lint now passes. The full gate is checking the final helper split and replay.
 C lint now passes. The full gate is checking the final helper split and replay.
+Final MATLAB gate steps pass: 5,077 replay lines (2,540 f64; 2,537 f32), zero differences, 26.022 seconds; all Octave blocks pass. Excel tests pass. Full gate then fails at existing excel-xll/tests/harness.c:96: unused inttypes.h (misc-include-cleaner). This path is outside the authorized MATLAB scope. Record the owner scope question; no XLL edit or lint bypass.
+Stop: MATLAB code and tests are complete. NEEDS_OWNER.json requests scope approval for the existing XLL lint blocker; the full gate has no GATE GREEN yet.

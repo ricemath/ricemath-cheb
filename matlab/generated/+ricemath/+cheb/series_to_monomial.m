@@ -1,4 +1,4 @@
-function out = series_to_monomial(coeffs)
+function [out, err] = series_to_monomial(coeffs)
     % SERIES_TO_MONOMIAL  Chebyshev C library routine.
     %   out = ricemath.cheb.series_to_monomial(coeffs)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = series_to_monomial(coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_to_monomial', coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'series_to_monomial', coeffs);
 end

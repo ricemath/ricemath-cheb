@@ -1,4 +1,4 @@
-function out = from_fn_adaptive(f, interval, tol, n)
+function [out, err] = from_fn_adaptive(f, interval, tol, n, varargin)
     % FROM_FN_ADAPTIVE  Chebyshev C library routine.
     %   out = ricemath.cheb.from_fn_adaptive(f, interval, tol, n)
     % Inputs (dimensionless):
@@ -11,5 +11,5 @@ function out = from_fn_adaptive(f, interval, tol, n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('from_fn_adaptive', f, interval, tol, n);
+    [out, err] = ricemath_cheb_call(nargout, 'from_fn_adaptive', f, interval, tol, n, varargin{:});
 end

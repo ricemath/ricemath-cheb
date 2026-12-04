@@ -1,4 +1,4 @@
-function out = coeffs_to_values_first(coeffs)
+function [out, err] = coeffs_to_values_first(coeffs)
     % COEFFS_TO_VALUES_FIRST  Chebyshev C library routine.
     %   out = ricemath.cheb.coeffs_to_values_first(coeffs)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = coeffs_to_values_first(coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('coeffs_to_values_first', coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'coeffs_to_values_first', coeffs);
 end

@@ -1,4 +1,4 @@
-function out = eval_series(coeffs, x)
+function [out, err] = eval_series(coeffs, x)
     % EVAL_SERIES  Chebyshev C library routine.
     %   out = ricemath.cheb.eval_series(coeffs, x)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = eval_series(coeffs, x)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('eval_series', coeffs, x);
+    [out, err] = ricemath_cheb_call(nargout, 'eval_series', coeffs, x);
 end

@@ -304,96 +304,19 @@ impl Replay {
     }
 }
 
-fn extra<T: Float>(state: &mut Replay, sink: &mut impl Write) -> Outcome<()> {
-    for base in [
-        "monomial",
-        "calculus2",
-        "quad_weights",
-        "bary_derivative",
-        "extrema",
-        "quotient_compose",
-    ] {
-        let path = format!(
-            "{}/../tests/data/{base}{}.tsv",
-            env!("CARGO_MANIFEST_DIR"),
-            state.suffix
-        );
-        let text = std::fs::read_to_string(path)?;
-        for (line, text) in text
-            .lines()
-            .enumerate()
-            .filter(|(_, s)| !s.starts_with('#'))
-        {
-            let f: Vec<_> = text.split('\t').collect();
-            let list = |s: &str| -> Outcome<Vec<f64>> {
-                if s.is_empty() || s == "-" {
-                    return Ok(vec![]);
-                }
-                s.split(',')
-                    .map(|x| Ok(T::from_f64(x.parse()?).to_f64()))
-                    .collect()
-            };
-            let number = |s: &str| -> Outcome<f64> { Ok(T::from_f64(s.parse()?).to_f64()) };
-            let mut calls = Vec::new();
-            match base {
-                "monomial" => {
-                    let id = match f[0] {
-                        "series_multiply_x" => 21,
-                        "series_from_monomial" => 22,
-                        _ => 23,
-                    };
-                    let a = if f[1] == "error" {
-                        if f[2] == "empty" {
-                            vec![]
-                        } else {
-                            vec![f64::NAN]
-                        }
-                    } else {
-                        list(f[1])?
-                    };
-                    calls.push((id, a));
-                }
-                "calculus2" => {
-                    let mut a = vec![number(f[1])?, number(f[2])?];
-                    let id = match f[0] {
-                        "derivative_at" => {
-                            a.push(number(f[4])?);
-                            24
-                        }
-                        "derivative_n" => {
-                            a.push(f[6].parse()?);
-                            25
-                        }
-                        _ => {
-                            a.extend([number(f[4])?, number(f[5])?]);
-                            26
-                        }
-                    };
-                    a.extend(list(f[3])?);
-                    calls.push((id, a));
-                }
-                "quad_weights" => {
-                    for id in [27, 28] {
-                        calls.push((id, vec![f[1].parse()?]));
-                    }
-                }
-                "extrema" => {
-                    calls.push((
-                        31,
-                        [vec![number(f[1])?, number(f[2])?], list(f[3])?].concat(),
-                    ));
-                }
-                "quotient_compose" => {
-                    let a = list(f[1])?;
-                    calls.push((
-                        if f[0] == "series_quotient" { 32 } else { 33 },
-                        [vec![f[3].parse()?, as_number(a.len())?], a, list(f[2])?].concat(),
-                    ));
-                }
-                _ => {
+fn data_list<T: Float>(s: &str) -> Outcome<Vec<f64>> {
+    if s.is_empty() || s == "-" { return Ok(vec![]); }
+    s.split(',').map(|x| Ok(T::from_f64(x.parse()?).to_f64())).collect()
+}
+fn data_number<T: Float>(s: &str) -> Outcome<f64> { Ok(T::from_f64(s.parse()?).to_f64()) }
+fn bary_calls<T: Float>(f: &[&str]) -> Outcome<Vec<Call>> {
+    let field = |n| f.get(n).copied().ok_or("missing field");
+    let list = data_list::<T>;
+    let number = data_number::<T>;
+    let mut calls = Vec::new();
                     for (first, id) in [(false, 29), (true, 30)] {
-                        if f[0] == "error" {
-                            for case in &f[1..] {
+                        if field(0)? == "error" {
+                            for case in f.get(1..).ok_or("missing cases")? {
                                 let y = match *case {
                                     "empty" => vec![],
                                     "large" => vec![0.0; 4098],
@@ -410,17 +333,17 @@ fn extra<T: Float>(state: &mut Replay, sink: &mut impl Write) -> Outcome<()> {
                             }
                         } else {
                             let offset = if first { 4 } else { 2 };
-                            let y = list(f[offset])?;
+                            let y = list(field(offset)?)?;
                             let mut nodes = vec![T::ZERO; y.len()];
                             if first {
                                 ricemath_cheb::chebyshev_points_first(&mut nodes)?;
                             } else {
                                 ricemath_cheb::chebyshev_points_second(&mut nodes)?;
                             }
-                            for q in f[offset + 1].split(';') {
+                            for q in field(offset + 1)?.split(';') {
                                 let x = q.split(',').next().ok_or("missing query")?;
                                 let x = if let Some(j) = x.strip_prefix('n') {
-                                    nodes[j.parse::<usize>()?].to_f64()
+                                    nodes.get(j.parse::<usize>()?).ok_or("missing node")?.to_f64()
                                 } else {
                                     number(x)?
                                 };
@@ -428,19 +351,56 @@ fn extra<T: Float>(state: &mut Replay, sink: &mut impl Write) -> Outcome<()> {
                             }
                         }
                     }
+    Ok(calls)
+}
+fn data_calls<T: Float>(base: &str, f: &[&str]) -> Outcome<Vec<Call>> {
+    let field = |n| f.get(n).copied().ok_or("missing field");
+    let list = data_list::<T>;
+    let number = data_number::<T>;
+    let mut calls = Vec::new();
+            match base {
+                "monomial" => {
+                    let id = match field(0)? {
+                        "series_multiply_x" => 21,
+                        "series_from_monomial" => 22,
+                        _ => 23,
+                    };
+                    let a = if field(1)? == "error" {
+                        if field(2)? == "empty" {
+                            vec![]
+                        } else {
+                            vec![f64::NAN]
+                        }
+                    } else {
+                        list(field(1)?)?
+                    };
+                    calls.push((id, a));
                 }
+                "calculus2" => {
+                    let mut a = vec![number(field(1)?)?, number(field(2)?)?];
+                    let id = match field(0)? {
+                        "derivative_at" => {
+                            a.push(number(field(4)?)?);
+                            24
+                        }
+                        "derivative_n" => {
+                            a.push(field(6)?.parse()?);
+                            25
+                        }
+                        _ => calls.extend(bary_calls::<T>(&f)?),
             }
-            let row = Row {
-                columns: &[],
-                fields: vec![],
-            };
-            for request in calls {
-                state.emit::<T>(
-                    &format!("{base}{}.tsv:{}", state.suffix, line + 1),
-                    &row,
-                    request,
-                    sink,
-                )?;
+
+    Ok(calls)
+}
+fn extra<T: Float>(state: &mut Replay, sink: &mut impl Write) -> Outcome<()> {
+    for base in ["monomial", "calculus2", "quad_weights", "bary_derivative", "extrema", "quotient_compose"] {
+        let path = format!("{}/../tests/data/{base}{}.tsv", env!("CARGO_MANIFEST_DIR"), state.suffix);
+        let text = std::fs::read_to_string(path)?;
+        for (line, text) in text.lines().enumerate().filter(|(_, s)| !s.starts_with('#')) {
+            let fields: Vec<_> = text.split('\t').collect();
+            let row = Row { columns: &[], fields: vec![] };
+            for request in data_calls::<T>(base, &fields)? {
+                state.emit::<T>(&format!("{base}{}.tsv:{}", state.suffix, line+1), &row, request, sink)?;
             }
         }
     }

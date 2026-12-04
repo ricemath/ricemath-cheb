@@ -9,20 +9,23 @@ import { bits, fixture, numbers, results } from "./lib/fixtures.ts";
 type Argument = number | number[][];
 type Binding = (...args: Argument[]) => number | number[][];
 const bindings = functions as unknown as Record<string, Binding | undefined>;
+function binaryArguments(name: string, a: number[]): Argument[] {
+  const range = (values: number[]): number[][] => [values];
+  const offset = name === "series_add" ? 1 : 2;
+  const n = a[offset - 1] ?? 0;
+  const left = a.slice(offset, offset + n),
+    right = a.slice(offset + n);
+  return [
+    range(left),
+    range(right),
+    name === "series_add" ? Math.max(n, right.length) : (a[0] ?? 0),
+  ];
+}
 function argumentsFor(name: string, a: number[]): Argument[] {
   const range = (values: number[]): number[][] => [values];
   const iv = range(a.slice(0, 2));
-  if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name)) {
-    const offset = name === "series_add" ? 1 : 2;
-    const n = a[offset - 1] ?? 0;
-    const left = a.slice(offset, offset + n),
-      right = a.slice(offset + n);
-    return [
-      range(left),
-      range(right),
-      name === "series_add" ? Math.max(n, right.length) : (a[0] ?? 0),
-    ];
-  }
+  if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name))
+    return binaryArguments(name, a);
   if (name === "hessenberg_eigenvalues") return [range(a.slice(1)), a[0] ?? 0];
   if (name === "derivative_n") return [iv, range(a.slice(3)), a[2] ?? 0, a.length - 3];
   if (["eval_series_on", "derivative_at"].includes(name)) return [iv, range(a.slice(3)), a[2] ?? 0];

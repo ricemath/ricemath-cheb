@@ -13,7 +13,22 @@ function test_pkg(scratch, archive)
     old_path = path;
     restore = onCleanup(@() path(old_path));
     addpath(fullfile(root, 'matlab', 'pkg'));
-    archive = build_pkg(scratch, which('ricemath_cheb_mex'));
+    mex_file = which('ricemath_cheb_mex');
+    rejected = fullfile(root, 'matlab', 'pkg', 'must-not-exist');
+    try
+        build_pkg(rejected, mex_file);
+        error('test:missing', 'source tree output was accepted');
+    catch err
+        assert(~isempty(strfind(err.message, 'outside the source tree')));
+    end
+    assert(exist(rejected, 'dir'), 0);
+    archive = build_pkg(scratch, mex_file);
+    description = fileread(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'));
+    version = regexp(description, 'Version: ([^\n]+)', 'tokens', 'once');
+    cargo = fileread(fullfile(root, 'Cargo.toml'));
+    expected = regexp(cargo, 'version\s*=\s*"([^"]+)"', 'tokens', 'once');
+    assert(version, expected);
+    assert(archive, fullfile(scratch, ['ricemath-cheb-' version{1} '.tar.gz']));
     assert(exist(archive, 'file'), 2);
     command = sprintf('addpath(''%s''); test_pkg(''%s'', ''%s'');', ...
                       strrep(fullfile(root, 'matlab', 'tests'), '''', ''''''), ...

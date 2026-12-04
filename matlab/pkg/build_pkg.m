@@ -9,14 +9,14 @@ function archive = build_pkg(out_dir, mex_file)
     assert(exist(mex_file, 'file') == 3 || exist(mex_file, 'file') == 2, ...
            'mex_file must name a built MEX file');
     mex_file = canonicalize_file_name(mex_file);
+    out_dir = resolve_output(out_dir);
+    assert(~strcmp(out_dir, root) && ...
+           ~strncmp(out_dir, [root filesep], numel(root) + 1), ...
+           'out_dir must be outside the source tree');
     if ~exist(out_dir, 'dir')
         [ok, message] = mkdir(out_dir);
         assert(ok, message);
     end
-    out_dir = canonicalize_file_name(out_dir);
-    assert(~strcmp(out_dir, root) && ...
-           ~strncmp(out_dir, [root filesep], numel(root) + 1), ...
-           'out_dir must be outside the source tree');
     description = fileread(fullfile(root, 'matlab', 'pkg', 'DESCRIPTION'));
     version = regexp(description, 'Version: ([^\n]+)', 'tokens', 'once');
     name = ['ricemath-cheb-' version{1}];
@@ -53,5 +53,16 @@ function write_index(root, filename)
     fprintf(fid, 'Chebyshev functions\n');
     for name = strsplit(strtrim(names), '\n')
         fprintf(fid, ' ricemath.cheb.%s\n', name{1});
+    end
+end
+
+function resolved = resolve_output(folder)
+    % Resolve existing parents before any directory is created.
+    folder = make_absolute_filename(folder);
+    resolved = canonicalize_file_name(folder);
+    if isempty(resolved)
+        [parent, name, extension] = fileparts(folder);
+        assert(~strcmp(parent, folder), 'cannot resolve out_dir');
+        resolved = fullfile(resolve_output(parent), [name extension]);
     end
 end

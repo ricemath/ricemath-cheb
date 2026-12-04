@@ -44,7 +44,7 @@ try {
     } catch (error) { failures.push(`${type} ${name} ${at}: ${error.message}`); }
   }
   assert.equal(count, end, "END count");
-  assert.equal(m.functionNames.length, 21);
+  assert.equal(m.functionNames.length, 23);
   for (const type of ["f64", "f32"]) for (const name of m.functionNames) {
     if (!coverage[type].has(name)) failures.push(`${type} ${name}: no R line`);
   }
@@ -66,6 +66,8 @@ try {
     equal(f.evalSeriesOn(0, 2, [1, 2, 3], 0.5), f.call("eval_series_on", [0, 2, 0.5, 1, 2, 3])[0]);
     equal(array(f.integral(0, 2, [1, 2, 3])), array(f.call("integral", [0, 2, 1, 2, 3])));
     equal(array(f.seriesMultiply([1, 2], [3, 4], 3)), array(f.call("series_multiply", [3, 2, 1, 2, 3, 4])));
+    equal(array(f.seriesMultiplyX([1, 2])), array(f.call("series_multiply_x", [1, 2])));
+    equal(array(f.seriesFromMonomial([1, 2, 3])), array(f.call("series_from_monomial", [1, 2, 3])));
     equal(array(f.roots(-1, 1, [-0.5, 0, 1])), array(f.call("roots", [-1, 1, -0.5, 0, 1])));
     equal(array(f.fromFnAdaptive(fn, 0, 2, 0.001, 33)), array(f.call("from_fn_adaptive", [0, 2, 0.001, 33, 33], fn)));
   }

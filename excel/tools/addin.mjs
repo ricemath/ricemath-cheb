@@ -23,13 +23,8 @@ function metadata() {
       const lines = block.split("\n").map((line) => line.replace(/^\s*\*?\s?/, "").trim());
       const id = lines.find((line) => line.startsWith("@customfunction "))?.split(/\s+/)[1];
       if (!id) continue;
-      const description = lines
-        .slice(
-          0,
-          lines.findIndex((line) => line.startsWith("@")),
-        )
-        .join(" ")
-        .trim();
+      const firstTag = lines.findIndex((line) => line.startsWith("@"));
+      const description = lines.slice(0, firstTag).join(" ").trim();
       if (!description) fail(`${id}: missing description`);
       const parameters = signature
         .split(",")
@@ -79,7 +74,9 @@ function xmlElements(xml) {
   const stack = [],
     elements = [];
   let roots = 0;
-  for (const token of xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? []) {
+  const tokens = xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? [];
+  if (tokens.join("") !== xml || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(xml)) fail("Malformed XML token");
+  for (const token of tokens) {
     if (token.startsWith("<!--") || /^<\?xml\s/.test(token)) continue;
     if (!token.startsWith("<")) {
       if (

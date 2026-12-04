@@ -6,7 +6,7 @@ use overload q{""} => sub { return $_[0]->{message} }, fallback => 1;
 my @kinds = qw(Ok InvalidInput TooLarge LengthMismatch SliceTooShort EmptySlice
     NoConvergence NullPointer Panic UnknownError);
 for my $kind (@kinds, q{LibraryNotFound}) {
-    @{ qualify_to_ref( __PACKAGE__ . q{::} . $kind . q{::ISA} ) } = (__PACKAGE__);
+    *{ qualify_to_ref( __PACKAGE__ . q{::} . $kind . q{::ISA} ) } = [__PACKAGE__];
 }
 for my $field (qw(status kind kind_name field reason position expected found index expected_value found_value message)) {
     *{ qualify_to_ref($field, __PACKAGE__) } = sub { return $_[0]->{$field} };

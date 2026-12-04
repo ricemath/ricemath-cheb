@@ -9,3 +9,5 @@ All four error test blocks pass. Started the full gate while replay runs; replay
 Replay fell to four differences in 37.580 seconds: MEX rejected oversized quadrature lengths before C. Bounded allocation now lets C return the detail. Added both-form regression checks and fixed producer clippy errors.
 The bounded-allocation regression and full replay are running. Native callback capture has 3,670 unique samples. Restarted the full gate after the lint fixes.
 The second gate passes Rust formatting and clippy. MATLAB style, lint, and metrics pass with no new exceptions. Review confirms five changed paths, including the required notes and authorized native producer.
+Focused Octave suite passes: 5,077 replay lines, f64 2,540 and f32 2,537, zero differences, 48.297 seconds; run_tests reports zero failures. Full gate remains active.
+Full gate has passed the core Rust suite and C API unit tests so far. No code changes after the passing focused replay; waiting for the binding and lint stages.

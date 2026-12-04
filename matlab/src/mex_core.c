@@ -24,12 +24,6 @@ static double elem(const mxArray *a, size_t i)
     }
     return ((const double *)mxGetData(a))[i];
 }
-static void check_arg(const mxArray *a)
-{
-    if ((!mxIsDouble(a) && !mxIsSingle(a)) || mxIsComplex(a)) {
-        mexErrMsgIdAndTxt(RM_BAD, "arguments must be real double or single arrays");
-    }
-}
 static void raise_status(int32_t code, const rm_cheb_error_detail *det)
 {
     char id[96];
@@ -54,11 +48,15 @@ static const rm_entry *find_entry(const mxArray *name)
     return NULL;
 }
 /* Index of the array argument that sets the output shape, or 0 for a scalar result. */
-static size_t shape_arg(const rm_entry *e, const mxArray *prhs[])
+static size_t shape_arg(const rm_entry *e, const mxArray *prhs[], int *single)
 {
     size_t ref = 0;
     for (size_t k = 0; e->sig[k] != '\0'; k++) {
         const mxArray *a = prhs[k + 1];
+        if ((!mxIsDouble(a) && !mxIsSingle(a)) || mxIsComplex(a) || mxIsSparse(a)) {
+            mexErrMsgIdAndTxt(RM_BAD, "arguments must be full real double or single arrays");
+        }
+        *single = *single || mxIsSingle(a);
         if (e->sig[k] != 'S' || mxGetNumberOfElements(a) == 1) {
             continue;
         }
@@ -69,21 +67,17 @@ static size_t shape_arg(const rm_entry *e, const mxArray *prhs[])
     }
     return ref;
 }
-static int any_single(int nrhs, const mxArray *prhs[])
+static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int single,
+                      size_t index)
 {
-    int single = 0;
-    for (int k = 1; k < nrhs; k++) {
-        check_arg(prhs[k]);
-        single = single || mxIsSingle(prhs[k]);
-    }
-    return single;
-}
-static void load_fixed(const rm_entry *e, const mxArray *prhs[], rm_args *a,
-                       int single)
-{
+    int slot = 0;
     for (size_t k = 0; e->sig[k] != '\0'; k++) {
         const mxArray *input = prhs[k + 1];
-        if (e->sig[k] == 'V') {
+        if (e->sig[k] == 'S') {
+            a->x[slot++] = elem(input, mxGetNumberOfElements(input) == 1 ? 0 : index);
+        } else if (index != 0) {
+            continue;
+        } else if (e->sig[k] == 'V') {
             a->nv = mxGetNumberOfElements(input);
             a->v = mxMalloc(a->nv * (single ? sizeof(float) : sizeof(double)));
             for (size_t i = 0; i < a->nv; i++) {
@@ -102,17 +96,6 @@ static void load_fixed(const rm_entry *e, const mxArray *prhs[], rm_args *a,
         }
     }
 }
-static void load_scalars(const rm_entry *e, const mxArray *prhs[], size_t i, rm_args *args)
-{
-    int slot = 0;
-    for (size_t k = 0; e->sig[k] != '\0'; k++) {
-        if (e->sig[k] == 'S') {
-            const mxArray *a = prhs[k + 1];
-            args->x[slot] = elem(a, mxGetNumberOfElements(a) == 1 ? 0 : i);
-            slot++;
-        }
-    }
-}
 static mxArray *make_result(const mxArray *ref, size_t n, int single)
 {
     const mwSize one[2] = {1, 1};
@@ -127,15 +110,14 @@ static void run_entry(const rm_entry *e, int nrhs, const mxArray *prhs[], mxArra
     if ((size_t)(nrhs - 1) != strlen(e->sig)) {
         mexErrMsgIdAndTxt(RM_BAD, "wrong number of arguments for %s", e->name);
     }
-    const int single = any_single(nrhs, prhs);
-    const size_t ref = shape_arg(e, prhs);
+    int single = 0;
+    const size_t ref = shape_arg(e, prhs, &single);
     const size_t n = ref == 0 ? 1 : mxGetNumberOfElements(prhs[ref]);
     plhs[0] = make_result(ref == 0 ? NULL : prhs[ref], n, single);
     rm_args args = {{0.0, 0.0}, NULL, 0, {0.0, 0.0}};
-    load_fixed(e, prhs, &args, single);
     for (size_t i = 0; i < n; i++) {
         rm_cheb_error_detail det;
-        load_scalars(e, prhs, i, &args);
+        load_args(e, prhs, &args, single, i);
         void *out = (char *)mxGetData(plhs[0]) + i * (single ? sizeof(float) : sizeof(double));
         const int32_t st = single ? e->ff(&args, out, &det) : e->fd(&args, out, &det);
         if (st != 0) {

@@ -1,7 +1,4 @@
-"""Generate the MEX gateway table and the ricemath.cheb wrappers from the C header.
-
-Usage: gen_mex.py [--check | --list | --list-skipped]
-"""
+"""Generate MEX bindings: gen_mex.py [--check | --list | --list-skipped]."""
 
 import difflib
 import pathlib
@@ -13,7 +10,7 @@ HEADER = ROOT / "capi" / "include" / "ricemath_cheb.h"
 OUT = ROOT / "matlab" / "generated"
 GEN = OUT / "+ricemath" / "+cheb"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice"
-DECL = re.compile(r"^int32_t rm_cheb_(\w+)\((.*)\);$")
+DECL = re.compile(r"^int32_t rm_cheb_(\w+)\((.*)\);$", re.MULTILINE)
 CODE = {"rm_cheb_interval": "I", "rm_cheb_slice": "V", "double": "S"}
 INPUTS = {"I": "interval as [a b]", "V": "coefficient or value vector", "S": "real array"}
 DETAIL = "rm_cheb_error_detail *detail"
@@ -23,26 +20,17 @@ Bound = dict[str, tuple[str, list[str]]]
 
 def parse() -> tuple[Bound, dict[str, str]]:
     """Return (bound, skipped): bound maps a name to (signature, argument names)."""
-    decls = {}
-    for line in HEADER.read_text().splitlines():
-        m = DECL.match(line)
-        if m and m.group(2).endswith(DETAIL):
-            decls[m.group(1)] = m.group(2).split(", ")[:-1]
+    decls = {m[1]: m[2].split(", ")[:-1] for m in DECL.finditer(HEADER.read_text())
+             if m[2].endswith(DETAIL)}
     bound: Bound = {}
     skipped = {}
     for name, params in decls.items():
         if name.endswith("_f32"):
             continue
-        sig, names = "", []
-        for p in params[:-1]:
-            ctype, _, pname = p.rpartition(" ")
-            code = CODE.get(ctype)
-            if code is None:
-                sig = ""
-                break
-            sig += code
-            names.append(pname)
-        if not sig or params[-1] != "double *out" or name + "_f32" not in decls:
+        parts = [p.rpartition(" ") for p in params[:-1]]
+        sig = "".join(CODE.get(p[0], "?") for p in parts)
+        names = [p[2] for p in parts]
+        if "?" in sig or not sig or params[-1] != "double *out" or name + "_f32" not in decls:
             skipped[name] = SKIP_WHY
         else:
             bound[name] = (sig, names)
@@ -123,39 +111,26 @@ def files() -> dict[pathlib.Path, str]:
     return out
 
 
-def check() -> int:
-    """Print a diff and return 1 when a generated file is changed or stale."""
-    want = files()
-    bad: list[str] = []
-    for path, text in want.items():
-        have = path.read_text() if path.exists() else ""
-        if have != text:
-            bad += difflib.unified_diff(
-                have.splitlines(keepends=True),
-                text.splitlines(keepends=True),
-                str(path),
-                "expected",
-            )
-    bad += [f"stale file {p}\n" for p in sorted(GEN.glob("*.m")) if p not in want]
-    sys.stdout.write("".join(bad))
-    return 1 if bad else 0
-
-
 def main(argv: list[str]) -> int:
-    """Run the command named by the first argument."""
+    """List exports, check generated content, or write generated files."""
     mode = argv[1] if len(argv) > 1 else ""
     bound, skipped = parse()
-    if mode == "--check":
-        return check()
-    if mode == "--list":
-        print("\n".join(sorted(bound)))
-    elif mode == "--list-skipped":
-        print("\n".join(f"{n}: {r}" for n, r in sorted(skipped.items())))
-    else:
-        for path, text in files().items():
+    if mode in ("--list", "--list-skipped"):
+        print("\n".join(sorted(bound) if mode == "--list" else
+                        (f"{n}: {r}" for n, r in sorted(skipped.items()))))
+        return 0
+    want, bad = files(), []
+    for path, text in want.items():
+        if mode == "--check":
+            have = path.read_text() if path.exists() else ""
+            bad += difflib.unified_diff(have.splitlines(True), text.splitlines(True),
+                                        str(path), "expected")
+        else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-    return 0
+    bad += [f"stale file {p}\n" for p in sorted(GEN.glob("*.m")) if p not in want]
+    sys.stdout.write("".join(bad))
+    return int(bool(bad))
 
 
 if __name__ == "__main__":

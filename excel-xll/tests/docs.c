@@ -46,7 +46,7 @@ static int docs_read_line(FILE *file, char *line, int capacity)
     line[strcspn(line, "\r\n")] = '\0';
     return 1;
 }
-static int docs_compare(FILE *file, const char expected[4][256])
+static int docs_compare(FILE *file, const char *const expected[4])
 {
     char line[1024];
     if (!docs_read_line(file, line, sizeof line) || strcmp(line, "```text") != 0) {
@@ -71,6 +71,7 @@ static int docs_check(HMODULE module)
     for (SIZE_T i = 0; i < 4; ++i) { puts(expected[i]); }
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { fprintf(stderr, "XLL docs: missing docs/excel-xll.md\n"); return 1; }
+    const char *const lines[] = {expected[0], expected[1], expected[2], expected[3]};
     int seen[sizeof ids / sizeof ids[0]] = {0};
     int markers = 0; int bad = 0; char line[1024];
     while (docs_read_line(file, line, sizeof line)) {
@@ -79,7 +80,7 @@ static int docs_check(HMODULE module)
             if (strncmp(line, cell, strlen(cell)) == 0) { ++seen[i]; }
         }
         if (strcmp(line, "<!-- expected output of the XLL harness example -->") == 0) {
-            ++markers; bad |= docs_compare(file, expected);
+            ++markers; bad |= docs_compare(file, lines);
         }
     }
     if (ferror(file)) { bad = 1; }

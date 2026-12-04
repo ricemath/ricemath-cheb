@@ -6,3 +6,5 @@ Merged tree has all 32 bindings and wasm extensions; CodeGraph index has no sour
 Confirmed replay fails without RICEMATH_CHEB_RESULTS. Added regression checks for missing bindings, absent bit fields, and signed zero; gate and wasm build are running.
 Focused Node suite passed: 2486 f64 rows replayed, 54 callback rows counted, eight tests under six seconds. Test types pass; fixed one lint finding in the new assertion.
 All 32 Excel functions are present. Coverage regression names derivativeAt when missing; absent values never reach hexadecimal parsing. Gate has passed workspace tests and is checking no_std.
+Strict TypeScript, ESLint, and Prettier passed. Wasm replay passed 5077 calls (2540 f64, 2537 f32) plus 43 wrapper checks. Full gate continues.
+First gate stopped at staticcheck: default cache is read-only in this sandbox. Retry with cache directories under target; no source or gate change needed.

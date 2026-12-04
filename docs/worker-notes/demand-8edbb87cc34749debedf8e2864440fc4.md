@@ -5,3 +5,4 @@ The merged tree has both error forms, but replay omits the extended fixture call
 The first build is running. The new fixture producer has 34 routines; replay needs calculus, derivative, quotient, composition, and extrema argument mappings.
 Added the extended replay argument mappings. Plan: capture callback sample bits in the native producer so Octave passes Rust samples into C without Octave math.
 Baseline replay failed with 611 differences across 5,077 records in 32.654 seconds. Added native callback sample mode and removed Octave callback math; focused rerun is active.
+All four error test blocks pass. Started the full gate while replay runs; replay style, lint, and metrics pass.

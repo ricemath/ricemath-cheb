@@ -2,6 +2,7 @@ function test_replay()
     % TEST_REPLAY  Compare every native R record through a public wrapper.
     %   Run through run_tests with RICEMATH_CHEB_RESULTS set.
     % Copyright (c) 2026 Kevin J. Rice
+    started = tic;
     path = getenv('RICEMATH_CHEB_RESULTS');
     assert(~isempty(path), 'RICEMATH_CHEB_RESULTS must name the native results file');
     lines = strsplit(strtrim(fileread(path)), '\n');
@@ -39,8 +40,8 @@ function test_replay()
             end
         end
     end
-    fprintf('MATLAB replay: %d lines (f64 %d, f32 %d), %d differences\n', ...
-            count, counts(1), counts(2), numel(failures));
+    fprintf('MATLAB replay: %d lines (f64 %d, f32 %d), %d differences, %.3f seconds\n', ...
+            count, counts(1), counts(2), numel(failures), toc(started));
     for k = 1:min(10, numel(failures))
         fprintf('%s\n', failures{k});
     end

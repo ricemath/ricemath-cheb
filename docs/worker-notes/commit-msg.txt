@@ -1,7 +1,0 @@
-CHEB-MATLAB-1: miss_hit config, Octave tests, MATLAB gate steps, AGENTS item
-
-Adds matlab/miss_hit.cfg, matlab/tests/run_tests.m, matlab/tests/test_part1.m, the four
-MATLAB steps of tools/gate.sh and AGENTS.md section 5 item 9. Octave and mkoctfile are not
-installed on this host, so those steps print SKIPPED here.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

@@ -12,3 +12,5 @@ Build now copies the real wasm module. Added malformed XML checks; final strict 
 Go cache retry passed staticcheck and race tests. Kept the required map test; real wasm startup was also checked before trimming tests to the row limit.
 Built output passed a Node smoke check: all files, compiled wrapper imports, 32 associations, and NUM/VALUE error mappings. Full gate is running cross-language checks.
 Final Excel metadata, manifest, strict TypeScript, ESLint, and formatting checks pass. Five Node tests pass; waiting for the full gate.
+Full gate reached Excel checks after Go, Perl, and MATLAB passed. No dependency, fixture, gate, or wrapper source changed.
+All 13 Excel tests and add-in build passed in the full gate. Waiting for XLL lint and its Wine harness; no code work remains.

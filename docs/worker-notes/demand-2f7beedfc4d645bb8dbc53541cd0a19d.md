@@ -5,3 +5,4 @@ Keep changes within named paths; record gate faults and outcomes here.
 Merged tree has all 32 bindings and wasm extensions; CodeGraph index has no source symbols. Check replay and gate for remaining faults.
 Confirmed replay fails without RICEMATH_CHEB_RESULTS. Added regression checks for missing bindings, absent bit fields, and signed zero; gate and wasm build are running.
 Focused Node suite passed: 2486 f64 rows replayed, 54 callback rows counted, eight tests under six seconds. Test types pass; fixed one lint finding in the new assertion.
+All 32 Excel functions are present. Coverage regression names derivativeAt when missing; absent values never reach hexadecimal parsing. Gate has passed workspace tests and is checking no_std.

@@ -4,6 +4,7 @@ use warnings;
 use Carp           qw(croak);
 use File::Basename qw(dirname);
 use File::Spec;
+use File::Glob   qw(bsd_glob);
 use Scalar::Util qw(blessed);
 use FFI::Platypus 2.00;
 use Math::RiceMath::Cheb ();
@@ -104,8 +105,8 @@ sub read_rows {
     while ( my $line = <$file> ) {
         chomp $line;
         croak q{record after END} if defined $end;
-        if ( $line =~ /\AEND ([0-9]+)\z/x ) { $end = 0 + $1; }
-        else                                { push @rows, decode_line($line); }
+        if ( $line =~ /\AEND[ ]([0-9]+)\z/x ) { $end = 0 + $1; }
+        else                                  { push @rows, decode_line($line); }
     }
     close $file or croak "RICEMATH_CHEB_RESULTS: $!";
     croak q{missing END count} if !defined $end;
@@ -126,10 +127,14 @@ sub reference_callback {
 
     # The fixture emitter build also makes this native library. Only callback values
     # come from it. Every routine under test goes through the public Perl sub.
-    my $ffi = FFI::Platypus->new(
-        api => 2,
-        lib => "$root/target/debug/libricemath_cheb_wasm.$extension"
+    my @libraries = grep { -f $_ } (
+        "$root/target/debug/libricemath_cheb_wasm.$extension",
+        bsd_glob("$root/target/debug/deps/libricemath_cheb_wasm.$extension"),
+        bsd_glob(
+            "$root/target/debug/build/ricemath-cheb-wasm/*/out/libricemath_cheb_wasm.$extension")
     );
+    croak q{native callback library missing after fixture emitter build} if !@libraries;
+    my $ffi    = FFI::Platypus->new( api => 2, lib => $libraries[0] );
     my $scalar = $kind eq q{f32} ? q{float} : q{double};
     my $suffix = $kind eq q{f32} ? q{_f32}  : q{};
     my $function
@@ -150,47 +155,52 @@ sub call_row {
     if ( $name =~ /\A(?:chebyshev_points|barycentric_weights)_/x ) {
         @out = (0) x $args[0];
         $function->( \@out );
+        return \@out;
     }
-    elsif ( $name =~ /\A(?:values|coeffs|values_first)_/x ) {
+    if ( $name =~ /\A(?:values|coeffs|values_first)_/x ) {
         @out = (0) x @args;
         $function->( \@args, \@out );
+        return \@out;
     }
-    elsif ( $name =~ /\A(?:eval_series|barycentric_eval|barycentric_eval_first)\z/x ) {
+    if ( $name =~ /\A(?:eval_series|barycentric_eval|barycentric_eval_first)\z/x ) {
         my $x = shift @args;
         return [ $function->( \@args, $x ) ];
     }
-    elsif ( $name eq q{eval_series_on} ) {
+    if ( $name eq q{eval_series_on} ) {
         my @interval = splice @args, 0, 2;
         my $x = shift @args;
         return [ $function->( \@interval, \@args, $x ) ];
     }
-    elsif ( $name =~ /\A(?:derivative|integral|definite_integral)\z/x ) {
+    if ( $name =~ /\A(?:derivative|integral|definite_integral)\z/x ) {
         my @interval = splice @args, 0, 2;
         return [ $function->( \@interval, \@args ) ] if $name eq q{definite_integral};
         @out = (0) x ( @args + ( $name eq q{integral} ) );
         $function->( \@interval, \@args, \@out );
+        return \@out;
     }
-    elsif ( $name eq q{series_add} || $name eq q{series_multiply} ) {
-        my $size = $name eq q{series_multiply} ? shift @args : undef;
-        my $n    = shift @args;
-        my @left = splice @args, 0, $n;
-        $size = @left > @args ? scalar @left : scalar @args if !defined $size;
+    if ( $name eq q{series_add} || $name eq q{series_multiply} ) {
+        my $size  = $name eq q{series_multiply} ? shift @args : undef;
+        my $n     = shift @args;
+        my @first = splice @args, 0, $n;
+        $size = @first > @args ? scalar @first : scalar @args if !defined $size;
         @out  = (0) x $size;
-        $function->( \@left, \@args, \@out );
+        $function->( \@first, \@args, \@out );
+        return \@out;
     }
-    elsif ( $name eq q{hessenberg_eigenvalues} ) {
+    if ( $name eq q{hessenberg_eigenvalues} ) {
         my $n = shift @args;
         @out = (0) x $n;
         my @imag = (0) x $n;
         $function->( \@args, $n, \@out, \@imag );
         push @out, @imag;
+        return \@out;
     }
-    elsif ( $name eq q{series_multiply_x} || $name eq q{series_from_monomial} ) {
+    if ( $name eq q{series_multiply_x} || $name eq q{series_from_monomial} ) {
         @out = (0) x ( @args + ( $name eq q{series_multiply_x} ) );
         $function->( \@args, \@out );
+        return \@out;
     }
-    else { return call_roots_or_callback( $row, $function, \@args ); }
-    return \@out;
+    return call_roots_or_callback( $row, $function, \@args );
 }
 
 sub call_roots_or_callback {

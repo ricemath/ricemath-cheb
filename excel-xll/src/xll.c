@@ -85,8 +85,9 @@ static XLOPER12 text(XCHAR *buffer, const char *source)
 static int register_udf(const XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *arguments, const char *help)
 {
     XCHAR buffers[11][256];
+    int arity = strcmp(type, "QQQB$") == 0 ? 3 : 2;
     const char *strings[] = {procedure, type, name, arguments, "ricemath cheb", "", "", help,
-        "Coefficients in input units; 1 to 4097 finite values, row by row.", "Coefficients in input units or output count.", "Coefficient count, a checked integer."};
+        "Coefficients in input units; 1 to 4097 finite values, row by row.", arity == 3 ? "Chebyshev coefficients, c_0 first; 1 to 4097 finite values." : "Coefficient count; a checked integer with the required length.", "Coefficient count; integer in 1 to 4097, with the required length."};
     XLOPER12 fields[13] = {0}; XLOPER12 *args[13];
     fields[0] = *module; fields[5] = (XLOPER12){.val.num = 1, .xltype = xltypeNum};
     size_t source = 0;
@@ -95,7 +96,7 @@ static int register_udf(const XLOPER12 *module, const char *procedure, const cha
         args[i] = &fields[i];
     }
     XLOPER12 registered = {0};
-    return excel(xlfRegister, 13, args, &registered) == xlretSuccess && registered.xltype == xltypeNum;
+    return excel(xlfRegister, 10 + arity, args, &registered) == xlretSuccess && registered.xltype == xltypeNum;
 }
 __declspec(dllexport) int WINAPI xlAutoOpen(void);
 int WINAPI xlAutoOpen(void)

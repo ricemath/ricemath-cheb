@@ -324,7 +324,7 @@ fi
 step "XLL: clang-tidy and cppcheck"
 if command -v "$XLL_CC" >/dev/null 2>&1; then
   XLL_SYS=$($XLL_CC -print-sysroot)/include
-  if [ ! -d "$XLL_SYS/windows.h" ] && [ ! -f "$XLL_SYS/windows.h" ]; then XLL_SYS=/usr/x86_64-w64-mingw32/include; fi
+  if [ ! -f "$XLL_SYS/windows.h" ]; then XLL_SYS=/usr/x86_64-w64-mingw32/include; fi
   if have clang-tidy; then
     clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_SYS"
   fi

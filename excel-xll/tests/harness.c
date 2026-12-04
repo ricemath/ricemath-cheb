@@ -109,10 +109,24 @@ int main(int argc, char **argv)
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
     check(manager(&query)->xltype == xltypeStr);
-    const double expected[] = {1, 2, 3, 4}; rm_cheb_slice input = {expected, 4};
-    double output[5];
+    double expected[] = {1, 2, 3, 4}; rm_cheb_slice input = {expected, 4};
+    double output[256]; static double work[66048];
+    double iv[] = {0, 2, 1, 2, 3, 4}, at[] = {0, 2, 1, 1, 2, 3, 4}, bt[] = {0, 2, 0, 2, 1, 2, 3, 4}, eig[] = {2, 1, 0, 0, 2};
+    double point[] = {4}; rm_cheb_interval interval = {0, 2};
 #define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if ((name) == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare((name)(&a, &a, 4), output, 4); check((name)(&a, &a, 0)->val.err == xlerrNum)
 #define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return 1; } SIZE_T name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare((name)(&a, (double)name##_len), output, name##_len); check((name)(&a, 0)->val.err == xlerrNum)
+/* Given each new UDF, when called with valid inputs, then its C bits match. */
+#define VERIFY(name, args, count, call, size) do { check((call) == 0); check(same(invoke(module, #name, args, count), output, size, 0)); } while (0)
+#define TEST_points(name) VERIFY(name, point, 1, rm_cheb_##name((rm_cheb_slice_mut){output, 4}, NULL), 4)
+#define TEST_work(name) VERIFY(name, expected, 4, rm_cheb_##name(input, (rm_cheb_slice_mut){output, 4}, (rm_cheb_slice_mut){work, 8}, NULL), 4)
+#define TEST_calculus(name) do { SIZE_T n = strcmp(#name, "integral") == 0 ? 5U : 4U; VERIFY(name, iv, 6, rm_cheb_##name(interval, input, (rm_cheb_slice_mut){output, n}, NULL), n); } while (0)
+#define TEST_total(name) VERIFY(name, iv, 6, rm_cheb_##name(interval, input, output, NULL), 1)
+#define TEST_on(name) VERIFY(name, at, 7, rm_cheb_##name(interval, input, 1, output, NULL), 1)
+#define TEST_eval(name) do { double args[] = {0, 1, 2, 3, 4}; VERIFY(name, args, 5, rm_cheb_##name(input, 0, output, NULL), 1); } while (0)
+#define TEST_nth(name) VERIFY(name, at, 7, rm_cheb_##name(interval, input, 1, (rm_cheb_slice_mut){output, 4}, NULL), 4)
+#define TEST_between(name) VERIFY(name, bt, 8, rm_cheb_##name(interval, input, 0, 2, output, NULL), 1)
+#define TEST_eigen(name) do { double h[] = {1, 0, 0, 2}; VERIFY(name, eig, 5, rm_cheb_##name((rm_cheb_slice_mut){h, 4}, 2, (rm_cheb_slice_mut){output, 2}, (rm_cheb_slice_mut){output + 2, 2}, NULL), 4); } while (0)
+#define TEST_root(name) do { SIZE_T n = 0; VERIFY(name, iv, 6, rm_cheb_##name(interval, input, (rm_cheb_slice_mut){output, 256}, (rm_cheb_slice_mut){work, 66048}, &n, NULL), n); } while (0)
 #define UDF(name, id, shape, help) TEST_##shape(name);
 #include "udf_list.h"
 #undef UDF
@@ -130,6 +144,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 4 registrations, 4 UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

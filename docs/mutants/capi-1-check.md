@@ -33,3 +33,7 @@ and name match the exact expected values. `exported_kind_names` in
 
 The existing `detail_text_boundaries` unit test checks truncation and the
 final nul at the exact field and reason buffer lengths.
+
+Both full runs with cargo-mutants 27.1.0 tested 51 mutants: 46 caught,
+five unviable, zero missed, and zero timeouts. The requested line 216
+comparison mutant is caught in both runs.

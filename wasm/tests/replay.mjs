@@ -44,7 +44,7 @@ try {
     } catch (error) { failures.push(`${type} ${name} ${at}: ${error.message}`); }
   }
   assert.equal(count, end, "END count");
-  assert.equal(m.functionNames.length, 23);
+  assert.equal(m.functionNames.length, 34);
   for (const type of ["f64", "f32"]) for (const name of m.functionNames) {
     if (!coverage[type].has(name)) failures.push(`${type} ${name}: no R line`);
   }

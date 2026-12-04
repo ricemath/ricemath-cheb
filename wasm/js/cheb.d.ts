@@ -51,6 +51,17 @@ export interface Functions {
   seriesFromMonomial(a: ArrayLike<number>): Float64Array;
   seriesAdd(x: ArrayLike<number>, y: ArrayLike<number>): Float64Array;
   seriesMultiply(x: ArrayLike<number>, y: ArrayLike<number>, outLen: number): Float64Array;
+  seriesToMonomial(coeffs: ArrayLike<number>): Float64Array;
+  derivativeAt(a: number, b: number, coeffs: ArrayLike<number>, t: number): number;
+  derivativeN(a: number, b: number, coeffs: ArrayLike<number>, m: number): Float64Array;
+  integralBetween(a: number, b: number, coeffs: ArrayLike<number>, u: number, v: number): number;
+  clenshawCurtisWeights(n: number): Float64Array;
+  fejerWeights(n: number): Float64Array;
+  barycentricDerivative(values: ArrayLike<number>, x: number): number;
+  barycentricDerivativeFirst(values: ArrayLike<number>, x: number): number;
+  seriesExtrema(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
+  seriesQuotient(a: ArrayLike<number>, b: ArrayLike<number>, n: number): Float64Array;
+  seriesCompose(f: ArrayLike<number>, g: ArrayLike<number>, n: number): Float64Array;
   roots(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
   fromFn(fn: (value: number) => number, a: number, b: number, n: number): Float64Array;
   fromFnAdaptive(fn: (value: number) => number, a: number, b: number, tol: number, cap?: number): Float64Array;

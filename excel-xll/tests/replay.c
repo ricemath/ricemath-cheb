@@ -24,7 +24,7 @@ static int coverage(HMODULE module)
     }
     (void)fclose(file); return missing;
 }
-static SIZE_T decode(char *field, double *out)
+static SIZE_T decode(const char *field, double *out)
 {
     if (*field == '\0' || strcmp(field, "-") == 0) { return 0; }
     SIZE_T n = 0; const char *next = field;

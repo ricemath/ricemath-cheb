@@ -25,14 +25,14 @@ end
 %! y = ricemath.cheb.eval_series([1 2 3], x);
 %! assert(size(y), size(x));
 
-%!error <ricemath:cheb> ricemath.cheb.eval_series([], 0.5)
+%!error <empty_slice.*coeffs> ricemath.cheb.eval_series([], 0.5)
 
 %!test
 %! try
 %!   ricemath.cheb.eval_series([], 0.5);
 %!   assert(false);
 %! catch err
-%!   assert(strncmp(err.identifier, 'ricemath:cheb:', 14));
+%!   assert(err.identifier, 'ricemath:cheb:empty_slice');
 %! end
 
 %!test

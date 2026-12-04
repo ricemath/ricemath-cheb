@@ -51,7 +51,7 @@ static void raise_status(int32_t code, const rm_cheb_error_detail *det)
     char msg[256];
     (void)snprintf(id, sizeof id, "ricemath:cheb:%s", rm_cheb_error_kind_name(code));
     (void)snprintf(msg, sizeof msg, "%s (argument %d, field %s): %s",
-                   rm_cheb_status_name(code), (int)(code >> 8), det->field, det->reason);
+                   rm_cheb_error_kind_name(code), (int)(code >> 8), det->field, det->reason);
     mexErrMsgIdAndTxt(id, "%s", msg);
 }
 

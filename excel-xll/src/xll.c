@@ -168,7 +168,7 @@ static int register_udf(const XLOPER12 *module, const char *procedure, const cha
     XLOPER12 fields[15] = {0}; XLOPER12 *args[15];
     fields[0] = *module; fields[5] = (XLOPER12){.val.num = 1, .xltype = xltypeNum};
     SIZE_T source = 0;
-    for (SIZE_T i = 0; i < (SIZE_T)(10 + arity); ++i) {
+    for (SIZE_T i = 0; i < 10U + (SIZE_T)arity; ++i) {
         if (i != 0 && i != 5) { fields[i] = text(buffers[source], source < 8 ? strings[source] : "See function help for units and length rules."); ++source; }
         args[i] = &fields[i];
     }
@@ -189,7 +189,7 @@ int WINAPI xlAutoOpen(void)
 #define TYPE_unary "QQB$"
 #define ARGS_binary "a,b,out"
 #define ARGS_unary "a,out"
-#define UDF(name, id, shape, help) if (!register_udf(&module, "xll_" #name, TYPE_##shape, "CHEB." #id, ARGS_##shape, help)) { ok = 0; }
+#define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, TYPE_##shape, "CHEB." #id, ARGS_##shape, help);
 #include "udf_list.h"
 #undef UDF
     XLOPER12 *release[] = {&module}; (void)excel(xlFree, 1, release, NULL);

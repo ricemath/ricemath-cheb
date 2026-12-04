@@ -10,7 +10,7 @@ static int coverage(HMODULE module)
 {
     FILE *file = fopen("capi/include/ricemath_cheb.h", "r");
     if (file == NULL) { return 1; }
-    char line[1024], name[128]; int missing = 0;
+    char line[1024]; char name[128]; int missing = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL) { continue; }
         if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
@@ -27,7 +27,7 @@ static int coverage(HMODULE module)
 static SIZE_T decode(char *field, double *out)
 {
     if (*field == '\0' || strcmp(field, "-") == 0) { return 0; }
-    SIZE_T n = 0; char *next = field;
+    SIZE_T n = 0; const char *next = field;
     while (next != NULL && n < 65536) {
         char *end = NULL; uint64_t bits = strtoull(next, &end, 16);
         if (end == next || (SIZE_T)(end - next) != 16 || (*end != ',' && *end != '\0')) { return 65537; }
@@ -35,7 +35,7 @@ static SIZE_T decode(char *field, double *out)
     }
     return next == NULL ? n : 65537;
 }
-static XLOPER12 array(double *data, SIZE_T len, XLOPER12 *storage)
+static XLOPER12 array(const double *data, SIZE_T len, XLOPER12 *storage)
 {
     for (SIZE_T i = 0; i < len; ++i) { storage[i] = (XLOPER12){.val.num = data[i], .xltype = xltypeNum}; }
     return (XLOPER12){.val.array = {storage, 1, (int32_t)len}, .xltype = xltypeMulti};
@@ -66,25 +66,37 @@ typedef T_nth T_between;
 #define INV_root fn(v[0], v[1], &a, 256)
 #define INV_nth fn(v[0], v[1], &a, v[2], (double)na)
 #define INV_between fn(v[0], v[1], &a, v[2], v[3])
+#define UDF(routine, id, shape, help) static XLOPER12 *invoke_##routine(HMODULE module, double *v, XLOPER12 *left, XLOPER12 *right, SIZE_T na, SIZE_T nb) { (void)v; (void)na; (void)nb; (void)left; (void)right; const char *name = #routine; (void)name; LOAD(T_##shape, fn, "xll_" #routine); return fn == NULL ? NULL : INV_##shape; }
+#define a (*left)
+#define b (*right)
+#include "udf_list.h"
+#undef a
+#undef b
+#undef UDF
+static SIZE_T input_start(const char *name)
+{
+    if (strcmp(name, "eval_series_on") == 0 || strcmp(name, "derivative_at") == 0 || strcmp(name, "derivative_n") == 0) { return 3; }
+    if (strcmp(name, "integral_between") == 0) { return 4; }
+    if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { return 2; }
+    return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
+}
 static XLOPER12 *invoke(HMODULE module, const char *name, double *v, SIZE_T n)
 {
-    SIZE_T start = 0, na = n, nb = 0;
+    SIZE_T start = input_start(name); SIZE_T na; SIZE_T nb = 0;
     if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0) {
         start = strcmp(name, "series_add") == 0 ? 1U : 2U;
         if (n < start || !(v[start - 1] >= 0 && v[start - 1] <= (double)(n - start))) { return NULL; }
         na = (SIZE_T)v[start - 1]; nb = n - start - na;
-    } else {
-        if (strcmp(name, "eval_series_on") == 0 || strcmp(name, "derivative_at") == 0 || strcmp(name, "derivative_n") == 0) { start = 3; }
-        else if (strcmp(name, "integral_between") == 0) { start = 4; }
-        else if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { start = 2; }
-        else if (strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0) { start = 1; }
-        if (n < start) { return NULL; } na = n - start;
-    }
-    static XLOPER12 storage[65536], other[4097];
-    XLOPER12 a = array(v + start, na, storage), b = array(v + start + na, nb, other);
-#define UDF(routine, id, shape, help) if (strcmp(name, #routine) == 0) { LOAD(T_##shape, fn, "xll_" #routine); return fn == NULL ? NULL : INV_##shape; }
+    } else { if (n < start) { return NULL; } na = n - start; }
+    static XLOPER12 storage[65536]; static XLOPER12 other[4097];
+    XLOPER12 a = array(v + start, na, storage); XLOPER12 b = array(v + start + na, nb, other);
+    typedef XLOPER12 *(*Invoker)(HMODULE, double *, XLOPER12 *, XLOPER12 *, SIZE_T, SIZE_T);
+    static const Invoker calls[] = {
+#define UDF(routine, id, shape, help) invoke_##routine,
 #include "udf_list.h"
 #undef UDF
+    };
+    for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) { if (strcmp(name, procedures[i]) == 0) { return calls[i](module, v, &a, &b, na, nb); } }
     return NULL;
 }
 static int same(const XLOPER12 *actual, const double *expected, SIZE_T n, int32_t status)
@@ -97,7 +109,7 @@ static int same(const XLOPER12 *actual, const double *expected, SIZE_T n, int32_
         items = actual->val.array.lparray;
     } else if (n != 1 || actual->xltype != xltypeNum) { return 0; }
     for (SIZE_T i = 0; i < n; ++i) {
-        uint64_t a = 0, b = 0; memcpy(&a, &items[i].val.num, sizeof a); memcpy(&b, &expected[i], sizeof b);
+        uint64_t a = 0; uint64_t b = 0; memcpy(&a, &items[i].val.num, sizeof a); memcpy(&b, &expected[i], sizeof b);
         if (items[i].xltype != xltypeNum || a != b) { return 0; }
     }
     return 1;
@@ -107,20 +119,25 @@ static int replay_line(HMODULE module, char **fields, SIZE_T *skipped)
     int registered = 0;
     for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) { if (strcmp(fields[2], procedures[i]) == 0) { registered = 1; } }
     if (!registered) { ++*skipped; return 0; }
-    static double input[65536], expected[65536];
-    SIZE_T n = decode(fields[5], input), out = decode(fields[7], expected);
+    static double input[65536]; static double expected[65536];
+    SIZE_T n = decode(fields[5], input); SIZE_T out = decode(fields[7], expected);
     if (n > 65536 || out > 65536) { return 1; }
     return !same(invoke(module, fields[2], input, n), expected, out, (int32_t)strtol(fields[6], NULL, 10));
+}
+static int fields_of(char *line, char **fields)
+{
+    fields[0] = line; SIZE_T count = 1;
+    for (char *c = line; *c != '\0'; ++c) { if (*c == '\t' && count < 9) { *c = '\0'; fields[count++] = c + 1; } }
+    return count == 9 && strcmp(fields[0], "R") == 0;
 }
 static int replay(HMODULE module, const char *path)
 {
     FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results file: %s\n", path); return 1; }
-    static char line[1200000]; SIZE_T total = 0, checked = 0, skipped = 0, differences = 0; int ended = 0;
+    static char line[1200000]; SIZE_T total = 0; SIZE_T checked = 0; SIZE_T skipped = 0; SIZE_T differences = 0; int ended = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         if (strncmp(line, "END ", 4) == 0) { ended = !ended && strtoull(line + 4, NULL, 10) == total; break; }
-        char *fields[9]; fields[0] = line; SIZE_T count = 1;
-        for (char *c = line; *c != '\0'; ++c) { if (*c == '\t' && count < 9) { *c = '\0'; fields[count++] = c + 1; } }
-        if (count != 9 || strcmp(fields[0], "R") != 0) { ++differences; continue; }
+        char *fields[9];
+        if (!fields_of(line, fields)) { ++differences; continue; }
         ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
         SIZE_T before = skipped; int bad = replay_line(module, fields, &skipped); if (before == skipped) { ++checked; }
         if (bad && differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[2], fields[3]); }

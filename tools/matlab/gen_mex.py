@@ -58,15 +58,15 @@ def thunk(name: str, sig: str, *, single: bool) -> str:
     k = 0
     for c in sig:
         if c == "S":
-            args.append(f"a->x[{k}]")
+            args.append(f"({real})a->x[{k}]")
             k += 1
         elif c == "I":
-            args.append(f"(rm_cheb_interval{suffix}){{a->iv[0], a->iv[1]}}")
+            args.append(f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}")
         else:
             args.append(f"(rm_cheb_slice{suffix}){{a->v, a->nv}}")
     call = ", ".join([*args, "out", "d"])
     return (
-        f"static int32_t rm_call_{name}_{tag}(const rm_args_{tag} *a, {real} *out,\n"
+        f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
         f"                                  rm_cheb_error_detail *d)\n"
         f"{{\n    return rm_cheb_{name}{suffix}({call});\n}}\n"
     )
@@ -82,58 +82,32 @@ def table(bound: Bound) -> str:
     return text + "static const rm_entry rm_table[] = {\n" + "\n".join(rows) + "\n};\n"
 
 
-def wrapper(name: str, sig: str, names: list[str]) -> str:
-    """Return the text of one wrapper file."""
+def wrapper(name: str, sig: str = "", names: list[str] = ()) -> str:
+    """Return a wrapper with the common help and call format."""
     shown = ", ".join(names)
-    lines = [
-        f"function out = {name}({shown})",
-        f"  % {name.upper()}  Chebyshev routine rm_cheb_{name} of the C library.",
-        f"  %   out = ricemath.cheb.{name}({shown})",
-        "  %",
-        "  % Inputs:",
-    ]
-    lines += [
-        f"  %   {n}: {INPUTS[c]}; real, double or single."
+    inputs = "\n".join(
+        f"    %   {n}: {INPUTS[c]}; real, double or single."
         for c, n in zip(sig, names, strict=True)
-    ]
-    lines += [
-        "  %",
-        "  % Outputs:",
-        "  %   out: result, the shape of the array input; single when an input is single.",
-        "  %",
-        "  % Errors:",
-        "  %   ricemath:cheb:<kind name> with the error detail text of the C library.",
-        "  %",
-        "  " + COPYRIGHT,
-        f"  out = ricemath_cheb_call('{name}', {shown});",
-        "end",
-        "",
-    ]
-    return "\n".join(lines)
-
-
-def version_wrapper() -> str:
-    """Return the text of the version wrapper."""
-    lines = [
-        "function out = version()",
-        "  % VERSION  Version text of the C library.",
-        "  %   out = ricemath.cheb.version()",
-        "  %",
-        "  % Inputs:",
-        "  %   none.",
-        "  %",
-        "  % Outputs:",
-        "  %   out: version string.",
-        "  %",
-        "  % Errors:",
-        "  %   none.",
-        "  %",
-        "  " + COPYRIGHT,
-        "  out = ricemath_cheb_call('version');",
-        "end",
-        "",
-    ]
-    return "\n".join(lines)
+    ) or "    %   none."
+    output = "version string" if name == "version" else "result; input shape and precision"
+    call_args = ", " + shown if shown else ""
+    return f"""function out = {name}({shown})
+    % {name.upper()}  Chebyshev C library routine.
+    %   out = ricemath.cheb.{name}({shown})
+    %
+    % Inputs (dimensionless):
+{inputs}
+    %
+    % Outputs:
+    %   out: {output}.
+    %
+    % Errors:
+    %   ricemath:cheb:<kind name> with C error detail text.
+    %
+    {COPYRIGHT}
+    out = ricemath_cheb_call('{name}'{call_args});
+end
+"""
 
 
 def files() -> dict[pathlib.Path, str]:
@@ -142,7 +116,7 @@ def files() -> dict[pathlib.Path, str]:
     out = {
         OUT / "ricemath_cheb_mex_table.h": table(bound),
         OUT / "miss_hit.cfg": "enable: false\n",
-        GEN / "version.m": version_wrapper(),
+        GEN / "version.m": wrapper("version"),
     }
     for name, (sig, names) in bound.items():
         out[GEN / (name + ".m")] = wrapper(name, sig, names)

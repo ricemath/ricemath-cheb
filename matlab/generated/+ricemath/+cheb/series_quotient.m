@@ -1,0 +1,14 @@
+function out = series_quotient(a, b, n)
+    % SERIES_QUOTIENT  Chebyshev C library routine.
+    %   out = ricemath.cheb.series_quotient(a, b, n)
+    % Inputs (dimensionless):
+    %   a: coefficient or value vector; real, double or single.
+    %   b: coefficient or value vector; real, double or single.
+    %   n: integer length or order; real, double or single.
+    % Outputs:
+    %   out: result column vector; input precision.
+    % Errors:
+    %   ricemath:cheb:<kind name> with C error detail text.
+    % Copyright (c) 2026 Kevin J. Rice
+    out = ricemath_cheb_call('series_quotient', a, b, n);
+end

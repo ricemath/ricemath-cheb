@@ -75,7 +75,8 @@ function xmlElements(xml) {
     elements = [];
   let roots = 0;
   const tokens = xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>|[^<]+/g) ?? [];
-  if (tokens.join("") !== xml || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(xml)) fail("Malformed XML token");
+  if (tokens.join("") !== xml || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(xml))
+    fail("Malformed XML token");
   for (const token of tokens) {
     if (token.startsWith("<!--") || /^<\?xml\s/.test(token)) continue;
     if (!token.startsWith("<")) {

@@ -8,3 +8,5 @@ The focused link needs the native libraries reported by Rust, including synchron
 - 2026-12-04T14:39:46Z launcher: no commit for 60 s; 242 s elapsed. Files changed so far: docs/worker-notes/demand-ce70c46ae37a4d84bbb2d96cfa887ddc.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.
 The guide and README link are written. GCC and clang-tidy passed; cppcheck requested const on the expected lines. Wine still cannot create its runtime directory, so the harness run is blocked before main.
 The standard lint gate now passes with the unchanged exception count. The replay checks remain byte-for-byte in the harness, and the document check uses the existing include exception. The full gate is running.
+Native C compiled the document comparator and accepted the guide block. Four separate mutations, one per example line, all failed with the first differing line printed. I fixed the C11 const array conversion without a lint exception.
+The guide has all 27 function rows and the required unsigned install text. README differs from the dependency head by the one requested bullet. The existing replay code is preserved exactly.

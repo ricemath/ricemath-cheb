@@ -17,3 +17,5 @@ The no_std tests, Rust docs, microcontroller build, and C smoke and example chec
 WebAssembly replay passed all 4275 calls with equal bits. The gate reached Go lint. The final source passes all focused C lint and build checks.
 The full gate stopped at Go staticcheck because its default cache is read-only. I will retry with XDG_CACHE_HOME in target so the remaining checks can run without a repository configuration change.
 The gate retry uses only a local cache environment variable. No protected source or configuration file was changed. I am checking the remaining gate output.
+With the local cache, Go staticcheck and golangci-lint passed with zero issues. The gate is running Go race tests and then the other binding checks.
+Go race tests and benchmarks passed. The gate is building the six Go platform targets. No implementation change is needed from the checks so far.

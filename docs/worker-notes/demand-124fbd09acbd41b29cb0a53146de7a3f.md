@@ -4,3 +4,4 @@ Add wrappers, callback error handling, and POD within the authorized file set.
 Run focused Perl tests and the project gate; record any blockers here.
 Confirmed five missing C exports. Wrote the first Perl test and proved that all 32 new names fail on the base.
 Added five C export pairs and all sixteen Perl pairs; callback exceptions use call-local storage. Next: direct Rust bit capture and focused verification.
+Captured expected bits with a direct Rust core program. Corrected test expectations for empty C reasons and callback argument positions.

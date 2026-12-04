@@ -44,6 +44,21 @@ await test("invalid inputs name the input and lengths are checked", (): void => 
   assert.throws((): unknown => series_multiply_x([[1]], 1), /#VALUE!.*out/);
   assert.throws((): unknown => series_from_monomial([[1]], 2), /#VALUE!.*out/);
 });
+await test("constant and maximum length results equal wrapper bits", (): void => {
+  for (const values of [[-0], [1], Array<number>(4097).fill(0)]) {
+    const input = [values];
+    assert.deepEqual(
+      series_multiply_x(input, values.length + 1).flat(),
+      Array.from(cheb.f64.seriesMultiplyX(values)),
+    );
+    assert.deepEqual(
+      series_from_monomial(input, values.length).flat(),
+      Array.from(cheb.f64.seriesFromMonomial(values)),
+    );
+  }
+  assert.throws((): unknown => series_multiply_x([[]], 1), /#NUM!.*coeffs/);
+  assert.throws((): unknown => series_from_monomial([[Infinity]], 1), /#NUM!.*a/);
+});
 await test("error mapping and custom factory preserve other exceptions", (): void => {
   const other = new Error("other");
   assert.throws(

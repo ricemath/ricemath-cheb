@@ -275,3 +275,14 @@ points: -1 -0.707106769 0 0.707106769 1
 error: 261 empty_slice 0 (kind 5)
 field: coeffs
 ```
+
+## Added interpolation and construction functions
+
+Each function below also has an `_f32` form. Each takes `detail` last.
+
+| Function | Arguments before detail | Result and length rules |
+|---|---|---|
+| `rm_cheb_barycentric_derivative`, `rm_cheb_barycentric_derivative_first` | `values`, `x`, `out` | Scalar derivative; 1 to MAX_LEN values. |
+| `rm_cheb_series_extrema` | `interval`, `coeffs`, `work`, `out` | out.len is 4: min location, min value, max location, max value. Work needs coeffs.len + d*d + 2*d, where d is the trimmed degree, at most MAX_ORDER. |
+| `rm_cheb_series_quotient` | `a`, `b`, `coeffs`, `work` | Samples a/b; coeffs.len is n, 1 to MAX_LEN; work needs 2*n. A zero denominator gives InvalidInput at b. |
+| `rm_cheb_series_compose` | `f`, `g`, `coeffs`, `work` | Samples f(g(x)); the same output and work rules apply. g must stay in [-1, 1]. |

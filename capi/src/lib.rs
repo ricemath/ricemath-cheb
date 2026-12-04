@@ -241,6 +241,8 @@ unsafe fn write<'a, T: Float>(s: RmChebSliceMut<T>, name: &'static str) -> Bound
 fn error_code(kind: i32, name: &str, args: &[&str]) -> i32 {
     let name = if matches!(name, "a" | "b") && args.contains(&"interval") {
         "interval"
+    } else if args.starts_with(&["f", "g"]) && matches!(name, "a" | "b") {
+        if name == "a" { "f" } else { "g" }
     } else {
         name
     };
@@ -583,11 +585,12 @@ unsafe fn construct_series<T: Float>(
     b: RmChebSlice<T>,
     coeffs: RmChebSliceMut<T>,
     work: RmChebSliceMut<T>,
+    names: (&'static str, &'static str),
 ) -> Boundary {
     // SAFETY: the caller provides live input storage.
-    let a = unsafe { read(a, "a")? };
+    let a = unsafe { read(a, names.0)? };
     // SAFETY: the caller provides live input storage.
-    let b = unsafe { read(b, "b")? };
+    let b = unsafe { read(b, names.1)? };
     // SAFETY: the caller provides disjoint writable coefficient storage.
     let c = unsafe { write(coeffs, "coeffs")? };
     // SAFETY: the caller provides disjoint writable work storage.
@@ -622,8 +625,8 @@ unsafe fn extrema<T: Float>(
 more_exports!(rm_cheb_barycentric_derivative, rm_cheb_barycentric_derivative_f32, interpolate, ricemath_cheb::barycentric::barycentric_derivative, (values:S, x:V, out:O));
 more_exports!(rm_cheb_barycentric_derivative_first, rm_cheb_barycentric_derivative_first_f32, interpolate, ricemath_cheb::barycentric::barycentric_derivative_first, (values:S, x:V, out:O));
 more_exports!(rm_cheb_series_extrema, rm_cheb_series_extrema_f32, extrema, ricemath_cheb::roots::series_extrema, (interval:I, coeffs:S, work:M, out:M));
-more_exports!(rm_cheb_series_quotient, rm_cheb_series_quotient_f32, construct_series, ricemath_cheb::construct::series_quotient, (a:S, b:S, coeffs:M, work:M));
-more_exports!(rm_cheb_series_compose, rm_cheb_series_compose_f32, construct_series, ricemath_cheb::construct::series_compose, (f:S, g:S, coeffs:M, work:M));
+more_exports!(rm_cheb_series_quotient, rm_cheb_series_quotient_f32, construct_series, ricemath_cheb::construct::series_quotient, (a:S, b:S, coeffs:M, work:M), ("a", "b"));
+more_exports!(rm_cheb_series_compose, rm_cheb_series_compose_f32, construct_series, ricemath_cheb::construct::series_compose, (f:S, g:S, coeffs:M, work:M), ("f", "g"));
 fn require_fn<T>(f: RmChebFn<T>) -> Result<unsafe extern "C" fn(T, *mut c_void) -> T, Failure> {
     f.ok_or(Failure::Null("f"))
 }

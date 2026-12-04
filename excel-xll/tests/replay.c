@@ -66,7 +66,7 @@ typedef T_nth T_between;
 #define INV_root fn(v[0], v[1], &a, 256)
 #define INV_nth fn(v[0], v[1], &a, v[2], (double)na)
 #define INV_between fn(v[0], v[1], &a, v[2], v[3])
-#define UDF(routine, id, shape, help) static XLOPER12 *invoke_##routine(HMODULE module, double *v, XLOPER12 *left, XLOPER12 *right, SIZE_T na, SIZE_T nb) { (void)v; (void)na; (void)nb; (void)left; (void)right; const char *name = #routine; (void)name; LOAD(T_##shape, fn, "xll_" #routine); return fn == NULL ? NULL : INV_##shape; }
+#define UDF(routine, id, shape, help) static XLOPER12 *invoke_##routine(HMODULE module, const double *v, XLOPER12 *left, XLOPER12 *right, SIZE_T na, SIZE_T nb) { (void)v; (void)na; (void)nb; (void)left; (void)right; const char *name = #routine; (void)name; LOAD(T_##shape, fn, "xll_" #routine); return fn == NULL ? NULL : INV_##shape; }
 #define a (*left)
 #define b (*right)
 #include "udf_list.h"
@@ -80,7 +80,7 @@ static SIZE_T input_start(const char *name)
     if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { return 2; }
     return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
 }
-static XLOPER12 *invoke(HMODULE module, const char *name, double *v, SIZE_T n)
+static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
 {
     SIZE_T start = input_start(name); SIZE_T na; SIZE_T nb = 0;
     if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0) {
@@ -90,7 +90,7 @@ static XLOPER12 *invoke(HMODULE module, const char *name, double *v, SIZE_T n)
     } else { if (n < start) { return NULL; } na = n - start; }
     static XLOPER12 storage[65536]; static XLOPER12 other[4097];
     XLOPER12 a = array(v + start, na, storage); XLOPER12 b = array(v + start + na, nb, other);
-    typedef XLOPER12 *(*Invoker)(HMODULE, double *, XLOPER12 *, XLOPER12 *, SIZE_T, SIZE_T);
+    typedef XLOPER12 *(*Invoker)(HMODULE, const double *, XLOPER12 *, XLOPER12 *, SIZE_T, SIZE_T);
     static const Invoker calls[] = {
 #define UDF(routine, id, shape, help) invoke_##routine,
 #include "udf_list.h"

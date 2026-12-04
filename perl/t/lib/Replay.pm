@@ -253,3 +253,20 @@ sub compare_row {
     return;
 }
 1;
+__END__
+
+=head1 NAME
+
+Replay - Replay Rust fixture results through the public Perl API
+
+=head1 DESCRIPTION
+
+read_rows requires RICEMATH_CHEB_RESULTS and reads R records and the END count.
+compare_row checks the error kind, result bits and error detail field.
+function_names lists the routines in the fixture emitter.
+
+=head1 LICENSE
+
+MIT OR Apache-2.0
+
+=cut

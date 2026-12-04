@@ -104,7 +104,7 @@ sub binding {
         push @args, \$result if $scalar;
         my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
         my $status = $function->call( @args, $detail );
-        croak Math::RiceMath::Cheb::Error->from_detail( $detail, $kind_name->call($status) )
+        croak( Math::RiceMath::Cheb::Error->from_detail( $detail, $kind_name->call($status) ) )
             if $status;
         for my $output (@outputs) { @{ $output->[0] } = unpack $pack, $buffers[ $output->[1] ]; }
         return $scalar ? $result : undef;

@@ -23,7 +23,8 @@ function column(values: Float64Array): number[][] {
  */
 export function series_add(a: number[][], b: number[][], out: number): number[][] {
   return call(() => {
-    const left = a.flat(), right = b.flat();
+    const left = a.flat(),
+      right = b.flat();
     length(out, Math.max(left.length, right.length));
     return column(engine().f64.seriesAdd(left, right));
   });

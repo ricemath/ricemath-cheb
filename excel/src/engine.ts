@@ -3,7 +3,8 @@ import type { Cheb } from "../../wasm/js/cheb.js";
 
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 let current: Cheb | undefined;
-let errorFactory = (code: ExcelErrorCode, message: string): Error => new Error(`${code}: ${message}`);
+let errorFactory = (code: ExcelErrorCode, message: string): Error =>
+  new Error(`${code}: ${message}`);
 
 export function setEngine(value: Cheb): void {
   current = value;
@@ -20,8 +21,10 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (error) {
     if (!(error instanceof ChebError)) throw error;
-    const code = error.status === STATUS.INVALID_INPUT || error.status === STATUS.EMPTY_SLICE
-      ? "#NUM!" : "#VALUE!";
+    const code =
+      error.status === STATUS.INVALID_INPUT || error.status === STATUS.EMPTY_SLICE
+        ? "#NUM!"
+        : "#VALUE!";
     throw errorFactory(code, `${error.input}: ${error.message}`);
   }
 }

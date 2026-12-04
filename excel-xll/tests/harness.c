@@ -1,0 +1,103 @@
+/* Copyright (c) 2026 Kevin J. Rice */
+#include "xll_abi.h"
+#include "ricemath_cheb.h"
+#include <stdio.h>
+#include <string.h>
+
+static int failures, registrations[4], frees;
+static int fail_register, fail_coerce;
+static const char *const ids[] = {
+#define UDF(name, id, shape, help) "CHEB." #id,
+#include "udf_list.h"
+#undef UDF
+};
+static const char *const types[] = {
+#define TYPE_binary "QQQB$"
+#define TYPE_unary "QQB$"
+#define UDF(name, id, shape, help) TYPE_##shape,
+#include "udf_list.h"
+#undef UDF
+};
+static void check(int ok) { if (!ok) { ++failures; } }
+static int equals(const XLOPER12 *value, const char *text)
+{
+    size_t len = strlen(text);
+    if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
+    for (size_t i = 0; i < len; ++i) { if (value->val.str[i + 1] != (XCHAR)(unsigned char)text[i]) { return 0; } }
+    return 1;
+}
+__declspec(dllexport) int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result);
+int WINAPI MdCallBack12(int fn, int count, XLOPER12 **args, XLOPER12 *result)
+{
+    static XCHAR module[] = {8, 't', 'e', 's', 't', '.', 'x', 'l', 'l'};
+    if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
+    if (fn == xlFree) { ++frees; return xlretSuccess; }
+    if (fn == xlCoerce && count == 2) {
+        if (fail_coerce) { return 1; }
+        check(args[1]->xltype == xltypeInt && args[1]->val.w == xltypeMulti);
+        *result = *args[0]; return xlretSuccess;
+    }
+    if (fn == xlfRegister && count >= 10) {
+        int found = 0;
+        for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) {
+            if (equals(args[3], ids[i])) { ++registrations[i]; ++found; check(equals(args[2], types[i])); }
+        }
+        check(found == 1 && equals(args[6], "ricemath cheb"));
+        result->xltype = fail_register ? xltypeErr : xltypeNum;
+        return xlretSuccess;
+    }
+    ++failures; return 1;
+}
+#define LOAD(type, variable, symbol) type variable; do { FARPROC address = GetProcAddress(module, symbol); _Static_assert(sizeof variable == sizeof address, "function pointer size"); memcpy(&variable, &address, sizeof variable); check(variable != NULL); } while (0)
+typedef int (WINAPI *Lifecycle)(void);
+typedef XLOPER12 *(WINAPI *Binary)(XLOPER12 *, XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Unary)(XLOPER12 *, double);
+typedef XLOPER12 *(WINAPI *Manager)(XLOPER12 *);
+static void compare(const XLOPER12 *result, const double *expected, size_t len)
+{
+    check(result != NULL);
+    if (result == NULL) { return; }
+    check(result->xltype == xltypeMulti);
+    if (result->xltype != xltypeMulti) { return; }
+    check(result->val.array.rows == 1 && result->val.array.columns == (int32_t)len);
+    if (result->val.array.rows != 1 || result->val.array.columns != (int32_t)len) { return; }
+    for (size_t i = 0; i < len; ++i) {
+        check(result->val.array.lparray[i].xltype == xltypeNum);
+        check(memcmp(&result->val.array.lparray[i].val.num, &expected[i], sizeof(double)) == 0);
+    }
+}
+int main(int argc, char **argv)
+{
+    wchar_t path[1024];
+    if (argc < 2 || MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 1024) == 0) { return 2; }
+    HMODULE module = LoadLibraryW(path);
+    if (module == NULL) { fprintf(stderr, "XLL load failed: %lu\n", GetLastError()); return 2; }
+    LOAD(Lifecycle, open_xll, "xlAutoOpen"); LOAD(Lifecycle, close_xll, "xlAutoClose");
+    LOAD(Manager, manager, "xlAddInManagerInfo12");
+    if (failures != 0) { return 1; }
+    check(open_xll() == 1);
+    for (size_t i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
+    XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
+    XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
+    XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
+    check(manager(&query)->xltype == xltypeStr);
+    double expected[5]; rm_cheb_slice input = {expected, 4};
+    for (size_t i = 0; i < 4; ++i) { expected[i] = cells[i].val.num; }
+    double output[5];
+#define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if (name == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare(name(&a, &a, 4), output, 4); check(name(&a, &a, 0)->val.err == xlerrNum)
+#define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if (name == NULL) { return 1; } size_t name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare(name(&a, (double)name##_len), output, name##_len); check(name(&a, 0)->val.err == xlerrNum)
+#define UDF(name, id, shape, help) TEST_##shape(name);
+#include "udf_list.h"
+#undef UDF
+    check(series_add(&a, &a, 3)->xltype == xltypeErr);
+    check(series_multiply_x(&a, 4)->val.err == xlerrNum);
+    check(series_from_monomial(&a, 3)->val.err == xlerrNum);
+    cells[0].xltype = xltypeStr; check(series_add(&a, &a, 4)->val.err == xlerrValue); cells[0].xltype = xltypeNum;
+    fail_coerce = 1; check(series_from_monomial(&a, 4)->val.err == xlerrValue); fail_coerce = 0;
+    a.val.array.rows = -1; check(series_from_monomial(&a, 4)->val.err == xlerrNum); a.val.array.rows = 2;
+    fail_register = 1; check(open_xll() == 0);
+    check(frees > 0 && close_xll() == 1);
+    check(FreeLibrary(module) != 0);
+    printf("XLL: 4 registrations, 4 UDF bit comparisons, error checks; failures=%d\n", failures);
+    return failures == 0 ? 0 : 1;
+}

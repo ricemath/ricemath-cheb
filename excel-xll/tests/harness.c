@@ -106,7 +106,7 @@ static XLOPER12 case_a;
 #define TEST_calculus(name) do { SIZE_T n = strcmp(#name, "integral") == 0 ? 5U : 4U; VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, n}, NULL), n); } while (0)
 #define TEST_total(name) VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, case_output, NULL), 1)
 #define TEST_on(name) VERIFY(name, case_at, 7, rm_cheb_##name(case_interval, case_input, 1, case_output, NULL), 1)
-#define TEST_eval(name) do { double args[] = {0, 1, 2, 3, 4}; VERIFY(name, args, 5, rm_cheb_##name(case_input, 0, case_output, NULL), 1); } while (0)
+#define TEST_eval(name) do { const double args[] = {0, 1, 2, 3, 4}; VERIFY(name, args, 5, rm_cheb_##name(case_input, 0, case_output, NULL), 1); } while (0)
 #define TEST_nth(name) VERIFY(name, case_at, 7, rm_cheb_##name(case_interval, case_input, 1, (rm_cheb_slice_mut){case_output, 4}, NULL), 4)
 #define TEST_between(name) VERIFY(name, case_bt, 8, rm_cheb_##name(case_interval, case_input, 0, 2, case_output, NULL), 1)
 #define TEST_eigen(name) do { double h[] = {1, 0, 0, 2}; VERIFY(name, case_eig, 5, rm_cheb_##name((rm_cheb_slice_mut){h, 4}, 2, (rm_cheb_slice_mut){case_output, 2}, (rm_cheb_slice_mut){case_output + 2, 2}, NULL), 4); } while (0)

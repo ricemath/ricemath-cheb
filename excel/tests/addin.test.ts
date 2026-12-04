@@ -58,6 +58,8 @@ await test("Given manifest errors, when checked, then namespace, resources and X
     ["excel/src/register.js", "missing.js"],
     ["</OfficeApp>", "</Broken>"],
     ["0.1.0.0", "0.2.0.0"],
+    ["</OfficeApp>", "</OfficeApp><"],
+    ["ProviderName>", "1ProviderName>"],
   ]) {
     const dir = copy();
     const file = resolve(dir, "excel/manifest.xml");

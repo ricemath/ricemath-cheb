@@ -25,6 +25,9 @@ function metadata() {
       const firstTag = lines.findIndex((line) => line.startsWith("@"));
       const description = lines.slice(0, firstTag).join(" ").trim();
       if (!description) fail(`${id}: missing description`);
+      for (const line of lines.filter((line) => line.startsWith("@param"))) {
+        if (!/^@param \w+\s+\S/.test(line)) fail(`${id}: missing @param text`);
+      }
       const parameters = signature
         .split(",")
         .map((part) => part.trim())
@@ -76,7 +79,15 @@ function xmlElements(xml) {
   if (tokens.join("") !== xml || /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(xml))
     fail("Malformed XML token");
   for (const token of tokens) {
-    if (token.startsWith("<!--") || /^<\?xml\s/.test(token)) continue;
+    if (token.startsWith("<!--")) {
+      if (token.slice(4, -3).includes("--")) fail("Malformed XML comment");
+      continue;
+    }
+    if (token.startsWith("<?")) {
+      if (token !== tokens[0] || token !== '<?xml version="1.0" encoding="UTF-8"?>')
+        fail("Malformed XML declaration");
+      continue;
+    }
     if (!token.startsWith("<")) {
       if (!stack.length && token.trim()) fail("Malformed XML text");
       continue;
@@ -85,12 +96,13 @@ function xmlElements(xml) {
       if (token !== `</${stack.pop()}>`) fail("Malformed XML closing tag");
       continue;
     }
-    const tag = /^<([\w:]+)((?:\s+[\w:]+\s*=\s*(?:"[^"<>]*"|\x27[^\x27<>]*\x27))*)\s*\/?>$/.exec(
-      token,
-    );
+    const tag =
+      /^<([A-Za-z_][\w:.-]*)((?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"<>]*"|\x27[^\x27<>]*\x27))*)\s*\/?>$/.exec(
+        token,
+      );
     if (!tag) fail("Malformed XML tag");
     const attrs = {};
-    for (const [, key, , value] of tag[2].matchAll(/([\w:]+)\s*=\s*(["\x27])(.*?)\2/g)) {
+    for (const [, key, , value] of tag[2].matchAll(/([A-Za-z_][\w:.-]*)\s*=\s*(["\x27])(.*?)\2/g)) {
       if (Object.hasOwn(attrs, key)) fail("Duplicate XML attribute");
       attrs[key] = value;
     }

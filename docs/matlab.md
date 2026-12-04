@@ -2,17 +2,15 @@
 
 ## Status
 
-The namespace is `ricemath.cheb`. It calls the C library through one MEX gateway.
-The functions and the Octave package are not published. No File Exchange upload
-has been made. The package archive contains a MEX binary for the host that built it.
-Rebuild it for another operating system, architecture, or incompatible Octave ABI.
+The namespace is `ricemath.cheb`. It calls the C library through one MEX gateway. The functions and the Octave
+package are not published. No File Exchange upload has been made. The package archive contains a MEX binary for
+the host that built it. Rebuild it for another operating system, architecture, or incompatible Octave ABI.
 
 ## Build with Octave
 
-Use Octave 8 or later, `mkoctfile`, a C compiler, Python 3, and Rust.
-Python uses the standard library to list the exports for the package INDEX.
-Run these commands from the repository root. These are the gate build commands
-for a Unix host:
+Use Octave 8 or later, `mkoctfile`, a C compiler, Python 3, and Rust. Python uses the standard library to list
+the exports for the package INDEX. Run these commands from the repository root. These are the gate build
+commands for a Unix host:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
@@ -30,56 +28,48 @@ archive = build_pkg(tempname(), which('ricemath_cheb_mex'));
 pkg('install', '-local', archive);
 ```
 
-Start a fresh Octave session and run `pkg load ricemath-cheb` to use the installed
-package. To remove it, run `pkg uninstall -local ricemath-cheb`.
-`build_pkg(out_dir, mex_file)` returns the absolute archive path. Use an output
-folder outside the checkout. It makes a temporary stage below that folder,
-copies `matlab/src`, the generated `+ricemath` namespace, the MEX binary,
-DESCRIPTION, and both licence files, and writes an INDEX from the generator's
-`--list` output. It removes the stage on return. The archive name is
-`ricemath-cheb-0.1.0.tar.gz`. It needs no Rust build during installation.
-The package test sets a temporary prefix and package lists, installs and loads
-this archive, calls both precisions, then uninstalls it and removes the folders.
+Start a fresh Octave session and run `pkg load ricemath-cheb` to use the installed package. To remove it, run
+`pkg uninstall -local ricemath-cheb`. `build_pkg(out_dir, mex_file)` returns the absolute archive path. Use an
+output folder outside the checkout. It makes a temporary stage below that folder, copies `matlab/src`, the
+generated `+ricemath` namespace, the MEX binary, DESCRIPTION, and both licence files, and writes an INDEX from
+the generator's `--list` output. It removes the stage on return. The archive name is
+`ricemath-cheb-0.1.0.tar.gz`. It needs no Rust build during installation. The package test sets a temporary
+prefix and package lists, installs and loads this archive, calls both precisions, then uninstalls it and removes
+the folders.
 
 ## Build with MATLAB
 
-Build the Rust static library as above. With a configured C compiler in MATLAB,
-run this line from the repository root on a Unix host:
+Build the Rust static library as above. With a configured C compiler in MATLAB, run this line from the
+repository root on a Unix host:
 
 ```sh
 mex -R2017b -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -outdir target/matlab -output ricemath_cheb_mex
 ```
 
-`-R2017b` selects the separate complex C API used by the gateway. Use the same
-absolute `addpath` calls as above for `matlab/src`, `matlab/generated`, and
-`target/matlab`. MATLAB does not use Octave's `pkg` command or this archive.
-The gate does not run MATLAB. No MATLAB licence is available for that check.
-MATLAB `checkcode` is an owner step (D54). The owner must also check the MATLAB
-MEX build. On Windows, use the Rust `.lib` and the host compiler's link options.
+`-R2017b` selects the separate complex C API used by the gateway. Use the same absolute `addpath` calls as above
+for `matlab/src`, `matlab/generated`, and `target/matlab`. MATLAB does not use Octave's `pkg` command or this
+archive. The gate does not run MATLAB. No MATLAB licence is available for that check. MATLAB `checkcode` is an
+owner step (D54). The owner must also check the MATLAB MEX build. On Windows, use the Rust `.lib` and the host
+compiler's link options.
 
 ## API
 
-The table lists every public function. In the C column, each numeric export has
-the prefix `rm_cheb_`. Each also has an `_f32` export. For example,
-`rm_cheb_eval_series` and `rm_cheb_eval_series_f32` both map to
-`ricemath.cheb.eval_series(coeffs, x)`. `rm_cheb_version` has no precision suffix.
-See [the C API](c-api.md) for numerical limits and input rules.
+The table lists every public function. In the C column, each numeric export has the prefix `rm_cheb_`. Each also
+has an `_f32` export. For example, `rm_cheb_eval_series` and `rm_cheb_eval_series_f32` both map to
+`ricemath.cheb.eval_series(coeffs, x)`. `rm_cheb_version` has no precision suffix. See [the C API](c-api.md) for
+numerical limits and input rules.
 
-Inputs must be full real `double` or `single` arrays. If any numeric input is
-`single`, the gateway converts all numerical inputs to f32 and returns `single`.
-Otherwise it returns `double`. There are no MATLAB `_f32` function names.
-Lengths and orders are nonnegative integer scalars, stored as `double` or `single`.
-An interval is `[a b]`, with finite `a < b`. Coefficients have rising degree order,
-with the full constant coefficient `c_0`. Value vectors follow rising points.
-Vectors can be rows or columns. Vector results are columns.
-Scalar-result functions accept arrays for their scalar coordinates. These arrays
-must have equal element counts; a scalar coordinate broadcasts. The output takes
-the shape of the first nonscalar coordinate array. The gateway allocates output
-and work buffers and copies input vectors. It does not change the user's arrays.
+Inputs must be full real `double` or `single` arrays. If any numeric input is `single`, the gateway converts all
+numerical inputs to f32 and returns `single`. Otherwise it returns `double`. There are no MATLAB `_f32` function
+names. Lengths and orders are nonnegative integer scalars, stored as `double` or `single`. An interval is `[a
+b]`, with finite `a < b`. Coefficients have rising degree order, with the full constant coefficient `c_0`. Value
+vectors follow rising points. Vectors can be rows or columns. Vector results are columns. Scalar-result
+functions accept arrays for their scalar coordinates. These arrays must have equal element counts; a scalar
+coordinate broadcasts. The output takes the shape of the first nonscalar coordinate array. The gateway allocates
+output and work buffers and copies input vectors. It does not change the user's arrays.
 
-In the table, `N` is the input vector length. `n` is an explicit output length
-or matrix order. Input series and point counts are at most `MAX_LEN = 4097`.
-An eigenvalue or root problem has order at most `MAX_ORDER = 256`.
+In the table, `N` is the input vector length. `n` is an explicit output length or matrix order. Input series and
+point counts are at most `MAX_LEN = 4097`. An eigenvalue or root problem has order at most `MAX_ORDER = 256`.
 Results are arrays unless noted.
 
 | C export (also `_f32`) | MATLAB call and arguments | Result fields or array contents |
@@ -120,18 +110,16 @@ Results are arrays unless noted.
 | `rm_cheb_values_to_coeffs` | `ricemath.cheb.values_to_coeffs(values)` | N coefficients from second-kind values |
 | `rm_cheb_version` | `ricemath.cheb.version()` | Version string; no _f32 export |
 
-`from_fn_adaptive` also accepts a fifth argument, a `double` work length.
-The normal four-argument form supplies sufficient work space. Callbacks receive
-a scalar in the selected precision and must return a full real numeric scalar.
-Callback exceptions keep their original identifier after the C call returns.
-Callbacks can call the library again. Each call has separate buffers and detail.
+`from_fn_adaptive` also accepts a fifth argument, a `double` work length. The normal four-argument form supplies
+sufficient work space. Callbacks receive a scalar in the selected precision and must return a full real numeric
+scalar. Callback exceptions keep their original identifier after the C call returns. Callbacks can call the
+library again. Each call has separate buffers and detail.
 
 ### Two output forms and errors
 
-`out = ricemath.cheb.eval_series(coeffs, x)` returns the result on success.
-On a core error it throws `ricemath:cheb:<kind_name>` with the core message.
-`[out, err] = ricemath.cheb.eval_series(coeffs, x)` returns `err = []` on success.
-On a core error it returns `out = []` and this error struct:
+`out = ricemath.cheb.eval_series(coeffs, x)` returns the result on success. On a core error it throws
+`ricemath:cheb:<kind_name>` with the core message. `[out, err] = ricemath.cheb.eval_series(coeffs, x)` returns
+`err = []` on success. On a core error it returns `out = []` and this error struct:
 
 | Field | Meaning |
 |---|---|
@@ -144,11 +132,10 @@ On a core error it returns `out = []` and this error struct:
 | `expected_value`, `found_value` | Optional double values, present only when set |
 | `message` | Core error message text |
 
-The kind is `mod(err.status, 256)`. The position counts C arguments, including
-C output buffers and callback context; it is not the MATLAB argument position.
-The C helpers `rm_cheb_status_name`, `rm_cheb_error_kind`, and
-`rm_cheb_error_kind_name` have no separate MATLAB wrapper. The struct supplies
-that information. `ricemath.cheb.version()` wraps `rm_cheb_version`.
+The kind is `mod(err.status, 256)`. The position counts C arguments, including C output buffers and callback
+context; it is not the MATLAB argument position. The C helpers `rm_cheb_status_name`, `rm_cheb_error_kind`, and
+`rm_cheb_error_kind_name` have no separate MATLAB wrapper. The struct supplies that information.
+`ricemath.cheb.version()` wraps `rm_cheb_version`.
 
 | Kind | Identifier |
 |---|---|
@@ -162,30 +149,26 @@ that information. `ricemath.cheb.version()` wraps `rm_cheb_version`.
 | 8 | `ricemath:cheb:panic` |
 | 9 | `ricemath:cheb:unknown_error` |
 
-Gateway validation errors throw `ricemath:cheb:bad_argument` in both output
-forms. Unknown gateway names throw `ricemath:cheb:unknown_function`.
-Invalid callback result shapes throw `ricemath:cheb:callback` in both forms.
-Do not use an output after an error. The gateway returns no partial adaptive
-coefficients on failure.
+Gateway validation errors throw `ricemath:cheb:bad_argument` in both output forms. Unknown gateway names throw
+`ricemath:cheb:unknown_function`. Invalid callback result shapes throw `ricemath:cheb:callback` in both forms.
+Do not use an output after an error. The gateway returns no partial adaptive coefficients on failure.
 
 ## Bits
 
-The MEX gateway calls the same static C library as the C tests. Equal rounded
-inputs and callback values give the bits of the Rust core in each precision.
-Host functions such as `exp` can give different callback bits. Equal bits require
-equal callback values. The fixture replay uses native reference callback samples.
-It checks every native R record, result bits, status, and error detail fields
-against the public wrappers. Eigenvalue results combine the C real and imaginary
-arrays into a complex column. Transcendental math in the Rust core uses `libm`.
+The MEX gateway calls the same static C library as the C tests. Equal rounded inputs and callback values give
+the bits of the Rust core in each precision. Host functions such as `exp` can give different callback bits.
+Equal bits require equal callback values. The fixture replay uses native reference callback samples. It checks
+every native R record, result bits, status, and error detail fields against the public wrappers. Eigenvalue
+results combine the C real and imaginary arrays into a complex column. Transcendental math in the Rust core uses
+`libm`.
 
 ## Lint and tests
 
-Run `nice -n 10 tools/gate.sh`. A passing run ends with `GATE GREEN`.
-The gate checks generated files with `python3 -I tools/matlab/gen_mex.py --check`.
-It runs `mh_style matlab`, `mh_lint matlab`, and `mh_metric --ci matlab`
-when installed. The gateway C checks use strict GCC warnings, clang-tidy,
-and cppcheck when available. The Octave step builds the MEX file and native
-reference records, then runs every `matlab/tests/test_*.m` through `run_tests`.
+Run `nice -n 10 tools/gate.sh`. A passing run ends with `GATE GREEN`. The gate checks generated files with
+`python3 -I tools/matlab/gen_mex.py --check`. It runs `mh_style matlab`, `mh_lint matlab`, and `mh_metric --ci
+matlab` when installed. The gateway C checks use strict GCC warnings, clang-tidy, and cppcheck when available.
+The Octave step builds the MEX file and native reference records, then runs every `matlab/tests/test_*.m`
+through `run_tests`.
 
 For a focused Octave run after the build above:
 
@@ -194,19 +177,17 @@ nice -n 10 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --exa
 RICEMATH_CHEB_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 ```
 
-`test_docs.m` checks the example source, each output line, and every name from
-`--list`. It also changes an output line in memory and checks the failure line.
-`test_pkg.m` installs into temporary folders in a separate Octave process. It
-checks that the installed functions and MEX file resolve below that prefix.
-The Octave tests must finish in less than one minute.
-A MATLAB lint exception must use `%| pragma Justify(mh_metric, "<metric>", "<reason>");`
-or `% mh:ignore_style -- <reason>`. Give a concrete reason.
+`test_docs.m` checks the example source, each output line, and every name from `--list`. It also changes an
+output line in memory and checks the failure line. `test_pkg.m` installs into temporary folders in a separate
+Octave process. It checks that the installed functions and MEX file resolve below that prefix. The Octave tests
+must finish in less than one minute. A MATLAB lint exception must use `%| pragma Justify(mh_metric, "<metric>",
+"<reason>");` or `% mh:ignore_style -- <reason>`. Give a concrete reason.
 
 ## Example
 
-Run [the script](../matlab/examples/example.m) after the `addpath` calls above.
-It evaluates a series, integrates a series, makes points, multiplies series,
-finds a single-precision root, and returns an error in the two-output form.
+Run [the script](../matlab/examples/example.m) after the `addpath` calls above. It evaluates a series,
+integrates a series, makes points, multiplies series, finds a single-precision root, and returns an error in the
+two-output form.
 
 ```matlab
 % Chebyshev series use c_0, c_1, ... in rising degree order.

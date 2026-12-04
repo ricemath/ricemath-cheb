@@ -1008,6 +1008,22 @@ mod tests {
                 assert_eq!(out, [99.0; 4]);
                 assert_eq!(call!($ext(iv, input(&coeffs), RmChebSliceMut { ptr: ptr::null_mut(), len: 4 }, output(&mut work), &raw mut detail)), 775);
                 detail_text(&detail.field, "out");
+                let mut short: [$t; 3] = [99.0; 3];
+                assert_eq!(call!($ext(iv, input(&coeffs), output(&mut short), output(&mut work), &raw mut detail)), 771);
+                assert_eq!(short, [99.0; 3]);
+                detail_text(&detail.field, "out");
+                let mut scalar: [$t; 1] = [99.0];
+                assert_eq!(call!($quot(input(&[1.0]), input(&[0.0]), output(&mut scalar), output(&mut work), &raw mut detail)), 513);
+                detail_text(&detail.field, "b");
+                assert_eq!(scalar, [99.0]);
+                assert_eq!(call!($comp(input(&[1.0]), input(&[2.0]), output(&mut scalar), output(&mut work), &raw mut detail)), 513);
+                detail_text(&detail.field, "g");
+                assert_eq!(scalar, [99.0]);
+                for (a, b, code, field) in [(&[][..], &[0.0][..], 261, "a"), (&[1.0][..], &[][..], 517, "b")] {
+                    assert_eq!(call!($comp(input(a), input(b), output(&mut scalar), output(&mut work), &raw mut detail)), code);
+                    detail_text(&detail.field, field);
+                    assert_eq!(scalar, [99.0]);
+                }
                 // Given the core examples, constructed coefficients preserve each bit.
                 type ConstructC = unsafe extern "C" fn(RmChebSlice<$t>, RmChebSlice<$t>, RmChebSliceMut<$t>, RmChebSliceMut<$t>, *mut RmChebErrorDetail) -> i32;
                 let constructors: [(ConstructC, ConstructRoutine<$t>, [$t; 2], [$t; 2]); 2] = [

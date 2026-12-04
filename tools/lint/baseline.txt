@@ -21,3 +21,4 @@ tests/points.rs 1
 tests/replay_guard.rs 2
 tests/roots.rs 1
 tests/transform.rs 2
+excel-xll/tests/harness.c 1

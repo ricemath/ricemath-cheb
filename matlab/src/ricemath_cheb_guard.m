@@ -8,10 +8,10 @@ function [guarded, check] = ricemath_cheb_guard(f)
     %   check: function that rethrows the saved error.
     % Copyright (c) 2026 Kevin J. Rice
     saved = [];
-    guarded = @sample;
-    check = @finish;
+    guarded = @n_sample;
+    check = @n_finish;
 
-    function y = sample(x)
+    function y = n_sample(x)
         y = NaN;
         if ~isempty(saved)
             return
@@ -27,7 +27,7 @@ function [guarded, check] = ricemath_cheb_guard(f)
         end
     end
 
-    function finish()
+    function n_finish()
         if ~isempty(saved)
             rethrow(saved);
         end

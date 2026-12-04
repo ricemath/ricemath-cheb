@@ -35,8 +35,7 @@ then uninstalls and removes the folders.
 
 ## Build with MATLAB
 
-Build the Rust static library as above. With a configured C compiler in MATLAB, run this line from the
-repository root on a Unix host:
+Build the Rust library as above. In MATLAB, configure a C compiler and run this Unix command from the root:
 
 ```sh
 mex -R2017b -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -outdir target/matlab -output ricemath_cheb_mex
@@ -49,9 +48,8 @@ On Windows, use the Rust `.lib` and the host compiler's link options.
 
 ## API
 
-The table lists every public function. Numeric C exports also have an `_f32` variant.
-Both variants map to the same MATLAB call. `rm_cheb_version` has no precision suffix.
-See [the C API](c-api.md) for numerical limits and input rules.
+Numeric C exports also have an `_f32` variant for the same MATLAB call; `rm_cheb_version` has no suffix.
+The table lists all functions. See [the C API](c-api.md) for numerical limits and input rules.
 
 Inputs must be full real `double` or `single` arrays. Any `single` input selects f32 and `single` output;
 otherwise the output is `double`. MATLAB names have no `_f32` suffix.

@@ -9,6 +9,10 @@ function test_replay()
     [status, text] = system('target/debug/examples/fixture_results --matlab-samples');
     assert(status, 0, 'native callback sample producer failed');
     samples = strsplit(strtrim(text), '\n');
+    [status, text] = system('target/debug/examples/fixture_results --matlab-details');
+    assert(status, 0, 'native error detail producer failed');
+    details = strsplit(strtrim(text), '\n');
+    assert(numel(details), numel(lines) - 1);
     failures = {};
     seen = {};
     count = 0;
@@ -29,7 +33,7 @@ function test_replay()
         counts(1 + strcmp(f{2}, 'f32')) = counts(1 + strcmp(f{2}, 'f32')) + 1;
         seen{end + 1} = [f{2} ':' f{3}];
         try
-            replay_record(f, samples);
+            replay_record(f, samples, details{count});
         catch err
             failures{end + 1} = sprintf('line %d %s %s: %s', k, f{3}, f{4}, err.message);
         end
@@ -51,7 +55,7 @@ function test_replay()
     assert(isempty(failures), '%d replay differences', numel(failures));
 end
 
-function replay_record(f, samples)
+function replay_record(f, samples, detail)
     % Decode the native argument order into the public wrapper arguments.
     a = decode(f{6});
     if strcmp(f{2}, 'f32')
@@ -106,6 +110,27 @@ function replay_record(f, samples)
         end
         assert(err.field, field);
         assert(isempty(out));
+        check_detail(err, detail);
+    end
+end
+
+function check_detail(err, text)
+    % Compare all C detail members with the independently mapped core error.
+    fields = strsplit(text, '\t', 'collapsedelimiters', false);
+    assert(numel(fields), 6);
+    assert(err.status, str2double(fields{1}));
+    assert(err.code, err.status);
+    assert(err.position, floor(err.status / 256) - 1);
+    assert(err.set, str2double(fields{2}));
+    assert(err.reason, fields{5});
+    assert(err.message, fields{6});
+    names = {'expected', 'found', 'index', 'expected_value', 'found_value'};
+    for k = 1:numel(names)
+        present = bitand(err.set, 2^(k - 1)) ~= 0;
+        assert(isfield(err, names{k}), present);
+        if present
+            assert(err.(names{k}), uint64(str2double(fields{k + 2})));
+        end
     end
 end
 

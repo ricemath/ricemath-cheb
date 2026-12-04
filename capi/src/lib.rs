@@ -241,6 +241,8 @@ unsafe fn write<'a, T: Float>(s: RmChebSliceMut<T>, name: &'static str) -> Bound
 fn error_code(kind: i32, name: &str, args: &[&str]) -> i32 {
     let name = if matches!(name, "a" | "b") && args.contains(&"interval") {
         "interval"
+    } else if args.starts_with(&["f", "g"]) {
+        match name { "a" => "f", "b" => "g", _ => name }
     } else {
         name
     };
@@ -546,6 +548,45 @@ unsafe fn between<T: Float>(
     // SAFETY: the export caller guarantees valid scalar storage.
     unsafe { scalar(out, value) }
 }
+type ConstructRoutine<T> = fn(&[T], &[T], &mut [T], &mut [T]) -> Core;
+unsafe fn construct_series<T: Float>(
+    f: ConstructRoutine<T>,
+    a: RmChebSlice<T>,
+    b: RmChebSlice<T>,
+    coeffs: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
+    names: (&'static str, &'static str),
+) -> Boundary {
+    // SAFETY: the caller guarantees live input storage.
+    let a = unsafe { read(a, names.0)? };
+    // SAFETY: the caller guarantees live input storage.
+    let b = unsafe { read(b, names.1)? };
+    // SAFETY: the caller guarantees writable storage disjoint from the inputs.
+    let coeffs = unsafe { write(coeffs, "coeffs")? };
+    // SAFETY: the caller guarantees writable storage disjoint from the other arrays.
+    let work = unsafe { write(work, "work")? };
+    f(a, b, coeffs, work).map_err(Into::into)
+}
+unsafe fn extrema<T: Float>(
+    f: fn(Interval<T>, &[T], &mut [T]) -> Core<[T; 4]>,
+    interval: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    out: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the caller guarantees writable output storage.
+    let out = unsafe { write(out, "out")? };
+    if out.len() != 4 {
+        return Err(Error::LengthMismatch { name: "out", expected: 4, found: out.len() }.into());
+    }
+    // SAFETY: the caller guarantees live input storage disjoint from the output.
+    let coeffs = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the caller guarantees writable work storage disjoint from other arrays.
+    let work = unsafe { write(work, "work")? };
+    let result = f(Interval::new(interval.a, interval.b)?, coeffs, work)?;
+    out.copy_from_slice(&result);
+    Ok(())
+}
 macro_rules! more_exports {
     ($name:ident, $single:ident, $helper:ident, $core:path, ($($arg:ident : $kind:ident),*) $(, $names:expr)?) => {
         more_exports!(@one $name, f64, $helper, $core, ($($arg:$kind),*) $(, $names)?);
@@ -588,6 +629,11 @@ fn c_closure<T>(
         unsafe { f(t, ctx) }
     }
 }
+more_exports!(rm_cheb_barycentric_derivative, rm_cheb_barycentric_derivative_f32, interpolate, ricemath_cheb::barycentric::barycentric_derivative, (values:S, x:V, out:O));
+more_exports!(rm_cheb_barycentric_derivative_first, rm_cheb_barycentric_derivative_first_f32, interpolate, ricemath_cheb::barycentric::barycentric_derivative_first, (values:S, x:V, out:O));
+more_exports!(rm_cheb_series_extrema, rm_cheb_series_extrema_f32, extrema, ricemath_cheb::roots::series_extrema, (interval:I, coeffs:S, out:M, work:M));
+more_exports!(rm_cheb_series_quotient, rm_cheb_series_quotient_f32, construct_series, ricemath_cheb::construct::series_quotient, (a:S, b:S, coeffs:M, work:M), ("a", "b"));
+more_exports!(rm_cheb_series_compose, rm_cheb_series_compose_f32, construct_series, ricemath_cheb::construct::series_compose, (f:S, g:S, coeffs:M, work:M), ("f", "g"));
 unsafe fn apply_fn<T, F, R>(
     interval: RmChebInterval<T>,
     coeffs: RmChebSliceMut<T>,
@@ -913,6 +959,76 @@ mod tests {
             unsafe { $call }
         }};
     }
+    macro_rules! added_cases {
+        ($test:ident, $t:ty, $bd:ident, $bf:ident, $ext:ident, $quot:ident, $comp:ident) => {
+            #[test]
+            fn $test() {
+                // Given polynomial samples, C returns the core derivative bits.
+                let mut detail = dirty_detail();
+                for (c, r, first) in [
+                    ($bd, ricemath_cheb::barycentric::barycentric_derivative::<$t>, false),
+                    ($bf, ricemath_cheb::barycentric::barycentric_derivative_first::<$t>, true),
+                ] {
+                    let mut nodes: [$t; 3] = [0.0; 3];
+                    if !first {
+                        ricemath_cheb::chebyshev_points_second(&mut nodes).unwrap();
+                    } else {
+                        ricemath_cheb::chebyshev_points_first(&mut nodes).unwrap();
+                    }
+                    let values = nodes.map(|x| x * x);
+                    for x in nodes.into_iter().chain([0.234_375]) {
+                        let mut out: $t = 99.0;
+                        assert_eq!(call!(c(input(&values), x, &raw mut out, &raw mut detail)), 0);
+                        assert_eq!(out.to_bits(), r(&values, x).unwrap().to_bits());
+                        assert_eq!(detail, zero_detail());
+                    }
+                    let mut out: $t = 99.0;
+                    assert_eq!(call!(c(input(&[]), 0.0, &raw mut out, &raw mut detail)), 261);
+                    assert_eq!(detail.code, 261);
+                    detail_text(&detail.field, "values");
+                    assert_eq!(out, 99.0);
+                    assert_eq!(call!(c(input(&values), 0.0, ptr::null_mut(), &raw mut detail)), 775);
+                    detail_text(&detail.field, "out");
+                }
+                // Given T2, extrema preserve all four result bits and reject invalid storage.
+                let iv = RmChebInterval { a: -1.0, b: 1.0 };
+                let coeffs: [$t; 3] = [0.0, 0.0, 1.0];
+                let mut out: [$t; 4] = [99.0; 4];
+                let mut work: [$t; 32] = [0.0; 32];
+                let expected = ricemath_cheb::roots::series_extrema(Interval::unit(), &coeffs, &mut work).unwrap();
+                assert_eq!(call!($ext(iv, input(&coeffs), output(&mut out), output(&mut work), &raw mut detail)), 0);
+                assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                out.fill(99.0);
+                assert_eq!(call!($ext(iv, input(&coeffs), output(&mut out), output(&mut []), &raw mut detail)), 1028);
+                assert_eq!(detail.code, 1028);
+                detail_text(&detail.field, "work");
+                assert_eq!(out, [99.0; 4]);
+                assert_eq!(call!($ext(iv, input(&coeffs), RmChebSliceMut { ptr: ptr::null_mut(), len: 4 }, output(&mut work), &raw mut detail)), 775);
+                detail_text(&detail.field, "out");
+                // Given the core examples, constructed coefficients preserve each bit.
+                for (c, r, a, b) in [
+                    ($quot, ricemath_cheb::construct::series_quotient::<$t>, [0.0, 1.0], [2.0, 0.0]),
+                    ($comp, ricemath_cheb::construct::series_compose::<$t>, [0.0, 1.0], [0.0, 1.0]),
+                ] {
+                    let mut expected: [$t; 2] = [0.0; 2];
+                    let mut out: [$t; 2] = [99.0; 2];
+                    r(&a, &b, &mut expected, &mut work).unwrap();
+                    assert_eq!(call!(c(input(&a), input(&b), output(&mut out), output(&mut work), &raw mut detail)), 0);
+                    assert_eq!(out.map(<$t>::to_bits), expected.map(<$t>::to_bits));
+                    assert_eq!(detail, zero_detail());
+                    out.fill(99.0);
+                    assert_eq!(call!(c(input(&a), input(&b), output(&mut out), output(&mut []), &raw mut detail)), 1028);
+                    assert_eq!(detail.code, 1028);
+                    detail_text(&detail.field, "work");
+                    assert_eq!(out, [99.0; 2]);
+                    assert_eq!(call!(c(input(&a), input(&b), RmChebSliceMut { ptr: ptr::null_mut(), len: 2 }, output(&mut work), &raw mut detail)), 775);
+                    detail_text(&detail.field, "coeffs");
+                }
+            }
+        };
+    }
+    added_cases!(added_f64, f64, rm_cheb_barycentric_derivative, rm_cheb_barycentric_derivative_first, rm_cheb_series_extrema, rm_cheb_series_quotient, rm_cheb_series_compose);
+    added_cases!(added_f32, f32, rm_cheb_barycentric_derivative_f32, rm_cheb_barycentric_derivative_first_f32, rm_cheb_series_extrema_f32, rm_cheb_series_quotient_f32, rm_cheb_series_compose_f32);
     fn dirty_detail() -> RmChebErrorDetail {
         RmChebErrorDetail {
             code: -1,

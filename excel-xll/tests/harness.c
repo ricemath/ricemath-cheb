@@ -1,5 +1,4 @@
 /* Copyright (c) 2026 Kevin J. Rice */
-#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
 #include <minwindef.h>
@@ -8,6 +7,7 @@
 #include <winnls.h>
 #include <stringapiset.h>
 #include <wchar.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,7 +29,7 @@ static const char *const types[] = {
 static void check(int ok) { if (!ok) { ++failures; } }
 static int equals(const XLOPER12 *value, const char *text)
 {
-    size_t len = strlen(text);
+    size_t len = strlen(text); // NOLINT(misc-include-cleaner): MinGW supplies size_t through the included stddef.h.
     if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != len) { return 0; }
     for (size_t i = 0; i < len; ++i) { if (value->val.str[i + 1] != (XCHAR)(unsigned char)text[i]) { return 0; } }
     return 1;

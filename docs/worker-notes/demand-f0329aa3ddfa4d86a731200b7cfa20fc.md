@@ -8,3 +8,4 @@ Record the result and any limits for the owner and launcher.
 2026-12-04: Focused cross build passes with static GCC runtime. XLL clang-tidy/cppcheck and the full gate are running. Test Wine with an explicit writable XDG_RUNTIME_DIR.
 2026-12-04: The XLL now imports only Windows system DLLs. Clang-tidy found size_t include ownership errors; include stddef.h before Windows headers in both C files. Wine cannot create its server directory under the sandbox read-only /run path.
 2026-12-04: Include reordering did not fix clang-tidy include-cleaner. Identify the MinGW size_t declaration and apply a narrow fix. The full gate is still running.
+2026-12-04: Rust workspace tests passed. Include-cleaner still rejects size_t with stddef.h present; restore include order and add two exact, documented NOLINT exceptions permitted by AGENTS.md. Recheck XLL lint and the full gate.

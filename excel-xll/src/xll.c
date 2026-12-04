@@ -1,9 +1,9 @@
 /* Copyright (c) 2026 Kevin J. Rice */
-#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <math.h>
 #include <float.h>
@@ -15,7 +15,7 @@ static _Thread_local double values[4098];
 typedef int32_t (*BinaryCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 typedef int32_t (*UnaryCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
-static int read_array(XLOPER12 *arg, double *out, size_t *len)
+static int read_array(XLOPER12 *arg, double *out, size_t *len) // NOLINT(misc-include-cleaner): MinGW supplies size_t through the included stddef.h.
 {
     XLOPER12 coerced = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {arg, &type};

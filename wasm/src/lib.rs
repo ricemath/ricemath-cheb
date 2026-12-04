@@ -567,6 +567,57 @@ mod tests {
             same::<T>(18, args, &out[..n]);
         }
     }
+    fn extension_bits<T: Float>() {
+        use ricemath_cheb::{algebra, barycentric, calculus, construct, roots};
+        let iv = Interval::unit();
+        let c = [T::ONE, T::HALF, T::HALF];
+        let mut out = [T::ZERO; 3];
+        algebra::series_to_monomial(&c, &mut out, &mut [T::ZERO; 6]).unwrap();
+        same::<T>(23, &[1.0, 0.5, 0.5], &out);
+        same::<T>(
+            24,
+            &[-1.0, 1.0, 0.25, 1.0, 0.5, 0.5],
+            &[calculus::derivative_at(iv, &c, T::from_f64(0.25)).unwrap()],
+        );
+        calculus::derivative_n(iv, &c, 2, &mut out).unwrap();
+        same::<T>(25, &[-1.0, 1.0, 2.0, 1.0, 0.5, 0.5], &out);
+        same::<T>(
+            26,
+            &[-1.0, 1.0, -0.5, 0.25, 1.0, 0.5, 0.5],
+            &[calculus::integral_between(iv, &c, -T::HALF, T::from_f64(0.25)).unwrap()],
+        );
+        for (id, f) in [
+            (
+                27,
+                calculus::clenshaw_curtis_weights::<T> as fn(&mut [T]) -> _,
+            ),
+            (28, calculus::fejer_weights::<T>),
+        ] {
+            f(&mut out).unwrap();
+            same::<T>(id, &[3.0], &out);
+        }
+        same::<T>(
+            29,
+            &[0.25, 1.0, 0.5, 0.5],
+            &[barycentric::barycentric_derivative(&c, T::from_f64(0.25)).unwrap()],
+        );
+        same::<T>(
+            30,
+            &[0.25, 1.0, 0.5, 0.5],
+            &[barycentric::barycentric_derivative_first(&c, T::from_f64(0.25)).unwrap()],
+        );
+        let e = roots::series_extrema(iv, &c, &mut [T::ZERO; 11]).unwrap();
+        same::<T>(31, &[-1.0, 1.0, 1.0, 0.5, 0.5], &e);
+        construct::series_quotient(&c, &[T::TWO], &mut out, &mut [T::ZERO; 6]).unwrap();
+        same::<T>(32, &[3.0, 3.0, 1.0, 0.5, 0.5, 2.0], &out);
+        construct::series_compose(&c, &[T::ZERO, T::ONE], &mut out, &mut [T::ZERO; 6]).unwrap();
+        same::<T>(33, &[3.0, 3.0, 1.0, 0.5, 0.5, 0.0, 1.0], &out);
+    }
+    #[test]
+    fn extensions_match_core_bits() {
+        extension_bits::<f64>();
+        extension_bits::<f32>();
+    }
     #[test]
     fn calculus_algebra_roots_f64() {
         calculus_algebra_roots::<f64>();

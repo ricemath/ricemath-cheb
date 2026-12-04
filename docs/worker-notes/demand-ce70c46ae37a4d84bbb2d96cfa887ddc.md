@@ -4,3 +4,4 @@ Keep the document checks and example output intact. Run the XLL checks and proje
 Reused invoke() for all four document examples; reflowed guide prose to reduce the added-line count.
 The repair is below 400 added lines. The full gate is running; next check the Wine example mismatch failure.
 The first gate stopped at a read-only staticcheck cache. Restarted with XDG_CACHE_HOME under target/.
+- 2026-12-04T14:51:01Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: README.md, docs/excel-xll.md, docs/worker-notes/demand-ce70c46ae37a4d84bbb2d96cfa887ddc.md, excel-xll/tests/docs.c, excel-xll/tests/harness.c.

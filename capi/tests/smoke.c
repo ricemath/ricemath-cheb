@@ -130,7 +130,6 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(a[0] == 2); \
     CHECK(API(fejer_weights, S)(OUT(a, 1), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2); \
-<<<<<<< HEAD
     CHECK(API(barycentric_derivative, S)(IN(rhs, 1), 0, &y, NULL) == RM_CHEB_OK); \
     CHECK(y == 0); \
     CHECK(API(barycentric_derivative, S)(IN(NULL, 0), 0, &y, NULL) == 261); \
@@ -146,7 +145,6 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(API(series_compose, S)(IN(rhs, 1), IN(zero, 1), OUT(a, 1), OUT(work, 4), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 3); \
     CHECK(API(series_compose, S)(IN(rhs, 1), IN(rhs, 1), OUT(a, 1), OUT(work, 4), NULL) == 513); \
-=======
     CHECK(API(series_quotient, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
     CHECK(fabs((double)a[0] - 1.0 / 3.0) < 1e-6 && fabs((double)a[1] - 2.0 / 3.0) < 1e-6); \
     CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 0), OUT(a, 2), OUT(work, 4), NULL) == 517); \
@@ -155,7 +153,6 @@ static void JOIN(calculus_and_algebra, S)(void) \
     rhs[0] = 0; \
     CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 1 && a[1] == 0); \
->>>>>>> origin/dev-001
 } \
 static void JOIN(eigenvalues_and_roots, S)(void) \
 { \

@@ -8,7 +8,7 @@ function test_replay()
     lines = strsplit(strtrim(fileread(path)), '\n');
     [status, text] = system('target/debug/examples/fixture_results --matlab-samples');
     assert(status, 0, 'native callback sample producer failed');
-    samples = strsplit(strtrim(text), '\n');
+    samples = sample_functions(text);
     [status, text] = system('target/debug/examples/fixture_results --matlab-details');
     assert(status, 0, 'native error detail producer failed');
     details = strsplit(strtrim(text), '\n');
@@ -144,18 +144,28 @@ function values = decode(text)
     end
 end
 
+function samples = sample_functions(text)
+    % Decode each native sample once, then share it across fixture calls.
+    columns = textscan(text, '%d %d %s %s');
+    inputs = hex2num(char(columns{3}));
+    outputs = hex2num(char(columns{4}));
+    samples = cell(2, 9);
+    for precision = 0:1
+        for index = 0:8
+            rows = columns{1} == precision & columns{2} == index;
+            keys = typecast(inputs(rows), 'uint64');
+            values = outputs(rows);
+            samples{precision + 1, index + 1} = @(t) lookup_sample(t, keys, values);
+        end
+    end
+end
+
 function fun = sample_function(name, precision, samples)
     % Use native sample bits; only the C library computes the wrapper result.
     names = {'const3', 'line', 'poly5', 'exp', 'runge', 'nearpole', 'abs', 'osc', 'nan'};
-    index = find(strcmp(names, name)) - 1;
+    index = find(strcmp(names, name));
     assert(isscalar(index), 'unknown fixture callback');
-    prefix = sprintf('%d %d ', strcmp(precision, 'f32'), index);
-    rows = samples(strncmp(samples, prefix, numel(prefix)));
-    pairs = cellfun(@(s) strsplit(s), rows, 'uniformoutput', false);
-    inputs = cellfun(@(p) hex2num(p{3}), pairs);
-    outputs = cellfun(@(p) hex2num(p{4}), pairs);
-    keys = typecast(inputs, 'uint64');
-    fun = @(t) lookup_sample(t, keys, outputs);
+    fun = samples{1 + strcmp(precision, 'f32'), index};
 end
 
 function y = lookup_sample(t, keys, outputs)

@@ -114,6 +114,21 @@ static XLOPER12 case_a;
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF
+/* Given invalid sizes and interval ends, when called, then UDFs return numeric errors. */
+static void check_edges(HMODULE module)
+{
+    LOAD(T_points, points, "xll_chebyshev_points_first"); LOAD(T_nth, nth, "xll_derivative_n");
+    LOAD(T_calculus, integral, "xll_integral"); LOAD(T_eigen, eigen, "xll_hessenberg_eigenvalues");
+    LOAD(T_between, between, "xll_integral_between");
+    if (points == NULL || nth == NULL || integral == NULL || eigen == NULL || between == NULL) { return; }
+    check(points(0)->val.err == xlerrNum); check(points(1.5)->val.err == xlerrNum); check(points(4098)->val.err == xlerrNum);
+    check(nth(0, 2, &case_a, -1, 4)->val.err == xlerrNum); check(nth(0, 2, &case_a, 1.5, 4)->val.err == xlerrNum);
+    check(same(nth(0, 2, &case_a, 0, 4), case_expected, 4, 0));
+    check(integral(0, 2, &case_a, 4)->val.err == xlerrNum); check(integral(2, 0, &case_a, 5)->val.err == xlerrNum);
+    check(eigen(&case_a, 3)->val.err == xlerrNum); check(eigen(&case_a, 257)->val.err == xlerrNum);
+    check(rm_cheb_integral_between(case_interval, case_input, 2, 0, case_output, NULL) == 0);
+    check(same(between(0, 2, &case_a, 2, 0), case_output, 1, 0));
+}
 int main(int argc, char **argv)
 {
     wchar_t path[1024];
@@ -134,6 +149,7 @@ int main(int argc, char **argv)
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
     check(manager(&query)->xltype == xltypeStr);
     case_a = a;
+    check_edges(module);
 #define UDF(name, id, shape, help) test_##name(module);
 #include "udf_list.h"
 #undef UDF

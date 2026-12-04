@@ -11,3 +11,4 @@ Record the result and any limits for the owner and launcher.
 2026-12-04: Rust workspace tests passed. Include-cleaner still rejects size_t with stddef.h present; restore include order and add two exact, documented NOLINT exceptions permitted by AGENTS.md. Recheck XLL lint and the full gate.
 2026-12-04: Static GCC linking removes the missing compiler DLL dependency. Full gate passed Rust, no_std, C smoke (593 checks), and wasm replay (4275 equal-bit calls); other language checks continue.
 2026-12-04: Focused XLL cross build, clang-tidy, and cppcheck pass. Wine startup fails before loading either binary because /run/user/1001/wine is read-only. Full gate stopped at the staticcheck cache; rerun with caches under target/.
+2026-12-04: The lint baseline rejects any new suppression, so remove both exceptions. Use Windows SIZE_T with its direct basetsd.h header in the Windows-only C files; recheck compile and lint without exceptions.

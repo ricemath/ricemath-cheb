@@ -8,3 +8,4 @@ Baseline replay failed with 611 differences across 5,077 records in 32.654 secon
 All four error test blocks pass. Started the full gate while replay runs; replay style, lint, and metrics pass.
 Replay fell to four differences in 37.580 seconds: MEX rejected oversized quadrature lengths before C. Bounded allocation now lets C return the detail. Added both-form regression checks and fixed producer clippy errors.
 The bounded-allocation regression and full replay are running. Native callback capture has 3,670 unique samples. Restarted the full gate after the lint fixes.
+The second gate passes Rust formatting and clippy. MATLAB style, lint, and metrics pass with no new exceptions. Review confirms five changed paths, including the required notes and authorized native producer.

@@ -711,6 +711,40 @@ mod tests {
         mem::{offset_of, size_of},
         ptr,
     };
+
+    fn check_byte_length_bound<T: Float>(value: T) {
+        let ptr = ptr::from_ref(&value);
+        let max_len = isize::MAX as usize / size_of::<T>();
+        // check only inspects the pointer and length. It does not form a slice.
+        // Given a nonnull pointer, lengths up to the byte bound must pass.
+        assert!(check(ptr, max_len - 1, "coeffs").is_ok());
+        assert!(check(ptr, max_len, "coeffs").is_ok());
+        // When the length exceeds the bound, the helper must report the field and reason.
+        assert!(matches!(
+            check(ptr, max_len + 1, "coeffs"),
+            Err(Failure::Core(Error::InvalidInput {
+                name: "coeffs",
+                reason: "is too long",
+            }))
+        ));
+        // Null is valid only for an empty slice, including at the byte bound.
+        assert!(check::<T>(ptr::null(), 0, "coeffs").is_ok());
+        assert!(matches!(
+            check::<T>(ptr::null(), max_len, "coeffs"),
+            Err(Failure::Null("coeffs"))
+        ));
+    }
+
+    #[test]
+    fn check_byte_length_bound_f64() {
+        check_byte_length_bound(0.0_f64);
+    }
+
+    #[test]
+    fn check_byte_length_bound_f32() {
+        check_byte_length_bound(0.0_f32);
+    }
+
     #[test]
     fn error_detail_layout() {
         assert_eq!(size_of::<RmChebErrorDetail>(), 208);

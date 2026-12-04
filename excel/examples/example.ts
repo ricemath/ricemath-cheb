@@ -39,7 +39,9 @@ export function digits(value: number): string {
   const parts = abs.toExponential(11).split("e");
   const mantissa = parts[0] ?? "0";
   const exponent = Number(parts[1] ?? "0");
-  if (exponent >= -4 && exponent < 12) return sign + trimFixed(fixedFromScientific(mantissa, exponent));
+  if (exponent >= -4 && exponent < 12) {
+    return sign + trimFixed(fixedFromScientific(mantissa, exponent));
+  }
   const exp = String(Math.abs(exponent)).padStart(2, "0");
   return `${sign}${trimFixed(mantissa)}e${exponent < 0 ? "-" : "+"}${exp}`;
 }

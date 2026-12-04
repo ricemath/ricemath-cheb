@@ -11,3 +11,4 @@ The standard lint gate now passes with the unchanged exception count. The replay
 Native C compiled the document comparator and accepted the guide block. Four separate mutations, one per example line, all failed with the first differing line printed. I fixed the C11 const array conversion without a lint exception.
 The guide has all 27 function rows and the required unsigned install text. README differs from the dependency head by the one requested bullet. The existing replay code is preserved exactly.
 GCC, cppcheck, and clang-tidy pass for the final C code. The native comparator mutation checks pass. The full gate has reached Rust tests; all tests reported so far pass.
+The direct git diff confirms README has one added line and no removed line. A git-show based byte check was affected by the environment output filter, so it was not a valid comparison. All 27 table rows and the unchanged replay source were checked again.

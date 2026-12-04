@@ -22,7 +22,9 @@ function copy(): string {
 await test("Given JSDoc, when checked, then 32 scalar and matrix functions match", (): void => {
   assert.equal(run(root, "functions-json", "--check").status, 0);
   const text = read(resolve(root, "excel/generated/functions.json"));
-  const metadata = JSON.parse(text) as { functions: { id: string; result: { dimensionality: string } }[] };
+  const metadata = JSON.parse(text) as {
+    functions: { id: string; result: { dimensionality: string } }[];
+  };
   assert.equal(metadata.functions.length, 32);
   assert.ok(metadata.functions.some((fn): boolean => fn.result.dimensionality === "matrix"));
   assert.ok(metadata.functions.some((fn): boolean => fn.result.dimensionality === "scalar"));
@@ -70,6 +72,9 @@ await test("Given runtime map, when loaded, then every metadata id has one funct
   const metadata = JSON.parse(read(resolve(root, "excel/generated/functions.json"))) as {
     functions: { id: string }[];
   };
-  assert.deepEqual(Object.keys(functions).sort(), metadata.functions.map((fn): string => fn.id).sort());
+  assert.deepEqual(
+    Object.keys(functions).sort(),
+    metadata.functions.map((fn): string => fn.id).sort(),
+  );
   assert.ok(Object.values(functions).every((fn): boolean => typeof fn === "function"));
 });

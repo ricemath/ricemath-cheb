@@ -78,7 +78,15 @@ export function series_from_monomial(a: number[][], out: number): number[][] {
 
 function endpoints(interval: number[][]): [number, number] {
   const values = interval.flat();
-  if (values.length !== 2) throw new ChebError(STATUS.LENGTH_MISMATCH, "length_mismatch", "interval", "two endpoints", 2, values.length);
+  if (values.length !== 2)
+    throw new ChebError(
+      STATUS.LENGTH_MISMATCH,
+      "length_mismatch",
+      "interval",
+      "two endpoints",
+      2,
+      values.length,
+    );
   return [values[0] ?? NaN, values[1] ?? NaN];
 }
 /**
@@ -89,7 +97,11 @@ function endpoints(interval: number[][]): [number, number] {
  * @returns Power coefficients as a column, in input units.
  */
 export function series_to_monomial(coeffs: number[][], out: number): number[][] {
-  return call(() => { const v = coeffs.flat(); length(out, v.length); return column(engine().f64.seriesToMonomial(v)); });
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length);
+    return column(engine().f64.seriesToMonomial(v));
+  });
 }
 /**
  * Forms the first derivative series.
@@ -100,7 +112,11 @@ export function series_to_monomial(coeffs: number[][], out: number): number[][] 
  * @returns Coefficients as a column, in p/t units.
  */
 export function derivative(interval: number[][], coeffs: number[][], out: number): number[][] {
-  return call(() => { const v = coeffs.flat(); length(out, v.length); return column(engine().f64.derivative(...endpoints(interval), v)); });
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length);
+    return column(engine().f64.derivative(...endpoints(interval), v));
+  });
 }
 /**
  * Forms the integral series, zero at the left endpoint.
@@ -111,7 +127,11 @@ export function derivative(interval: number[][], coeffs: number[][], out: number
  * @returns Coefficients as a column, in p*t units.
  */
 export function integral(interval: number[][], coeffs: number[][], out: number): number[][] {
-  return call(() => { const v = coeffs.flat(); length(out, v.length + 1, 4098); return column(engine().f64.integral(...endpoints(interval), v)); });
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length + 1, 4098);
+    return column(engine().f64.integral(...endpoints(interval), v));
+  });
 }
 /**
  * Integrates over the full interval.
@@ -143,7 +163,12 @@ export function derivative_at(interval: number[][], coeffs: number[][], t: numbe
  * @param v Finite end in interval units; reversed limits change sign.
  * @returns Scalar integral in p*t units.
  */
-export function integral_between(interval: number[][], coeffs: number[][], u: number, v: number): number {
+export function integral_between(
+  interval: number[][],
+  coeffs: number[][],
+  u: number,
+  v: number,
+): number {
   return call(() => engine().f64.integralBetween(...endpoints(interval), coeffs.flat(), u, v));
 }
 /**
@@ -175,7 +200,9 @@ export function roots(interval: number[][], coeffs: number[][]): number[][] {
  * @returns One row [t_min, min, t_max, max], coordinate and input units.
  */
 export function series_extrema(interval: number[][], coeffs: number[][]): number[][] {
-  return call(() => [Array.from(engine().f64.seriesExtrema(...endpoints(interval), coeffs.flat()))]);
+  return call(() => [
+    Array.from(engine().f64.seriesExtrema(...endpoints(interval), coeffs.flat())),
+  ]);
 }
 /**
  * Forms the derivative of order m.
@@ -186,8 +213,18 @@ export function series_extrema(interval: number[][], coeffs: number[][]): number
  * @param out Output count; integer equal to the input count, 1 to 4097.
  * @returns Coefficients as a column in p/t^m units.
  */
-export function derivative_n(interval: number[][], coeffs: number[][], m: number, out: number): number[][] {
-  return call(() => { const v = coeffs.flat(); length(m + 1, undefined, 16777217); length(out, v.length); return column(engine().f64.derivativeN(...endpoints(interval), v, m)); });
+export function derivative_n(
+  interval: number[][],
+  coeffs: number[][],
+  m: number,
+  out: number,
+): number[][] {
+  return call(() => {
+    const v = coeffs.flat();
+    length(m + 1, undefined, 16777217);
+    length(out, v.length);
+    return column(engine().f64.derivativeN(...endpoints(interval), v, m));
+  });
 }
 /**
  * Makes second-kind quadrature weights on [-1, 1].
@@ -301,7 +338,11 @@ export function barycentric_derivative_first(values: number[][], x: number): num
  * @returns Values as a column in input units.
  */
 export function values_to_coeffs(values: number[][], out: number): number[][] {
-  return call(() => { const v = values.flat(); length(out, v.length); return column(engine().f64.valuesToCoeffs(v)); });
+  return call(() => {
+    const v = values.flat();
+    length(out, v.length);
+    return column(engine().f64.valuesToCoeffs(v));
+  });
 }
 /**
  * Transforms second-kind samples and coefficients.
@@ -311,7 +352,11 @@ export function values_to_coeffs(values: number[][], out: number): number[][] {
  * @returns Values as a column in input units.
  */
 export function coeffs_to_values(coeffs: number[][], out: number): number[][] {
-  return call(() => { const v = coeffs.flat(); length(out, v.length); return column(engine().f64.coeffsToValues(v)); });
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length);
+    return column(engine().f64.coeffsToValues(v));
+  });
 }
 /**
  * Transforms first-kind samples and coefficients.
@@ -321,7 +366,11 @@ export function coeffs_to_values(coeffs: number[][], out: number): number[][] {
  * @returns Values as a column in input units.
  */
 export function values_first_to_coeffs(values: number[][], out: number): number[][] {
-  return call(() => { const v = values.flat(); length(out, v.length); return column(engine().f64.valuesFirstToCoeffs(v)); });
+  return call(() => {
+    const v = values.flat();
+    length(out, v.length);
+    return column(engine().f64.valuesFirstToCoeffs(v));
+  });
 }
 /**
  * Transforms first-kind samples and coefficients.
@@ -331,7 +380,11 @@ export function values_first_to_coeffs(values: number[][], out: number): number[
  * @returns Values as a column in input units.
  */
 export function coeffs_to_values_first(coeffs: number[][], out: number): number[][] {
-  return call(() => { const v = coeffs.flat(); length(out, v.length); return column(engine().f64.coeffsToValuesFirst(v)); });
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length);
+    return column(engine().f64.coeffsToValuesFirst(v));
+  });
 }
 /**
  * Finds eigenvalues of an upper Hessenberg matrix.
@@ -341,7 +394,11 @@ export function coeffs_to_values_first(coeffs: number[][], out: number): number[
  * @returns Eigenvalues as rows [re, im], in matrix units.
  */
 export function hessenberg_eigenvalues(h: number[][], n: number): number[][] {
-  return call(() => { length(n, undefined, 256); const v = engine().f64.hessenbergEigenvalues(h.flat(), n); return Array.from(v.re, (re: number, i: number): number[] => [re, v.im[i] ?? NaN]); });
+  return call(() => {
+    length(n, undefined, 256);
+    const v = engine().f64.hessenbergEigenvalues(h.flat(), n);
+    return Array.from(v.re, (re: number, i: number): number[] => [re, v.im[i] ?? NaN]);
+  });
 }
 /**
  * Samples a/b on second-kind points; b must have no zero.

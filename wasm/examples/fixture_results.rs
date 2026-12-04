@@ -305,74 +305,143 @@ impl Replay {
 }
 
 fn extra<T: Float>(state: &mut Replay, sink: &mut impl Write) -> Outcome<()> {
-    for base in ["monomial", "calculus2", "quad_weights", "bary_derivative", "extrema", "quotient_compose"] {
-        let path = format!("{}/../tests/data/{base}{}.tsv", env!("CARGO_MANIFEST_DIR"), state.suffix);
+    for base in [
+        "monomial",
+        "calculus2",
+        "quad_weights",
+        "bary_derivative",
+        "extrema",
+        "quotient_compose",
+    ] {
+        let path = format!(
+            "{}/../tests/data/{base}{}.tsv",
+            env!("CARGO_MANIFEST_DIR"),
+            state.suffix
+        );
         let text = std::fs::read_to_string(path)?;
-        for (line, text) in text.lines().enumerate().filter(|(_, s)| !s.starts_with('#')) {
+        for (line, text) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, s)| !s.starts_with('#'))
+        {
             let f: Vec<_> = text.split('\t').collect();
             let list = |s: &str| -> Outcome<Vec<f64>> {
-                if s.is_empty() || s == "-" { return Ok(vec![]); }
-                s.split(',').map(|x| Ok(T::from_f64(x.parse()?).to_f64())).collect()
+                if s.is_empty() || s == "-" {
+                    return Ok(vec![]);
+                }
+                s.split(',')
+                    .map(|x| Ok(T::from_f64(x.parse()?).to_f64()))
+                    .collect()
             };
             let number = |s: &str| -> Outcome<f64> { Ok(T::from_f64(s.parse()?).to_f64()) };
             let mut calls = Vec::new();
             match base {
                 "monomial" => {
-                    let id = match f[0] { "series_multiply_x" => 21, "series_from_monomial" => 22, _ => 23 };
+                    let id = match f[0] {
+                        "series_multiply_x" => 21,
+                        "series_from_monomial" => 22,
+                        _ => 23,
+                    };
                     let a = if f[1] == "error" {
-                        if f[2] == "empty" { vec![] } else { vec![f64::NAN] }
-                    } else { list(f[1])? };
+                        if f[2] == "empty" {
+                            vec![]
+                        } else {
+                            vec![f64::NAN]
+                        }
+                    } else {
+                        list(f[1])?
+                    };
                     calls.push((id, a));
                 }
                 "calculus2" => {
                     let mut a = vec![number(f[1])?, number(f[2])?];
                     let id = match f[0] {
-                        "derivative_at" => { a.push(number(f[4])?); 24 }
-                        "derivative_n" => { a.push(f[6].parse()?); 25 }
-                        _ => { a.extend([number(f[4])?, number(f[5])?]); 26 }
+                        "derivative_at" => {
+                            a.push(number(f[4])?);
+                            24
+                        }
+                        "derivative_n" => {
+                            a.push(f[6].parse()?);
+                            25
+                        }
+                        _ => {
+                            a.extend([number(f[4])?, number(f[5])?]);
+                            26
+                        }
                     };
-                    a.extend(list(f[3])?); calls.push((id, a));
+                    a.extend(list(f[3])?);
+                    calls.push((id, a));
                 }
                 "quad_weights" => {
-                    for id in [27, 28] { calls.push((id, vec![f[1].parse()?])); }
+                    for id in [27, 28] {
+                        calls.push((id, vec![f[1].parse()?]));
+                    }
                 }
                 "extrema" => {
-                    calls.push((31, [vec![number(f[1])?, number(f[2])?], list(f[3])?].concat()));
+                    calls.push((
+                        31,
+                        [vec![number(f[1])?, number(f[2])?], list(f[3])?].concat(),
+                    ));
                 }
                 "quotient_compose" => {
                     let a = list(f[1])?;
-                    calls.push((if f[0] == "series_quotient" {32} else {33},
-                        [vec![f[3].parse()?, as_number(a.len())?], a, list(f[2])?].concat()));
+                    calls.push((
+                        if f[0] == "series_quotient" { 32 } else { 33 },
+                        [vec![f[3].parse()?, as_number(a.len())?], a, list(f[2])?].concat(),
+                    ));
                 }
                 _ => {
                     for (first, id) in [(false, 29), (true, 30)] {
                         if f[0] == "error" {
                             for case in &f[1..] {
                                 let y = match *case {
-                                    "empty" => vec![], "large" => vec![0.0; 4098],
+                                    "empty" => vec![],
+                                    "large" => vec![0.0; 4098],
                                     "values_nan" | "order" => vec![f64::NAN],
-                                    "values_inf" => vec![f64::INFINITY], _ => vec![1.0],
+                                    "values_inf" => vec![f64::INFINITY],
+                                    _ => vec![1.0],
                                 };
-                                let x = if *case == "x_inf" { f64::INFINITY } else { f64::NAN };
+                                let x = if *case == "x_inf" {
+                                    f64::INFINITY
+                                } else {
+                                    f64::NAN
+                                };
                                 calls.push((id, [vec![x], y].concat()));
                             }
                         } else {
                             let offset = if first { 4 } else { 2 };
                             let y = list(f[offset])?;
                             let mut nodes = vec![T::ZERO; y.len()];
-                            if first { ricemath_cheb::chebyshev_points_first(&mut nodes)?; }
-                            else { ricemath_cheb::chebyshev_points_second(&mut nodes)?; }
-                            for q in f[offset+1].split(';') {
+                            if first {
+                                ricemath_cheb::chebyshev_points_first(&mut nodes)?;
+                            } else {
+                                ricemath_cheb::chebyshev_points_second(&mut nodes)?;
+                            }
+                            for q in f[offset + 1].split(';') {
                                 let x = q.split(',').next().ok_or("missing query")?;
-                                let x = if let Some(j) = x.strip_prefix('n') { nodes[j.parse::<usize>()?].to_f64() } else { number(x)? };
+                                let x = if let Some(j) = x.strip_prefix('n') {
+                                    nodes[j.parse::<usize>()?].to_f64()
+                                } else {
+                                    number(x)?
+                                };
                                 calls.push((id, [vec![x], y.clone()].concat()));
                             }
                         }
                     }
                 }
             }
-            let row = Row { columns: &[], fields: vec![] };
-            for request in calls { state.emit::<T>(&format!("{base}{}.tsv:{}", state.suffix, line+1), &row, request, sink)?; }
+            let row = Row {
+                columns: &[],
+                fields: vec![],
+            };
+            for request in calls {
+                state.emit::<T>(
+                    &format!("{base}{}.tsv:{}", state.suffix, line + 1),
+                    &row,
+                    request,
+                    sink,
+                )?;
+            }
         }
     }
     Ok(())

@@ -56,18 +56,23 @@ function replay_record(f)
     end
     name = f{3};
     switch name
-        case {'eval_series', 'barycentric_eval', 'barycentric_eval_first'}
+        case {'eval_series', 'barycentric_eval', 'barycentric_eval_first', ...
+              'barycentric_derivative', 'barycentric_derivative_first'}
             args = {a(2:end), a(1)};
         case 'eval_series_on'
             args = {a(1:2), a(4:end), a(3)};
-        case {'derivative', 'integral', 'definite_integral', 'roots'}
+        case {'derivative', 'integral', 'definite_integral', 'roots', 'series_extrema'}
             args = {a(1:2), a(3:end)};
         case 'series_add'
             n = double(a(1));
             args = {a(2:1 + n), a(2 + n:end)};
-        case 'series_multiply'
+        case {'series_multiply', 'series_quotient', 'series_compose'}
             n = double(a(2));
             args = {a(3:2 + n), a(3 + n:end), double(a(1))};
+        case {'derivative_at', 'derivative_n'}
+            args = {a(1:2), a(4:end), a(3)};
+        case 'integral_between'
+            args = {a(1:2), a(5:end), a(3), a(4)};
         case 'hessenberg_eigenvalues'
             args = {a(2:end), double(a(1))};
         case 'from_fn'

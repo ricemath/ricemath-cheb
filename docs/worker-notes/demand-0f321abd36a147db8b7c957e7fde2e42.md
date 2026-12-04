@@ -7,3 +7,4 @@ Perl perltidy also passes. Full gate is running through C lint; host has Octave 
 Gate passed C, JavaScript, Python, and shell lint; Rust tests are running. No source fix is needed so far.
 - 2026-12-04T05:17:31Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: capi/tests/smoke.c, docs/worker-notes/demand-0f321abd36a147db8b7c957e7fde2e42.md, perl/MANIFEST, perl/lib/Math/RiceMath/Cheb.pm, perl/lib/Math/RiceMath/Cheb/Error.pm, perl/lib/Math/RiceMath/Cheb/FFI.pm, perl/t/00-dist.t, perl/t/02-part2.t.
 Workspace and no_std Rust tests pass. Generator rejects an in-memory hand edit with a unified diff. Gate now checks documentation and bindings.
+Gate stopped at Go staticcheck: default cache is read-only. Retry with XDG_CACHE_HOME under writable /tmp; keep gate unchanged.

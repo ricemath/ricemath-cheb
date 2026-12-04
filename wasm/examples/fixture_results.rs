@@ -240,7 +240,7 @@ impl Replay {
     ) -> Outcome<()> {
         let test = row.get("function").unwrap_or("-");
         let mut input = args.clone();
-        if id >= 19 {
+        if id == 19 || id == 20 {
             let index = TEST_FUNCTION_NAMES
                 .iter()
                 .position(|&n| n == test)

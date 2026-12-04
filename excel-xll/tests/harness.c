@@ -22,6 +22,16 @@ static const char *const ids[] = {
 static const char *const types[] = {
 #define TYPE_binary "QQQB$"
 #define TYPE_unary "QQB$"
+#define TYPE_work "QQB$"
+#define TYPE_points "QB$"
+#define TYPE_eval "QQB$"
+#define TYPE_on "QBBQB$"
+#define TYPE_calculus "QBBQB$"
+#define TYPE_total "QBBQ$"
+#define TYPE_nth "QBBQBB$"
+#define TYPE_between "QBBQBB$"
+#define TYPE_root "QBBQB$"
+#define TYPE_eigen "QQB$"
 #define UDF(name, id, shape, help) TYPE_##shape,
 #include "udf_list.h"
 #undef UDF

@@ -11,11 +11,11 @@
 
 static ExcelCallback excel;
 static _Thread_local XLOPER12 result, cells[4098];
-static _Thread_local double values[4098];
+static _Thread_local double values[4098], scratch[66048];
 typedef int32_t (*BinaryCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 typedef int32_t (*UnaryCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
-static int read_array(XLOPER12 *arg, double *out, SIZE_T *len)
+static int read_array(XLOPER12 *arg, double *out, SIZE_T *len, SIZE_T capacity)
 {
     XLOPER12 coerced = {0}; XLOPER12 type = {.val.w = xltypeMulti, .xltype = xltypeInt};
     XLOPER12 *args[] = {arg, &type};
@@ -23,7 +23,7 @@ static int read_array(XLOPER12 *arg, double *out, SIZE_T *len)
     int code = xlerrNum;
     if ((coerced.xltype & 0xFFFU) == xltypeMulti && coerced.val.array.rows > 0 && coerced.val.array.columns > 0) {
         SIZE_T rows = (SIZE_T)coerced.val.array.rows; SIZE_T columns = (SIZE_T)coerced.val.array.columns;
-        if (rows <= 4097 && columns <= 4097 / rows && coerced.val.array.lparray != NULL) {
+        if (rows <= capacity && columns <= capacity / rows && coerced.val.array.lparray != NULL) {
             *len = rows * columns; code = 0;
             for (SIZE_T i = 0; i < *len; ++i) {
                 const XLOPER12 *cell = &coerced.val.array.lparray[i];
@@ -53,8 +53,8 @@ static XLOPER12 *binary(BinaryCore core, XLOPER12 *a, XLOPER12 *b, double count)
 {
     if (!valid_length(count, 4097)) { return error(xlerrNum); }
     double left[4097]; double right[4097]; SIZE_T na = 0; SIZE_T nb = 0;
-    int code = read_array(a, left, &na);
-    if (code == 0) { code = read_array(b, right, &nb); }
+    int code = read_array(a, left, &na, 4097);
+    if (code == 0) { code = read_array(b, right, &nb, 4097); }
     if (code != 0) { return error(code); }
     return finish(core((rm_cheb_slice){left, na}, (rm_cheb_slice){right, nb}, (rm_cheb_slice_mut){values, (SIZE_T)count}, NULL), (SIZE_T)count);
 }
@@ -62,14 +62,93 @@ static XLOPER12 *unary(UnaryCore core, XLOPER12 *a, double count)
 {
     if (!valid_length(count, core == rm_cheb_series_multiply_x ? 4098 : 4097)) { return error(xlerrNum); }
     double input[4097]; SIZE_T len = 0;
-    int code = read_array(a, input, &len);
+    int code = read_array(a, input, &len, 4097);
     if (code != 0) { return error(code); }
     return finish(core((rm_cheb_slice){input, len}, (rm_cheb_slice_mut){values, (SIZE_T)count}, NULL), (SIZE_T)count);
+}
+static XLOPER12 *scalar(int32_t status)
+{
+    XLOPER12 *out = finish(status, 1);
+    if (status == 0) { out->xltype = xltypeNum; out->val.num = values[0]; }
+    return out;
+}
+typedef int32_t (*PointsCore)(rm_cheb_slice_mut, rm_cheb_error_detail *);
+typedef int32_t (*EvalCore)(rm_cheb_slice, double, double *, rm_cheb_error_detail *);
+typedef int32_t (*OnCore)(rm_cheb_interval, rm_cheb_slice, double, double *, rm_cheb_error_detail *);
+typedef int32_t (*CalculusCore)(rm_cheb_interval, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
+typedef int32_t (*TotalCore)(rm_cheb_interval, rm_cheb_slice, double *, rm_cheb_error_detail *);
+#define INPUT double input[4097]; SIZE_T len = 0; int code = read_array(a, input, &len, 4097); if (code != 0) { return error(code); } rm_cheb_slice in = {input, len}
+#define OUTPUT if (!valid_length(count, 4098)) { return error(xlerrNum); } rm_cheb_slice_mut out = {values, (SIZE_T)count}
+static XLOPER12 *points(PointsCore core, double count) { OUTPUT; return finish(core(out, NULL), out.len); }
+static XLOPER12 *evaluate(EvalCore core, XLOPER12 *a, double x) { INPUT; return scalar(core(in, x, values, NULL)); }
+static XLOPER12 *on(OnCore core, double lo, double hi, XLOPER12 *a, double x) { INPUT; return scalar(core((rm_cheb_interval){lo, hi}, in, x, values, NULL)); }
+static XLOPER12 *calculus(CalculusCore core, double lo, double hi, XLOPER12 *a, double count) { OUTPUT; INPUT; return finish(core((rm_cheb_interval){lo, hi}, in, out, NULL), out.len); }
+static XLOPER12 *total(TotalCore core, double lo, double hi, XLOPER12 *a) { INPUT; return scalar(core((rm_cheb_interval){lo, hi}, in, values, NULL)); }
+static XLOPER12 *work(XLOPER12 *a, double count) { OUTPUT; INPUT; return finish(rm_cheb_series_to_monomial(in, out, (rm_cheb_slice_mut){scratch, 8194}, NULL), out.len); }
+static XLOPER12 *nth(double lo, double hi, XLOPER12 *a, double order, double count)
+{
+    if (!(order >= 0 && order <= 4294967295.0 && floor(order) == order)) { return error(xlerrNum); }
+    OUTPUT; INPUT; return finish(rm_cheb_derivative_n((rm_cheb_interval){lo, hi}, in, (SIZE_T)order, out, NULL), out.len);
+}
+static XLOPER12 *between(double lo, double hi, XLOPER12 *a, double u, double v) { INPUT; return scalar(rm_cheb_integral_between((rm_cheb_interval){lo, hi}, in, u, v, values, NULL)); }
+static XLOPER12 *root(double lo, double hi, XLOPER12 *a, double count)
+{
+    OUTPUT; INPUT; SIZE_T found = 0;
+    int32_t status = rm_cheb_roots((rm_cheb_interval){lo, hi}, in, out, (rm_cheb_slice_mut){scratch, 66048}, &found, NULL);
+    return finish(status, found);
+}
+static XLOPER12 *eigen(XLOPER12 *a, double count)
+{
+    if (!valid_length(count, 256)) { return error(xlerrNum); }
+    static _Thread_local double matrix[65536]; SIZE_T len = 0;
+    int code = read_array(a, matrix, &len, 65536); if (code != 0) { return error(code); }
+    SIZE_T n = (SIZE_T)count;
+    return finish(rm_cheb_hessenberg_eigenvalues((rm_cheb_slice_mut){matrix, len}, n, (rm_cheb_slice_mut){values, n}, (rm_cheb_slice_mut){values + n, n}, NULL), 2 * n);
 }
 #define DECL_binary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double count)
 #define DECL_unary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
 #define CALL_binary(name) binary(rm_cheb_##name, a, b, count)
 #define CALL_unary(name) unary(rm_cheb_##name, a, count)
+#define DECL_work(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
+#define CALL_work(name) work(a, count)
+#define TYPE_work "QQB$"
+#define ARGS_work "coeffs,out"
+#define DECL_points(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double count)
+#define CALL_points(name) points(rm_cheb_##name, count)
+#define TYPE_points "QB$"
+#define ARGS_points "out"
+#define DECL_eval(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double x)
+#define CALL_eval(name) evaluate(rm_cheb_##name, a, x)
+#define TYPE_eval "QQB$"
+#define ARGS_eval "coeffs,x"
+#define DECL_on(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a, double x)
+#define CALL_on(name) on(rm_cheb_##name, lo, hi, a, x)
+#define TYPE_on "QBBQB$"
+#define ARGS_on "a,b,coeffs,t"
+#define DECL_calculus(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a, double count)
+#define CALL_calculus(name) calculus(rm_cheb_##name, lo, hi, a, count)
+#define TYPE_calculus "QBBQB$"
+#define ARGS_calculus "a,b,coeffs,out"
+#define DECL_total(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a)
+#define CALL_total(name) total(rm_cheb_##name, lo, hi, a)
+#define TYPE_total "QBBQ$"
+#define ARGS_total "a,b,coeffs"
+#define DECL_nth(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a, double order, double count)
+#define CALL_nth(name) nth(lo, hi, a, order, count)
+#define TYPE_nth "QBBQBB$"
+#define ARGS_nth "a,b,coeffs,m,out"
+#define DECL_between(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a, double u, double v)
+#define CALL_between(name) between(lo, hi, a, u, v)
+#define TYPE_between "QBBQBB$"
+#define ARGS_between "a,b,coeffs,u,v"
+#define DECL_root(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a, double count)
+#define CALL_root(name) root(lo, hi, a, count)
+#define TYPE_root "QBBQB$"
+#define ARGS_root "a,b,coeffs,out"
+#define DECL_eigen(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
+#define CALL_eigen(name) eigen(a, count)
+#define TYPE_eigen "QQB$"
+#define ARGS_eigen "h,n"
 #define UDF(name, id, shape, help) DECL_##shape(name); DECL_##shape(name) { return CALL_##shape(name); }
 #include "udf_list.h"
 #undef UDF
@@ -83,15 +162,14 @@ static XLOPER12 text(XCHAR *buffer, const char *source)
 }
 static int register_udf(const XLOPER12 *module, const char *procedure, const char *type, const char *name, const char *arguments, const char *help)
 {
-    XCHAR buffers[11][256];
-    int arity = strcmp(type, "QQQB$") == 0 ? 3 : 2;
-    const char *strings[] = {procedure, type, name, arguments, "ricemath cheb", "", "", help,
-        "Coefficients in input units; 1 to 4097 finite values, row by row.", arity == 3 ? "Chebyshev coefficients, c_0 first; 1 to 4097 finite values." : "Coefficient count; a checked integer with the required length.", "Coefficient count; integer in 1 to 4097, with the required length."};
-    XLOPER12 fields[13] = {0}; XLOPER12 *args[13];
+    XCHAR buffers[13][256];
+    int arity = (int)strlen(type) - 2;
+    const char *strings[] = {procedure, type, name, arguments, "ricemath cheb", "", "", help};
+    XLOPER12 fields[15] = {0}; XLOPER12 *args[15];
     fields[0] = *module; fields[5] = (XLOPER12){.val.num = 1, .xltype = xltypeNum};
     SIZE_T source = 0;
-    for (SIZE_T i = 0; i < 13; ++i) {
-        if (i != 0 && i != 5) { fields[i] = text(buffers[source], strings[source]); ++source; }
+    for (SIZE_T i = 0; i < (SIZE_T)(10 + arity); ++i) {
+        if (i != 0 && i != 5) { fields[i] = text(buffers[source], source < 8 ? strings[source] : "See function help for units and length rules."); ++source; }
         args[i] = &fields[i];
     }
     XLOPER12 registered = {0};

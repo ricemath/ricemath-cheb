@@ -46,7 +46,8 @@ sub inputs {
 sub vectors {
 
     # Expected bits in DATA come from one direct Rust core run, in both precisions.
-    for my $row ( map { split /;/x } <DATA> ) {
+    my @rows = <DATA>;
+    for my $row ( map { split /;/x } @rows ) {
         chomp $row;
         my ( $name, $n, $expected ) = split /\t/x, $row;
         my $base = $name;

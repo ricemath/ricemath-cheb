@@ -3,3 +3,4 @@ I will write focused Perl tests first, then add table-driven calls and error rec
 I will check missing C exports and use only the exact exceptions authorized for this row.
 I will run the focused tests and the project gate, and record any blocker here.
 The C header already has all 18 routines in both precisions. The local Perl library path has both dependencies. The CodeGraph index has no code symbols, so I read the named repository files directly.
+- 2026-12-04T02:29:36Z launcher: no commit for 60 s; 1730 s elapsed. Files changed so far: docs/worker-notes/demand-601ebd66bf55447fa3ea0f57c79dd09f.md, perl/t/02-part2.t.

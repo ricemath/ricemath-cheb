@@ -5,3 +5,4 @@ I will run the focused tests and the project gate, and record any blocker here.
 The C header already has all 18 routines in both precisions. The local Perl library path has both dependencies. The CodeGraph index has no code symbols, so I read the named repository files directly.
 - 2026-12-04T02:29:36Z launcher: no commit for 60 s; 1730 s elapsed. Files changed so far: docs/worker-notes/demand-601ebd66bf55447fa3ea0f57c79dd09f.md, perl/t/02-part2.t.
 The first Perl test fails on the base because series_add is absent. The table, C records, call adapter, and error classes are now written. Next I will verify native calls and add bit comparisons.
+The base test failure is confirmed. I corrected the FFI signed integer type and use object-preserving croak for lint compliance. I will compare all mutable buffers and scalar results against a direct Rust run.

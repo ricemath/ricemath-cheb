@@ -1,6 +1,8 @@
 package Math::RiceMath::Cheb::FFI;
 use strict;
 use warnings;
+use Carp qw(croak);
+## no critic (Modules::ProhibitMultiplePackages) -- The C records stay in this internal module.
 use FFI::Platypus 2.00;
 use FFI::Platypus::Buffer qw(scalar_to_pointer);
 use File::Basename qw(dirname);
@@ -20,7 +22,7 @@ use Math::RiceMath::Cheb::Error;
 }
 { package Math::RiceMath::Cheb::FFI::Detail;
     use FFI::Platypus::Record;
-    record_layout_1(q{int32} => q{code}, q{uint32} => q{set},
+    record_layout_1(q{sint32} => q{code}, q{uint32} => q{set},
         q{uint64} => q{expected}, q{uint64} => q{found}, q{uint64} => q{index},
         q{double} => q{expected_value}, q{double} => q{found_value},
         q{string(32)} => q{field}, q{string(128)} => q{reason});
@@ -45,15 +47,15 @@ sub binding {
     my $interval = q{record(Math::RiceMath::Cheb::FFI::Interval} . ($single ? q{32} : q{}) . q{)};
     my %types = (s => q{record(Math::RiceMath::Cheb::FFI::Slice)}, m => q{record(Math::RiceMath::Cheb::FFI::Slice)},
         i => $interval, n => q{size_t}, v => $type);
-    my @kinds = map { (split /:/)[1] } @{$signature};
+    my @kinds = map { (split /:/x)[1] } @{$signature};
     my @types = map { $types{$_} } @kinds;
     push @types, "$type*" if $scalar;
     push @types, q{record(Math::RiceMath::Cheb::FFI::Detail)*};
     my ($function, $kind_name);
     return sub {
-        die "Wrong argument count for $name\n" if @_ != @kinds;
-        $function //= instance()->function($name => \@types => q{int32});
-        $kind_name //= instance()->function(q{rm_cheb_error_kind_name} => [q{int32}] => q{string});
+        croak "Wrong argument count for $name\n" if @_ != @kinds;
+        $function //= instance()->function($name => \@types => q{sint32});
+        $kind_name //= instance()->function(q{rm_cheb_error_kind_name} => [q{sint32}] => q{string});
         my (@args, @buffers, @outputs);
         for my $index (0 .. $#kinds) {
             my ($kind, $value) = ($kinds[$index], $_[$index]);
@@ -70,7 +72,7 @@ sub binding {
         push @args, \$result if $scalar;
         my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
         my $status = $function->call(@args, $detail);
-        die Math::RiceMath::Cheb::Error->from_detail($detail, $kind_name->call($status)) if $status;
+        croak Math::RiceMath::Cheb::Error->from_detail($detail, $kind_name->call($status)) if $status;
         for my $output (@outputs) { @{$output->[0]} = unpack $pack, $buffers[$output->[1]]; }
         return $scalar ? $result : undef;
     };

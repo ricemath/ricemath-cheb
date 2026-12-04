@@ -1,6 +1,7 @@
 package Math::RiceMath::Cheb::Error;
 use strict;
 use warnings;
+use Carp qw(croak);
 use Symbol qw(qualify_to_ref);
 use overload q{""} => sub { return $_[0]->{message} }, fallback => 1;
 my @kinds = qw(Ok InvalidInput TooLarge LengthMismatch SliceTooShort EmptySlice
@@ -13,7 +14,7 @@ for my $field (qw(status kind kind_name field reason position expected found ind
 }
 sub throw {
     my ($class, %fields) = @_;
-    die bless \%fields, $class;
+    croak bless \%fields, $class;
 }
 sub from_detail {
     my ($class, $detail, $kind_name) = @_;

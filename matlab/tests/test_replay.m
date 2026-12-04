@@ -15,7 +15,7 @@ function test_replay()
             assert(~ending && k == numel(lines), 'END must occur once, at the end');
             assert(count, str2double(lines{k}(5:end)));
             ending = true;
-            continue;
+            continue
         end
         f = strsplit(lines{k}, '\t', 'collapsedelimiters', false);
         assert(numel(f), 9);
@@ -119,21 +119,21 @@ function fun = sample_function(name)
     % Keep the operation order of the native fixture functions.
     switch name
         case 'const3'
-            fun = @(t) t*0 + 3;
+            fun = @(t) t * 0 + 3;
         case 'line'
-            fun = @(t) 2*t - 1;
+            fun = @(t) 2 * t - 1;
         case 'poly5'
-            fun = @(t) ((t*t - 2)*t*t + 0.5)*t;
+            fun = @(t) ((t * t - 2) * t * t + 0.5) * t;
         case 'exp'
             fun = @exp;
         case 'runge'
-            fun = @(t) 1/(1 + 25*t*t);
+            fun = @(t) 1 / (1 + 25 * t * t);
         case 'nearpole'
-            fun = @(t) 1/(1.0625 - t);
+            fun = @(t) 1 / (1.0625 - t);
         case 'abs'
             fun = @abs;
         case 'osc'
-            fun = @(t) sin(6*t);
+            fun = @(t) sin(6 * t);
         case 'nan'
             fun = @(t) NaN;
         otherwise

@@ -12,10 +12,11 @@ use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
 use Archive::Tar;
+use ExtUtils::Manifest qw(manicheck filecheck);
 
 my $make       = $Config{make} || q{make};
 my @candidates = map { File::Spec->catfile( $_, $make ) } File::Spec->path;
-plan skip_all => 'make is missing' if !grep { -f $_ && -x _ } @candidates;
+plan skip_all => 'make is missing' if !grep { -f $_ && -x _ } ( $make, @candidates );
 alarm 50;
 my $source = File::Spec->rel2abs("$Bin/..");
 my $temp   = tempdir( CLEANUP => 1 );
@@ -37,6 +38,8 @@ for my $rel (@files) {
 }
 my $cwd = getcwd();
 chdir $temp or croak "chdir: $!";
+is( [ manicheck() ], [], 'Given the dist copy, then every manifest entry exists' );
+is( [ filecheck() ], [], 'Given the dist copy, then every source file is listed' );
 for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist' ] ) {
     open my $child, '-|', @{$command} or croak "run @{$command}: $!";
     my @output  = <$child>;
@@ -54,7 +57,7 @@ is( scalar @archives, 1, 'Given make dist, then one tarball exists' );
 if (@archives) {
     my $tar     = Archive::Tar->new( $archives[0], 1 );
     my @members = $tar->list_files;
-    for my $rel (qw(examples/example.pl t/20-docs.t t/21-dist.t)) {
+    for my $rel ( sort @files ) {
         ok( scalar( grep {m{^[^/]+/\Q$rel\E$}x} @members ), "The tarball contains $rel" );
     }
 }

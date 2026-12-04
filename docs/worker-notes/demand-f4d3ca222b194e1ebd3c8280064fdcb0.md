@@ -7,3 +7,4 @@ Focused C API tests pass: 35 unit tests and all integration tests. MATLAB files 
 The gate passed Rust format, clippy, and lint policy checks. Release C compilation is in progress; no source fix is needed yet.
 C lint and the C sanitizer smoke check passed. The gate is building the workspace test targets next.
 Workspace tests and the validation-report comparison passed. The gate now checks no_std host mode and language bindings.
+The gate passed no_std checks, C99 smoke (567 checks), C++ header validation, and WebAssembly replay. Go and the remaining binding checks are next.

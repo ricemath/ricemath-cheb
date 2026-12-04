@@ -579,24 +579,45 @@ more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, points, ricemath
 type ConstructRoutine<T> = fn(&[T], &[T], &mut [T], &mut [T]) -> Core;
 unsafe fn construct_series<T: Float>(
     f: ConstructRoutine<T>,
-    a: RmChebSlice<T>, b: RmChebSlice<T>,
-    coeffs: RmChebSliceMut<T>, work: RmChebSliceMut<T>,
+    a: RmChebSlice<T>,
+    b: RmChebSlice<T>,
+    coeffs: RmChebSliceMut<T>,
+    work: RmChebSliceMut<T>,
 ) -> Boundary {
     // SAFETY: the caller provides live input slices and disjoint writable slices.
     let (a, b, c, w) = unsafe {
-        (read(a, "a")?, read(b, "b")?, write(coeffs, "coeffs")?, write(work, "work")?)
+        (
+            read(a, "a")?,
+            read(b, "b")?,
+            write(coeffs, "coeffs")?,
+            write(work, "work")?,
+        )
     };
     f(a, b, c, w).map_err(Into::into)
 }
 type ExtremaRoutine<T> = fn(Interval<T>, &[T], &mut [T]) -> Core<[T; 4]>;
 unsafe fn extrema<T: Float>(
-    f: ExtremaRoutine<T>, interval: RmChebInterval<T>, coeffs: RmChebSlice<T>,
-    work: RmChebSliceMut<T>, out: RmChebSliceMut<T>,
+    f: ExtremaRoutine<T>,
+    interval: RmChebInterval<T>,
+    coeffs: RmChebSlice<T>,
+    work: RmChebSliceMut<T>,
+    out: RmChebSliceMut<T>,
 ) -> Boundary {
     // SAFETY: the caller provides live input storage and disjoint writable storage.
-    let (c, w, o) = unsafe { (read(coeffs, "coeffs")?, write(work, "work")?, write(out, "out")?) };
+    let (c, w, o) = unsafe {
+        (
+            read(coeffs, "coeffs")?,
+            write(work, "work")?,
+            write(out, "out")?,
+        )
+    };
     if o.len() != 4 {
-        return Err(Error::LengthMismatch { name: "out", expected: 4, found: o.len() }.into());
+        return Err(Error::LengthMismatch {
+            name: "out",
+            expected: 4,
+            found: o.len(),
+        }
+        .into());
     }
     o.copy_from_slice(&f(Interval::new(interval.a, interval.b)?, c, w)?);
     Ok(())

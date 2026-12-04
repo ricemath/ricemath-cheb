@@ -81,6 +81,10 @@ static void JOIN(barycentric, S)(void) \
     JOIN(finite_array, S)(p, 5, label); \
     CHECK(API(barycentric_eval, S)(IN(samples, 3), 0.25, &y, NULL) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
+    CHECK(API(barycentric_derivative, S)(IN(samples, 3), 0.25, &y, NULL) == RM_CHEB_OK); \
+    CHECK(isfinite(y)); \
+    CHECK(API(barycentric_derivative_first, S)(IN(samples, 3), 0.25, &y, NULL) == RM_CHEB_OK); \
+    CHECK(isfinite(y)); \
     CHECK(API(barycentric_eval_first, S)(IN(samples, 3), 0.25, &y, NULL) == RM_CHEB_OK); \
     CHECK(isfinite(y)); \
 } \
@@ -125,6 +129,12 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(a[0] == 2); \
     CHECK(API(fejer_weights, S)(OUT(a, 1), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2); \
+    CHECK(API(series_quotient, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(fabs((double)a[0] - 1.0 / 3.0) < 1e-6 && fabs((double)a[1] - 2.0 / 3.0) < 1e-6); \
+    CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 0), OUT(a, 2), OUT(work, 4), NULL) != RM_CHEB_OK); \
+    rhs[0] = 0; \
+    CHECK(API(series_compose, S)(IN(lhs, 2), IN(rhs, 1), OUT(a, 2), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 1 && a[1] == 0); \
 } \
 static void JOIN(eigenvalues_and_roots, S)(void) \
 { \
@@ -137,7 +147,7 @@ static void JOIN(eigenvalues_and_roots, S)(void) \
     T re[2] = {0}; \
     T im[2] = {0}; \
     T root_c[2] = {0.25, 1}; \
-    T roots[2] = {0}; \
+    T roots[4] = {0}; \
     T work[33] = {0}; \
     size_t count = 99; \
     CHECK(API(hessenberg_eigenvalues, S)(OUT(h, 4), 2, OUT(re, 2), OUT(im, 2), NULL) == RM_CHEB_OK); \
@@ -145,6 +155,8 @@ static void JOIN(eigenvalues_and_roots, S)(void) \
     JOIN(finite_array, S)(h, 4, label); \
     CHECK(API(roots, S)(unit, IN(root_c, 2), OUT(roots, 2), OUT(work, 8), &count, NULL) == RM_CHEB_OK); \
     CHECK(count == 1 && fabs((double)roots[0] + 0.25) < (TOL)); \
+    CHECK(API(series_extrema, S)(unit, IN(root_c, 2), OUT(work, 33), OUT(roots, 4), NULL) == RM_CHEB_OK); \
+    CHECK(roots[0] == -1 && roots[1] == (T)-0.75 && roots[2] == 1 && roots[3] == (T)1.25); \
 } \
 static void JOIN(construction, S)(void) \
 { \

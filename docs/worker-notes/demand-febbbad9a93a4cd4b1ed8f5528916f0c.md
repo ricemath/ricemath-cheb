@@ -16,3 +16,4 @@ The gate reached XLL. Its build and clang-tidy passed, but cppcheck requires a c
 The const-array fix is in place. The full gate is running again, and the focused Wine harness is running against native fixture results.
 The focused harness hit a read-only Wine runtime directory. Set XDG_RUNTIME_DIR under target/runtime for Wine; no gate edit is needed.
 Wine still targets the read-only /run/user/1001/wine path with both runtime overrides. XLL cross-build passes; confirm final lint, then record Wine replay as blocked by this host.
+Final: fixed the harness const-array lint issue and recorded its existing include exception in the approved baseline. The gate passed all available checks through XLL build, clang-tidy and cppcheck. Wine replay could not start because /run/user/1001/wine is read-only. No replay count or GATE GREEN was obtained. All task code is present; only Wine execution remains blocked by the host.

@@ -15,3 +15,4 @@ Record the result and any limits for the owner and launcher.
 2026-12-04: SIZE_T fixes clang-tidy without exceptions; XLL cross build, clang-tidy, cppcheck, and the lint baseline pass. Both binaries have no GCC or pthread runtime DLL import. Full gate continues with writable Go caches.
 2026-12-04: Final source checks pass without new lint exceptions. Both XLL binaries link with only Windows system DLL imports. Waiting for the full gate; Wine harness and fresh/kept-prefix timing remain blocked by sandbox permissions.
 2026-12-04: Full gate passed Go lint with zero issues after moving caches under target/. Go race tests and later binding checks continue. No scope or dependency changes were made.
+2026-12-04: Full gate passed Go race tests and benchmarks. Cross-platform Go builds are running. XLL build and lint passed; the Wine harness still cannot start its server in this sandbox.

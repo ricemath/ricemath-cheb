@@ -11,3 +11,4 @@ First gate stopped at staticcheck: default cache is read-only in this sandbox. R
 Gate retry uses writable task caches. Rust workspace, no_std, C smoke checks, and wasm replay pass; waiting for the remaining language checks.
 Writable caches fixed staticcheck. Go lint reports zero issues; gate has reached Go race tests. Excel checks remain green.
 Go race tests and benchmarks passed. Cross-platform builds are running with a fresh writable cache.
+Gate reached Perl and failed: Replay::read_rows rejects native records for newly added wasm routines. R6 allows a narrow replay compatibility fix; inspect its parser next.

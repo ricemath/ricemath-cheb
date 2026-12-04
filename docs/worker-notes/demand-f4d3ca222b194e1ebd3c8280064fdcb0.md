@@ -1,0 +1,4 @@
+I will check the merged C exports against the five named core functions.
+I will keep the existing API rules and caller-owned buffers.
+I will check focused Rust and C tests, then run tools/gate.sh.
+I will update generated MATLAB files only if the header requires it.

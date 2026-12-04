@@ -1,7 +1,9 @@
 /* Copyright (c) 2026 Kevin J. Rice */
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
-#include <windows.h>
+#include <windows.h> // NOLINT(misc-include-cleaner): MinGW headers need the Windows base declarations.
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>

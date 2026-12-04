@@ -19,9 +19,12 @@ typedef struct {
     int32_t (*fd)(const rm_args *, void *, rm_cheb_error_detail *);
     int32_t (*ff)(const rm_args *, void *, rm_cheb_error_detail *);
 } rm_entry;
-static double callback_d(double t, void *ctx)
+static double callback_value(double t, void *ctx, int single)
 {
-    mxArray *result = NULL, *arg = mxCreateDoubleScalar(t);
+    mxArray *result = NULL;
+    mxArray *arg = mxCreateNumericMatrix(1, 1, single ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+    if (single) { *((float *)mxGetData(arg)) = (float)t; }
+    else { *((double *)mxGetData(arg)) = t; }
     mxArray *inputs[] = {ctx, arg};
     const int failed = mexCallMATLAB(1, &result, 2, inputs, "feval");
     const double value = failed || result == NULL ? mxGetNaN() : mxGetScalar(result);
@@ -29,7 +32,8 @@ static double callback_d(double t, void *ctx)
     if (result != NULL) { mxDestroyArray(result); }
     return value;
 }
-static float callback_f(float t, void *ctx) { return (float)callback_d((double)t, ctx); }
+static double callback_d(double t, void *ctx) { return callback_value(t, ctx, 0); }
+static float callback_f(float t, void *ctx) { return (float)callback_value((double)t, ctx, 1); }
 #include "ricemath_cheb_mex_table.h"
 #define RM_BAD "ricemath:cheb:bad_argument"
 static double elem(const mxArray *a, size_t i)
@@ -105,7 +109,9 @@ static void store(void *out, size_t i, int single, double value)
 static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int single,
                       size_t index)
 {
-    int slot = 0, vector = 0, integer = 0;
+    int slot = 0;
+    int vector = 0;
+    int integer = 0;
     for (size_t k = 0; e->sig[k] != '\0'; k++) {
         const mxArray *input = prhs[k + 1];
         if (e->sig[k] == 'S') {

@@ -18,3 +18,4 @@ Final gate continues with the writable cache. No further source changes are plan
 Final gate continues with the writable cache. No further source changes are planned.
 Gate passed Go and Perl, then MATLAB C lint rejected run_entry complexity (26, limit 20). Moved final result and resource handling into finish_entry. Check C lint before the final gate rerun.
 C lint now passes. The full gate is checking the final helper split and replay.
+C lint now passes. The full gate is checking the final helper split and replay.

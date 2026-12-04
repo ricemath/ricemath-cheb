@@ -14,3 +14,4 @@ Gate passed Go and all 155 Perl tests, then found MATLAB indentation and line le
 MATLAB style, lint, and metrics pass after formatting. Cppcheck passed with C99 language and __cplusplus undefined; apply that C configuration and the project clang-tidy profile in the MATLAB step.
 Focused Octave run found one failure: error text used status_name on a packed code. Use error_kind_name and assert both empty_slice text and the exact identifier; rerun MATLAB steps.
 Focused MATLAB steps pass in 5 seconds: generated check and miss_hit under 1 second, C lint about 3 seconds, MEX build and Octave tests about 1 second; run_tests: 0 failed. Start final full gate.
+Final full gate: exit 0, last line GATE GREEN; MATLAB run_tests: 0 failed. Both retained gate criteria pass with XDG_CACHE_HOME=/tmp/cheb-matlab-0f321abd-cache. Source changes are complete; no fixture or generated file changed.

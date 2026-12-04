@@ -1,0 +1,4 @@
+Implement Perl part 3 from the existing C API and Rust definitions.
+Read the plan and binding layout, then write failing Perl tests first.
+Add wrappers, callback error handling, and POD within the authorized file set.
+Run focused Perl tests and the project gate; record any blockers here.

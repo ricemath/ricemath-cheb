@@ -1,4 +1,4 @@
-function out = series_extrema(interval, coeffs)
+function [out, err] = series_extrema(interval, coeffs)
     % SERIES_EXTREMA  Chebyshev C library routine.
     %   out = ricemath.cheb.series_extrema(interval, coeffs)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = series_extrema(interval, coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_extrema', interval, coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'series_extrema', interval, coeffs);
 end

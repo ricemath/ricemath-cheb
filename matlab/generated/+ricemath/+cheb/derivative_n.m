@@ -1,4 +1,4 @@
-function out = derivative_n(interval, coeffs, m)
+function [out, err] = derivative_n(interval, coeffs, m)
     % DERIVATIVE_N  Chebyshev C library routine.
     %   out = ricemath.cheb.derivative_n(interval, coeffs, m)
     % Inputs (dimensionless):
@@ -10,5 +10,5 @@ function out = derivative_n(interval, coeffs, m)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('derivative_n', interval, coeffs, m);
+    [out, err] = ricemath_cheb_call(nargout, 'derivative_n', interval, coeffs, m);
 end

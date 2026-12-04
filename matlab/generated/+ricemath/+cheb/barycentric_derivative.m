@@ -1,4 +1,4 @@
-function out = barycentric_derivative(values, x)
+function [out, err] = barycentric_derivative(values, x)
     % BARYCENTRIC_DERIVATIVE  Chebyshev C library routine.
     %   out = ricemath.cheb.barycentric_derivative(values, x)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = barycentric_derivative(values, x)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('barycentric_derivative', values, x);
+    [out, err] = ricemath_cheb_call(nargout, 'barycentric_derivative', values, x);
 end

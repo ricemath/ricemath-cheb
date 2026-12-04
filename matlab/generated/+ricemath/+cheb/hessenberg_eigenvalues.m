@@ -1,4 +1,4 @@
-function out = hessenberg_eigenvalues(h, n)
+function [out, err] = hessenberg_eigenvalues(h, n)
     % HESSENBERG_EIGENVALUES  Chebyshev C library routine.
     %   out = ricemath.cheb.hessenberg_eigenvalues(h, n)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = hessenberg_eigenvalues(h, n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('hessenberg_eigenvalues', h, n);
+    [out, err] = ricemath_cheb_call(nargout, 'hessenberg_eigenvalues', h, n);
 end

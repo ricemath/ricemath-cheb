@@ -1,4 +1,4 @@
-function out = chebyshev_points_first(n)
+function [out, err] = chebyshev_points_first(n)
     % CHEBYSHEV_POINTS_FIRST  Chebyshev C library routine.
     %   out = ricemath.cheb.chebyshev_points_first(n)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = chebyshev_points_first(n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('chebyshev_points_first', n);
+    [out, err] = ricemath_cheb_call(nargout, 'chebyshev_points_first', n);
 end

@@ -1,4 +1,4 @@
-function out = series_add(a, b)
+function [out, err] = series_add(a, b)
     % SERIES_ADD  Chebyshev C library routine.
     %   out = ricemath.cheb.series_add(a, b)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = series_add(a, b)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_add', a, b);
+    [out, err] = ricemath_cheb_call(nargout, 'series_add', a, b);
 end

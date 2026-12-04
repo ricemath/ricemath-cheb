@@ -1,4 +1,4 @@
-function out = integral(interval, coeffs)
+function [out, err] = integral(interval, coeffs)
     % INTEGRAL  Chebyshev C library routine.
     %   out = ricemath.cheb.integral(interval, coeffs)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = integral(interval, coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('integral', interval, coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'integral', interval, coeffs);
 end

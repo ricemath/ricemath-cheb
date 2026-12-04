@@ -1,4 +1,4 @@
-function out = series_quotient(a, b, n)
+function [out, err] = series_quotient(a, b, n)
     % SERIES_QUOTIENT  Chebyshev C library routine.
     %   out = ricemath.cheb.series_quotient(a, b, n)
     % Inputs (dimensionless):
@@ -10,5 +10,5 @@ function out = series_quotient(a, b, n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_quotient', a, b, n);
+    [out, err] = ricemath_cheb_call(nargout, 'series_quotient', a, b, n);
 end

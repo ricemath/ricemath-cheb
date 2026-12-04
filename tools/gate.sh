@@ -244,8 +244,9 @@ else
   M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"; M_SYS="$(mkoctfile -p OCTINCLUDEDIR)"
   M_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
   gcc -std=c99 $M_W $M_INC -isystem "$M_SYS" -c matlab/src/mex_core.c -o /dev/null
-  if have clang-tidy; then clang-tidy matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$M_SYS"; fi
-  if have cppcheck; then cppcheck --error-exitcode=1 --enable=warning,portability --inline-suppr -q $M_INC -isystem "$M_SYS" matlab/src/mex_core.c; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$M_SYS"; fi
+  # Check the C API of mex.h; do not select its C++ API configurations.
+  if have cppcheck; then cppcheck --error-exitcode=1 --enable=warning,style,performance,portability --inline-suppr --std=c99 --language=c -U__cplusplus -q $M_INC -I "$M_SYS" matlab/src/mex_core.c; fi
 fi
 
 step "MATLAB: mkoctfile --mex build and Octave tests"

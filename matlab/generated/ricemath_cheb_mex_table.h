@@ -2,79 +2,321 @@
 static int32_t rm_call_barycentric_eval_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_barycentric_eval((rm_cheb_slice){a->v, a->nv}, (double)a->x[0], out, d);
+    return rm_cheb_barycentric_eval((rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], (double)a->x[1], d);
 }
 static int32_t rm_call_barycentric_eval_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_barycentric_eval_f32((rm_cheb_slice_f32){a->v, a->nv}, (float)a->x[0], out, d);
+    return rm_cheb_barycentric_eval_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], d);
 }
 static int32_t rm_call_barycentric_eval_first_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_barycentric_eval_first((rm_cheb_slice){a->v, a->nv}, (double)a->x[0], out, d);
+    return rm_cheb_barycentric_eval_first((rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], (double)a->x[1], d);
 }
 static int32_t rm_call_barycentric_eval_first_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_barycentric_eval_first_f32((rm_cheb_slice_f32){a->v, a->nv}, (float)a->x[0], out, d);
+    return rm_cheb_barycentric_eval_first_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], d);
+}
+static int32_t rm_call_barycentric_weights_first_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_barycentric_weights_first((rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_barycentric_weights_first_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_barycentric_weights_first_f32((rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_barycentric_weights_second_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_barycentric_weights_second((rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_barycentric_weights_second_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_barycentric_weights_second_f32((rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_chebyshev_points_first_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_chebyshev_points_first((rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_chebyshev_points_first_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_chebyshev_points_first_f32((rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_chebyshev_points_second_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_chebyshev_points_second((rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_chebyshev_points_second_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_chebyshev_points_second_f32((rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_clenshaw_curtis_weights_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_clenshaw_curtis_weights((rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_clenshaw_curtis_weights_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_clenshaw_curtis_weights_f32((rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_coeffs_to_values_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_coeffs_to_values((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_coeffs_to_values_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_coeffs_to_values_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_coeffs_to_values_first_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_coeffs_to_values_first((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_coeffs_to_values_first_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_coeffs_to_values_first_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
 }
 static int32_t rm_call_definite_integral_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_definite_integral((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v, a->nv}, out, d);
+    return rm_cheb_definite_integral((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], d);
 }
 static int32_t rm_call_definite_integral_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_definite_integral_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v, a->nv}, out, d);
+    return rm_cheb_definite_integral_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], d);
+}
+static int32_t rm_call_derivative_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_derivative((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_derivative_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_derivative_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
 }
 static int32_t rm_call_derivative_at_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_derivative_at((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v, a->nv}, (double)a->x[0], out, d);
+    return rm_cheb_derivative_at((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], (double)a->x[1], d);
 }
 static int32_t rm_call_derivative_at_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_derivative_at_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v, a->nv}, (float)a->x[0], out, d);
+    return rm_cheb_derivative_at_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], d);
+}
+static int32_t rm_call_derivative_n_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_derivative_n((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, a->z[0], (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_derivative_n_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_derivative_n_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, a->z[0], (rm_cheb_slice_mut_f32){out, a->nout}, d);
 }
 static int32_t rm_call_eval_series_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_eval_series((rm_cheb_slice){a->v, a->nv}, (double)a->x[0], out, d);
+    return rm_cheb_eval_series((rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], (double)a->x[1], d);
 }
 static int32_t rm_call_eval_series_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_eval_series_f32((rm_cheb_slice_f32){a->v, a->nv}, (float)a->x[0], out, d);
+    return rm_cheb_eval_series_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], d);
 }
 static int32_t rm_call_eval_series_on_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_eval_series_on((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v, a->nv}, (double)a->x[0], out, d);
+    return rm_cheb_eval_series_on((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], (double)a->x[1], d);
 }
 static int32_t rm_call_eval_series_on_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_eval_series_on_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v, a->nv}, (float)a->x[0], out, d);
+    return rm_cheb_eval_series_on_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], d);
+}
+static int32_t rm_call_fejer_weights_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_fejer_weights((rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_fejer_weights_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_fejer_weights_f32((rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_from_fn_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_from_fn(callback_d, a->ctx, (rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->work, a->nw}, d);
+}
+static int32_t rm_call_from_fn_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_from_fn_f32(callback_f, a->ctx, (rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->work, a->nw}, d);
+}
+static int32_t rm_call_from_fn_adaptive_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_from_fn_adaptive(callback_d, a->ctx, (rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (double)a->x[0], (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->work, a->nw}, a->z[0], d);
+}
+static int32_t rm_call_from_fn_adaptive_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_from_fn_adaptive_f32(callback_f, a->ctx, (rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (float)a->x[0], (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->work, a->nw}, a->z[0], d);
+}
+static int32_t rm_call_hessenberg_eigenvalues_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_hessenberg_eigenvalues((rm_cheb_slice_mut){a->v[0], a->nv[0]}, a->z[0], (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->imag, a->nout}, d);
+}
+static int32_t rm_call_hessenberg_eigenvalues_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_hessenberg_eigenvalues_f32((rm_cheb_slice_mut_f32){a->v[0], a->nv[0]}, a->z[0], (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->imag, a->nout}, d);
+}
+static int32_t rm_call_integral_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_integral((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_integral_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_integral_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
 }
 static int32_t rm_call_integral_between_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_integral_between((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v, a->nv}, (double)a->x[0], (double)a->x[1], out, d);
+    return rm_cheb_integral_between((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (double)a->x[0], (double)a->x[1], (double)a->x[2], d);
 }
 static int32_t rm_call_integral_between_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_integral_between_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v, a->nv}, (float)a->x[0], (float)a->x[1], out, d);
+    return rm_cheb_integral_between_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], (float)a->x[2], d);
+}
+static int32_t rm_call_roots_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_roots((rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->work, a->nw}, a->z[0], d);
+}
+static int32_t rm_call_roots_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_roots_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->work, a->nw}, a->z[0], d);
+}
+static int32_t rm_call_series_add_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_add((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_series_add_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_add_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_series_from_monomial_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_from_monomial((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_series_from_monomial_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_from_monomial_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_series_multiply_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_multiply((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_series_multiply_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_multiply_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_series_multiply_x_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_multiply_x((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_series_multiply_x_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_multiply_x_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_series_to_monomial_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_to_monomial((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->work, a->nw}, d);
+}
+static int32_t rm_call_series_to_monomial_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_series_to_monomial_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->work, a->nw}, d);
+}
+static int32_t rm_call_values_first_to_coeffs_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_values_first_to_coeffs((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_values_first_to_coeffs_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_values_first_to_coeffs_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+}
+static int32_t rm_call_values_to_coeffs_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_values_to_coeffs((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice_mut){out, a->nout}, d);
+}
+static int32_t rm_call_values_to_coeffs_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    return rm_cheb_values_to_coeffs_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
 }
 static const rm_entry rm_table[] = {
-    {"barycentric_eval", "VS", rm_call_barycentric_eval_d, rm_call_barycentric_eval_f},
-    {"barycentric_eval_first", "VS", rm_call_barycentric_eval_first_d, rm_call_barycentric_eval_first_f},
-    {"definite_integral", "IV", rm_call_definite_integral_d, rm_call_definite_integral_f},
-    {"derivative_at", "IVS", rm_call_derivative_at_d, rm_call_derivative_at_f},
-    {"eval_series", "VS", rm_call_eval_series_d, rm_call_eval_series_f},
-    {"eval_series_on", "IVS", rm_call_eval_series_on_d, rm_call_eval_series_on_f},
-    {"integral_between", "IVSS", rm_call_integral_between_d, rm_call_integral_between_f},
+    {"barycentric_eval", "VS", 0, rm_call_barycentric_eval_d, rm_call_barycentric_eval_f},
+    {"barycentric_eval_first", "VS", 0, rm_call_barycentric_eval_first_d, rm_call_barycentric_eval_first_f},
+    {"barycentric_weights_first", "N", 4, rm_call_barycentric_weights_first_d, rm_call_barycentric_weights_first_f},
+    {"barycentric_weights_second", "N", 4, rm_call_barycentric_weights_second_d, rm_call_barycentric_weights_second_f},
+    {"chebyshev_points_first", "N", 4, rm_call_chebyshev_points_first_d, rm_call_chebyshev_points_first_f},
+    {"chebyshev_points_second", "N", 4, rm_call_chebyshev_points_second_d, rm_call_chebyshev_points_second_f},
+    {"clenshaw_curtis_weights", "N", 4, rm_call_clenshaw_curtis_weights_d, rm_call_clenshaw_curtis_weights_f},
+    {"coeffs_to_values", "V", 1, rm_call_coeffs_to_values_d, rm_call_coeffs_to_values_f},
+    {"coeffs_to_values_first", "V", 1, rm_call_coeffs_to_values_first_d, rm_call_coeffs_to_values_first_f},
+    {"definite_integral", "IV", 0, rm_call_definite_integral_d, rm_call_definite_integral_f},
+    {"derivative", "IV", 1, rm_call_derivative_d, rm_call_derivative_f},
+    {"derivative_at", "IVS", 0, rm_call_derivative_at_d, rm_call_derivative_at_f},
+    {"derivative_n", "IVN", 1, rm_call_derivative_n_d, rm_call_derivative_n_f},
+    {"eval_series", "VS", 0, rm_call_eval_series_d, rm_call_eval_series_f},
+    {"eval_series_on", "IVS", 0, rm_call_eval_series_on_d, rm_call_eval_series_on_f},
+    {"fejer_weights", "N", 4, rm_call_fejer_weights_d, rm_call_fejer_weights_f},
+    {"from_fn", "FIN", 7, rm_call_from_fn_d, rm_call_from_fn_f},
+    {"from_fn_adaptive", "FISN", 8, rm_call_from_fn_adaptive_d, rm_call_from_fn_adaptive_f},
+    {"hessenberg_eigenvalues", "VN", 5, rm_call_hessenberg_eigenvalues_d, rm_call_hessenberg_eigenvalues_f},
+    {"integral", "IV", 2, rm_call_integral_d, rm_call_integral_f},
+    {"integral_between", "IVSS", 0, rm_call_integral_between_d, rm_call_integral_between_f},
+    {"roots", "IV", 6, rm_call_roots_d, rm_call_roots_f},
+    {"series_add", "VV", 3, rm_call_series_add_d, rm_call_series_add_f},
+    {"series_from_monomial", "V", 1, rm_call_series_from_monomial_d, rm_call_series_from_monomial_f},
+    {"series_multiply", "VVN", 4, rm_call_series_multiply_d, rm_call_series_multiply_f},
+    {"series_multiply_x", "V", 2, rm_call_series_multiply_x_d, rm_call_series_multiply_x_f},
+    {"series_to_monomial", "V", 1, rm_call_series_to_monomial_d, rm_call_series_to_monomial_f},
+    {"values_first_to_coeffs", "V", 1, rm_call_values_first_to_coeffs_d, rm_call_values_first_to_coeffs_f},
+    {"values_to_coeffs", "V", 1, rm_call_values_to_coeffs_d, rm_call_values_to_coeffs_f},
 };

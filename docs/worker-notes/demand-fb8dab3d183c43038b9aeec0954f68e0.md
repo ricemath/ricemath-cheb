@@ -5,3 +5,4 @@ Run focused tests and the project gate. Do not publish or change git metadata.
 - 2026-12-04T15:10:48Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-fb8dab3d183c43038b9aeec0954f68e0.md, excel/tests/addin.test.ts.
 Tests failed before implementation. Added metadata, manifest, runtime, and build; checking focused tests next.
 Focused Node tests pass (5/5); TypeScript and the build pass. Full gate started; wasm is not built yet.
+Formatting passed; strict ESLint found an empty test mock. Replacing it with callback capture and checking runtime startup.

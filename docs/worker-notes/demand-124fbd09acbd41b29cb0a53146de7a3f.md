@@ -11,3 +11,4 @@ Kept total additions below 400 lines. Removed generated formatter backups. Fixed
 Rust workspace tests are now running and passing. Started a final clippy check for the composition error mapping added during the gate run.
 Workspace tests and doctests pass. The gate waits for the final clippy check, then runs the no_std and language binding checks.
 Final clippy passes. The validation report matches. The gate is compiling the no_std test build; no source changes are pending.
+The no_std build is still compiling. Existing workspace tests, direct Rust bit checks, Perl lint, and final clippy all pass.

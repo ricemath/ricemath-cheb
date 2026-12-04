@@ -25,19 +25,16 @@ static int docs_example_line(char *line, SIZE_T capacity, const char *label, con
 }
 static int docs_examples(HMODULE module, char lines[4][256])
 {
-    LOAD(T_eval, evaluate, "xll_eval_series");
-    LOAD(T_total, integrate, "xll_definite_integral");
-    LOAD(Unary, convert, "xll_series_from_monomial");
-    LOAD(T_points, points, "xll_chebyshev_points_first");
-    if (evaluate == NULL || integrate == NULL || convert == NULL || points == NULL) { return 1; }
-    const double coeffs[] = {1.5, 2, 0.5};
-    const double powers[] = {1, 2, 3};
-    XLOPER12 storage[3]; XLOPER12 p = array(coeffs, 3, storage);
-    int bad = docs_example_line(lines[0], 256, "CHEB.EVAL_SERIES({1.5,2,0.5},0.5)", evaluate(&p, 0.5));
-    bad |= docs_example_line(lines[1], 256, "CHEB.DEFINITE_INTEGRAL(0,2,{1.5,2,0.5})", integrate(0, 2, &p));
-    p = array(powers, 3, storage);
-    bad |= docs_example_line(lines[2], 256, "CHEB.SERIES_FROM_MONOMIAL({1,2,3},3)", convert(&p, 3));
-    bad |= docs_example_line(lines[3], 256, "CHEB.CHEBYSHEV_POINTS_FIRST(0)", points(0));
+    static const struct { const char *name, *label; double input[5]; SIZE_T count; } cases[] = {
+        {"eval_series", "CHEB.EVAL_SERIES({1.5,2,0.5},0.5)", {0.5, 1.5, 2, 0.5}, 4},
+        {"definite_integral", "CHEB.DEFINITE_INTEGRAL(0,2,{1.5,2,0.5})", {0, 2, 1.5, 2, 0.5}, 5},
+        {"series_from_monomial", "CHEB.SERIES_FROM_MONOMIAL({1,2,3},3)", {1, 2, 3}, 3},
+        {"chebyshev_points_first", "CHEB.CHEBYSHEV_POINTS_FIRST(0)", {0}, 1}
+    };
+    int bad = 0;
+    for (SIZE_T i = 0; i < 4; ++i) {
+        bad |= docs_example_line(lines[i], 256, cases[i].label, invoke(module, cases[i].name, cases[i].input, cases[i].count));
+    }
     return bad;
 }
 static int docs_read_line(FILE *file, char *line, int capacity)

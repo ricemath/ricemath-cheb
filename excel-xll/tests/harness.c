@@ -92,10 +92,10 @@ static void check_registration(void)
     for (SIZE_T i = 0; i < sizeof ids / sizeof ids[0]; ++i) { check(registrations[i] == 1); }
 }
 #include "replay.c" // NOLINT(bugprone-suspicious-include): The fixed gate compiles only the harness translation unit.
-static double case_expected[] = {1, 2, 3, 4}; rm_cheb_slice case_input = {case_expected, 4};
-static double case_output[256]; double case_work[66048];
+static double case_expected[] = {1, 2, 3, 4}; static rm_cheb_slice case_input = {case_expected, 4};
+static double case_output[256]; static double case_work[66048];
 static double case_iv[] = {0, 2, 1, 2, 3, 4}; static double case_at[] = {0, 2, 1, 1, 2, 3, 4}; static double case_bt[] = {0, 2, 0, 2, 1, 2, 3, 4}; static double case_eig[] = {2, 1, 0, 0, 2};
-static double case_point[] = {4}; rm_cheb_interval case_interval = {0, 2};
+static double case_point[] = {4}; static rm_cheb_interval case_interval = {0, 2};
 static XLOPER12 case_a;
 #define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if ((name) == NULL) { return; } check(rm_cheb_##name(case_input, case_input, (rm_cheb_slice_mut){case_output, 4}, NULL) == 0); compare((name)(&case_a, &case_a, 4), case_output, 4); check((name)(&case_a, &case_a, 0)->val.err == xlerrNum)
 #define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if ((name) == NULL) { return; } SIZE_T name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(case_input, (rm_cheb_slice_mut){case_output, name##_len}, NULL) == 0); compare((name)(&case_a, (double)name##_len), case_output, name##_len); check((name)(&case_a, 0)->val.err == xlerrNum)

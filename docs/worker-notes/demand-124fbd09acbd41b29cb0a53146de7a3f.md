@@ -12,3 +12,5 @@ Rust workspace tests are now running and passing. Started a final clippy check f
 Workspace tests and doctests pass. The gate waits for the final clippy check, then runs the no_std and language binding checks.
 Final clippy passes. The validation report matches. The gate is compiling the no_std test build; no source changes are pending.
 The no_std build is still compiling. Existing workspace tests, direct Rust bit checks, Perl lint, and final clippy all pass.
+Waited for the gate to finish the no_std build. The change remains within scope and below 400 added lines.
+no_std tests, microcontroller build, docs, C header, and C examples pass. C smoke passes 563 checks. Gate now checks WebAssembly and Go.

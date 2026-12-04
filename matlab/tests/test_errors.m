@@ -52,7 +52,7 @@ end
 %! assert(err.expected, uint64(4097));
 %! assert(err.found, uint64(4098));
 %! [r, err] = ricemath.cheb.hessenberg_eigenvalues([1 2], 2);
-%! assert(err.message, 'slice h has length 2, expected 4');
+%! assert(err.message, 'slice h has length 2, it must have length 4');
 %! assert(err.expected, uint64(4));
 %! assert(err.found, uint64(2));
 %!test

@@ -10,48 +10,75 @@ OUT = ROOT / "matlab" / "generated"
 GEN = OUT / "+ricemath" / "+cheb"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice"
 DECL = re.compile(r"^int32_t rm_cheb_(\w+)\((.*)\);$", re.MULTILINE)
-CODE = {"rm_cheb_interval": "I", "rm_cheb_slice": "V", "double": "S"}
-INPUTS = {"I": "interval as [a b]", "V": "coefficient or value vector", "S": "real array"}
+CODE = {"rm_cheb_interval": "I", "rm_cheb_slice": "V", "double": "S", "size_t": "N", "rm_cheb_fn": "F"}
+INPUTS = {"I": "interval as [a b]", "V": "coefficient or value vector", "S": "real array", "N": "integer length or order", "F": "function handle"}
 DETAIL = "rm_cheb_error_detail *detail"
-SKIP_WHY = "slice, buffer or callback form"
+MISSING = ("barycentric_derivative", "barycentric_derivative_first",
+           "series_compose", "series_extrema", "series_quotient")
+# Output modes: scalar, same length, one longer, max length, explicit length,
+# eigenvalues, roots, fixed construction, adaptive construction.
+MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
+         "series_multiply": 4, "hessenberg_eigenvalues": 5, "roots": 6,
+         "from_fn": 7, "from_fn_adaptive": 8}
 Bound = dict[str, tuple[str, list[str]]]
+PARAMS: dict[str, list[str]] = {}
 
 def parse() -> tuple[Bound, dict[str, str]]:
-    """Return (bound, skipped): bound maps a name to (signature, argument names)."""
+    """Return bindings for numeric exports and the named missing exports."""
     decls = {m[1]: m[2].split(", ")[:-1] for m in DECL.finditer(HEADER.read_text())
              if m[2].endswith(DETAIL)}
     bound: Bound = {}
-    skipped = {}
     for name, params in decls.items():
         if name.endswith("_f32"):
             continue
-        parts = [p.rpartition(" ") for p in params[:-1]]
-        sig = "".join(CODE.get(p[0], "?") for p in parts)
-        if "?" in sig or not sig or params[-1] != "double *out" or name + "_f32" not in decls:
-            skipped[name] = SKIP_WHY
-        else:
-            bound[name] = (sig, [p[2] for p in parts])
-    return bound, skipped
+        PARAMS[name] = params
+        parts = [p.rpartition(" ") for p in params
+                 if p != "void *ctx" and "*" not in p and "slice_mut" not in p]
+        if name == "hessenberg_eigenvalues":
+            parts.insert(0, ("rm_cheb_slice", " ", "h"))
+        sig = "".join(CODE[p[0]] for p in parts)
+        names = [p[2] for p in parts]
+        if mode(name) in (4, 7, 8) or not parts:
+            sig += "N"
+            names.append("n")
+        bound[name] = (sig, names)
+    return bound, {n: "missing C export" for n in MISSING if n not in bound}
+
+def mode(name: str) -> int:
+    """Select the output length rule from the C contract."""
+    if PARAMS[name][-1] == "double *out":
+        return 0
+    return MODES.get(name, 4 if len(PARAMS[name]) == 1 else 1)
 
 def thunk(name: str, sig: str, *, single: bool) -> str:
-    """Return the C thunk that calls one export from the argument struct."""
-    suffix = "_f32" if single else ""
-    real = "float" if single else "double"
-    tag = "f" if single else "d"
-    args = []
-    for i, c in enumerate(sig):
-        forms = {
-            "S": f"({real})a->x[{sig[:i].count('S')}]",
-            "I": f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}",
-            "V": f"(rm_cheb_slice{suffix}){{a->v, a->nv}}",
-        }
-        args.append(forms[c])
-    call = ", ".join([*args, "out", "d"])
-    return (
-        f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
-        f"                                  rm_cheb_error_detail *d)\n"
-        f"{{\n    return rm_cheb_{name}{suffix}({call});\n}}\n"
-    )
+    """Build a call from the header, with private output and scratch buffers."""
+    suffix, real, tag = ("_f32", "float", "f") if single else ("", "double", "d")
+    args, slots = [], {"S": 0, "V": 0, "N": 0}
+    for param in PARAMS[name]:
+        typ, _, arg = param.rpartition(" ")
+        if typ in CODE:
+            c = CODE[typ]
+            slot = slots.get(c, 0)
+            args.append({"S": f"({real})a->x[{slot}]",
+                         "I": f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}",
+                         "V": f"(rm_cheb_slice{suffix}){{a->v[{slot}], a->nv[{slot}]}}",
+                         "N": f"a->z[{slot}]", "F": f"callback_{tag}"}[c])
+            slots[c] = slot + 1
+        elif param == "void *ctx":
+            args.append("a->ctx")
+        elif typ == "rm_cheb_slice_mut":
+            ptr, length = {"work": ("a->work", "a->nw"),
+                           "h": ("a->v[0]", "a->nv[0]"),
+                           "im": ("a->imag", "a->nout")}.get(arg, ("out", "a->nout"))
+            args.append(f"(rm_cheb_slice_mut{suffix}){{{ptr}, {length}}}")
+        elif param in ("size_t *count", "size_t *len"):
+            args.append("a->count")
+        else:
+            args.append("out")
+    call = ", ".join([*args, "d"])
+    return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
+            f"                                  rm_cheb_error_detail *d)\n"
+            f"{{\n    return rm_cheb_{name}{suffix}({call});\n}}\n")
 
 def table(bound: Bound) -> str:
     """Return the text of the gateway table header."""
@@ -59,7 +86,7 @@ def table(bound: Bound) -> str:
     rows = []
     for name, (sig, _) in sorted(bound.items()):
         text += thunk(name, sig, single=False) + thunk(name, sig, single=True)
-        rows.append(f'    {{"{name}", "{sig}", rm_call_{name}_d, rm_call_{name}_f}},')
+        rows.append(f'    {{"{name}", "{sig}", {mode(name)}, rm_call_{name}_d, rm_call_{name}_f}},')
     return text + "static const rm_entry rm_table[] = {\n" + "\n".join(rows) + "\n};\n"
 
 def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -> str:
@@ -69,7 +96,8 @@ def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -
         f"    %   {n}: {INPUTS[c]}; real, double or single."
         for c, n in zip(sig, names, strict=True)
     ) or "    %   none."
-    output = "version string" if name == "version" else "result; input shape and precision"
+    output = "version string" if name == "version" else ("result column vector; input precision" if sig and mode(name) else
+                                                        "result; input shape and precision")
     call_args = ", " + shown if shown else ""
     return f"""function out = {name}({shown})
     % {name.upper()}  Chebyshev C library routine.

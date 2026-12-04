@@ -81,8 +81,7 @@ int main(int argc, char **argv)
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
     check(manager(&query)->xltype == xltypeStr);
-    double expected[5]; rm_cheb_slice input = {expected, 4};
-    for (size_t i = 0; i < 4; ++i) { expected[i] = cells[i].val.num; }
+    const double expected[] = {1, 2, 3, 4}; rm_cheb_slice input = {expected, 4};
     double output[5];
 #define TEST_binary(name) LOAD(Binary, name, "xll_" #name); if (name == NULL) { return 1; } check(rm_cheb_##name(input, input, (rm_cheb_slice_mut){output, 4}, NULL) == 0); compare(name(&a, &a, 4), output, 4); check(name(&a, &a, 0)->val.err == xlerrNum)
 #define TEST_unary(name) LOAD(Unary, name, "xll_" #name); if (name == NULL) { return 1; } size_t name##_len = strcmp(#name, "series_multiply_x") == 0 ? 5U : 4U; check(rm_cheb_##name(input, (rm_cheb_slice_mut){output, name##_len}, NULL) == 0); compare(name(&a, (double)name##_len), output, name##_len); check(name(&a, 0)->val.err == xlerrNum)
@@ -92,7 +91,8 @@ int main(int argc, char **argv)
     check(series_add(&a, &a, 3)->xltype == xltypeErr);
     check(series_multiply_x(&a, 4)->val.err == xlerrNum);
     check(series_from_monomial(&a, 3)->val.err == xlerrNum);
-    cells[0].xltype = xltypeStr; check(series_add(&a, &a, 4)->val.err == xlerrValue); cells[0].xltype = xltypeNum;
+    cells[0].xltype = xltypeStr; check(series_add(&a, &a, 4)->val.err == xlerrValue);
+    cells[0].xltype = xltypeNum; check(cells[0].xltype == xltypeNum);
     fail_coerce = 1; check(series_from_monomial(&a, 4)->val.err == xlerrValue); fail_coerce = 0;
     a.val.array.rows = -1; check(series_from_monomial(&a, 4)->val.err == xlerrNum); a.val.array.rows = 2;
     fail_register = 1; check(open_xll() == 0);

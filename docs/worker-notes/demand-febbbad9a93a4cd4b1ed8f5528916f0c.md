@@ -11,3 +11,4 @@ The cache-only rerun is in progress. No source changes were needed after the mer
 - 2026-12-04T14:16:44Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: README.md, capi/src/lib.rs, capi/tests/mutants_1_check.rs, docs/mutants/capi-1-check.md, docs/perl.md, docs/worker-notes/demand-febbbad9a93a4cd4b1ed8f5528916f0c.md, perl/MANIFEST, perl/examples/example.pl, perl/t/20-docs.t, perl/t/21-dist.t, tools/lint/baseline.txt.
 The rerun passed the repeated Rust and C checks with writable lint caches; waiting for the binding and XLL stages.
 Go lint reports zero issues, and Go race tests pass. The gate continues with cross builds and the remaining bindings.
+Go cross builds and all 500 Perl tests passed. MATLAB lint passed; the gate continues toward XLL.

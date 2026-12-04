@@ -498,7 +498,10 @@ static SAMPLES: std::sync::Mutex<std::collections::BTreeMap<(bool, u32, u64), u6
 
 fn sample<T: Float>(index: u32, t: f64, single: bool) -> f64 {
     let y = test_function(index, T::from_f64(t)).to_f64();
-    SAMPLES.lock().unwrap().insert((single, index, t.to_bits()), y.to_bits());
+    SAMPLES
+        .lock()
+        .unwrap()
+        .insert((single, index, t.to_bits()), y.to_bits());
     y
 }
 
@@ -524,9 +527,7 @@ fn main() -> Outcome<ExitCode> {
         ),
         &mut sink,
     )?;
-    set_host_stand_in(Some(|h, t| {
-        sample::<f32>(h, t, true)
-    }));
+    set_host_stand_in(Some(|h, t| sample::<f32>(h, t, true)));
     let b = replay::<f32>(
         "_f32",
         tables!(

@@ -3,3 +3,4 @@ I will keep production code unchanged and use only the permitted test and report
 I will validate the mutant, run the workspace tests, and run the project gate.
 The survivor changes the byte-length bound in private check. I will test that helper without making a huge slice.
 Added safe f32 and f64 unit tests at the byte bound, below it, above it, and with null pointers. Focused tests and the first mutation run are in progress.
+Both focused tests pass in 0.00 seconds. Added the mutant report and the reason for testing the private helper.

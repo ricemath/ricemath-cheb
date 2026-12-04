@@ -33,6 +33,7 @@ sub from_detail {
         reason    => $detail->reason,
         position  => ( $status >> 8 ) - 1
     );
+    for my $text (qw(field reason)) { $fields{$text} =~ s/\x00.*\z//sx; }
     my $bit = 1;
     for my $field (qw(expected found index expected_value found_value)) {
         $fields{$field} = $detail->$field if $detail->set & $bit;

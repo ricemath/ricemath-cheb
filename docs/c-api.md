@@ -197,11 +197,7 @@ All function names have the prefix `rm_cheb_`; each also has an `_f32` form.
 | `series_add`, `series_multiply` | `a`, `b`, `out` |
 | `hessenberg_eigenvalues` | `h`, `n`, `re`, `im` |
 | `roots` | `interval`, `coeffs`, `out`, `work`, `count` |
-<<<<<<< HEAD
 | `series_extrema` | `interval`, `coeffs`, `out`, `work` |
-=======
-| `series_extrema` | `interval`, `coeffs`, `work`, `out` |
->>>>>>> origin/dev-001
 | `series_quotient` | `a`, `b`, `coeffs`, `work` |
 | `series_compose` | `f`, `g`, `coeffs`, `work` |
 | `series_multiply_x` | `coeffs`, `out` |

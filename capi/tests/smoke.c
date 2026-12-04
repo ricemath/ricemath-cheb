@@ -98,6 +98,7 @@ static void JOIN(calculus_and_algebra, S)(void) \
     T rhs[1] = {3}; \
     T factor[2] = {3, 0.5}; \
     T work[4] = {0}; \
+    T zero[1] = {0}; \
     T y = 99; \
     CHECK(API(derivative, S)(wide, IN(linear, 2), OUT(a, 2), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2 && a[1] == 0); \
@@ -125,6 +126,21 @@ static void JOIN(calculus_and_algebra, S)(void) \
     CHECK(a[0] == 2); \
     CHECK(API(fejer_weights, S)(OUT(a, 1), NULL) == RM_CHEB_OK); \
     CHECK(a[0] == 2); \
+    CHECK(API(barycentric_derivative, S)(IN(rhs, 1), 0, &y, NULL) == RM_CHEB_OK); \
+    CHECK(y == 0); \
+    CHECK(API(barycentric_derivative, S)(IN(NULL, 0), 0, &y, NULL) == 261); \
+    CHECK(API(barycentric_derivative_first, S)(IN(rhs, 1), 0, &y, NULL) == RM_CHEB_OK); \
+    CHECK(y == 0); \
+    CHECK(API(barycentric_derivative_first, S)(IN(NULL, 0), 0, &y, NULL) == 261); \
+    CHECK(API(series_extrema, S)(wide, IN(rhs, 1), OUT(a, 4), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == wide.a && a[1] == 3 && a[2] == wide.a && a[3] == 3); \
+    CHECK(API(series_extrema, S)(wide, IN(rhs, 1), OUT(a, 4), OUT(NULL, 0), NULL) == 1028); \
+    CHECK(API(series_quotient, S)(IN(rhs, 1), IN(rhs, 1), OUT(a, 1), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 1); \
+    CHECK(API(series_quotient, S)(IN(rhs, 1), IN(zero, 1), OUT(a, 1), OUT(work, 4), NULL) == 513); \
+    CHECK(API(series_compose, S)(IN(rhs, 1), IN(zero, 1), OUT(a, 1), OUT(work, 4), NULL) == RM_CHEB_OK); \
+    CHECK(a[0] == 3); \
+    CHECK(API(series_compose, S)(IN(rhs, 1), IN(rhs, 1), OUT(a, 1), OUT(work, 4), NULL) == 513); \
 } \
 static void JOIN(eigenvalues_and_roots, S)(void) \
 { \

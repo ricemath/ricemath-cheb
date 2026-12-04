@@ -2,6 +2,7 @@
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
 #include <math.h>
+#include <float.h>
 #include <string.h>
 
 static ExcelCallback excel;
@@ -23,7 +24,7 @@ static int read_array(XLOPER12 *arg, double *out, size_t *len)
             for (size_t i = 0; i < *len; ++i) {
                 const XLOPER12 *cell = &coerced.val.array.lparray[i];
                 if (cell->xltype != xltypeNum) { code = xlerrValue; break; }
-                if (!isfinite(cell->val.num)) { code = xlerrNum; break; }
+                if (!(cell->val.num >= -DBL_MAX && cell->val.num <= DBL_MAX)) { code = xlerrNum; break; }
                 out[i] = cell->val.num;
             }
         }
@@ -43,7 +44,7 @@ static XLOPER12 *finish(int32_t status, size_t len)
     result.val.array.lparray = cells; result.val.array.rows = 1; result.val.array.columns = (int32_t)len;
     return &result;
 }
-static int valid_length(double len, double max) { return isfinite(len) && len >= 1 && len <= max && floor(len) == len; }
+static int valid_length(double len, double max) { return len >= 1 && len <= max && floor(len) == len; }
 static XLOPER12 *binary(BinaryCore core, XLOPER12 *a, XLOPER12 *b, double count)
 {
     if (!valid_length(count, 4097)) { return error(xlerrNum); }

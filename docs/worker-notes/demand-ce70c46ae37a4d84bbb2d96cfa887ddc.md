@@ -10,3 +10,4 @@ The guide and README link are written. GCC and clang-tidy passed; cppcheck reque
 The standard lint gate now passes with the unchanged exception count. The replay checks remain byte-for-byte in the harness, and the document check uses the existing include exception. The full gate is running.
 Native C compiled the document comparator and accepted the guide block. Four separate mutations, one per example line, all failed with the first differing line printed. I fixed the C11 const array conversion without a lint exception.
 The guide has all 27 function rows and the required unsigned install text. README differs from the dependency head by the one requested bullet. The existing replay code is preserved exactly.
+GCC, cppcheck, and clang-tidy pass for the final C code. The native comparator mutation checks pass. The full gate has reached Rust tests; all tests reported so far pass.

@@ -6,6 +6,9 @@ function test_replay()
     path = getenv('RICEMATH_CHEB_RESULTS');
     assert(~isempty(path), 'RICEMATH_CHEB_RESULTS must name the native results file');
     lines = strsplit(strtrim(fileread(path)), '\n');
+    [status, text] = system('target/debug/examples/fixture_results --matlab-samples');
+    assert(status, 0, 'native callback sample producer failed');
+    samples = strsplit(strtrim(text), '\n');
     failures = {};
     seen = {};
     count = 0;
@@ -26,7 +29,7 @@ function test_replay()
         counts(1 + strcmp(f{2}, 'f32')) = counts(1 + strcmp(f{2}, 'f32')) + 1;
         seen{end + 1} = [f{2} ':' f{3}];
         try
-            replay_record(f);
+            replay_record(f, samples);
         catch err
             failures{end + 1} = sprintf('line %d %s %s: %s', k, f{3}, f{4}, err.message);
         end
@@ -48,7 +51,7 @@ function test_replay()
     assert(isempty(failures), '%d replay differences', numel(failures));
 end
 
-function replay_record(f)
+function replay_record(f, samples)
     % Decode the native argument order into the public wrapper arguments.
     a = decode(f{6});
     if strcmp(f{2}, 'f32')
@@ -76,9 +79,9 @@ function replay_record(f)
         case 'hessenberg_eigenvalues'
             args = {a(2:end), double(a(1))};
         case 'from_fn'
-            args = {sample_function(f{5}), a(1:2), double(a(3))};
+            args = {sample_function(f{5}, f{2}, samples), a(1:2), double(a(3))};
         case 'from_fn_adaptive'
-            args = {sample_function(f{5}), a(1:2), a(3), double(a(4)), double(a(5))};
+            args = {sample_function(f{5}, f{2}, samples), a(1:2), a(3), double(a(4)), double(a(5))};
         otherwise
             args = {a};
     end
@@ -116,30 +119,25 @@ function values = decode(text)
     end
 end
 
-function fun = sample_function(name)
-    % Keep the operation order of the native fixture functions.
-    switch name
-        case 'const3'
-            fun = @(t) t * 0 + 3;
-        case 'line'
-            fun = @(t) 2 * t - 1;
-        case 'poly5'
-            fun = @(t) ((t * t - 2) * t * t + 0.5) * t;
-        case 'exp'
-            fun = @exp;
-        case 'runge'
-            fun = @(t) 1 / (1 + 25 * t * t);
-        case 'nearpole'
-            fun = @(t) 1 / (1.0625 - t);
-        case 'abs'
-            fun = @abs;
-        case 'osc'
-            fun = @(t) sin(6 * t);
-        case 'nan'
-            fun = @(t) NaN;
-        otherwise
-            error('test:callback', 'unknown fixture callback %s', name);
-    end
+function fun = sample_function(name, precision, samples)
+    % Use native sample bits; only the C library computes the wrapper result.
+    names = {'const3', 'line', 'poly5', 'exp', 'runge', 'nearpole', 'abs', 'osc', 'nan'};
+    index = find(strcmp(names, name)) - 1;
+    assert(isscalar(index), 'unknown fixture callback');
+    prefix = sprintf('%d %d ', strcmp(precision, 'f32'), index);
+    rows = samples(strncmp(samples, prefix, numel(prefix)));
+    pairs = cellfun(@(s) strsplit(s), rows, 'uniformoutput', false);
+    inputs = cellfun(@(p) hex2num(p{3}), pairs);
+    outputs = cellfun(@(p) hex2num(p{4}), pairs);
+    keys = typecast(inputs, 'uint64');
+    fun = @(t) lookup_sample(t, keys, outputs);
+end
+
+function y = lookup_sample(t, keys, outputs)
+    % Reject an unexpected point instead of substituting a nearby sample.
+    at = find(keys == typecast(double(t), 'uint64'));
+    assert(isscalar(at), 'native callback sample is missing');
+    y = cast(outputs(at), class(t));
 end
 
 %!test

@@ -492,14 +492,30 @@ fn replay<T: Float>(
     Ok(state)
 }
 
+// Callback samples are reference data for bindings without the Rust math functions.
+static SAMPLES: std::sync::Mutex<std::collections::BTreeMap<(bool, u32, u64), u64>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn sample<T: Float>(index: u32, t: f64, single: bool) -> f64 {
+    let y = test_function(index, T::from_f64(t)).to_f64();
+    SAMPLES.lock().unwrap().insert((single, index, t.to_bits()), y.to_bits());
+    y
+}
+
 fn main() -> Outcome<ExitCode> {
     macro_rules! tables {
         ($suffix:literal, $($base:literal),*) => {
             &[$(($base, include_str!(concat!("../../tests/fixtures/", $base, $suffix, ".tsv")))),*]
         };
     }
-    let mut sink = std::io::stdout().lock();
-    set_host_stand_in(Some(test_function::<f64>));
+    let samples_only = std::env::args().nth(1).as_deref() == Some("--matlab-samples");
+    let mut records = Vec::new();
+    let mut sink: Box<dyn Write> = if samples_only {
+        Box::new(&mut records)
+    } else {
+        Box::new(std::io::stdout().lock())
+    };
+    set_host_stand_in(Some(|h, t| sample::<f64>(h, t, false)));
     let a = replay::<f64>(
         "",
         tables!(
@@ -509,7 +525,7 @@ fn main() -> Outcome<ExitCode> {
         &mut sink,
     )?;
     set_host_stand_in(Some(|h, t| {
-        f64::from(test_function::<f32>(h, <f32 as Float>::from_f64(t)))
+        sample::<f32>(h, t, true)
     }));
     let b = replay::<f32>(
         "_f32",
@@ -520,6 +536,11 @@ fn main() -> Outcome<ExitCode> {
         &mut sink,
     )?;
     writeln!(sink, "END {}", a.count + b.count)?;
+    if samples_only {
+        for (&(single, index, t), &y) in SAMPLES.lock().unwrap().iter() {
+            println!("{} {index} {t:016x} {y:016x}", u8::from(single));
+        }
+    }
     Ok(if a.failed || b.failed {
         ExitCode::FAILURE
     } else {

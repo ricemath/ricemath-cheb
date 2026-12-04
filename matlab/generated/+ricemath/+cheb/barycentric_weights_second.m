@@ -1,4 +1,4 @@
-function out = barycentric_weights_second(n)
+function [out, err] = barycentric_weights_second(n)
     % BARYCENTRIC_WEIGHTS_SECOND  Chebyshev C library routine.
     %   out = ricemath.cheb.barycentric_weights_second(n)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = barycentric_weights_second(n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('barycentric_weights_second', n);
+    [out, err] = ricemath_cheb_call(nargout, 'barycentric_weights_second', n);
 end

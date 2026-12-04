@@ -1,4 +1,4 @@
-function out = series_multiply_x(coeffs)
+function [out, err] = series_multiply_x(coeffs)
     % SERIES_MULTIPLY_X  Chebyshev C library routine.
     %   out = ricemath.cheb.series_multiply_x(coeffs)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = series_multiply_x(coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_multiply_x', coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'series_multiply_x', coeffs);
 end

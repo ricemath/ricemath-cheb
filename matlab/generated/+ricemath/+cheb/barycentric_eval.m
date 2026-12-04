@@ -1,4 +1,4 @@
-function out = barycentric_eval(values, x)
+function [out, err] = barycentric_eval(values, x)
     % BARYCENTRIC_EVAL  Chebyshev C library routine.
     %   out = ricemath.cheb.barycentric_eval(values, x)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = barycentric_eval(values, x)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('barycentric_eval', values, x);
+    [out, err] = ricemath_cheb_call(nargout, 'barycentric_eval', values, x);
 end

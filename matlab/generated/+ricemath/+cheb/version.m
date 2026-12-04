@@ -1,4 +1,4 @@
-function out = version()
+function [out, err] = version()
     % VERSION  Chebyshev C library routine.
     %   out = ricemath.cheb.version()
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = version()
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('version');
+    [out, err] = ricemath_cheb_call(nargout, 'version');
 end

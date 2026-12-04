@@ -1,4 +1,4 @@
-function out = integral_between(interval, coeffs, u, v)
+function [out, err] = integral_between(interval, coeffs, u, v)
     % INTEGRAL_BETWEEN  Chebyshev C library routine.
     %   out = ricemath.cheb.integral_between(interval, coeffs, u, v)
     % Inputs (dimensionless):
@@ -11,5 +11,5 @@ function out = integral_between(interval, coeffs, u, v)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('integral_between', interval, coeffs, u, v);
+    [out, err] = ricemath_cheb_call(nargout, 'integral_between', interval, coeffs, u, v);
 end

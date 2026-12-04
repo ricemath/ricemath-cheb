@@ -1,4 +1,4 @@
-function out = derivative(interval, coeffs)
+function [out, err] = derivative(interval, coeffs)
     % DERIVATIVE  Chebyshev C library routine.
     %   out = ricemath.cheb.derivative(interval, coeffs)
     % Inputs (dimensionless):
@@ -9,5 +9,5 @@ function out = derivative(interval, coeffs)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('derivative', interval, coeffs);
+    [out, err] = ricemath_cheb_call(nargout, 'derivative', interval, coeffs);
 end

@@ -1,4 +1,4 @@
-function out = series_from_monomial(a)
+function [out, err] = series_from_monomial(a)
     % SERIES_FROM_MONOMIAL  Chebyshev C library routine.
     %   out = ricemath.cheb.series_from_monomial(a)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = series_from_monomial(a)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_from_monomial', a);
+    [out, err] = ricemath_cheb_call(nargout, 'series_from_monomial', a);
 end

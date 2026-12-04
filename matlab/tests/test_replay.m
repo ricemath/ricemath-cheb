@@ -1,0 +1,192 @@
+function test_replay()
+    % TEST_REPLAY  Compare every native R record through a public wrapper.
+    %   Run through run_tests with RICEMATH_CHEB_RESULTS set.
+    % Copyright (c) 2026 Kevin J. Rice
+    started = tic;
+    path = getenv('RICEMATH_CHEB_RESULTS');
+    assert(~isempty(path), 'RICEMATH_CHEB_RESULTS must name the native results file');
+    lines = strsplit(strtrim(fileread(path)), '\n');
+    [status, text] = system('target/debug/examples/fixture_results --matlab-samples');
+    assert(status, 0, 'native callback sample producer failed');
+    samples = sample_functions(text);
+    [status, text] = system('target/debug/examples/fixture_results --matlab-details');
+    assert(status, 0, 'native error detail producer failed');
+    details = strsplit(strtrim(text), '\n');
+    assert(numel(details), numel(lines) - 1);
+    failures = {};
+    seen = {};
+    count = 0;
+    counts = [0 0];
+    ending = false;
+    for k = 1:numel(lines)
+        if strncmp(lines{k}, 'END ', 4)
+            assert(~ending && k == numel(lines), 'END must occur once, at the end');
+            assert(count, str2double(lines{k}(5:end)));
+            ending = true;
+            continue
+        end
+        f = strsplit(lines{k}, '\t', 'collapsedelimiters', false);
+        assert(numel(f), 9);
+        assert(f{1}, 'R');
+        assert(any(strcmp(f{2}, {'f64', 'f32'})));
+        count = count + 1;
+        counts(1 + strcmp(f{2}, 'f32')) = counts(1 + strcmp(f{2}, 'f32')) + 1;
+        seen{end + 1} = [f{2} ':' f{3}];
+        try
+            replay_record(f, samples, details{count});
+        catch err
+            failures{end + 1} = sprintf('line %d %s %s: %s', k, f{3}, f{4}, err.message);
+        end
+    end
+    assert(ending, 'missing END');
+    names = ricemath_cheb_mex('functions');
+    for precision = {'f64', 'f32'}
+        for name = names
+            if ~any(strcmp(seen, [precision{1} ':' name{1}]))
+                failures{end + 1} = ['no R line: ' precision{1} ' ' name{1}];
+            end
+        end
+    end
+    fprintf('MATLAB replay: %d lines (f64 %d, f32 %d), %d differences, %.3f seconds\n', ...
+            count, counts(1), counts(2), numel(failures), toc(started));
+    for k = 1:min(10, numel(failures))
+        fprintf('%s\n', failures{k});
+    end
+    assert(isempty(failures), '%d replay differences', numel(failures));
+end
+
+function replay_record(f, samples, detail)
+    % Decode the native argument order into the public wrapper arguments.
+    a = decode(f{6});
+    if strcmp(f{2}, 'f32')
+        a = single(a);
+    end
+    name = f{3};
+    switch name
+        case {'eval_series', 'barycentric_eval', 'barycentric_eval_first', ...
+              'barycentric_derivative', 'barycentric_derivative_first'}
+            args = {a(2:end), a(1)};
+        case 'eval_series_on'
+            args = {a(1:2), a(4:end), a(3)};
+        case {'derivative', 'integral', 'definite_integral', 'roots', 'series_extrema'}
+            args = {a(1:2), a(3:end)};
+        case 'series_add'
+            n = double(a(1));
+            args = {a(2:1 + n), a(2 + n:end)};
+        case {'series_multiply', 'series_quotient', 'series_compose'}
+            n = double(a(2));
+            args = {a(3:2 + n), a(3 + n:end), double(a(1))};
+        case {'derivative_at', 'derivative_n'}
+            args = {a(1:2), a(4:end), a(3)};
+        case 'integral_between'
+            args = {a(1:2), a(5:end), a(3), a(4)};
+        case 'hessenberg_eigenvalues'
+            args = {a(2:end), double(a(1))};
+        case 'from_fn'
+            args = {sample_function(f{5}, f{2}, samples), a(1:2), double(a(3))};
+        case 'from_fn_adaptive'
+            args = {sample_function(f{5}, f{2}, samples), a(1:2), a(3), double(a(4)), double(a(5))};
+        otherwise
+            args = {a};
+    end
+    fun = str2func(['ricemath.cheb.' name]);
+    [out, err] = fun(args{:});
+    wanted = str2double(f{7});
+    if isempty(err)
+        assert(wanted, 0);
+        if strcmp(name, 'hessenberg_eigenvalues')
+            out = [real(out); imag(out)];
+        end
+        want = decode(f{8});
+        assert(isequal(typecast(double(out(:)), 'uint64'), ...
+                       typecast(want(:), 'uint64')), 'result bits differ');
+        assert(f{9}, '-');
+    else
+        % Native records carry the core kind; C codes also carry the position.
+        assert(mod(err.status, 256), wanted);
+        field = f{9};
+        if strcmp(field, '-')
+            field = '';
+        end
+        assert(err.field, field);
+        assert(isempty(out));
+        check_detail(err, detail);
+    end
+end
+
+function check_detail(err, text)
+    % Compare all C detail members with the independently mapped core error.
+    fields = strsplit(text, '\t', 'collapsedelimiters', false);
+    assert(numel(fields), 6);
+    assert(err.status, str2double(fields{1}));
+    assert(err.code, err.status);
+    assert(err.position, floor(err.status / 256) - 1);
+    assert(err.set, str2double(fields{2}));
+    assert(err.reason, fields{5});
+    assert(err.message, fields{6});
+    names = {'expected', 'found', 'index', 'expected_value', 'found_value'};
+    for k = 1:numel(names)
+        present = bitand(err.set, 2^(k - 1)) ~= 0;
+        assert(isfield(err, names{k}), present);
+        if present
+            assert(err.(names{k}), uint64(str2double(fields{k + 2})));
+        end
+    end
+end
+
+function values = decode(text)
+    % A dash means no values. It is never a hexadecimal number.
+    values = [];
+    if ~isempty(text) && ~strcmp(text, '-')
+        words = strsplit(text, ',');
+        assert(all(cellfun(@(s) numel(s) == 16, words)), 'bad hexadecimal value');
+        values = hex2num(char(words)).';
+    end
+end
+
+function samples = sample_functions(text)
+    % Decode each native sample once, then share it across fixture calls.
+    columns = textscan(text, '%d %d %s %s');
+    inputs = hex2num(char(columns{3}));
+    outputs = hex2num(char(columns{4}));
+    samples = cell(2, 9);
+    for precision = 0:1
+        for index = 0:8
+            rows = columns{1} == precision & columns{2} == index;
+            keys = typecast(inputs(rows), 'uint64');
+            values = outputs(rows);
+            samples{precision + 1, index + 1} = @(t) lookup_sample(t, keys, values);
+        end
+    end
+end
+
+function fun = sample_function(name, precision, samples)
+    % Use native sample bits; only the C library computes the wrapper result.
+    names = {'const3', 'line', 'poly5', 'exp', 'runge', 'nearpole', 'abs', 'osc', 'nan'};
+    index = find(strcmp(names, name));
+    assert(isscalar(index), 'unknown fixture callback');
+    fun = samples{1 + strcmp(precision, 'f32'), index};
+end
+
+function y = lookup_sample(t, keys, outputs)
+    % Reject an unexpected point instead of substituting a nearby sample.
+    at = find(keys == typecast(double(t), 'uint64'));
+    assert(isscalar(at), 'native callback sample is missing');
+    y = cast(outputs(at), class(t));
+end
+
+%!test
+%! test_replay();
+%!test
+%! saved = getenv('RICEMATH_CHEB_RESULTS');
+%! unwind_protect
+%!   setenv('RICEMATH_CHEB_RESULTS', '');
+%!   try
+%!     test_replay();
+%!     error('test:missing', 'expected unset variable error');
+%!   catch err
+%!     assert(~isempty(strfind(err.message, 'RICEMATH_CHEB_RESULTS')));
+%!   end
+%! unwind_protect_cleanup
+%!   setenv('RICEMATH_CHEB_RESULTS', saved);
+%! end

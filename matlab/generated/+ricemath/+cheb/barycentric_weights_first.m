@@ -1,4 +1,4 @@
-function out = barycentric_weights_first(n)
+function [out, err] = barycentric_weights_first(n)
     % BARYCENTRIC_WEIGHTS_FIRST  Chebyshev C library routine.
     %   out = ricemath.cheb.barycentric_weights_first(n)
     % Inputs (dimensionless):
@@ -8,5 +8,5 @@ function out = barycentric_weights_first(n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('barycentric_weights_first', n);
+    [out, err] = ricemath_cheb_call(nargout, 'barycentric_weights_first', n);
 end

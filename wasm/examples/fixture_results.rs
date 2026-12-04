@@ -186,6 +186,38 @@ fn core_status(e: &ricemath_cheb::Error) -> (i32, String) {
     (error_status(e), name)
 }
 
+/// Emit C detail from the core error and the argument order of the C header.
+fn matlab_detail(id: u32, error: Option<&ricemath_cheb::Error>) -> Outcome<String> {
+    let Some(error) = error else {
+        return Ok(String::from("-"));
+    };
+    let routine = FUNCTION_NAMES
+        .get(usize::try_from(id)?)
+        .ok_or("unknown function")?
+        .to_str()?;
+    let prefix = format!("int32_t rm_cheb_{routine}(");
+    let declaration = include_str!("../../capi/include/ricemath_cheb.h")
+        .lines()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .ok_or("missing C declaration")?;
+    let inputs: Vec<_> = declaration
+        .split(", ")
+        .filter_map(|p| p.rsplit(' ').next())
+        .map(|p| p.trim_start_matches('*'))
+        .collect();
+    let detail = ricemath_cheb_capi::fault_of(error, &inputs).detail();
+    let reason: String = detail
+        .reason
+        .iter()
+        .take_while(|&&c| c != 0)
+        .map(|&c| char::from(u8::from_ne_bytes(c.to_ne_bytes())))
+        .collect();
+    Ok(format!(
+        "{}\t{}\t{}\t{}\t{reason}\t{error}",
+        detail.code, detail.set, detail.expected, detail.found
+    ))
+}
+
 struct Replay {
     suffix: &'static str,
     count: usize,
@@ -248,7 +280,18 @@ impl Replay {
             input.insert(0, as_number(index)?);
         }
         let mut out = Vec::new();
-        let (status, name) = match call::<T>(id, &input, &mut out) {
+        let result = call::<T>(id, &input, &mut out);
+        if std::env::args().any(|a| a == "--matlab-details") {
+            let error = match &result {
+                Err(Fault::Core(e)) => Some(e),
+                Err(Fault::BadCall(e)) => return Err(format!("bad call: {e}").into()),
+                Ok(()) => None,
+            };
+            writeln!(sink, "{}", matlab_detail(id, error)?)?;
+            self.count += 1;
+            return Ok(());
+        }
+        let (status, name) = match result {
             Ok(()) => (0, String::from("-")),
             Err(Fault::Core(e)) => core_status(&e),
             Err(Fault::BadCall(e)) => {
@@ -492,14 +535,33 @@ fn replay<T: Float>(
     Ok(state)
 }
 
+// Callback samples are reference data for bindings without the Rust math functions.
+static SAMPLES: std::sync::Mutex<std::collections::BTreeMap<(bool, u32, u64), u64>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn sample<T: Float>(index: u32, t: f64, single: bool) -> f64 {
+    let y = test_function(index, T::from_f64(t)).to_f64();
+    SAMPLES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert((single, index, t.to_bits()), y.to_bits());
+    y
+}
+
 fn main() -> Outcome<ExitCode> {
     macro_rules! tables {
         ($suffix:literal, $($base:literal),*) => {
             &[$(($base, include_str!(concat!("../../tests/fixtures/", $base, $suffix, ".tsv")))),*]
         };
     }
-    let mut sink = std::io::stdout().lock();
-    set_host_stand_in(Some(test_function::<f64>));
+    let samples_only = std::env::args().nth(1).as_deref() == Some("--matlab-samples");
+    let mut records = Vec::new();
+    let mut sink: Box<dyn Write> = if samples_only {
+        Box::new(&mut records)
+    } else {
+        Box::new(std::io::stdout().lock())
+    };
+    set_host_stand_in(Some(|h, t| sample::<f64>(h, t, false)));
     let a = replay::<f64>(
         "",
         tables!(
@@ -508,9 +570,7 @@ fn main() -> Outcome<ExitCode> {
         ),
         &mut sink,
     )?;
-    set_host_stand_in(Some(|h, t| {
-        f64::from(test_function::<f32>(h, <f32 as Float>::from_f64(t)))
-    }));
+    set_host_stand_in(Some(|h, t| sample::<f32>(h, t, true)));
     let b = replay::<f32>(
         "_f32",
         tables!(
@@ -519,7 +579,19 @@ fn main() -> Outcome<ExitCode> {
         ),
         &mut sink,
     )?;
-    writeln!(sink, "END {}", a.count + b.count)?;
+    if !std::env::args().any(|a| a == "--matlab-details") {
+        writeln!(sink, "END {}", a.count + b.count)?;
+    }
+    if samples_only {
+        let mut stdout = std::io::stdout().lock();
+        for (&(single, index, t), &y) in SAMPLES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+        {
+            writeln!(stdout, "{} {index} {t:016x} {y:016x}", u8::from(single))?;
+        }
+    }
     Ok(if a.failed || b.failed {
         ExitCode::FAILURE
     } else {

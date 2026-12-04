@@ -1,4 +1,4 @@
-function out = series_compose(f, g, n)
+function [out, err] = series_compose(f, g, n)
     % SERIES_COMPOSE  Chebyshev C library routine.
     %   out = ricemath.cheb.series_compose(f, g, n)
     % Inputs (dimensionless):
@@ -10,5 +10,5 @@ function out = series_compose(f, g, n)
     % Errors:
     %   ricemath:cheb:<kind name> with C error detail text.
     % Copyright (c) 2026 Kevin J. Rice
-    out = ricemath_cheb_call('series_compose', f, g, n);
+    [out, err] = ricemath_cheb_call(nargout, 'series_compose', f, g, n);
 end

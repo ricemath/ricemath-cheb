@@ -5,37 +5,38 @@ use warnings;
 
 use Exporter 'import';
 
-our $VERSION   = '0.1.0';
+our $VERSION = '0.1.0';
 our @EXPORT_OK;
 use Symbol qw(qualify_to_ref);
 use Math::RiceMath::Cheb::FFI;
 my @functions = (
-    [qw(series_add rm_cheb_series_add), [qw(a:s b:s out:m)], 0],
-    [qw(series_multiply rm_cheb_series_multiply), [qw(a:s b:s out:m)], 0],
-    [qw(series_multiply_x rm_cheb_series_multiply_x), [qw(coeffs:s out:m)], 0],
-    [qw(series_from_monomial rm_cheb_series_from_monomial), [qw(a:s out:m)], 0],
-    [qw(series_to_monomial rm_cheb_series_to_monomial), [qw(coeffs:s out:m work:m)], 0],
-    [qw(derivative rm_cheb_derivative), [qw(interval:i coeffs:s out:m)], 0],
-    [qw(integral rm_cheb_integral), [qw(interval:i coeffs:s out:m)], 0],
-    [qw(definite_integral rm_cheb_definite_integral), [qw(interval:i coeffs:s)], 1],
-    [qw(derivative_at rm_cheb_derivative_at), [qw(interval:i coeffs:s t:v)], 1],
-    [qw(derivative_n rm_cheb_derivative_n), [qw(interval:i coeffs:s m:n out:m)], 0],
-    [qw(integral_between rm_cheb_integral_between), [qw(interval:i coeffs:s u:v v:v)], 1],
-    [qw(clenshaw_curtis_weights rm_cheb_clenshaw_curtis_weights), [qw(out:m)], 0],
-    [qw(fejer_weights rm_cheb_fejer_weights), [qw(out:m)], 0],
-    [qw(eval_series rm_cheb_eval_series), [qw(coeffs:s x:v)], 1],
-    [qw(eval_series_on rm_cheb_eval_series_on), [qw(interval:i coeffs:s t:v)], 1],
-    [qw(hessenberg_eigenvalues rm_cheb_hessenberg_eigenvalues), [qw(h:m n:n re:m im:m)], 0],
-    [qw(chebyshev_points_first rm_cheb_chebyshev_points_first), [qw(out:m)], 0],
-    [qw(chebyshev_points_second rm_cheb_chebyshev_points_second), [qw(out:m)], 0],
+    [ qw(series_add rm_cheb_series_add),                     [qw(a:s b:s out:m)],               0 ],
+    [ qw(series_multiply rm_cheb_series_multiply),           [qw(a:s b:s out:m)],               0 ],
+    [ qw(series_multiply_x rm_cheb_series_multiply_x),       [qw(coeffs:s out:m)],              0 ],
+    [ qw(series_from_monomial rm_cheb_series_from_monomial), [qw(a:s out:m)],                   0 ],
+    [ qw(series_to_monomial rm_cheb_series_to_monomial),     [qw(coeffs:s out:m work:m)],       0 ],
+    [ qw(derivative rm_cheb_derivative),                     [qw(interval:i coeffs:s out:m)],   0 ],
+    [ qw(integral rm_cheb_integral),                         [qw(interval:i coeffs:s out:m)],   0 ],
+    [ qw(definite_integral rm_cheb_definite_integral),       [qw(interval:i coeffs:s)],         1 ],
+    [ qw(derivative_at rm_cheb_derivative_at),               [qw(interval:i coeffs:s t:v)],     1 ],
+    [ qw(derivative_n rm_cheb_derivative_n),         [qw(interval:i coeffs:s m:n out:m)],       0 ],
+    [ qw(integral_between rm_cheb_integral_between), [qw(interval:i coeffs:s u:v v:v)],         1 ],
+    [ qw(clenshaw_curtis_weights rm_cheb_clenshaw_curtis_weights), [qw(out:m)],                 0 ],
+    [ qw(fejer_weights rm_cheb_fejer_weights),                     [qw(out:m)],                 0 ],
+    [ qw(eval_series rm_cheb_eval_series),                         [qw(coeffs:s x:v)],          1 ],
+    [ qw(eval_series_on rm_cheb_eval_series_on),                 [qw(interval:i coeffs:s t:v)], 1 ],
+    [ qw(hessenberg_eigenvalues rm_cheb_hessenberg_eigenvalues), [qw(h:m n:n re:m im:m)],       0 ],
+    [ qw(chebyshev_points_first rm_cheb_chebyshev_points_first), [qw(out:m)],                   0 ],
+    [ qw(chebyshev_points_second rm_cheb_chebyshev_points_second), [qw(out:m)],                 0 ],
 );
+
 for my $row (@functions) {
-    my ($name, $c_name, $args, $scalar) = @{$row};
-    for my $single (0, 1) {
+    my ( $name, $c_name, $args, $scalar ) = @{$row};
+    for my $single ( 0, 1 ) {
         my $suffix = $single ? q{_f32} : q{};
         push @EXPORT_OK, $name . $suffix;
-        *{ qualify_to_ref($name . $suffix, __PACKAGE__) } =
-            Math::RiceMath::Cheb::FFI::binding($c_name . $suffix, $args, $single, $scalar);
+        *{ qualify_to_ref( $name . $suffix, __PACKAGE__ ) }
+            = Math::RiceMath::Cheb::FFI::binding( $c_name . $suffix, $args, $single, $scalar );
     }
 }
 

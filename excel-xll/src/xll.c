@@ -1,9 +1,9 @@
 /* Copyright (c) 2026 Kevin J. Rice */
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_cheb.h"
 #include <minwindef.h>
 #include <libloaderapi.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <math.h>
 #include <float.h>

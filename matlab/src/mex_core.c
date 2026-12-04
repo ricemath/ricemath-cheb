@@ -61,6 +61,14 @@ static size_t shape_arg(const rm_entry *e, const mxArray *prhs[], int *single)
     }
     return ref;
 }
+static void store(void *out, size_t i, int single, double value)
+{
+    if (single) {
+        ((float *)out)[i] = (float)value;
+    } else {
+        ((double *)out)[i] = value;
+    }
+}
 static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int single,
                       size_t index)
 {
@@ -75,11 +83,7 @@ static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int 
             a->nv = mxGetNumberOfElements(input);
             a->v = mxMalloc(a->nv * (single ? sizeof(float) : sizeof(double)));
             for (size_t i = 0; i < a->nv; i++) {
-                if (single) {
-                    ((float *)a->v)[i] = (float)elem(input, i);
-                } else {
-                    ((double *)a->v)[i] = elem(input, i);
-                }
+                store(a->v, i, single, elem(input, i));
             }
         } else if (e->sig[k] == 'I') {
             if (mxGetNumberOfElements(input) != 2) {

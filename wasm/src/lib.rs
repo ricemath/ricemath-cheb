@@ -130,7 +130,7 @@ fn whole(value: f64, max: u32) -> Result<usize, Fault> {
     Ok(value as usize)
 }
 /// The function number is the index in this list.
-pub const FUNCTION_NAMES: [&CStr; 21] = [
+pub const FUNCTION_NAMES: [&CStr; 23] = [
     c"chebyshev_points_first",
     c"chebyshev_points_second",
     c"eval_series",
@@ -152,6 +152,8 @@ pub const FUNCTION_NAMES: [&CStr; 21] = [
     c"roots",
     c"from_fn",
     c"from_fn_adaptive",
+    c"series_multiply_x",
+    c"series_from_monomial",
 ];
 /// A malformed call has this status code.
 pub const RM_CHEB_WASM_BAD_CALL: i32 = 100;
@@ -177,7 +179,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let fixed = match function {
         0..=2 | 8..=11 => 1,
         3 => 3,
-        4..=7 => 0,
+        4..=7 | 21 | 22 => 0,
         12..=14 | 16 | 18 => 2,
         15 | 17 => 1,
         19 => 4,
@@ -252,6 +254,14 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
                 algebra::series_add(left, right, &mut result)?;
             } else {
                 algebra::series_multiply(left, right, &mut result)?;
+            }
+        }
+        21 | 22 => {
+            result.resize(a.len() + usize::from(function == 21), T::ZERO);
+            if function == 21 {
+                algebra::series_multiply_x(&a, &mut result)?;
+            } else {
+                algebra::series_from_monomial(&a, &mut result)?;
             }
         }
         17 => {
@@ -463,6 +473,10 @@ mod tests {
         let mut product = [T::ZERO; 3];
         al::series_multiply(&a, &[T::from_f64(3.0), T::HALF], &mut product).unwrap();
         same::<T>(16, &[3.0, 2.0, 1.0, 2.0, 3.0, 0.5], &product);
+        al::series_multiply_x(&a, &mut product).unwrap();
+        same::<T>(21, &[1.0, 2.0], &product);
+        al::series_from_monomial(&a, &mut sum).unwrap();
+        same::<T>(22, &[1.0, 2.0], &sum);
         let mut h = [0.0, -1.0, 1.0, 0.0].map(T::from_f64);
         let mut re = [T::ZERO; 2];
         let mut im = re;
@@ -694,11 +708,11 @@ mod tests {
     }
     #[test]
     fn names_and_version() {
-        assert_eq!(FUNCTION_NAMES.len(), 21);
+        assert_eq!(FUNCTION_NAMES.len(), 23);
         assert_eq!(FUNCTION_NAMES[0], c"chebyshev_points_first");
         assert_eq!(FUNCTION_NAMES[20], c"from_fn_adaptive");
-        assert_eq!(rm_cheb_wasm_function_count(), 21);
-        assert_eq!(rm_cheb_wasm_function_name(21), 0);
+        assert_eq!(rm_cheb_wasm_function_count(), 23);
+        assert_eq!(rm_cheb_wasm_function_name(23), 0);
         assert_eq!(status_name(100), c"bad_call".as_ptr());
         assert_eq!(
             // SAFETY: the C library returns a static zero-terminated version string.

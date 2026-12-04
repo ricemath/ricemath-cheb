@@ -267,13 +267,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (nrhs < 1) {
         mexErrMsgIdAndTxt(RM_BAD, "a function name is required");
     }
-    if (nlhs != 2) {
-        mexErrMsgIdAndTxt(RM_BAD, "the call helper requires two outputs");
-    }
     if (!mxIsChar(prhs[0]) || mxGetString(prhs[0], cmd, sizeof cmd) != 0) {
         mexErrMsgIdAndTxt(RM_BAD, "first argument must be a function name");
     }
-    plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL);
+    if (nlhs == 2) { plhs[1] = mxCreateDoubleMatrix(0, 0, mxREAL); }
     if (strcmp(cmd, "version") == 0) {
         plhs[0] = mxCreateString(rm_cheb_version());
         return;
@@ -281,6 +278,9 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (strcmp(cmd, "functions") == 0) {
         list_functions(plhs);
         return;
+    }
+    if (nlhs != 2) {
+        mexErrMsgIdAndTxt(RM_BAD, "numeric calls require the call helper");
     }
     run_entry(find_entry(cmd), nrhs, prhs, plhs);
 }

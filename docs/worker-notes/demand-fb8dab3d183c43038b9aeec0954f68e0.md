@@ -15,3 +15,4 @@ Final Excel metadata, manifest, strict TypeScript, ESLint, and formatting checks
 Full gate reached Excel checks after Go, Perl, and MATLAB passed. No dependency, fixture, gate, or wrapper source changed.
 All 13 Excel tests and add-in build passed in the full gate. Waiting for XLL lint and its Wine harness; no code work remains.
 Gate reached its last test, but Wine could not write /run/user. Retry with XDG_RUNTIME_DIR under target as well as the writable cache.
+Retry passed all Excel checks again. XLL lint is running; writable Wine runtime directory is ready for the final harness.

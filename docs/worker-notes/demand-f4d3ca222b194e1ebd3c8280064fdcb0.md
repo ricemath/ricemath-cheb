@@ -8,3 +8,4 @@ The gate passed Rust format, clippy, and lint policy checks. Release C compilati
 C lint and the C sanitizer smoke check passed. The gate is building the workspace test targets next.
 Workspace tests and the validation-report comparison passed. The gate now checks no_std host mode and language bindings.
 The gate passed no_std checks, C99 smoke (567 checks), C++ header validation, and WebAssembly replay. Go and the remaining binding checks are next.
+The gate stopped at staticcheck because its cache path is read-only. I will rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE in target/; this changes no project setting.

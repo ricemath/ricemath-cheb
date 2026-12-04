@@ -3,3 +3,4 @@ I will keep the existing API rules and caller-owned buffers.
 I will check focused Rust and C tests, then run tools/gate.sh.
 I will update generated MATLAB files only if the header requires it.
 The merged change has all five exports and their tests. The MATLAB generated-file check fails for the two derivative wrappers; I will regenerate them under the owner waiver.
+Focused C API tests pass: 35 unit tests and all integration tests. MATLAB files are regenerated. The full gate is running.

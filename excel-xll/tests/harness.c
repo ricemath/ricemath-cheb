@@ -100,6 +100,9 @@ int main(int argc, char **argv)
 #include "udf_list.h"
 #undef UDF
     check(series_add(&a, &a, 3)->xltype == xltypeErr);
+    check(series_add(&a, &a, 1.5)->val.err == xlerrNum);
+    check(series_add(&a, &a, 4098)->val.err == xlerrNum);
+    check(series_from_monomial(NULL, 4)->val.err == xlerrValue);
     check(series_multiply_x(&a, 4)->val.err == xlerrNum);
     check(series_from_monomial(&a, 3)->val.err == xlerrNum);
     fail_coerce = 1; check(series_from_monomial(&a, 4)->val.err == xlerrValue); fail_coerce = 0;

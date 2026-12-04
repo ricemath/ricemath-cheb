@@ -6,3 +6,4 @@ The merged change has all five exports and their tests. The MATLAB generated-fil
 Focused C API tests pass: 35 unit tests and all integration tests. MATLAB files are regenerated. The full gate is running.
 The gate passed Rust format, clippy, and lint policy checks. Release C compilation is in progress; no source fix is needed yet.
 C lint and the C sanitizer smoke check passed. The gate is building the workspace test targets next.
+Workspace tests and the validation-report comparison passed. The gate now checks no_std host mode and language bindings.

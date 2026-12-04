@@ -12,7 +12,7 @@ const config = ts.readConfigFile(
 );
 const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, import.meta.dirname);
 const program = ts.createProgram(
-  [...parsed.fileNames, resolve(import.meta.dirname, "tests/dispatch.test.ts")],
+  [...parsed.fileNames, ...ts.sys.readDirectory(resolve(import.meta.dirname, "tests"), [".ts"])],
   {
     ...parsed.options,
     types: ["node"],

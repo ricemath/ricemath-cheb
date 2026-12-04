@@ -3,7 +3,14 @@ import { call, engine } from "./engine.ts";
 
 function length(out: number, expected?: number, max = 4097): number {
   if (!Number.isInteger(out) || out < 1 || out > max) {
-    throw new ChebError(STATUS.INVALID_INPUT, "invalid_input", "out", `integer in 1..${max}`, 0, 0);
+    throw new ChebError(
+      STATUS.INVALID_INPUT,
+      "invalid_input",
+      "out",
+      `integer in 1..${String(max)}`,
+      0,
+      0,
+    );
   }
   if (expected !== undefined && out !== expected) {
     throw new ChebError(STATUS.LENGTH_MISMATCH, "length_mismatch", "out", "length", expected, out);

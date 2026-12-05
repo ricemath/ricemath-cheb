@@ -37,6 +37,26 @@ fn usize_conversions_keep_nearest_even_bits() {
             }
         }
     }
+    // Test both even and odd retained significands at every inexact count scale.
+    for precision in [24, 53] {
+        for exponent in precision..usize::BITS {
+            let boundary = 1_usize << exponent;
+            let half = 1_usize << (exponent - precision);
+            for midpoint in [boundary + half, boundary + 3 * half] {
+                for n in [midpoint - 1, midpoint, midpoint + 1] {
+                    let decimal = n.to_string();
+                    assert_eq!(
+                        <f32 as Float>::from_usize(n).to_bits(),
+                        decimal.parse::<f32>().unwrap().to_bits()
+                    );
+                    assert_eq!(
+                        <f64 as Float>::from_usize(n).to_bits(),
+                        decimal.parse::<f64>().unwrap().to_bits()
+                    );
+                }
+            }
+        }
+    }
     let decimal = usize::MAX.to_string();
     assert_eq!(
         <f32 as Float>::from_usize(usize::MAX).to_bits(),

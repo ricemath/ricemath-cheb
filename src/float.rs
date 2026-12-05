@@ -117,6 +117,8 @@ fn f64_to_f32(v: f64) -> f32 {
     let sign = u32::try_from(bits >> 32).unwrap_or_default() & 0x8000_0000;
     let exponent = u32::try_from((bits >> 52) & 0x7ff).unwrap_or_default();
     let fraction = bits & 0x000f_ffff_ffff_ffff;
+    // Binary64 exponent fields 873, 897, and 1150 mean -150, -126, and 127.
+    // They bound binary32 half-underflow, normal values, and finite values.
     let magnitude = if exponent == 0x7ff {
         let payload = u32::try_from(fraction >> 29).unwrap_or_default();
         0x7f80_0000 | payload | if fraction == 0 { 0 } else { 0x0040_0000 }

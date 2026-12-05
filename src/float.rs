@@ -97,14 +97,58 @@ pub trait Float:
     fn is_sign_negative(self) -> bool;
 }
 
-/// Rounds to `f32`: the rounding is the contract of `Float::from_f64`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the rounding of the `f64` input to `f32` is the contract of `from_f64`"
-)]
+/// Shift right with round-to-nearest, ties-to-even. The shift is at most 53.
+#[inline]
+fn round_significand(value: u64, shift: u32) -> u64 {
+    if shift == 0 {
+        return value;
+    }
+    let high = value >> shift;
+    let low = value & ((1_u64 << shift) - 1);
+    let half = 1_u64 << (shift - 1);
+    high + u64::from(low > half || (low == half && high & 1 != 0))
+}
+
+/// Rounds to `f32` from the binary64 sign, exponent, and significand.
 #[inline]
 fn f64_to_f32(v: f64) -> f32 {
-    v as f32
+    let bits = v.to_bits();
+    // Each checked conversion is bounded by its mask or shift.
+    let sign = u32::try_from(bits >> 32).unwrap_or_default() & 0x8000_0000;
+    let exponent = u32::try_from((bits >> 52) & 0x7ff).unwrap_or_default();
+    let fraction = bits & 0x000f_ffff_ffff_ffff;
+    // Binary64 exponent fields 873, 897, and 1150 mean -150, -126, and 127.
+    // They bound binary32 half-underflow, normal values, and finite values.
+    let magnitude = if exponent == 0x7ff {
+        let payload = u32::try_from(fraction >> 29).unwrap_or_default();
+        0x7f80_0000 | payload | if fraction == 0 { 0 } else { 0x0040_0000 }
+    } else if exponent > 1150 {
+        0x7f80_0000
+    } else if exponent < 873 {
+        0
+    } else {
+        // A normal binary32 value drops 29 bits. Subnormals drop more.
+        let shift = 29 + 897_u32.saturating_sub(exponent);
+        let significand = round_significand(fraction | (1_u64 << 52), shift);
+        let rounded = u32::try_from(significand).unwrap_or_default();
+        // Addition carries a rounded significand into the next exponent.
+        (exponent.saturating_sub(897) << 23) + rounded
+    };
+    f32::from_bits(sign | magnitude)
+}
+
+/// Encode a count directly, so binary32 counts have no double rounding.
+#[inline]
+fn usize_to_ieee(n: usize, precision: u32, bias: u32) -> u64 {
+    if n == 0 {
+        return 0;
+    }
+    let width = usize::BITS - n.leading_zeros();
+    // Every supported pointer width is at most 64 bits.
+    let value = u64::try_from(n).unwrap_or_default();
+    let significand = round_significand(value, width.saturating_sub(precision))
+        << precision.saturating_sub(width);
+    (u64::from(width + bias - 2) << (precision - 1)) + significand
 }
 
 /// The identity: `from_f64` for `f64` is exact.
@@ -115,7 +159,7 @@ fn f64_to_f64(v: f64) -> f64 {
 
 macro_rules! impl_float {
     ($t:ty, $bits:ty, $pi:expr, $copysign:path, $sqrt:path, $exp:path, $sin:path, $cos:path,
-     $acos:path, $from_f64:path) => {
+     $acos:path, $from_f64:path, $bias:expr) => {
         impl Float for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
@@ -133,12 +177,10 @@ macro_rules! impl_float {
                 $from_f64(v)
             }
             #[inline]
-            #[expect(
-                clippy::cast_precision_loss,
-                reason = "the rounding of the count to the type is the contract of `from_usize`"
-            )]
             fn from_usize(n: usize) -> Self {
-                n as $t
+                let bits = usize_to_ieee(n, Self::MANTISSA_DIGITS, $bias);
+                // The encoded value fits the bit width of this float type.
+                Self::from_bits(<$bits>::try_from(bits).unwrap_or_default())
             }
             #[inline]
             fn to_f64(self) -> f64 {
@@ -214,7 +256,8 @@ impl_float!(
     libm::sinf,
     libm::cosf,
     libm::acosf,
-    f64_to_f32
+    f64_to_f32,
+    127
 );
 impl_float!(
     f64,
@@ -226,7 +269,8 @@ impl_float!(
     libm::sin,
     libm::cos,
     libm::acos,
-    f64_to_f64
+    f64_to_f64,
+    1023
 );
 
 #[cfg(test)]

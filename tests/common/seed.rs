@@ -22,11 +22,6 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN};
 
 use super::{Table, eps, expect_error, finish, list, list_t, nan, num, within};

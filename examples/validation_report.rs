@@ -6,17 +6,7 @@
 //! is the number of sets. `max_route_o_units` is the largest `|computed - oracle| / bound`
 //! on the route O checks, printed with `{:.3e}`. `bound` is that row's fixture tolerance.
 //! A replay helper panics when a row fails, so a written file means that every row passed.
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::cognitive_complexity,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #[path = "../tests/common/mod.rs"]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 use common::planned::{
     replay_adaptive, replay_add, replay_barycentric, replay_definite, replay_derivative,

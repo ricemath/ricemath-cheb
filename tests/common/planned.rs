@@ -27,12 +27,6 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_cheb::{
     Error, Float, Interval, MAX_LEN, MAX_ORDER, chebyshev_points_first, chebyshev_points_second,
     eval_series_on,

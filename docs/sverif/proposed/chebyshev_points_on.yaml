@@ -1,0 +1,21 @@
+# Draft spec; not checked by tools/check_specs.py (outside spec/).
+name: chebyshev_points_on
+module: points
+status: proposed
+row: PROPOSED-CHEBYSHEV-POINTS-ON
+functions: [chebyshev_points_on]
+signatures: |
+  pub fn chebyshev_points_on<T: Float>(interval: Interval<T>, out: &mut [T]) -> Result<(), Error>
+summary: "the second-kind points of out.len() mapped to the interval by from_unit, rising order"
+fixture: "to be made by tools/oracle (not typed by hand)"
+formula: "y_j = interval.from_unit(x_j) with x_j the second-kind points; the ends are a and b exactly"
+range_note: "out.len() >= 1 (EmptySlice), <= MAX_LEN (TooLarge)"
+citations:
+  - source: "definition of the Chebyshev points (textbook mathematics)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath points mapped at 60 digits"
+    test: tests/chebyshev_points_on.rs
+types: [f32, f64]

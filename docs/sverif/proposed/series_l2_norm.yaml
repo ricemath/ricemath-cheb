@@ -1,0 +1,21 @@
+# Draft spec; not checked by tools/check_specs.py (outside spec/).
+name: series_l2_norm
+module: calculus
+status: proposed
+row: PROPOSED-SERIES-L2-NORM
+functions: [series_l2_norm]
+signatures: |
+  pub fn series_l2_norm<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error>
+summary: "the L2 norm of the series on the interval, sqrt of the integral of p(t)^2 dt"
+fixture: "to be made by tools/oracle (not typed by hand)"
+formula: "square by series_multiply; integral by definite_integral of the square; norm = sqrt(integral)"
+range_note: "the square must fit MAX_LEN (TooLarge coeffs); a small negative integral from rounding is clamped to 0"
+citations:
+  - source: "Trefethen, L. N., Approximation Theory and Approximation Practice, SIAM"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath quad of the square at 60 digits"
+    test: tests/series_l2_norm.rs
+types: [f32, f64]

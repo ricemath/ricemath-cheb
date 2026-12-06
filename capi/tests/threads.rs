@@ -1,21 +1,11 @@
 //! Compare serial C results with calls from four threads.
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::indexing_slicing,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::panic,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    trivial_casts,
-    reason = "test code from the base predates lint standard v1; recorded in the baseline"
-)]
+use core::ffi::c_void;
 use ricemath_cheb::Float;
 use ricemath_cheb_capi::*;
-use std::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
-fn named<T: Float>(name: &str) -> fn(T) -> T {
-    match name {
+fn named<T: Float>(name: &str) -> Option<fn(T) -> T> {
+    let f: fn(T) -> T = match name {
         "const3" => |t: T| t * T::ZERO + T::from_f64(3.0),
         "line" => |t: T| T::TWO * t - T::ONE,
         "poly5" => |t: T| ((t * t - T::TWO) * t * t + T::HALF) * t,
@@ -25,8 +15,9 @@ fn named<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => panic!("unknown function {name}"),
-    }
+        _ => return None,
+    };
+    Some(f)
 }
 struct Probe<T> {
     f: fn(T) -> T,
@@ -48,7 +39,7 @@ fn filled_detail(byte: u8) -> RmChebErrorDetail {
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
         ptr: if s.is_empty() {
-            std::ptr::null_mut()
+            core::ptr::null_mut()
         } else {
             s.as_mut_ptr()
         },
@@ -77,36 +68,42 @@ fn run(case: &Case) -> Answer {
     let mut detail = filled_detail(0xA5);
     let mut count = usize::MAX;
     let mut out = Vec::new();
-    // SAFETY: each arm uses live disjoint vectors and exclusive scalar storage.
-    let status = unsafe {
-        match &case.call {
-            Call::Eval(c, t) => {
-                out.resize(1, 0.0);
-                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0], &mut detail)
+    let status = match &case.call {
+        Call::Eval(c, t) => {
+            out.resize(1, 0.0);
+            // SAFETY: the resized output and detail are live and disjoint.
+            unsafe {
+                rm_cheb_eval_series_on(case.iv, input(c), *t, out.as_mut_ptr(), &raw mut detail)
             }
-            Call::Roots(c, d) => {
-                out.resize((*d).max(1), 0.0);
-                let mut work = vec![0.0; (d * d + 2 * d).max(1)];
+        }
+        Call::Roots(c, d) => {
+            out.resize((*d).max(1), 0.0);
+            let mut work = vec![0.0; (d * d + 2 * d).max(1)];
+            // SAFETY: the buffers and scalar storage are live and disjoint.
+            unsafe {
                 rm_cheb_roots(
                     case.iv,
                     input(c),
                     output(&mut out),
                     output(&mut work),
-                    &mut count,
-                    &mut detail,
+                    &raw mut count,
+                    &raw mut detail,
                 )
             }
-            Call::From(n, f) => {
-                out.resize(*n, 0.0);
-                let mut work = vec![0.0; *n];
-                let mut probe = Probe { f: *f, calls: 0 };
+        }
+        Call::From(n, f) => {
+            out.resize(*n, 0.0);
+            let mut work = vec![0.0; *n];
+            let mut probe = Probe { f: *f, calls: 0 };
+            // SAFETY: the buffers and scalar storage are live and disjoint.
+            unsafe {
                 rm_cheb_from_fn(
                     Some(trampoline),
-                    (&mut probe as *mut Probe<f64>).cast(),
+                    core::ptr::from_mut(&mut probe).cast(),
                     case.iv,
                     output(&mut out),
                     output(&mut work),
-                    &mut detail,
+                    &raw mut detail,
                 )
             }
         }
@@ -118,15 +115,15 @@ fn run(case: &Case) -> Answer {
 fn input(s: &[f64]) -> RmChebSlice<f64> {
     RmChebSlice {
         ptr: if s.is_empty() {
-            std::ptr::null()
+            core::ptr::null()
         } else {
             s.as_ptr()
         },
         len: s.len(),
     }
 }
-#[test]
-fn threads_match_serial() {
+type ThreadCases = (Vec<Case>, Vec<(&'static str, usize)>);
+fn thread_cases() -> Result<ThreadCases, Box<dyn core::error::Error>> {
     let mut cases = Vec::new();
     let mut counts = Vec::new();
     for (routine, text) in [
@@ -139,36 +136,50 @@ fn threads_match_serial() {
             .lines()
             .enumerate()
             .filter(|(_, l)| !l.starts_with('#'));
-        let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
+        let columns: Vec<_> = lines
+            .next()
+            .ok_or("missing fixture columns")?
+            .1
+            .split('\t')
+            .collect();
         let start = cases.len();
         for (line, row) in lines {
             let fields: Vec<_> = row.split('\t').collect();
             assert_eq!(fields.len(), columns.len());
             let r: std::collections::BTreeMap<_, _> = columns.iter().copied().zip(fields).collect();
-            let number = |name| r[name].parse::<f64>().unwrap();
-            if routine == "coeffs" && r["kind"] != "second" {
+            let get = |name| r.get(name).copied().ok_or("missing fixture field");
+            let number = |name| -> Result<f64, Box<dyn core::error::Error>> {
+                Ok(get(name)?.parse::<f64>()?)
+            };
+            if routine == "coeffs" && get("kind")? != "second" {
                 continue;
             }
             let call = if routine == "coeffs" {
-                Call::From(r["n"].parse().unwrap(), named(r["function"]))
+                Call::From(
+                    get("n")?.parse()?,
+                    named(get("function")?).ok_or("unknown fixture function")?,
+                )
             } else {
-                let c = if r["coeffs"] == "-" {
+                let c = if get("coeffs")? == "-" {
                     Vec::new()
                 } else {
-                    r["coeffs"].split(',').map(|v| v.parse().unwrap()).collect()
+                    get("coeffs")?
+                        .split(',')
+                        .map(str::parse)
+                        .collect::<Result<Vec<_>, _>>()?
                 };
                 if routine == "eval" {
-                    Call::Eval(c, number("t"))
+                    Call::Eval(c, number("t")?)
                 } else {
-                    Call::Roots(c, r["deg"].parse().unwrap())
+                    Call::Roots(c, get("deg")?.parse()?)
                 }
             };
             cases.push(Case {
                 routine,
                 row: line + 1,
                 iv: RmChebInterval {
-                    a: number("a"),
-                    b: number("b"),
+                    a: number("a")?,
+                    b: number("b")?,
                 },
                 call,
             });
@@ -176,26 +187,40 @@ fn threads_match_serial() {
         let count = cases.len() - start;
         assert!(count > 0);
         counts.push((routine, count));
-        for invalid in [false, true] {
-            let c = if invalid { vec![1.0, 1.0] } else { Vec::new() };
-            let call = match routine {
-                "eval" => Call::Eval(c, 0.0),
-                "roots" => Call::Roots(c, 1),
-                _ => Call::From(c.len(), named("line")),
-            };
-            let iv = if invalid {
-                RmChebInterval { a: 2.0, b: 1.0 }
-            } else {
-                RmChebInterval { a: -1.0, b: 1.0 }
-            };
-            cases.push(Case {
-                routine,
-                row: 0,
-                iv,
-                call,
-            });
-        }
+        append_error_cases(&mut cases, routine)?;
     }
+    Ok((cases, counts))
+}
+
+fn append_error_cases(
+    cases: &mut Vec<Case>,
+    routine: &'static str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    for invalid in [false, true] {
+        let c = if invalid { vec![1.0, 1.0] } else { Vec::new() };
+        let call = match routine {
+            "eval" => Call::Eval(c, 0.0),
+            "roots" => Call::Roots(c, 1),
+            _ => Call::From(c.len(), named("line").ok_or("missing line function")?),
+        };
+        let iv = if invalid {
+            RmChebInterval { a: 2.0, b: 1.0 }
+        } else {
+            RmChebInterval { a: -1.0, b: 1.0 }
+        };
+        cases.push(Case {
+            routine,
+            row: 0,
+            iv,
+            call,
+        });
+    }
+    Ok(())
+}
+
+#[test]
+fn threads_match_serial() {
+    let (cases, counts) = thread_cases().unwrap();
     // Build the reference in one thread, with separate writable storage.
     let expected = std::thread::scope(|s| {
         s.spawn(|| cases.iter().map(run).collect::<Vec<_>>())
@@ -249,7 +274,7 @@ fn code_moves_between_threads() {
         let mut out = 99.0;
         assert_eq!(
             // SAFETY: the empty input and scalar output are valid.
-            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out, core::ptr::null_mut()) },
+            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &raw mut out, core::ptr::null_mut()) },
             261
         );
         assert_eq!(rm_cheb_error_kind(code), 7);

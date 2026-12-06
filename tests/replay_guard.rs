@@ -4,11 +4,6 @@
 //! crate code) or the oracle values of the fixture itself, so they prove that the fixtures, the
 //! bounds and the error probes of `tests/common/` hold for a correct result.
 
-#![expect(
-    clippy::needless_for_each,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::clenshaw::eval_series;
@@ -173,7 +168,7 @@ fn adaptive<T: Float>(
                 .rev()
                 .find(|&k| coeffs[k].abs() > th)
                 .map_or(1, |k| k + 1);
-            coeffs[len..].iter_mut().for_each(|c| *c = T::ZERO);
+            coeffs[len..].fill(T::ZERO);
             return Ok(len);
         }
         prev = ok;
@@ -240,7 +235,7 @@ fn multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
         Error::InvalidInput { .. } => Ok(()),
         e => Err(e),
     })?;
-    out.iter_mut().for_each(|o| *o = T::ZERO);
+    out.fill(T::ZERO);
     let m = out.len();
     for (i, &x) in a.iter().enumerate() {
         for (j, &y) in b.iter().enumerate() {
@@ -685,7 +680,9 @@ fn roots_accept_the_oracle() {
 fn weights_reject_a_wrong_sign() {
     common::planned::replay_weights::<f64, _>("first", |o: &mut [f64]| {
         weights("first", o)?;
-        o.iter_mut().for_each(|w| *w = w.abs());
+        for w in o {
+            *w = w.abs();
+        }
         Ok(())
     });
 }
@@ -752,4 +749,31 @@ fn roots_reject_a_lost_root() {
     common::planned::replay_roots::<f64, _>(|iv, c: &[f64], o: &mut [f64], w: &mut [f64]| {
         roots_oracle(iv, c, o, w).map(|m| m.saturating_sub(1))
     });
+}
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}
+
+#[test]
+fn refactory_nine_removes_the_listed_lint_exceptions() {
+    // Given the task files, when their module attributes are checked, then all 36 exceptions are gone.
+    for source in [
+        include_str!("../capi/tests/callbacks.rs"),
+        include_str!("../capi/tests/threads.rs"),
+        include_str!("../examples/validation_report.rs"),
+        include_str!("adaptive.rs"),
+        include_str!("clenshaw.rs"),
+        include_str!("construct.rs"),
+        include_str!("replay_guard.rs"),
+        include_str!("transform.rs"),
+        include_str!("common/planned.rs"),
+        include_str!("common/seed.rs"),
+    ] {
+        let attributes = source.split("\nuse ").next().unwrap();
+        assert!(!attributes.contains("#![expect("));
+        assert!(!attributes.contains("#[expect(dead_code"));
+    }
 }

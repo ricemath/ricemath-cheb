@@ -27,12 +27,6 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    clippy::too_many_lines,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_cheb::{
     Error, Float, Interval, MAX_LEN, MAX_ORDER, chebyshev_points_first, chebyshev_points_second,
     eval_series_on,
@@ -69,7 +63,8 @@ pub(crate) fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
         }
         if kind == "second"
             && s.n > 1
-            && (y[0].abs().to_f64() != 0.5 || y[s.n - 1].abs().to_f64() != 0.5)
+            && (y[0].abs().to_f64().to_bits() != 0.5_f64.to_bits()
+                || y[s.n - 1].abs().to_f64().to_bits() != 0.5_f64.to_bits())
         {
             fails.push(format!("{at}: end weights are not 1/2"));
         }
@@ -166,7 +161,8 @@ pub(crate) fn replay_from_fn<
         let mut w = vec![T::ZERO; r.n];
         match g(&r.function, r.interval::<T>(), &mut c, &mut w) {
             Ok(()) => {
-                let bound = r.k_f * e * (r.vscale + r.dscale) * (r.n as f64).sqrt();
+                let bound =
+                    r.k_f * e * (r.vscale + r.dscale) * <f64 as Float>::from_usize(r.n).sqrt();
                 compare_list(&r.label(), &c, &r.coeffs, bound, &mut fails);
             }
             Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
@@ -258,46 +254,61 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
             expect_error(&at, res, err, &mut fails);
             continue;
         }
-        let n_final: usize = r[ix["n_final"]].parse().unwrap();
-        let (lo, hi): (usize, usize) = (
-            r[ix["l_lo"]].parse().unwrap(),
-            r[ix["l_hi"]].parse().unwrap(),
-        );
-        let len = match res {
-            Ok(len) => len,
-            Err(e) => {
-                fails.push(format!("{at}: error {e:?}"));
-                continue;
-            }
-        };
-        if len < lo || len > hi {
-            fails.push(format!("{at}: length {len} not in [{lo}, {hi}]"));
-            continue;
-        }
-        if c[len..].iter().any(|v| *v != T::ZERO) {
-            fails.push(format!("{at}: entries after the length are not 0"));
-        }
-        let most: usize = adaptive_sizes(nc)
-            .into_iter()
-            .filter(|&s| s <= n_final)
-            .sum();
-        if calls < n_final || calls > most {
-            fails.push(format!(
-                "{at}: {calls} calls of f, expected {n_final} to {most}"
-            ));
-        }
-        let bound = num(&r[ix["bound"]]);
-        for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
-            match eval_series_on(iv, &c[..len], T::from_f64(tp)) {
-                Ok(y) if within((y.to_f64() - ft).abs(), bound) => {}
-                other => fails.push(format!(
-                    "{at} t={tp}: {other:?} vs {ft} (bound {bound:.3e})"
-                )),
-            }
-        }
+        check_adaptive_row::<T>(&t, r, res, iv, &c, (nc, calls), &at, &mut fails);
     }
     finish(&t.name, &fails);
     replayed
+}
+
+fn check_adaptive_row<T: Float>(
+    t: &Table,
+    r: &[String],
+    res: Result<usize, Error>,
+    iv: Interval<T>,
+    c: &[T],
+    capacity_and_calls: (usize, usize),
+    at: &str,
+    fails: &mut Vec<String>,
+) {
+    let (nc, calls) = capacity_and_calls;
+    let ix = t.index();
+    let n_final: usize = r[ix["n_final"]].parse().unwrap();
+    let (lo, hi): (usize, usize) = (
+        r[ix["l_lo"]].parse().unwrap(),
+        r[ix["l_hi"]].parse().unwrap(),
+    );
+    let len = match res {
+        Ok(len) => len,
+        Err(e) => {
+            fails.push(format!("{at}: error {e:?}"));
+            return;
+        }
+    };
+    if len < lo || len > hi {
+        fails.push(format!("{at}: length {len} not in [{lo}, {hi}]"));
+        return;
+    }
+    if c[len..].iter().any(|v| *v != T::ZERO) {
+        fails.push(format!("{at}: entries after the length are not 0"));
+    }
+    let most: usize = adaptive_sizes(nc)
+        .into_iter()
+        .filter(|&s| s <= n_final)
+        .sum();
+    if calls < n_final || calls > most {
+        fails.push(format!(
+            "{at}: {calls} calls of f, expected {n_final} to {most}"
+        ));
+    }
+    let bound = num(&r[ix["bound"]]);
+    for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
+        match eval_series_on(iv, &c[..len], T::from_f64(tp)) {
+            Ok(y) if within((y.to_f64() - ft).abs(), bound) => {}
+            other => fails.push(format!(
+                "{at} t={tp}: {other:?} vs {ft} (bound {bound:.3e})"
+            )),
+        }
+    }
 }
 
 /// One row of `calculus.tsv` or `algebra.tsv` (the fields as text).
@@ -521,7 +532,10 @@ pub(crate) fn replay_eigen<
             .map(|(a, b)| (a.to_f64(), b.to_f64()))
             .collect();
         for i in 1..n {
-            if got[i].0 < got[i - 1].0 || (got[i].0 == got[i - 1].0 && got[i].1 < got[i - 1].1) {
+            if got[i].0 < got[i - 1].0
+                || (got[i].0.partial_cmp(&got[i - 1].0) == Some(core::cmp::Ordering::Equal)
+                    && got[i].1 < got[i - 1].1)
+            {
                 fails.push(format!("{at}: output not sorted at {i}"));
             }
         }
@@ -547,42 +561,45 @@ pub(crate) fn replay_eigen<
             }
         }
     }
-    let z = T::ZERO;
-    expect_error(&t.name, f(&mut [], 0, &mut [], &mut []), "h", &mut fails);
-    let m = MAX_ORDER + 1;
-    expect_error(
-        &t.name,
-        f(&mut vec![z; m * m], m, &mut vec![z; m], &mut vec![z; m]),
-        "n",
-        &mut fails,
-    );
-    expect_error(
-        &t.name,
-        f(&mut [z; 3], 2, &mut [z; 2], &mut [z; 2]),
-        "h",
-        &mut fails,
-    );
-    expect_error(
-        &t.name,
-        f(&mut [z; 4], 2, &mut [z; 1], &mut [z; 2]),
-        "re",
-        &mut fails,
-    );
-    expect_error(
-        &t.name,
-        f(&mut [z; 4], 2, &mut [z; 2], &mut [z; 3]),
-        "im",
-        &mut fails,
-    );
-    let mut h = [z, nan::<T>(), T::ONE, z];
-    expect_error(
-        &t.name,
-        f(&mut h, 2, &mut [z; 2], &mut [z; 2]),
-        "h",
-        &mut fails,
-    );
+    eigen_errors(&t.name, &f, &mut fails);
     finish(&t.name, &fails);
     replayed
+}
+
+fn eigen_errors<T: Float>(
+    name: &str,
+    f: &impl Fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>,
+    fails: &mut Vec<String>,
+) {
+    let z = T::ZERO;
+    expect_error(name, f(&mut [], 0, &mut [], &mut []), "h", fails);
+    let m = MAX_ORDER + 1;
+    expect_error(
+        name,
+        f(&mut vec![z; m * m], m, &mut vec![z; m], &mut vec![z; m]),
+        "n",
+        fails,
+    );
+    expect_error(
+        name,
+        f(&mut [z; 3], 2, &mut [z; 2], &mut [z; 2]),
+        "h",
+        fails,
+    );
+    expect_error(
+        name,
+        f(&mut [z; 4], 2, &mut [z; 1], &mut [z; 2]),
+        "re",
+        fails,
+    );
+    expect_error(
+        name,
+        f(&mut [z; 4], 2, &mut [z; 2], &mut [z; 3]),
+        "im",
+        fails,
+    );
+    let mut h = [z, nan::<T>(), T::ONE, z];
+    expect_error(name, f(&mut h, 2, &mut [z; 2], &mut [z; 2]), "h", fails);
 }
 
 /// The work length of `roots` for a series of degree `d`: `d * d + 2 * d`.
@@ -676,4 +693,23 @@ pub(crate) fn replay_roots<
     );
     finish(&t.name, &fails);
     replayed
+}
+
+#[cfg(test)]
+pub(crate) fn planned_helpers_replay_the_core() {
+    // Given the planned fixtures, when each helper replays the core, then every row passes.
+    use ricemath_cheb::*;
+    assert!(replay_weights::<f64, _>("first", barycentric_weights_first) > 0);
+    assert!(replay_weights::<f64, _>("second", barycentric_weights_second) > 0);
+    assert!(replay_barycentric::<f64, _>("first", barycentric_eval_first) > 0);
+    assert!(replay_barycentric::<f64, _>("second", barycentric_eval) > 0);
+    assert!(replay_from_fn::<f64, _>(|name, iv, c, w| from_fn(func::<f64>(name), iv, c, w)) > 0);
+    assert!(replay_adaptive::<f64>(&|f, iv, tol, c, w| from_fn_adaptive(f, iv, tol, c, w)) > 0);
+    assert!(replay_derivative::<f64, _>(derivative) > 0);
+    assert!(replay_integral::<f64, _>(integral) > 0);
+    assert!(replay_definite::<f64, _>(definite_integral) > 0);
+    assert!(replay_add::<f64, _>(series_add) > 0);
+    assert!(replay_multiply::<f64, _>(series_multiply) > 0);
+    assert!(replay_eigen::<f64, _>(hessenberg_eigenvalues) > 0);
+    assert!(replay_roots::<f64, _>(roots) > 0);
 }

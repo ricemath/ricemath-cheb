@@ -30,3 +30,4 @@ The second gate reached the XLL Wine harness, then failed because /run/user/1000
 The full gate is running with writable cache and runtime directories. No production code changed; all targeted mutation checks are finished.
 The full gate is running with writable cache and runtime directories. No production code changed; all targeted mutation checks are finished.
 The full gate is running with writable cache and runtime directories. No production code changed; all targeted mutation checks are finished.
+Wine still used /run/user/1000 with XDG_RUNTIME_DIR set. The gate passed through Excel and stopped only at the XLL Wine harness. I will check the gate's Wine environment before another run.

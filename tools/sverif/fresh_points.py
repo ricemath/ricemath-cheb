@@ -2,11 +2,8 @@
 
 Usage: python3 tools/sverif/fresh_points.py [--upstream-src PATH] > OUTPUT.tsv
 
-Columns: fn, type, n, a, b, x, coeffs, coeffs2, o, csum, upstream.
-Inputs are rounded to the number type first. The oracle (mpmath, 60 digits) is computed at the
-rounded inputs and written with 17 significant digits. A row whose inputs are all in one fixture
-row is dropped. `--upstream-src PATH` names the route X source: no usable package is read, so the
-column is `-` and the header says `upstream none`.
+Columns: fn, type, n, a, b, x, coeffs, coeffs2, o, csum, upstream. The oracle (mpmath) is computed
+at the rounded inputs, 17 digits. Rows found in a fixture are dropped. Upstream is always `-`.
 """
 
 import argparse
@@ -14,10 +11,9 @@ import struct
 from datetime import UTC, datetime
 from pathlib import Path
 
-import mpmath
+import mpmath  # pyright: ignore[reportMissingImports]
 
 ROOT = Path(__file__).resolve().parents[2]
-mpmath.mp.dps = 60
 Row = tuple[str, str, int, float, float, float, list[float], list[float], mpmath.mpf, mpmath.mpf]
 
 
@@ -70,11 +66,8 @@ def eval_rows(rng: list[int], t: str, fix: list[set[float]]) -> list[Row]:
             mid, half = (mpmath.mpf(a) + b) / 2, (mpmath.mpf(b) - a) / 2
             c = draw(rng, n, t)
             csum = sum(abs(v) for v in c)
-            extra = (
-                0
-                if (a, b) == (-1.0, 1.0)
-                else sum(k * k * abs(v) for k, v in enumerate(c)) * (abs(a) + abs(b)) / (b - a)
-            )
+            extra = 0 if (a, b) == (-1.0, 1.0) else sum(k * k * abs(v) for k, v in enumerate(c))
+            extra *= (abs(a) + abs(b)) / (b - a)
             # inside, near each end, and on each side of the mid point
             for u in (0.1234567, -0.7654321, 0.999, -0.999, 1 - 2**-20, 0.4999, 0.5001):
                 tt = rnd(float(mid + half * mpmath.mpf(u)), t)
@@ -89,20 +82,8 @@ def eval_rows(rng: list[int], t: str, fix: list[set[float]]) -> list[Row]:
                 for k, ck in enumerate(c)
                 if k % 2 == 0
             )
-            out.append(
-                (
-                    "definite_integral",
-                    t,
-                    n,
-                    a,
-                    b,
-                    0.0,
-                    c,
-                    [],
-                    o,
-                    sum(abs(v) for v in c) * abs(b - a),
-                )
-            )
+            cs = sum(abs(v) for v in c) * abs(b - a)
+            out.append(("definite_integral", t, n, a, b, 0.0, c, [], o, cs))
     return out
 
 
@@ -113,12 +94,10 @@ def point_rows(t: str) -> list[Row]:
         for k in (0, n // 2, n - 1):
             first = -mpmath.cos((2 * k + 1) * mpmath.pi / (2 * n))
             second = -mpmath.cos(k * mpmath.pi / (n - 1))
-            out.append(
-                ("chebyshev_points_first", t, n, 0.0, 0.0, float(k), [], [], first, mpmath.mpf(1))
-            )
-            out.append(
-                ("chebyshev_points_second", t, n, 0.0, 0.0, float(k), [], [], second, mpmath.mpf(1))
-            )
+            for name, o in (("first", first), ("second", second)):
+                out.append(
+                    (f"chebyshev_points_{name}", t, n, 0.0, 0.0, float(k), [], [], o, mpmath.mpf(1))
+                )
     return out
 
 
@@ -143,6 +122,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream-src")
     ap.parse_args()
+    mpmath.mp.prec = 200
     fix = fixture_rows()
     rng = [20261206]
     out: list[Row] = []

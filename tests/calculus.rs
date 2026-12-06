@@ -1,5 +1,4 @@
 //! Replay and identity tests for calculus on a Chebyshev series.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::calculus::{definite_integral, derivative, integral};
@@ -112,4 +111,11 @@ fn input_boundaries_f64() {
 #[test]
 fn input_boundaries_f32() {
     input_boundaries::<f32>();
+}
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    // Given the shared fixtures, when all helpers replay the core, then every row passes.
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
 }

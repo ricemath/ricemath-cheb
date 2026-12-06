@@ -12,7 +12,11 @@ fn monomial_workspace_is_checked_before_writes() {
     let mut work = [7.0; 5];
     assert_eq!(
         series_to_monomial(&[0.0, 0.0, 1.0], &mut out, &mut work),
-        Err(Error::SliceTooShort { name: "work", needed: 6, found: 5 })
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed: 6,
+            found: 5
+        })
     );
     assert_eq!(out, [9.0; 3]);
     assert_eq!(work, [7.0; 5]);
@@ -26,7 +30,11 @@ fn quotient_checks_workspace_and_overflow() {
         let mut work = [7.0; 5];
         assert_eq!(
             series_quotient(&[1.0], &[1.0], &mut out, &mut work[..found]),
-            Err(Error::SliceTooShort { name: "work", needed: 6, found })
+            Err(Error::SliceTooShort {
+                name: "work",
+                needed: 6,
+                found
+            })
         );
         assert_eq!(out, [9.0; 3]);
         assert_eq!(work, [7.0; 5]);
@@ -36,7 +44,8 @@ fn quotient_checks_workspace_and_overflow() {
     assert_eq!(
         series_quotient(&[f64::MAX], &[0.5], &mut out, &mut [0.0; 2]),
         Err(Error::InvalidInput {
-            name: "b", reason: "b is zero or the quotient is not finite"
+            name: "b",
+            reason: "b is zero or the quotient is not finite"
         })
     );
     assert_eq!(out, [9.0]);
@@ -66,7 +75,11 @@ fn extrema_degree_and_scale_boundaries() {
     *coeffs.last_mut().unwrap() = 1.0;
     assert_eq!(
         series_extrema(Interval::unit(), &coeffs, &mut []),
-        Err(Error::SliceTooShort { name: "work", needed: 66305, found: 0 })
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed: 66305,
+            found: 0
+        })
     );
     // Given a small multiple of T_2, when searched, then its minimum is at zero.
     assert_eq!(
@@ -95,7 +108,9 @@ fn transforms_keep_exact_zero_modes() {
     let mut second = [0.0_f64; 3];
     values_to_coeffs(&[0.0, 1.0, 0.0], &mut second).unwrap();
     assert_eq!(second[0].to_bits(), 0.5_f64.to_bits());
-    let mut first = [0.0_f64; 1];
-    values_first_to_coeffs(&[1.0], &mut first).unwrap();
-    assert_eq!(first[0].to_bits(), 1.0_f64.to_bits());
+    assert!(second[1].abs() < f64::EPSILON);
+    let mut first = [0.0_f64; 2];
+    values_first_to_coeffs(&[1.0, 0.0], &mut first).unwrap();
+    // T_1 at the first of two nodes is -sqrt(1/2).
+    assert_eq!(first[1].to_bits(), (-libm::sqrt(0.5)).to_bits());
 }

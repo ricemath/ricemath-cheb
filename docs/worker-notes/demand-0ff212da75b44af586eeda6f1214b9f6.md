@@ -31,3 +31,4 @@ The full gate is running with writable cache and runtime directories. No product
 The full gate is running with writable cache and runtime directories. No production code changed; all targeted mutation checks are finished.
 The full gate is running with writable cache and runtime directories. No production code changed; all targeted mutation checks are finished.
 Wine still used /run/user/1000 with XDG_RUNTIME_DIR set. The gate passed through Excel and stopped only at the XLL Wine harness. I will check the gate's Wine environment before another run.
+Final: seven tests pass in under one second; targeted scans prove 14 killed and 12 equivalent. No src file changed. The full 972-mutant sweep remains unfinished. Every gate check before Wine passed, but the final Wine harness cannot create its server directory on the read-only runtime filesystem, even with XDG_RUNTIME_DIR and TMPDIR set. Work is complete; full-sweep and Wine validation remain limited by this environment.

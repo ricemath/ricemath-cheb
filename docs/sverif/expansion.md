@@ -39,7 +39,7 @@ No candidate uses data with its own source terms.
 3. `eval_series_many` (proposed/eval_series_many.yaml): decide the length rule of `out` against `ts`.
 4. `roots_complex` (proposed/roots_complex.yaml): decide the order of complex roots and the work size.
 5. `series_trim` (proposed/series_trim.yaml): decide relative or absolute `tol` and the match with C8.
-6. `series_l2_norm` (proposed/series_l2_norm.yaml): decide the method and cite a book page that is read.
+6. `series_l2_norm`: decide the method (no draft spec yet) and cite a book page that is read.
 7. `series_power`: decide the output length rule.
 8. `series_economize`: decide the error bound it promises.
 9. `remez_minimax`: decide the extremum search and the exchange fixtures.

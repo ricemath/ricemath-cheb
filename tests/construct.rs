@@ -58,7 +58,7 @@ fn length_checks_precede_sampling() {
         Err(Error::EmptySlice { name: "coeffs" })
     );
     assert_eq!(
-        from_fn(&mut f, iv, &mut [0.0; MAX_LEN + 1], &mut []),
+        from_fn(&mut f, iv, &mut vec![0.0; MAX_LEN + 1], &mut []),
         Err(Error::TooLarge {
             name: "coeffs",
             value: MAX_LEN + 1,

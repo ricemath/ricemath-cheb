@@ -62,10 +62,11 @@ fn coeffs_to_values_first_replays_the_fixtures() {
 fn round_trip_gives_the_values_back() {
     for n in [1_usize, 2, 3, 16, 17, 100, 257] {
         let v: Vec<f64> = (0..n)
-            .map(|j| ((j * 37) % 17) as f64 / 16.0 - 0.5)
+            .map(|j| f64::from(u32::try_from((j * 37) % 17).unwrap()) / 16.0 - 0.5)
             .collect();
         let vmax = v.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
-        let tol = 8.0 * n as f64 * f64::EPSILON * vmax.max(f64::MIN_POSITIVE);
+        let tol =
+            8.0 * f64::from(u32::try_from(n).unwrap()) * f64::EPSILON * vmax.max(f64::MIN_POSITIVE);
         let mut c = vec![0.0; n];
         let mut w = vec![0.0; n];
         values_to_coeffs(&v, &mut c).unwrap();

@@ -168,7 +168,7 @@ fn adaptive<T: Float>(
                 .rev()
                 .find(|&k| coeffs[k].abs() > th)
                 .map_or(1, |k| k + 1);
-            coeffs[len..].iter_mut().for_each(|c| *c = T::ZERO);
+            coeffs[len..].fill(T::ZERO);
             return Ok(len);
         }
         prev = ok;
@@ -235,7 +235,7 @@ fn multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
         Error::InvalidInput { .. } => Ok(()),
         e => Err(e),
     })?;
-    out.iter_mut().for_each(|o| *o = T::ZERO);
+    out.fill(T::ZERO);
     let m = out.len();
     for (i, &x) in a.iter().enumerate() {
         for (j, &y) in b.iter().enumerate() {
@@ -680,7 +680,9 @@ fn roots_accept_the_oracle() {
 fn weights_reject_a_wrong_sign() {
     common::planned::replay_weights::<f64, _>("first", |o: &mut [f64]| {
         weights("first", o)?;
-        o.iter_mut().for_each(|w| *w = w.abs());
+        for w in o {
+            *w = w.abs();
+        }
         Ok(())
     });
 }

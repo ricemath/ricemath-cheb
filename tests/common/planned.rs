@@ -63,7 +63,8 @@ pub(crate) fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
         }
         if kind == "second"
             && s.n > 1
-            && (y[0].abs().to_f64() != 0.5 || y[s.n - 1].abs().to_f64() != 0.5)
+            && (y[0].abs().to_f64().to_bits() != 0.5_f64.to_bits()
+                || y[s.n - 1].abs().to_f64().to_bits() != 0.5_f64.to_bits())
         {
             fails.push(format!("{at}: end weights are not 1/2"));
         }
@@ -160,7 +161,8 @@ pub(crate) fn replay_from_fn<
         let mut w = vec![T::ZERO; r.n];
         match g(&r.function, r.interval::<T>(), &mut c, &mut w) {
             Ok(()) => {
-                let bound = r.k_f * e * (r.vscale + r.dscale) * (r.n as f64).sqrt();
+                let bound =
+                    r.k_f * e * (r.vscale + r.dscale) * <f64 as Float>::from_usize(r.n).sqrt();
                 compare_list(&r.label(), &c, &r.coeffs, bound, &mut fails);
             }
             Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
@@ -515,7 +517,10 @@ pub(crate) fn replay_eigen<
             .map(|(a, b)| (a.to_f64(), b.to_f64()))
             .collect();
         for i in 1..n {
-            if got[i].0 < got[i - 1].0 || (got[i].0 == got[i - 1].0 && got[i].1 < got[i - 1].1) {
+            if got[i].0 < got[i - 1].0
+                || (got[i].0.partial_cmp(&got[i - 1].0) == Some(core::cmp::Ordering::Equal)
+                    && got[i].1 < got[i - 1].1)
+            {
                 fails.push(format!("{at}: output not sorted at {i}"));
             }
         }

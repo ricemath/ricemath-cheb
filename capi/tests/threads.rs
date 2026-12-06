@@ -1,7 +1,7 @@
 //! Compare serial C results with calls from four threads.
+use core::ffi::c_void;
 use ricemath_cheb::Float;
 use ricemath_cheb_capi::*;
-use core::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
 fn named<T: Float>(name: &str) -> fn(T) -> T {
@@ -68,36 +68,42 @@ fn run(case: &Case) -> Answer {
     let mut detail = filled_detail(0xA5);
     let mut count = usize::MAX;
     let mut out = Vec::new();
-    // SAFETY: each arm uses live disjoint vectors and exclusive scalar storage.
-    let status = unsafe {
-        match &case.call {
-            Call::Eval(c, t) => {
-                out.resize(1, 0.0);
-                rm_cheb_eval_series_on(case.iv, input(c), *t, &mut out[0], &mut detail)
+    let status = match &case.call {
+        Call::Eval(c, t) => {
+            out.resize(1, 0.0);
+            // SAFETY: the resized output and detail are live and disjoint.
+            unsafe {
+                rm_cheb_eval_series_on(case.iv, input(c), *t, out.as_mut_ptr(), &raw mut detail)
             }
-            Call::Roots(c, d) => {
-                out.resize((*d).max(1), 0.0);
-                let mut work = vec![0.0; (d * d + 2 * d).max(1)];
+        }
+        Call::Roots(c, d) => {
+            out.resize((*d).max(1), 0.0);
+            let mut work = vec![0.0; (d * d + 2 * d).max(1)];
+            // SAFETY: the buffers and scalar storage are live and disjoint.
+            unsafe {
                 rm_cheb_roots(
                     case.iv,
                     input(c),
                     output(&mut out),
                     output(&mut work),
-                    &mut count,
-                    &mut detail,
+                    &raw mut count,
+                    &raw mut detail,
                 )
             }
-            Call::From(n, f) => {
-                out.resize(*n, 0.0);
-                let mut work = vec![0.0; *n];
-                let mut probe = Probe { f: *f, calls: 0 };
+        }
+        Call::From(n, f) => {
+            out.resize(*n, 0.0);
+            let mut work = vec![0.0; *n];
+            let mut probe = Probe { f: *f, calls: 0 };
+            // SAFETY: the buffers and scalar storage are live and disjoint.
+            unsafe {
                 rm_cheb_from_fn(
                     Some(trampoline),
                     core::ptr::from_mut(&mut probe).cast(),
                     case.iv,
                     output(&mut out),
                     output(&mut work),
-                    &mut detail,
+                    &raw mut detail,
                 )
             }
         }
@@ -116,8 +122,7 @@ fn input(s: &[f64]) -> RmChebSlice<f64> {
         len: s.len(),
     }
 }
-#[test]
-fn threads_match_serial() {
+fn thread_cases() -> (Vec<Case>, Vec<(&'static str, usize)>) {
     let mut cases = Vec::new();
     let mut counts = Vec::new();
     for (routine, text) in [
@@ -187,6 +192,12 @@ fn threads_match_serial() {
             });
         }
     }
+    (cases, counts)
+}
+
+#[test]
+fn threads_match_serial() {
+    let (cases, counts) = thread_cases();
     // Build the reference in one thread, with separate writable storage.
     let expected = std::thread::scope(|s| {
         s.spawn(|| cases.iter().map(run).collect::<Vec<_>>())
@@ -240,7 +251,7 @@ fn code_moves_between_threads() {
         let mut out = 99.0;
         assert_eq!(
             // SAFETY: the empty input and scalar output are valid.
-            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &mut out, core::ptr::null_mut()) },
+            unsafe { rm_cheb_eval_series(input(&[]), 0.0, &raw mut out, core::ptr::null_mut()) },
             261
         );
         assert_eq!(rm_cheb_error_kind(code), 7);

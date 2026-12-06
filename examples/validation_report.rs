@@ -124,7 +124,12 @@ fn coeff_pair<T: Float>(kind: &str, values_to_coeffs: bool, f: SlicePair<T>) -> 
         } else {
             (r.k_cv, r.csum, &r.values)
         };
-        keep_slice(&mut max, &y, oracle, k * e * scale * (r.n as f64).sqrt());
+        keep_slice(
+            &mut max,
+            &y,
+            oracle,
+            k * e * scale * <f64 as Float>::from_usize(r.n).sqrt(),
+        );
     }
     (rows, max)
 }
@@ -138,7 +143,9 @@ fn run_eval<T: Float>(unit_only: bool) -> (usize, f64) {
     let e = eps::<T>();
     let mut max = 0.0;
     for r in &table {
-        if unit_only && (r.a != -1.0 || r.b != 1.0) {
+        if unit_only
+            && (r.a.to_bits() != (-1.0_f64).to_bits() || r.b.to_bits() != 1.0_f64.to_bits())
+        {
             continue;
         }
         let c: Vec<T> = r.coeffs.iter().copied().map(T::from_f64).collect();
@@ -179,7 +186,7 @@ fn run_from_fn<T: Float>() -> (usize, f64) {
         let mut c = vec![T::ZERO; r.n];
         let mut w = vec![T::ZERO; r.n];
         from_fn(func::<T>(&r.function), r.interval::<T>(), &mut c, &mut w).unwrap();
-        let bound = r.k_f * e * (r.vscale + r.dscale) * (r.n as f64).sqrt();
+        let bound = r.k_f * e * (r.vscale + r.dscale) * <f64 as Float>::from_usize(r.n).sqrt();
         keep_slice(&mut max, &c, &r.coeffs, bound);
     }
     (rows, max)
@@ -230,7 +237,7 @@ fn run_calculus<T: Float>(op: &str) -> (usize, f64) {
     let mut max = 0.0;
     for r in t.rows.iter().filter(|r| r[ix["op"]] == op) {
         let iv = ends::<T>(&r[ix["a"]], &r[ix["b"]]);
-        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
+        let c: Vec<T> = common::seed::coeffs_t(&r[ix["coeffs"]]);
         let mut y = vec![T::ZERO; c.len() + usize::from(op == "integral")];
         match op {
             "derivative" => derivative(iv, &c, &mut y).unwrap(),
@@ -305,7 +312,7 @@ fn run_roots<T: Float>() -> (usize, f64) {
             continue;
         }
         let iv = ends::<T>(&r[ix["a"]], &r[ix["b"]]);
-        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
+        let c: Vec<T> = common::seed::coeffs_t(&r[ix["coeffs"]]);
         let d: usize = r[ix["deg"]].parse().unwrap();
         let mut out = vec![T::ZERO; d];
         let mut work = vec![T::ZERO; roots_work_len(d)];

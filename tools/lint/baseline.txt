@@ -1,9 +1,7 @@
 # Only shrinks; a new exception adds its line in the same change.
-capi/src/lib.rs 1
 capi/tests/callbacks.rs 7
 capi/tests/threads.rs 7
 tests/oracle_density.rs 1
-wasm/src/lib.rs 15
 examples/validation_report.rs 7
 tests/adaptive.rs 2
 tests/algebra.rs 1

@@ -19,7 +19,7 @@ import mpmath
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "tools", "oracle"))
-import funcs  # noqa: E402  (the shared test functions; used for the `poly5` row set)
+import funcs  # noqa: E402,F401  (the shared test functions of tools/oracle)
 
 mpmath.mp.dps = 60
 

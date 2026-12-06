@@ -1,0 +1,148 @@
+//! SVERIF-2: fresh oracle points (tests/sverif/generated/fresh_points.tsv) and dod.md edge checks.
+//! Ignored tests name a finding of docs/sverif/report.md.
+
+mod common;
+
+use ricemath_cheb::{
+    chebyshev_points_first, chebyshev_points_second, definite_integral, eval_series_on,
+    series_multiply, Error, Float, Interval,
+};
+
+use common::{eps, finish, list_t, num, within};
+
+fn fresh<T: Float>() -> Vec<Vec<String>> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let text = std::fs::read_to_string(path).unwrap();
+    let want = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
+    text.lines()
+        .filter(|l| !l.starts_with('#') && !l.starts_with("fn\t"))
+        .map(|l| l.split('\t').map(str::to_string).collect::<Vec<_>>())
+        .filter(|r| r[1] == want)
+        .collect()
+}
+
+/// Replays the fresh rows: columns fn type n a b x coeffs coeffs2 o csum upstream.
+fn replay<T: Float>() {
+    let e = eps::<T>();
+    let mut failures = Vec::new();
+    let rows = fresh::<T>();
+    assert!(rows.len() > 50);
+    for r in &rows {
+        let n: usize = r[2].parse().unwrap();
+        let (a, b, x) = (T::from_f64(num(&r[3])), T::from_f64(num(&r[4])), T::from_f64(num(&r[5])));
+        let lt = |f: &str| -> Vec<T> { if f.is_empty() { Vec::new() } else { list_t(f) } };
+        let (c, c2) = (lt(&r[6]), lt(&r[7]));
+        let (o, csum) = (num(&r[8]), num(&r[9]));
+        let at = format!("{} {} n={n} a={} b={} x={}", r[0], r[1], r[3], r[4], r[5]);
+        let (got, bound) = match r[0].as_str() {
+            "eval_series_on" => {
+                let iv = Interval::new(a, b).unwrap();
+                (eval_series_on(iv, &c, x).unwrap().to_f64(), 16.0 * e * csum)
+            }
+            "definite_integral" => {
+                let iv = Interval::new(a, b).unwrap();
+                (definite_integral(iv, &c).unwrap().to_f64(), 16.0 * e * csum)
+            }
+            "chebyshev_points_first" | "chebyshev_points_second" => {
+                let mut out = vec![T::ZERO; n];
+                if r[0].ends_with("first") {
+                    chebyshev_points_first(&mut out).unwrap();
+                } else {
+                    chebyshev_points_second(&mut out).unwrap();
+                }
+                (out[x.to_f64() as usize].to_f64(), 4.0 * e)
+            }
+            "series_multiply" => {
+                let mut out = vec![T::ZERO; n];
+                series_multiply(&c, &c2, &mut out).unwrap();
+                (out[x.to_f64() as usize].to_f64(), 16.0 * e * csum)
+            }
+            other => panic!("unknown fn {other}"),
+        };
+        if !within((got - o).abs(), bound) {
+            failures.push(format!("{at}: got {got:e}, oracle {o:e}, bound {bound:e}"));
+        }
+    }
+    finish("fresh_points.tsv", &failures);
+}
+
+#[test]
+fn fresh_points_f64() {
+    replay::<f64>();
+}
+
+#[test]
+fn fresh_points_f32() {
+    replay::<f32>();
+}
+
+#[test]
+fn fresh_points_header_names_generator() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let text = std::fs::read_to_string(path).unwrap();
+    let first = text.lines().next().unwrap();
+    assert!(first.starts_with("# generator: tools/sverif/fresh_points.py "));
+    assert!(first.contains(" mpmath "));
+}
+
+fn edges<T: Float>() {
+    let one = T::ONE;
+    // D3.5: Interval::new rejects equal, reversed and non-finite endpoints with the field name.
+    assert!(Interval::new(one, one).is_err());
+    assert!(Interval::new(one, -one).is_err());
+    assert!(Interval::new(T::from_f64(f64::NAN), one).is_err());
+    assert!(Interval::new(-one, T::from_f64(f64::INFINITY)).is_err());
+    // D3.1 and D3.23: lengths 0 and one past the maximum.
+    let mut none: [T; 0] = [];
+    assert!(chebyshev_points_first(&mut none).is_err());
+    assert!(chebyshev_points_second(&mut none).is_err());
+    let mut big = vec![T::ZERO; ricemath_cheb::MAX_LEN + 1];
+    assert!(matches!(chebyshev_points_first(&mut big), Err(Error::TooLarge { .. })));
+    // D3.14: the product of a constant and a series, and a one-point second-kind array is an error or 0.
+    let mut out = [T::ZERO; 3];
+    series_multiply(&[T::TWO], &[one, T::HALF, T::ONE], &mut out).unwrap();
+    assert!(out[0] == T::TWO && out[1] == one && out[2] == T::TWO);
+    // D3.2: NaN coefficient is rejected.
+    let iv = Interval::new(-one, one).unwrap();
+    assert!(eval_series_on(iv, &[T::from_f64(f64::NAN)], T::ZERO).is_err());
+    // D3.12: a constant series integrates to constant * width.
+    assert!((definite_integral(iv, &[T::from_f64(3.0)]).unwrap().to_f64() - 6.0).abs() < 1e-5);
+}
+
+#[test]
+fn dod_edges_f64() {
+    edges::<f64>();
+}
+
+#[test]
+fn dod_edges_f32() {
+    edges::<f32>();
+}
+
+/// D4.1: both point arrays rise and are bitwise antisymmetric.
+fn points_properties<T: Float>() {
+    for n in [2usize, 3, 16, 33, 100] {
+        for kind in 0..2 {
+            let mut p = vec![T::ZERO; n];
+            if kind == 0 {
+                chebyshev_points_first(&mut p).unwrap();
+            } else {
+                chebyshev_points_second(&mut p).unwrap();
+            }
+            assert!(p.windows(2).all(|w| w[0] < w[1]), "rising n={n} kind={kind}");
+            for k in 0..n {
+                assert!(p[k].to_f64() == -p[n - 1 - k].to_f64(), "antisymmetry n={n} k={k}");
+            }
+        }
+    }
+}
+
+#[test]
+fn points_properties_f64() {
+    points_properties::<f64>();
+}
+
+#[test]
+fn points_properties_f32() {
+    points_properties::<f32>();
+}

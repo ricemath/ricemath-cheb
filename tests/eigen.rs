@@ -4,7 +4,6 @@
 //! to the nearest unused oracle eigenvalue (see `tests/common/planned.rs`). Route S (trace and
 //! determinant) is checked by the generator.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::eigen::hessenberg_eigenvalues;

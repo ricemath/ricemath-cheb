@@ -21,10 +21,6 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#![expect(
-    clippy::needless_pass_by_value,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub(crate) mod planned;
 pub(crate) mod seed;
 
@@ -147,8 +143,8 @@ pub(crate) fn expect_error<V: core::fmt::Debug>(
     name: &str,
     failures: &mut Vec<String>,
 ) {
-    match &r {
-        Err(e) if error_name(e) == Some(name) => {}
+    match r {
+        Err(ref e) if error_name(e) == Some(name) => {}
         _ => failures.push(format!(
             "{at}: expected an error that names {name}, got {r:?}"
         )),

@@ -1,7 +1,6 @@
 //! The sum and the product of two Chebyshev series against `algebra.tsv` and its f32 twin
 //! (route O; route S is checked by the generator), and the product of the values (route P).
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::algebra::{series_add, series_multiply};

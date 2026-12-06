@@ -1,6 +1,5 @@
 //! Replay real roots against the oracle fixtures for both float types.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::roots::roots;

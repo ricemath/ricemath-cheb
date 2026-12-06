@@ -1,0 +1,24 @@
+# Draft spec; not checked by tools/check_specs.py (outside spec/).
+name: roots_complex
+module: roots
+status: proposed
+row: PROPOSED-ROOTS-COMPLEX
+functions: [roots_complex]
+signatures: |
+  pub fn roots_complex<T: Float>(interval: Interval<T>, coeffs: &[T], out_re: &mut [T], out_im: &mut [T], work: &mut [T]) -> Result<usize, Error>
+summary: "all d roots of the series, real and complex, by the colleague matrix, mapped to the interval; returns d"
+fixture: "to be made by tools/oracle (not typed by hand)"
+formula: "as roots (spec/roots.yaml) without the filter on im and re; the real part is mapped by from_unit, the imaginary part is scaled by half_width"
+range_note: "as roots; out_re.len() and out_im.len() >= d; sorted by real part, then imaginary part"
+citations:
+  - source: "Good, I. J. (1961), The colleague matrix, Quart. J. Math. 12"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath.polyroots at 60 digits, complex"
+    test: tests/roots_complex.rs
+  - route: X
+    what: "numpy chebroots (float64), count"
+    test: tests/roots_complex.rs
+types: [f32, f64]

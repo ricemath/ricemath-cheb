@@ -1,0 +1,21 @@
+# Draft spec; not checked by tools/check_specs.py (outside spec/).
+name: eval_series_many
+module: clenshaw
+status: proposed
+row: PROPOSED-EVAL-SERIES-MANY
+functions: [eval_series_many]
+signatures: |
+  pub fn eval_series_many<T: Float>(interval: Interval<T>, coeffs: &[T], ts: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "the series at each t of ts by the Clenshaw sum; batch form of eval_series_on"
+fixture: "to be made by tools/oracle (not typed by hand)"
+formula: "out_i = eval_series_on(interval, coeffs, ts_i)"
+range_note: "ts.len() >= 1; out.len() = ts.len() (LengthMismatch out); accuracy as eval_series_on, C7 of PLAN.md"
+citations:
+  - source: "Clenshaw recurrence (textbook mathematics)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath series sum at 60 digits"
+    test: tests/eval_series_many.rs
+types: [f32, f64]

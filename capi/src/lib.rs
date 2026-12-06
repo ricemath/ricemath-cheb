@@ -1708,209 +1708,294 @@ mod tests {
     );
     macro_rules! callback_cases {
         ($test:ident, $t:ty, $from:ident, $adaptive:ident, $tol:expr, $square:ident, $bad:ident, $re:ident) => {
-            #[test]
-            fn $test() {
-                let mut calls = 0_u32;
-                let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
-                let on = RmChebInterval {
-                    a: <$t>::from(0.0f32),
-                    b: 2.0,
-                };
-                let unit = RmChebInterval {
-                    a: <$t>::from(-1.0f32),
-                    b: 1.0,
-                };
-                let on_iv = ricemath_cheb::Interval::new(on.a, on.b).unwrap();
-                let unit_iv = ricemath_cheb::Interval::new(unit.a, unit.b).unwrap();
-                let bits = |a: &[$t], b: &[$t]| {
-                    assert_eq!(a.len(), b.len());
-                    for (a, b) in a.iter().zip(b) {
-                        assert_eq!(a.to_bits(), b.to_bits());
+            mod $test {
+                use super::*;
+                #[test]
+                fn callbacks() {
+                    let mut calls = 0_u32;
+                    let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
+                    let on = RmChebInterval {
+                        a: <$t>::from(0.0f32),
+                        b: 2.0,
+                    };
+                    let unit = RmChebInterval {
+                        a: <$t>::from(-1.0f32),
+                        b: 1.0,
+                    };
+                    let on_iv = ricemath_cheb::Interval::new(on.a, on.b).unwrap();
+                    let unit_iv = ricemath_cheb::Interval::new(unit.a, unit.b).unwrap();
+                    let bits = |a: &[$t], b: &[$t]| {
+                        assert_eq!(a.len(), b.len());
+                        for (a, b) in a.iter().zip(b) {
+                            assert_eq!(a.to_bits(), b.to_bits());
+                        }
+                    };
+                    // SAFETY: every slice is live, aligned, and disjoint. ctx points at calls. len is writable.
+                    unsafe {
+                        let mut coeffs = [<$t>::from(19.0f32); 5];
+                        let mut work = [<$t>::from(19.0f32); 5];
+                        let mut core_c = coeffs;
+                        let mut core_w = work;
+                        assert_eq!(
+                            $from(
+                                Some($square),
+                                ctx,
+                                on,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                ptr::null_mut()
+                            ),
+                            0
+                        );
+                        ricemath_cheb::from_fn(|t| t * t, on_iv, &mut core_c, &mut core_w).unwrap();
+                        bits(&coeffs, &core_c);
+                        assert_eq!(calls, 5);
+
+                        calls = 0;
+                        let mut coeffs = [<$t>::from(19.0f32); 33];
+                        let mut work = [<$t>::from(19.0f32); 33];
+                        let mut core_c = coeffs;
+                        let mut core_w = work;
+                        let mut len = 19_usize;
+                        let mut core_calls = 0_u32;
+                        assert_eq!(
+                            $adaptive(
+                                Some($square),
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                &mut len,
+                                ptr::null_mut()
+                            ),
+                            0
+                        );
+                        let n = ricemath_cheb::from_fn_adaptive(
+                            |t| {
+                                core_calls += 1;
+                                t * t
+                            },
+                            unit_iv,
+                            $tol,
+                            &mut core_c,
+                            &mut core_w,
+                        )
+                        .unwrap();
+                        assert_eq!(len, 3);
+                        assert_eq!(len, n);
+                        bits(&coeffs, &core_c);
+                        assert_eq!(calls, core_calls);
                     }
-                };
-                // SAFETY: every slice is live, aligned, and disjoint. ctx points at calls. len is writable.
-                unsafe {
-                    let mut coeffs = [<$t>::from(19.0f32); 5];
-                    let mut work = [<$t>::from(19.0f32); 5];
-                    let mut core_c = coeffs;
-                    let mut core_w = work;
-                    assert_eq!($from(
-                            Some($square),
-                            ctx,
-                            on,
-                            output(&mut coeffs),
-                            output(&mut work), ptr::null_mut()
-                        ),
-                        0
-                    );
-                    ricemath_cheb::from_fn(|t| t * t, on_iv, &mut core_c, &mut core_w).unwrap();
-                    bits(&coeffs, &core_c);
-                    assert_eq!(calls, 5);
-
-
-                    calls = 0;
+                    errors();
+                    limits();
+                }
+                fn errors() {
+                    let mut calls = 0_u32;
+                    let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
+                    let on = RmChebInterval {
+                        a: <$t>::from(0.0f32),
+                        b: 2.0,
+                    };
+                    let unit = RmChebInterval {
+                        a: <$t>::from(-1.0f32),
+                        b: 1.0,
+                    };
+                    let bits = |a: &[$t], b: &[$t]| {
+                        assert_eq!(a.len(), b.len());
+                        for (a, b) in a.iter().zip(b) {
+                            assert_eq!(a.to_bits(), b.to_bits());
+                        }
+                    };
                     let mut coeffs = [<$t>::from(19.0f32); 33];
-                    let mut work = [<$t>::from(19.0f32); 33];
-                    let mut core_c = coeffs;
-                    let mut core_w = work;
+                    let mut work = coeffs;
                     let mut len = 19_usize;
-                    let mut core_calls = 0_u32;
-                    assert_eq!(
-                        $adaptive(
-                            Some($square),
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut coeffs),
-                            output(&mut work),
-                            &mut len, ptr::null_mut()
-                        ),
-                        0
-                    );
-                    let n = ricemath_cheb::from_fn_adaptive(
-                        |t| {
-                            core_calls += 1;
-                            t * t
-                        },
-                        unit_iv,
-                        $tol,
-                        &mut core_c,
-                        &mut core_w,
-                    )
-                    .unwrap();
-                    assert_eq!(len, 3);
-                    assert_eq!(len, n);
-                    bits(&coeffs, &core_c);
-                    assert_eq!(calls, core_calls);
+                    // SAFETY: slices are live and disjoint. ctx and len are writable.
+                    unsafe {
+                        calls = 0;
+                        len = 19;
+                        assert_eq!(
+                            $adaptive(
+                                None,
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                &mut len,
+                                ptr::null_mut()
+                            ),
+                            263
+                        );
 
+                        assert_eq!(len, 19);
+                        assert_eq!(calls, 0);
+                        assert_eq!(
+                            $adaptive(
+                                None,
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                ptr::null_mut(),
+                                ptr::null_mut()
+                            ),
+                            263
+                        );
 
-                    calls = 0;
-                    len = 19;
-                    assert_eq!(
-                        $adaptive(
-                            None,
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut coeffs),
-                            output(&mut work),
-                            &mut len, ptr::null_mut()
-                        ), 263);
+                        assert_eq!(calls, 0);
+                        assert_eq!(
+                            $adaptive(
+                                Some($square),
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                ptr::null_mut(),
+                                ptr::null_mut()
+                            ),
+                            1799
+                        );
 
+                        assert_eq!(calls, 0);
+                        calls = 0;
+                        assert_eq!(
+                            $from(
+                                None,
+                                ctx,
+                                on,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                ptr::null_mut()
+                            ),
+                            263
+                        );
 
-                    assert_eq!(len, 19);
-                    assert_eq!(calls, 0);
-                    assert_eq!($adaptive(
-                            None,
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut coeffs),
-                            output(&mut work),
-                            ptr::null_mut(), ptr::null_mut()
-                        ), 263);
+                        assert_eq!(calls, 0);
 
-                    assert_eq!(calls, 0);
-                    assert_eq!($adaptive(
-                            Some($square),
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut coeffs),
-                            output(&mut work),
-                            ptr::null_mut(), ptr::null_mut()
-                        ), 1799);
+                        let mut kept = [<$t>::from(19.0f32), 18.0, 17.0, 16.0, 15.0];
+                        let saved = kept;
+                        let mut short_w = [<$t>::from(7.0f32); 5];
+                        assert_eq!(
+                            $from(
+                                Some($bad),
+                                ctx,
+                                on,
+                                output(&mut kept),
+                                output(&mut short_w),
+                                ptr::null_mut()
+                            ),
+                            257
+                        );
 
+                        bits(&kept, &saved);
+                        len = 19;
+                        calls = 0;
+                        assert_eq!(
+                            $adaptive(
+                                Some($bad),
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                &mut len,
+                                ptr::null_mut()
+                            ),
+                            257
+                        );
 
-                    assert_eq!(calls, 0);
-                    calls = 0;
-                    assert_eq!($from(None, ctx, on, output(&mut coeffs), output(&mut work), ptr::null_mut()), 263);
+                        assert_eq!(len, 19);
+                        assert_eq!(calls, 0);
+                    }
+                }
+                fn limits() {
+                    let mut calls = 0_u32;
+                    let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
+                    let on = RmChebInterval {
+                        a: <$t>::from(0.0f32),
+                        b: 2.0,
+                    };
+                    let unit = RmChebInterval {
+                        a: <$t>::from(-1.0f32),
+                        b: 1.0,
+                    };
+                    let mut coeffs = [<$t>::from(19.0f32); 33];
+                    let mut work = coeffs;
+                    let mut len = 19_usize;
+                    // SAFETY: slices are live and disjoint. ctx and len are writable.
+                    unsafe {
+                        calls = 0;
+                        len = 19;
+                        let mut short = [<$t>::from(19.0f32); 32];
+                        assert_eq!(
+                            $adaptive(
+                                Some($square),
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut short),
+                                output(&mut work),
+                                &mut len,
+                                ptr::null_mut()
+                            ),
+                            1284
+                        );
 
-                    assert_eq!(calls, 0);
+                        assert_eq!(calls, 0);
+                        assert_eq!(len, 19);
+                        calls = 0;
+                        assert_eq!(
+                            $adaptive(
+                                Some($square),
+                                ctx,
+                                unit,
+                                0.0,
+                                output(&mut coeffs),
+                                output(&mut work),
+                                &mut len,
+                                ptr::null_mut()
+                            ),
+                            1025
+                        );
 
-                    let mut kept = [<$t>::from(19.0f32), 18.0, 17.0, 16.0, 15.0];
-                    let saved = kept;
-                    let mut short_w = [<$t>::from(7.0f32); 5];
-                    assert_eq!($from(Some($bad), ctx, on, output(&mut kept), output(&mut short_w), ptr::null_mut()), 257);
+                        assert_eq!(calls, 0);
+                        assert_eq!(len, 19);
+                        calls = 0;
+                        let mut work17 = [<$t>::from(19.0f32); 17];
+                        assert_eq!(
+                            $adaptive(
+                                Some($square),
+                                ctx,
+                                unit,
+                                $tol,
+                                output(&mut coeffs),
+                                output(&mut work17),
+                                &mut len,
+                                ptr::null_mut()
+                            ),
+                            1540
+                        );
 
+                        assert_eq!(calls, 0);
+                        assert_eq!(len, 19);
 
-                    bits(&kept, &saved);
-                    len = 19;
-                    calls = 0;
-                    assert_eq!($adaptive(
-                            Some($bad),
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut coeffs),
-                            output(&mut work),
-                            &mut len, ptr::null_mut()
-                        ), 257);
-
-                    assert_eq!(len, 19);
-                    assert_eq!(calls, 0);
-
-                    calls = 0;
-                    len = 19;
-                    let mut short = [<$t>::from(19.0f32); 32];
-                    assert_eq!($adaptive(
-                            Some($square),
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut short),
-                            output(&mut work),
-                            &mut len, ptr::null_mut()
-                        ), 1284);
-
-
-
-                    assert_eq!(calls, 0);
-                    assert_eq!(len, 19);
-                    calls = 0;
-                    assert_eq!($adaptive(
-                            Some($square),
-                            ctx,
-                            unit,
-                            0.0,
-                            output(&mut coeffs),
-                            output(&mut work),
-                            &mut len, ptr::null_mut()
-                        ), 1025);
-
-
-                    assert_eq!(calls, 0);
-                    assert_eq!(len, 19);
-                    calls = 0;
-                    let mut work17 = [<$t>::from(19.0f32); 17];
-                    assert_eq!($adaptive(
-                            Some($square),
-                            ctx,
-                            unit,
-                            $tol,
-                            output(&mut coeffs),
-                            output(&mut work17),
-                            &mut len, ptr::null_mut()
-                        ), 1540);
-
-
-
-                    assert_eq!(calls, 0);
-                    assert_eq!(len, 19);
-
-                    let mut series = [<$t>::from(19.0f32); 5];
-                    let mut series_w = [<$t>::from(19.0f32); 5];
-                    assert_eq!(
-                        $from(
-                            Some($re),
-                            ctx,
-                            on,
-                            output(&mut series),
-                            output(&mut series_w), ptr::null_mut()
-                        ),
-                        0
-                    );
-
+                        let mut series = [<$t>::from(19.0f32); 5];
+                        let mut series_w = [<$t>::from(19.0f32); 5];
+                        assert_eq!(
+                            $from(
+                                Some($re),
+                                ctx,
+                                on,
+                                output(&mut series),
+                                output(&mut series_w),
+                                ptr::null_mut()
+                            ),
+                            0
+                        );
+                    }
                 }
             }
         };

@@ -13,3 +13,4 @@ The focused scan found that prepare's division mutation is equivalent: prefix_mu
 Focused mutation progress: total_mutants: 14, caught: 5, missed: 9, timeout: 0. The gate and tie checks continue.
 Focused mutation progress: total_mutants: 17, caught: 7, missed: 10, timeout: 0. The gate and tie checks continue.
 Focused mutation progress: total_mutants: 20, caught: 8, missed: 12, timeout: 0. The gate and tie checks continue.
+Focused mutation progress: total_mutants: 24, caught: 8, missed: 16, timeout: 0. The gate and tie checks continue.

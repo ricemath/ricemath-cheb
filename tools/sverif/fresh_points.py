@@ -150,7 +150,8 @@ def main() -> None:
         out += eval_rows(rng, t, fix) + point_rows(t) + product_rows(rng, t)
     today = datetime.now(tz=UTC).date().isoformat()
     print(
-        f"# generator: tools/sverif/fresh_points.py {today} mpmath {mpmath.__version__} upstream none"
+        f"# generator: tools/sverif/fresh_points.py {today} mpmath {mpmath.__version__}"
+        " upstream none"
     )
     print("fn\ttype\tn\ta\tb\tx\tcoeffs\tcoeffs2\to\tcsum\tupstream")
     for fn, t, n, a, b, x, c, c2, o, cs in out:

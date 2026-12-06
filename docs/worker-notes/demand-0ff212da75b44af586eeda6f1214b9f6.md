@@ -24,3 +24,5 @@ The gate rerun uses writable caches and is still running. The final tests catch 
 The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
 The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
 The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
+The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
+The second gate reached the XLL Wine harness, then failed because /run/user/1000 is read-only. I will use XDG_RUNTIME_DIR under /tmp for the next full gate run. The earlier language checks passed.

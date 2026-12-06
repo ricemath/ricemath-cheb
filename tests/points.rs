@@ -46,3 +46,10 @@ fn second_kind_sets_are_nested() {
         }
     }
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    // Given the shared fixtures, when all helpers replay the core, then every row passes.
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

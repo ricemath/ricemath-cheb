@@ -19,3 +19,10 @@ fn hessenberg_eigenvalues_replays_the_fixtures() {
         18
     );
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    // Given the shared fixtures, when all helpers replay the core, then every row passes.
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

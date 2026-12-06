@@ -101,14 +101,13 @@ macro_rules! replay {
                 let columns: Vec<_> = lines.next().ok_or("missing fixture columns")?.1.split('\t').collect();
                 let mut count = 0;
                 for (line, row) in lines {
-                    replay_row(base, &file, line, row, &columns, failures)?;
-                    count += 1;
+                    count += replay_row(base, &file, line, row, &columns, failures)?;
                 }
                 assert!(count > 0, "{file}: no replayed rows");
                 println!("{file}: {count} rows");
                 Ok(())
         }
-        fn replay_row(base: &str, file: &str, line: usize, row: &str, columns: &[&str], failures: &mut Vec<String>) -> ReplayResult {
+        fn replay_row(base: &str, file: &str, line: usize, row: &str, columns: &[&str], failures: &mut Vec<String>) -> ReplayResult<usize> {
                     let fields: Vec<_> = row.split('\t').collect();
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
                     let get = |name| -> ReplayResult<&str> {
@@ -117,7 +116,7 @@ macro_rules! replay {
                     };
                     let number = |name| -> ReplayResult<$t> { Ok(<$t as Float>::from_f64(get(name)?.parse::<f64>()?)) };
                     let adaptive = base == "adaptive";
-                    if !adaptive && get("kind")? != "second" { return Ok(()); }
+                    if !adaptive && get("kind")? != "second" { return Ok(0); }
                     let (nc, nw) = if adaptive {
                         let cap = get("cap")?;
                         let (c, w) = cap.split_once('/').unwrap_or((cap, cap));
@@ -185,7 +184,7 @@ macro_rules! replay {
                     if probe.calls != calls || (!adaptive && result.is_ok() && probe.calls != nc) {
                         failures.push(format!("{at}: callback calls {} vs {calls}", probe.calls));
                     }
-            Ok(())
+            Ok(1)
         }
         fn probe_errors(failures: &mut Vec<String>) -> ReplayResult {
             for adaptive in [false, true] {

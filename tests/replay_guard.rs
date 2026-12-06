@@ -756,3 +756,24 @@ fn shared_helpers_replay_the_core() {
     common::seed::seed_helpers_replay_the_core();
     common::planned::planned_helpers_replay_the_core();
 }
+
+#[test]
+fn refactory_nine_removes_the_listed_lint_exceptions() {
+    // Given the task files, when their module attributes are checked, then all 36 exceptions are gone.
+    for source in [
+        include_str!("../capi/tests/callbacks.rs"),
+        include_str!("../capi/tests/threads.rs"),
+        include_str!("../examples/validation_report.rs"),
+        include_str!("adaptive.rs"),
+        include_str!("clenshaw.rs"),
+        include_str!("construct.rs"),
+        include_str!("replay_guard.rs"),
+        include_str!("transform.rs"),
+        include_str!("common/planned.rs"),
+        include_str!("common/seed.rs"),
+    ] {
+        let attributes = source.split("\nuse ").next().unwrap();
+        assert!(!attributes.contains("#![expect("));
+        assert!(!attributes.contains("#[expect(dead_code"));
+    }
+}

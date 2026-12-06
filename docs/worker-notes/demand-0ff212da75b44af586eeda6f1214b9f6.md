@@ -12,3 +12,4 @@ I checked the endpoint map and corrected the signed-zero tie input: an interior 
 The focused scan found that prepare's division mutation is equivalent: prefix_mut repeats the original length check before writes. I corrected the report to 14 killed and 12 equivalent.
 Focused mutation progress: total_mutants: 14, caught: 5, missed: 9, timeout: 0. The gate and tie checks continue.
 Focused mutation progress: total_mutants: 17, caught: 7, missed: 10, timeout: 0. The gate and tie checks continue.
+Focused mutation progress: total_mutants: 20, caught: 8, missed: 12, timeout: 0. The gate and tie checks continue.

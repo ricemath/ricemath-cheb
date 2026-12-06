@@ -1801,12 +1801,6 @@ mod tests {
                         a: <$t>::from(-1.0f32),
                         b: 1.0,
                     };
-                    let bits = |a: &[$t], b: &[$t]| {
-                        assert_eq!(a.len(), b.len());
-                        for (a, b) in a.iter().zip(b) {
-                            assert_eq!(a.to_bits(), b.to_bits());
-                        }
-                    };
                     let mut coeffs = [<$t>::from(19.0f32); 33];
                     let mut work = coeffs;
                     let mut len;

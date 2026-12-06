@@ -10,3 +10,4 @@ Clippy and the repository lint checks passed. The gate is building the C library
 The seven final tests pass in 0.00 seconds. The focused scan reports the expected equivalent algebra division mutation. A separate scan checks the linear extrema test added after the first scan copied the files.
 I checked the endpoint map and corrected the signed-zero tie input: an interior stationary point must round to zero, since exact endpoint maps preserve the original sign. The revised test uses the smallest normal half-width and exact binary coefficients.
 The focused scan found that prepare's division mutation is equivalent: prefix_mut repeats the original length check before writes. I corrected the report to 14 killed and 12 equivalent.
+Focused mutation progress: total_mutants: 14, caught: 5, missed: 9, timeout: 0. The gate and tie checks continue.

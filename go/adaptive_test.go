@@ -47,10 +47,10 @@ func adaptiveSizes(capacity int) []int {
 func adaptiveCapacity(capacity string) (int, int) {
 	nc, nw := 0, 0
 	if c, w, ok := strings.Cut(capacity, "/"); ok {
-		nc, _ = strconv.Atoi(c)
-		nw, _ = strconv.Atoi(w)
+		nc = mustValue(strconv.Atoi(c))
+		nw = mustValue(strconv.Atoi(w))
 	} else {
-		nc, _ = strconv.Atoi(c)
+		nc = mustValue(strconv.Atoi(c))
 		nw = nc
 	}
 	return nc, nw
@@ -75,9 +75,9 @@ func replayAdaptiveRow[T Float](report *replayReport, table *fixture.Table, row 
 		report.expectError(at, err, e)
 		return
 	}
-	nFinal, _ := strconv.Atoi(field("n_final"))
-	lo, _ := strconv.Atoi(field("l_lo"))
-	hi, _ := strconv.Atoi(field("l_hi"))
+	nFinal := mustValue(strconv.Atoi(field("n_final")))
+	lo := mustValue(strconv.Atoi(field("l_lo")))
+	hi := mustValue(strconv.Atoi(field("l_hi")))
 	if err != nil || length < lo || length > hi {
 		report.Failures = append(report.Failures, fmt.Sprintf("%s: length %d (%v) not in [%d, %d]", at, length, err, lo, hi))
 		return

@@ -561,42 +561,45 @@ pub(crate) fn replay_eigen<
             }
         }
     }
-    let z = T::ZERO;
-    expect_error(&t.name, f(&mut [], 0, &mut [], &mut []), "h", &mut fails);
-    let m = MAX_ORDER + 1;
-    expect_error(
-        &t.name,
-        f(&mut vec![z; m * m], m, &mut vec![z; m], &mut vec![z; m]),
-        "n",
-        &mut fails,
-    );
-    expect_error(
-        &t.name,
-        f(&mut [z; 3], 2, &mut [z; 2], &mut [z; 2]),
-        "h",
-        &mut fails,
-    );
-    expect_error(
-        &t.name,
-        f(&mut [z; 4], 2, &mut [z; 1], &mut [z; 2]),
-        "re",
-        &mut fails,
-    );
-    expect_error(
-        &t.name,
-        f(&mut [z; 4], 2, &mut [z; 2], &mut [z; 3]),
-        "im",
-        &mut fails,
-    );
-    let mut h = [z, nan::<T>(), T::ONE, z];
-    expect_error(
-        &t.name,
-        f(&mut h, 2, &mut [z; 2], &mut [z; 2]),
-        "h",
-        &mut fails,
-    );
+    eigen_errors(&t.name, &f, &mut fails);
     finish(&t.name, &fails);
     replayed
+}
+
+fn eigen_errors<T: Float>(
+    name: &str,
+    f: &impl Fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>,
+    fails: &mut Vec<String>,
+) {
+    let z = T::ZERO;
+    expect_error(name, f(&mut [], 0, &mut [], &mut []), "h", fails);
+    let m = MAX_ORDER + 1;
+    expect_error(
+        name,
+        f(&mut vec![z; m * m], m, &mut vec![z; m], &mut vec![z; m]),
+        "n",
+        fails,
+    );
+    expect_error(
+        name,
+        f(&mut [z; 3], 2, &mut [z; 2], &mut [z; 2]),
+        "h",
+        fails,
+    );
+    expect_error(
+        name,
+        f(&mut [z; 4], 2, &mut [z; 1], &mut [z; 2]),
+        "re",
+        fails,
+    );
+    expect_error(
+        name,
+        f(&mut [z; 4], 2, &mut [z; 2], &mut [z; 3]),
+        "im",
+        fails,
+    );
+    let mut h = [z, nan::<T>(), T::ONE, z];
+    expect_error(name, f(&mut h, 2, &mut [z; 2], &mut [z; 2]), "h", fails);
 }
 
 /// The work length of `roots` for a series of degree `d`: `d * d + 2 * d`.

@@ -111,6 +111,17 @@ export class ChebError extends Error {
  *   integral: (a: number, b: number, coeffs: Nums) => Float64Array,
  *   seriesMultiplyX: (coeffs: Nums) => Float64Array,
  *   seriesFromMonomial: (a: Nums) => Float64Array,
+ *   seriesToMonomial: (coeffs: Nums) => Float64Array,
+ *   derivativeAt: (a: number, b: number, coeffs: Nums, t: number) => number,
+ *   derivativeN: (a: number, b: number, coeffs: Nums, m: number) => Float64Array,
+ *   integralBetween: (a: number, b: number, coeffs: Nums, u: number, v: number) => number,
+ *   clenshawCurtisWeights: (n: number) => Float64Array,
+ *   fejerWeights: (n: number) => Float64Array,
+ *   barycentricDerivative: (values: Nums, x: number) => number,
+ *   barycentricDerivativeFirst: (values: Nums, x: number) => number,
+ *   seriesExtrema: (a: number, b: number, coeffs: Nums) => Float64Array,
+ *   seriesQuotient: (a: Nums, b: Nums, n: number) => Float64Array,
+ *   seriesCompose: (f: Nums, g: Nums, n: number) => Float64Array,
  *   seriesAdd: (x: Nums, y: Nums) => Float64Array,
  *   seriesMultiply: (x: Nums, y: Nums, outLen: number) => Float64Array,
  *   roots: (a: number, b: number, coeffs: Nums) => Float64Array,
@@ -196,7 +207,7 @@ function copyResult(wasm) {
 
 /**
  * @param {Raw} wasm
- * @param Slot slot
+ * @param {Slot} slot
  * @param {readonly string[]} names
  * @param {"f64" | "f32"} kind
  * @param {string} name
@@ -246,7 +257,7 @@ function callWasm(wasm, slot, names, kind, name, args, fn) {
 
 /**
  * @param {Raw} wasm
- * @param Slot slot
+ * @param {Slot} slot
  * @param {readonly string[]} names
  * @param {"f64" | "f32"} kind
  */
@@ -259,7 +270,7 @@ function functions(wasm, slot, names, kind) {
    * @returns {number}
    */
   const one = (name, args) => call(name, args)[0];
-  return Object.freeze({
+  return Object.freeze(/** @satisfies {Api} */ ({
     call,
     chebyshevPointsFirst: (n) => call("chebyshev_points_first", [n]),
     chebyshevPointsSecond: (n) => call("chebyshev_points_second", [n]),
@@ -306,7 +317,7 @@ function functions(wasm, slot, names, kind) {
       const out = call("hessenberg_eigenvalues", [n, ...Array.from(h)]);
       return { re: out.slice(0, n), im: out.slice(n) };
     },
-  });
+  }));
 }
 
 /**
@@ -344,7 +355,9 @@ export async function load(source) {
       },
     },
   };
-  const compiled = await WebAssembly.instantiate(source, imports);
+  const compiled = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
+    await WebAssembly.instantiate(source, imports)
+  );
   const instance = compiled instanceof WebAssembly.Instance ? compiled : compiled.instance;
   const wasm = /** @type {Raw} */ (/** @type {unknown} */ (instance.exports));
   const memory = wasm.memory;

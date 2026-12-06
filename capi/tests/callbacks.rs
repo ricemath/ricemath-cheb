@@ -1,7 +1,7 @@
 //! Replay callback inputs through the core and the C boundary.
+use core::ffi::c_void;
 use ricemath_cheb::{Error, Float, Interval};
 use ricemath_cheb_capi::*;
-use core::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
 fn named<T: Float>(name: &str) -> fn(T) -> T {
@@ -84,18 +84,31 @@ macro_rules! replay {
                 ($d base:literal) => { ($d base, include_str!(concat!("../../tests/fixtures/", $d base, $suffix, ".tsv"))) };
             }
             for (base, text) in [table!("coeffs"), table!("adaptive")] {
+                replay_table(base, text, &mut failures);
+            }
+            probe_errors(&mut failures);
+            println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
+            assert!(failures.is_empty(), "{} failed checks:\n{}", failures.len(), failures.join("\n"));
+        fn replay_table(base: &str, text: &str, failures: &mut Vec<String>) {
                 let file = format!("{base}{}.tsv", $suffix);
                 // Reader and decimal-to-type input rule from capi/tests/replay.rs.
                 let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
                 let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
                 let mut count = 0;
                 for (line, row) in lines {
+                    replay_row(base, &file, line, row, &columns, failures);
+                    count += 1;
+                }
+                assert!(count > 0, "{file}: no replayed rows");
+                println!("{file}: {count} rows");
+        }
+        fn replay_row(base: &str, file: &str, line: usize, row: &str, columns: &[&str], failures: &mut Vec<String>) {
                     let fields: Vec<_> = row.split('\t').collect();
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
                     let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
                     let number = |name| <$t as Float>::from_f64(get(name).parse::<f64>().unwrap());
                     let adaptive = base == "adaptive";
-                    if !adaptive && get("kind") != "second" { continue; }
+                    if !adaptive && get("kind") != "second" { return; }
                     let (nc, nw) = if adaptive {
                         let cap = get("cap");
                         let (c, w) = cap.split_once('/').unwrap_or((cap, cap));
@@ -125,9 +138,9 @@ macro_rules! replay {
                     // SAFETY: the probe, count, and disjoint vectors live through the call.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &mut len, &mut detail)
+                            $adaptive(Some($trampoline), ctx, interval, tol, output(&mut actual), output(&mut scratch), &raw mut len, &raw mut detail)
                         } else {
-                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch), &mut detail)
+                            $fixed(Some($trampoline), ctx, interval, output(&mut actual), output(&mut scratch), &raw mut detail)
                         }
                     };
                     let routine = if adaptive { "from_fn_adaptive" } else { "from_fn" };
@@ -150,7 +163,7 @@ macro_rules! replay {
                         // SAFETY: the fresh probe, count and disjoint vectors live through the call.
                         let without_detail = unsafe {
                             if adaptive {
-                                $adaptive(Some($trampoline), retry_ctx, interval, tol, output(&mut retry), output(&mut retry_work), &mut retry_len, core::ptr::null_mut())
+                                $adaptive(Some($trampoline), retry_ctx, interval, tol, output(&mut retry), output(&mut retry_work), &raw mut retry_len, core::ptr::null_mut())
                             } else {
                                 $fixed(Some($trampoline), retry_ctx, interval, output(&mut retry), output(&mut retry_work), core::ptr::null_mut())
                             }
@@ -163,11 +176,8 @@ macro_rules! replay {
                     if probe.calls != calls || (!adaptive && result.is_ok() && probe.calls != nc) {
                         failures.push(format!("{at}: callback calls {} vs {calls}", probe.calls));
                     }
-                    count += 1;
-                }
-                assert!(count > 0, "{file}: no replayed rows");
-                println!("{file}: {count} rows");
-            }
+        }
+        fn probe_errors(failures: &mut Vec<String>) {
             for adaptive in [false, true] {
                 for null in [false, true] {
                     let mut probe = Probe { f: named::<$t>("nan"), calls: 0 };
@@ -181,9 +191,9 @@ macro_rules! replay {
                     // SAFETY: all buffers and the probe are live and exclusive.
                     let status = unsafe {
                         if adaptive {
-                            $adaptive(f, ctx, iv, 0.001, output(&mut c), output(&mut w), &mut len, &mut detail)
+                            $adaptive(f, ctx, iv, 0.001, output(&mut c), output(&mut w), &raw mut len, &raw mut detail)
                         } else {
-                            $fixed(f, ctx, iv, output(&mut c), output(&mut w), &mut detail)
+                            $fixed(f, ctx, iv, output(&mut c), output(&mut w), &raw mut detail)
                         }
                     };
                     assert_eq!(detail.code, status);
@@ -198,8 +208,7 @@ macro_rules! replay {
                     }
                 }
             }
-            println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
-            assert!(failures.is_empty(), "{} failed checks:\n{}", failures.len(), failures.join("\n"));
+        }
         }
     };
 }

@@ -78,8 +78,8 @@ fn input_checks_precede_sampling_and_writes() {
 #[test]
 fn zero_function_stops_after_two_sizes_and_clears_whole_tail() {
     use ricemath_cheb::{Interval, MAX_LEN};
-    let mut coeffs = [7.0_f32; MAX_LEN + 1];
-    let mut work = [0.0; MAX_LEN];
+    let mut coeffs = vec![7.0_f32; MAX_LEN + 1];
+    let mut work = vec![0.0; MAX_LEN];
     let mut calls = 0;
     let len = from_fn_adaptive(
         |_| {

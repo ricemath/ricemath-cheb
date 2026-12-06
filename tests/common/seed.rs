@@ -80,7 +80,7 @@ pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
             if !within((y[j] - s.x[j]).abs(), s.k * e) {
                 fails.push(format!("{at} j={j}: {} vs {}", y[j], s.x[j]));
             }
-            if y[j] != -y[s.n - 1 - j] {
+            if y[j].partial_cmp(&-y[s.n - 1 - j]) != Some(core::cmp::Ordering::Equal) {
                 fails.push(format!("{at} j={j}: not symmetric"));
             }
             if j > 0 && y[j] <= y[j - 1] {
@@ -90,7 +90,10 @@ pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
         if s.n % 2 == 1 && y[s.n / 2] != 0.0 {
             fails.push(format!("{at}: middle point is not 0"));
         }
-        if kind == "second" && s.n > 1 && (y[0] != -1.0 || y[s.n - 1] != 1.0) {
+        if kind == "second"
+            && s.n > 1
+            && (y[0].to_bits() != (-1.0_f64).to_bits() || y[s.n - 1].to_bits() != 1.0_f64.to_bits())
+        {
             fails.push(format!("{at}: ends are not -1 and 1"));
         }
     }
@@ -139,7 +142,7 @@ pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
     let rows = t
         .rows
         .iter()
-        .filter(|r| r[ix["kind"]] == kind)
+        .filter(|r| r[t.col("kind")] == kind)
         .map(|r| CoeffRow {
             function: r[ix["function"]].clone(),
             a: num(&r[ix["a"]]),
@@ -212,7 +215,7 @@ pub(crate) fn replay_values_to_coeffs<T: Float, F: Fn(&[T], &mut [T]) -> Result<
         let mut y = vec![T::ZERO; r.n];
         match f(&v, &mut y) {
             Ok(()) => {
-                let bound = r.k_vc * e * r.vscale * (r.n as f64).sqrt();
+                let bound = r.k_vc * e * r.vscale * <f64 as Float>::from_usize(r.n).sqrt();
                 compare_list(&r.label(), &y, &r.coeffs, bound, &mut fails);
             }
             Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
@@ -239,7 +242,7 @@ pub(crate) fn replay_coeffs_to_values<T: Float, F: Fn(&[T], &mut [T]) -> Result<
         let mut y = vec![T::ZERO; r.n];
         match f(&c, &mut y) {
             Ok(()) => {
-                let bound = r.k_cv * e * r.csum * (r.n as f64).sqrt();
+                let bound = r.k_cv * e * r.csum * <f64 as Float>::from_usize(r.n).sqrt();
                 compare_list(&r.label(), &y, &r.values, bound, &mut fails);
             }
             Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
@@ -321,7 +324,10 @@ pub(crate) fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: 
     let e = eps::<T>();
     let mut fails = Vec::new();
     let mut count = 0;
-    for r in rows.iter().filter(|r| r.a == -1.0 && r.b == 1.0) {
+    for r in rows
+        .iter()
+        .filter(|r| r.a.to_bits() == (-1.0_f64).to_bits() && r.b.to_bits() == 1.0_f64.to_bits())
+    {
         count += 1;
         let c: Vec<T> = r.coeffs.iter().map(|&x| T::from_f64(x)).collect();
         match f(&c, T::from_f64(r.t)) {

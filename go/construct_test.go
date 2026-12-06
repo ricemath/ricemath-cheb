@@ -28,7 +28,7 @@ func replayFromFn[T Float](t *testing.T) int {
 			continue
 		}
 		report.Rows++
-		n, _ := strconv.Atoi(field("n"))
+		n := mustValue(strconv.Atoi(field("n")))
 		c, w := make([]T, n), make([]T, n)
 		at := "from_fn " + field("function") + " n=" + field("n")
 		if err := FromFn(namedFunc[T](field("function")), mustInterval[T](num(field("a")), num(field("b"))), c, w); err != nil {
@@ -135,9 +135,9 @@ func runQuotientCompose[T Float](op string, a, b, c, w []T) error {
 func quotientComposeRow[T Float](report *replayReport, line string) {
 	f := strings.Split(line, "\t")
 	a, b := listT[T](f[1]), listT[T](f[2])
-	n, _ := strconv.Atoi(f[3])
+	n := mustValue(strconv.Atoi(f[3]))
 	if f[4] == "error" {
-		wn, _ := strconv.Atoi(f[7])
+		wn := mustValue(strconv.Atoi(f[7]))
 		c := make([]T, n)
 		for i := range c {
 			c[i] = 1

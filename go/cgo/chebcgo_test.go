@@ -82,7 +82,11 @@ func (c replayCase[T]) invoke(f any) ([]float64, error) {
 	}
 	r := reflect.ValueOf(f).Call(args)
 	if !r[len(r)-1].IsNil() {
-		return nil, r[len(r)-1].Interface().(error)
+		err, ok := r[len(r)-1].Interface().(error)
+		if !ok {
+			panic("last result must be an error")
+		}
+		return nil, err
 	}
 	out := c.output
 	if c.scalar {
@@ -335,9 +339,13 @@ func panicCallbacks[T cheb.Float](t *testing.T, fixed func(func(T) T, cheb.Inter
 				}
 			}()
 			if isAdaptive {
-				_, _ = adaptive(f, cheb.IntervalUnit[T](), T(0.01), make([]T, 33), make([]T, 33))
+				if _, err := adaptive(f, cheb.IntervalUnit[T](), T(0.01), make([]T, 33), make([]T, 33)); err != nil {
+					t.Errorf("adaptive returned before callback panic: %v", err)
+				}
 			} else {
-				_ = fixed(f, cheb.IntervalUnit[T](), make([]T, 2), make([]T, 2))
+				if err := fixed(f, cheb.IntervalUnit[T](), make([]T, 2), make([]T, 2)); err != nil {
+					t.Errorf("fixed returned before callback panic: %v", err)
+				}
 			}
 		}()
 	}

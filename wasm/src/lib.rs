@@ -1,21 +1,5 @@
 //! A thin WebAssembly boundary for Chebyshev routines. One instance is for one thread.
 //! A Rust panic is a trap (`WebAssembly.RuntimeError`). The module allocates its lists.
-#![expect(
-    clippy::borrow_as_ptr,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::match_same_arms,
-    clippy::missing_errors_doc,
-    clippy::too_many_lines,
-    clippy::unreadable_literal,
-    trivial_casts,
-    unused_qualifications,
-    reason = "boundary code from the base predates lint standard v1; recorded in the baseline"
-)]
 use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
@@ -454,11 +438,6 @@ exports! {
     rm_cheb_wasm_version() -> u32, "Return the core version string address.", ricemath_cheb_capi::rm_cheb_version() as usize as u32;
 }
 #[cfg(test)]
-#[expect(
-    clippy::assert_is_empty,
-    clippy::cast_lossless,
-    reason = "boundary code from the base predates lint standard v1; recorded in the baseline"
-)]
 mod tests {
     use super::*;
     use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};

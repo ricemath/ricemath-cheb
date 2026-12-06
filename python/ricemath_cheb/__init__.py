@@ -32,5 +32,5 @@ __all__ = [
     "SliceTooShortError",
     "TooLargeError",
     "UnknownError",
-    *FUNCTIONS,
 ]
+__all__.extend(FUNCTIONS)

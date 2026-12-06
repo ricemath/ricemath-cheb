@@ -56,7 +56,7 @@ class _Catch:
 
 def _make(name: str, suffix: str) -> Callable[..., float | None]:
     """Make the function `name`, with the suffix `_f32` for single precision."""
-    scalar, kinds = PRECISIONS[suffix]
+    scalar, _kinds = PRECISIONS[suffix]
     params = PROTOTYPES[name]
     function = getattr(LIB, f"rm_cheb_{name}{suffix}")
     has_result = any(kind == "O" for _, kind in params)
@@ -175,14 +175,12 @@ def _make_callback(name: str, suffix: str) -> Callable[..., int | None]:
 
     def call(*args: object, **kwargs: object) -> int | None:
         given = signature.bind(*args, **kwargs).arguments
-        saved: list[BaseException] = []
+        saved = _Catch()
 
         def wrapper(t: float, _ctx: object) -> float:
-            try:
+            with saved:
                 return float(given["f"](t))
-            except BaseException as error:
-                saved.append(error)
-                return float("nan")
+            return float("nan")
 
         holders: dict[str, ctypes.Array[ctypes.c_double]] = {}
         count = ctypes.c_size_t()
@@ -201,8 +199,8 @@ def _make_callback(name: str, suffix: str) -> Callable[..., int | None]:
         status = function(*converted, ctypes.byref(detail))
         for pname, holder in holders.items():
             given[pname][:] = holder
-        if saved:
-            raise saved[0]
+        if saved.saved is not None:
+            raise saved.saved
         check(status, detail)
         return count.value if name == "from_fn_adaptive" else None
 

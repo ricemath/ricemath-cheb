@@ -118,19 +118,12 @@ ERRORS = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("function", "args", "error", "base", "status", "name", "position"), ERRORS
-)
+@pytest.mark.parametrize("case", ERRORS)
 def test_error_fields(
-    function: object,
-    args: tuple[object, ...],
-    error: type[rc.ChebError],
-    base: type[Exception],
-    status: int,
-    name: str,
-    position: int,
+    case: tuple[object, tuple[object, ...], type[rc.ChebError], type[Exception], int, str, int],
 ) -> None:
     """Given an error input, when the function runs, then it raises with the C fields."""
+    function, args, error, base, status, name, position = case
     with pytest.raises(error) as caught:
         function(*args)  # type: ignore[operator]
     assert isinstance(caught.value, base)

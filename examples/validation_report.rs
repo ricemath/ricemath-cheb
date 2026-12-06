@@ -25,7 +25,7 @@ use ricemath_cheb::{
     from_fn_adaptive, hessenberg_eigenvalues, integral, roots, series_add, series_multiply,
     values_first_to_coeffs, values_to_coeffs,
 };
-type ReportResult<T> = Result<T, Box<dyn std::error::Error>>;
+type ReportResult<T> = Result<T, Box<dyn core::error::Error>>;
 
 fn main() -> ReportResult<()> {
     let path = std::env::args().nth(1).ok_or("give the output path")?;

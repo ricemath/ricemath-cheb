@@ -750,3 +750,9 @@ fn roots_reject_a_lost_root() {
         roots_oracle(iv, c, o, w).map(|m| m.saturating_sub(1))
     });
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

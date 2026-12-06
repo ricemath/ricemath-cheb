@@ -140,3 +140,9 @@ fn no_convergence_keeps_last_transform_and_unused_tail() {
     assert_eq!(coeffs[..33], expected);
     assert_eq!(coeffs[33], 7.0);
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

@@ -72,7 +72,7 @@ macro_rules! replay {
     ($test:ident, $t:ty, $suffix:literal, $trampoline:ident, $fixed:ident, $adaptive:ident, $d:tt) => {
         mod $test {
         use super::*;
-        type ReplayResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+        type ReplayResult<T = ()> = Result<T, Box<dyn core::error::Error>>;
         unsafe extern "C" fn $trampoline(t: $t, ctx: *mut c_void) -> $t {
             // SAFETY: each caller passes its exclusive live Probe of this type.
             let probe = unsafe { &mut *ctx.cast::<Probe<$t>>() };

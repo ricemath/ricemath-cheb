@@ -117,3 +117,9 @@ fn nonfinite_sample_stops_before_transform() {
         assert_eq!(coeffs, [42.0; 3]);
     }
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

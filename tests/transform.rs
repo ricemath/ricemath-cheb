@@ -91,3 +91,9 @@ fn round_trip_gives_the_values_back() {
         }
     }
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

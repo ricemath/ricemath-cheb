@@ -1,6 +1,5 @@
 //! Replay real roots against the oracle fixtures for both float types.
 
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::roots::roots;
@@ -104,4 +103,11 @@ fn roots_check_errors_in_contract_order() {
             found: 2
         })
     );
+}
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    // Given the shared fixtures, when all helpers replay the core, then every row passes.
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
 }

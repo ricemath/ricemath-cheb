@@ -1,14 +1,7 @@
 //! Fast checks for the oracle command. No oracle packages are needed.
-#![expect(
-    clippy::too_many_lines,
-    reason = "test code from the base predates lint standard v1; recorded in the baseline"
-)]
 use std::process::Command;
 
-#[test]
-fn density_grids_and_output_guard() {
-    // Given the generator, when grids and arguments are refined, then inputs stay nested and output is safe.
-    let script = r##"
+const ORACLE_CHECK_SCRIPT: &str = r##"
 import argparse, ast, os, tempfile, __future__
 from collections import namedtuple
 FixtureHeader = namedtuple("FixtureHeader", "versions what columns rules notes")
@@ -118,8 +111,12 @@ with tempfile.TemporaryDirectory() as tmp:
 assert "--density" in Path("tools/oracle/README.md").read_text()
 assert "--out" in Path("tools/oracle/README.md").read_text()
 "##;
+
+#[test]
+fn density_grids_and_output_guard() {
+    // Given the generator, when grids and arguments are refined, then inputs stay nested and output is safe.
     let output = Command::new("python3")
-        .args(["-I", "-c", script])
+        .args(["-I", "-c", ORACLE_CHECK_SCRIPT])
         .output()
         .expect("python3 is required by the project gate");
     assert!(

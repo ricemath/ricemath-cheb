@@ -33,4 +33,4 @@ __all__ = [
     "TooLargeError",
     "UnknownError",
 ]
-__all__.extend(FUNCTIONS)
+__all__ += list(FUNCTIONS)

@@ -181,3 +181,23 @@ def test_missing_library_fails_the_import() -> None:
     assert run.returncode != 0
     assert "LibraryNotFoundError" in run.stderr
     assert "no-such-library.so" in run.stderr
+
+
+@pytest.mark.parametrize("routine", ["from_fn", "from_fn_adaptive"])
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("error", [ValueError, KeyboardInterrupt, SystemExit])
+def test_callback_preserves_base_exception(
+    routine: str, suffix: str, error: type[BaseException]
+) -> None:
+    """Given a callback error, when C returns, then the same exception is raised."""
+    original = error("callback stopped")
+
+    def fail(_t: float) -> float:
+        raise original
+
+    args = ((-1.0, 1.0),)
+    if routine == "from_fn_adaptive":
+        args += (0.001,)
+    with pytest.raises(error) as caught:
+        getattr(rc, routine + suffix)(fail, *args, [0.0] * 33, [0.0] * 33)
+    assert caught.value is original

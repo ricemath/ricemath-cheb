@@ -28,12 +28,12 @@
     )
 )]
 use ricemath_cheb::{
-    chebyshev_points_first, chebyshev_points_second, eval_series_on, Error, Float, Interval,
-    MAX_LEN, MAX_ORDER,
+    Error, Float, Interval, MAX_LEN, MAX_ORDER, chebyshev_points_first, chebyshev_points_second,
+    eval_series_on,
 };
 
 use super::seed::{coeff_rows, compare_list, point_sets};
-use super::{eps, expect_error, finish, func, list, list_t, nan, num, within, Table};
+use super::{Table, eps, expect_error, finish, func, list, list_t, nan, num, within};
 
 /// Replays the weights of every set of `kind` through `f(out)` (`barycentric_weights_first` or
 /// `barycentric_weights_second`); errors: empty (`EmptySlice` "out"), too long (`TooLarge`

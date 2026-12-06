@@ -4,7 +4,7 @@ use ricemath_cheb::{Error, Float, Interval};
 use ricemath_cheb_capi::*;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
-fn named<T: Float>(name: &str) -> fn(T) -> T {
+fn named<T: Float>(name: &str) -> Option<fn(T) -> T> {
     let f: fn(T) -> T = match name {
         "const3" => |t: T| t * T::ZERO + T::from_f64(3.0),
         "line" => |t: T| T::TWO * t - T::ONE,
@@ -15,9 +15,9 @@ fn named<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => return None::<fn(T) -> T>.expect("unknown fixture function"),
+        _ => return None,
     };
-    f
+    Some(f)
 }
 struct Probe<T> {
     f: fn(T) -> T,
@@ -70,6 +70,9 @@ fn expected_code(e: &Error, args: &[&str]) -> i32 {
 }
 macro_rules! replay {
     ($test:ident, $t:ty, $suffix:literal, $trampoline:ident, $fixed:ident, $adaptive:ident, $d:tt) => {
+        mod $test {
+        use super::*;
+        type ReplayResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
         unsafe extern "C" fn $trampoline(t: $t, ctx: *mut c_void) -> $t {
             // SAFETY: each caller passes its exclusive live Probe of this type.
             let probe = unsafe { &mut *ctx.cast::<Probe<$t>>() };
@@ -77,49 +80,55 @@ macro_rules! replay {
             (probe.f)(t)
         }
         #[test]
-        fn $test() {
+        fn replay() -> ReplayResult {
             let started = std::time::Instant::now();
             let mut failures = Vec::new();
             macro_rules! table {
                 ($d base:literal) => { ($d base, include_str!(concat!("../../tests/fixtures/", $d base, $suffix, ".tsv"))) };
             }
             for (base, text) in [table!("coeffs"), table!("adaptive")] {
-                replay_table(base, text, &mut failures);
+                replay_table(base, text, &mut failures)?;
             }
-            probe_errors(&mut failures);
+            probe_errors(&mut failures)?;
             println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
             assert!(failures.is_empty(), "{} failed checks:\n{}", failures.len(), failures.join("\n"));
-        fn replay_table(base: &str, text: &str, failures: &mut Vec<String>) {
+            Ok(())
+        }
+        fn replay_table(base: &str, text: &str, failures: &mut Vec<String>) -> ReplayResult {
                 let file = format!("{base}{}.tsv", $suffix);
                 // Reader and decimal-to-type input rule from capi/tests/replay.rs.
                 let mut lines = text.lines().enumerate().filter(|(_, l)| !l.starts_with('#'));
-                let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
+                let columns: Vec<_> = lines.next().ok_or("missing fixture columns")?.1.split('\t').collect();
                 let mut count = 0;
                 for (line, row) in lines {
-                    replay_row(base, &file, line, row, &columns, failures);
+                    replay_row(base, &file, line, row, &columns, failures)?;
                     count += 1;
                 }
                 assert!(count > 0, "{file}: no replayed rows");
                 println!("{file}: {count} rows");
+                Ok(())
         }
-        fn replay_row(base: &str, file: &str, line: usize, row: &str, columns: &[&str], failures: &mut Vec<String>) {
+        fn replay_row(base: &str, file: &str, line: usize, row: &str, columns: &[&str], failures: &mut Vec<String>) -> ReplayResult {
                     let fields: Vec<_> = row.split('\t').collect();
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
-                    let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
-                    let number = |name| <$t as Float>::from_f64(get(name).parse::<f64>().unwrap());
+                    let get = |name| -> ReplayResult<&str> {
+                        let index = columns.iter().position(|&c| c == name).ok_or("missing fixture column")?;
+                        Ok(*fields.get(index).ok_or("missing fixture field")?)
+                    };
+                    let number = |name| -> ReplayResult<$t> { Ok(<$t as Float>::from_f64(get(name)?.parse::<f64>()?)) };
                     let adaptive = base == "adaptive";
-                    if !adaptive && get("kind") != "second" { return; }
+                    if !adaptive && get("kind")? != "second" { return Ok(()); }
                     let (nc, nw) = if adaptive {
-                        let cap = get("cap");
+                        let cap = get("cap")?;
                         let (c, w) = cap.split_once('/').unwrap_or((cap, cap));
-                        (c.parse::<usize>().unwrap(), w.parse::<usize>().unwrap())
+                        (c.parse::<usize>()?, w.parse::<usize>()?)
                     } else {
-                        let n = get("n").parse::<usize>().unwrap();
+                        let n = get("n")?.parse::<usize>()?;
                         (n, n)
                     };
-                    let iv = Interval::new(number("a"), number("b")).unwrap();
-                    let tol = if adaptive { number("tol") } else { 0.0 };
-                    let f = named::<$t>(get("function"));
+                    let iv = Interval::new(number("a")?, number("b")?)?;
+                    let tol = if adaptive { number("tol")? } else { 0.0 };
+                    let f = named::<$t>(get("function")?).ok_or("unknown fixture function")?;
                     let mut calls = 0;
                     let mut counted = |t| { calls += 1; f(t) };
                     let (mut expected, mut work) = (vec![0.0; nc], vec![0.0; nw]);
@@ -144,7 +153,7 @@ macro_rules! replay {
                         }
                     };
                     let routine = if adaptive { "from_fn_adaptive" } else { "from_fn" };
-                    let at = format!("{file} {routine} {} row {}", get("function"), line + 1);
+                    let at = format!("{file} {routine} {} row {}", get("function")?, line + 1);
                     let bits = |v: &[$t]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
                     let args: &[&str] = if adaptive { &["f", "ctx", "interval", "tol", "coeffs", "work", "len"] } else { &["f", "ctx", "interval", "coeffs", "work"] };
                     let status_ok = match &result {
@@ -176,11 +185,12 @@ macro_rules! replay {
                     if probe.calls != calls || (!adaptive && result.is_ok() && probe.calls != nc) {
                         failures.push(format!("{at}: callback calls {} vs {calls}", probe.calls));
                     }
+            Ok(())
         }
-        fn probe_errors(failures: &mut Vec<String>) {
+        fn probe_errors(failures: &mut Vec<String>) -> ReplayResult {
             for adaptive in [false, true] {
                 for null in [false, true] {
-                    let mut probe = Probe { f: named::<$t>("nan"), calls: 0 };
+                    let mut probe = Probe { f: named::<$t>("nan").ok_or("missing nan function")?, calls: 0 };
                     let (mut c, mut w) = ([0.0; 33], [0.0; 33]);
                     let mut len = usize::MAX;
                     let mut detail = filled_detail(0xA5);
@@ -208,6 +218,7 @@ macro_rules! replay {
                     }
                 }
             }
+            Ok(())
         }
         }
     };

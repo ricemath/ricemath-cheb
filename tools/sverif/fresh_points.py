@@ -122,7 +122,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--upstream-src")
     ap.parse_args()
-    mpmath.mp.prec = 200  # 200 bits for every oracle value
+    mpmath.mp.dps = 60  # 60 digits for every oracle value
     fix = fixture_rows()
     rng = [20261206]
     out: list[Row] = []

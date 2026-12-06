@@ -101,7 +101,7 @@ fn linear_extrema_leave_work_unchanged() {
 
 #[test]
 fn extrema_keep_the_first_signed_zero_coordinate() {
-    // Given a stationary left end at -0, when searched, then keep its original bits.
+    // Given an interior stationary point mapped to +0, then keep the first -0 bits.
     let half = f64::MIN_POSITIVE;
     let interval = Interval::new(-0.0_f64, 2.0 * half).unwrap();
     let slope = f64::from_bits((2.0 * half).to_bits() - 1);

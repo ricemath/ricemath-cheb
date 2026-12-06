@@ -102,10 +102,13 @@ fn linear_extrema_leave_work_unchanged() {
 #[test]
 fn extrema_keep_the_first_signed_zero_coordinate() {
     // Given a stationary left end at -0, when searched, then keep its original bits.
-    let interval = Interval::new(-0.0_f64, 2.0).unwrap();
+    let half = f64::MIN_POSITIVE;
+    let interval = Interval::new(-0.0_f64, 2.0 * half).unwrap();
+    let slope = f64::from_bits((2.0 * half).to_bits() - 1);
     for sign in [-1.0, 1.0] {
-        // (x + 1)^2 = 3/2 T_0 + 2 T_1 + 1/2 T_2.
-        let coeffs = [1.5 * sign, 2.0 * sign, 0.5 * sign];
+        // The stationary unit coordinate is -1 + 2^-53.
+        // The affine map rounds this interior coordinate to positive zero.
+        let coeffs = [0.0, slope * sign, 0.5 * half * sign];
         let result = series_extrema(interval, &coeffs, &mut [0.0; 11]).unwrap();
         let index = if sign > 0.0 { 0 } else { 2 };
         assert_eq!(result[index].to_bits(), (-0.0_f64).to_bits());

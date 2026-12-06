@@ -20,3 +20,4 @@ The gate is still running. Mutation checks are complete for all 26 listed cases.
 The gate stopped at Go staticcheck because the default cache is read-only. Rust, no_std, C, and WebAssembly checks passed. I will rerun the gate with writable caches under /tmp.
 - 2026-12-06T09:01:58Z launcher: no commit for 60 s; 885 s elapsed. Files changed so far: docs/mutants/3-roots-eigen.md, docs/worker-notes/demand-0ff212da75b44af586eeda6f1214b9f6.md, tests/mutants_3_roots_eigen.rs.
 The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
+The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.

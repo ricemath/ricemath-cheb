@@ -254,46 +254,61 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
             expect_error(&at, res, err, &mut fails);
             continue;
         }
-        let n_final: usize = r[ix["n_final"]].parse().unwrap();
-        let (lo, hi): (usize, usize) = (
-            r[ix["l_lo"]].parse().unwrap(),
-            r[ix["l_hi"]].parse().unwrap(),
-        );
-        let len = match res {
-            Ok(len) => len,
-            Err(e) => {
-                fails.push(format!("{at}: error {e:?}"));
-                continue;
-            }
-        };
-        if len < lo || len > hi {
-            fails.push(format!("{at}: length {len} not in [{lo}, {hi}]"));
-            continue;
-        }
-        if c[len..].iter().any(|v| *v != T::ZERO) {
-            fails.push(format!("{at}: entries after the length are not 0"));
-        }
-        let most: usize = adaptive_sizes(nc)
-            .into_iter()
-            .filter(|&s| s <= n_final)
-            .sum();
-        if calls < n_final || calls > most {
-            fails.push(format!(
-                "{at}: {calls} calls of f, expected {n_final} to {most}"
-            ));
-        }
-        let bound = num(&r[ix["bound"]]);
-        for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
-            match eval_series_on(iv, &c[..len], T::from_f64(tp)) {
-                Ok(y) if within((y.to_f64() - ft).abs(), bound) => {}
-                other => fails.push(format!(
-                    "{at} t={tp}: {other:?} vs {ft} (bound {bound:.3e})"
-                )),
-            }
-        }
+        check_adaptive_row::<T>(&t, r, res, iv, &c, (nc, calls), &at, &mut fails);
     }
     finish(&t.name, &fails);
     replayed
+}
+
+fn check_adaptive_row<T: Float>(
+    t: &Table,
+    r: &[String],
+    res: Result<usize, Error>,
+    iv: Interval<T>,
+    c: &[T],
+    capacity_and_calls: (usize, usize),
+    at: &str,
+    fails: &mut Vec<String>,
+) {
+    let (nc, calls) = capacity_and_calls;
+    let ix = t.index();
+    let n_final: usize = r[ix["n_final"]].parse().unwrap();
+    let (lo, hi): (usize, usize) = (
+        r[ix["l_lo"]].parse().unwrap(),
+        r[ix["l_hi"]].parse().unwrap(),
+    );
+    let len = match res {
+        Ok(len) => len,
+        Err(e) => {
+            fails.push(format!("{at}: error {e:?}"));
+            return;
+        }
+    };
+    if len < lo || len > hi {
+        fails.push(format!("{at}: length {len} not in [{lo}, {hi}]"));
+        return;
+    }
+    if c[len..].iter().any(|v| *v != T::ZERO) {
+        fails.push(format!("{at}: entries after the length are not 0"));
+    }
+    let most: usize = adaptive_sizes(nc)
+        .into_iter()
+        .filter(|&s| s <= n_final)
+        .sum();
+    if calls < n_final || calls > most {
+        fails.push(format!(
+            "{at}: {calls} calls of f, expected {n_final} to {most}"
+        ));
+    }
+    let bound = num(&r[ix["bound"]]);
+    for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
+        match eval_series_on(iv, &c[..len], T::from_f64(tp)) {
+            Ok(y) if within((y.to_f64() - ft).abs(), bound) => {}
+            other => fails.push(format!(
+                "{at} t={tp}: {other:?} vs {ft} (bound {bound:.3e})"
+            )),
+        }
+    }
 }
 
 /// One row of `calculus.tsv` or `algebra.tsv` (the fields as text).
@@ -675,4 +690,30 @@ pub(crate) fn replay_roots<
     );
     finish(&t.name, &fails);
     replayed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn planned_helpers_replay_the_core() {
+        // Given the planned fixtures, when each helper replays the core, then every row passes.
+        use ricemath_cheb::*;
+        assert!(replay_weights::<f64, _>("first", barycentric_weights_first) > 0);
+        assert!(replay_weights::<f64, _>("second", barycentric_weights_second) > 0);
+        assert!(replay_barycentric::<f64, _>("first", barycentric_eval_first) > 0);
+        assert!(replay_barycentric::<f64, _>("second", barycentric_eval) > 0);
+        assert!(
+            replay_from_fn::<f64, _>(|name, iv, c, w| from_fn(func::<f64>(name), iv, c, w)) > 0
+        );
+        assert!(replay_adaptive::<f64>(&|f, iv, tol, c, w| from_fn_adaptive(f, iv, tol, c, w)) > 0);
+        assert!(replay_derivative::<f64, _>(derivative) > 0);
+        assert!(replay_integral::<f64, _>(integral) > 0);
+        assert!(replay_definite::<f64, _>(definite_integral) > 0);
+        assert!(replay_add::<f64, _>(series_add) > 0);
+        assert!(replay_multiply::<f64, _>(series_multiply) > 0);
+        assert!(replay_eigen::<f64, _>(hessenberg_eigenvalues) > 0);
+        assert!(replay_roots::<f64, _>(roots) > 0);
+    }
 }

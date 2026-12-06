@@ -4,7 +4,7 @@ use ricemath_cheb::Float;
 use ricemath_cheb_capi::*;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
-fn named<T: Float>(name: &str) -> fn(T) -> T {
+fn named<T: Float>(name: &str) -> Option<fn(T) -> T> {
     let f: fn(T) -> T = match name {
         "const3" => |t: T| t * T::ZERO + T::from_f64(3.0),
         "line" => |t: T| T::TWO * t - T::ONE,
@@ -15,9 +15,9 @@ fn named<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => return None::<fn(T) -> T>.expect("unknown fixture function"),
+        _ => return None,
     };
-    f
+    Some(f)
 }
 struct Probe<T> {
     f: fn(T) -> T,
@@ -122,7 +122,7 @@ fn input(s: &[f64]) -> RmChebSlice<f64> {
         len: s.len(),
     }
 }
-fn thread_cases() -> (Vec<Case>, Vec<(&'static str, usize)>) {
+fn thread_cases() -> Result<(Vec<Case>, Vec<(&'static str, usize)>), Box<dyn std::error::Error>> {
     let mut cases = Vec::new();
     let mut counts = Vec::new();
     for (routine, text) in [
@@ -135,36 +135,50 @@ fn thread_cases() -> (Vec<Case>, Vec<(&'static str, usize)>) {
             .lines()
             .enumerate()
             .filter(|(_, l)| !l.starts_with('#'));
-        let columns: Vec<_> = lines.next().unwrap().1.split('\t').collect();
+        let columns: Vec<_> = lines
+            .next()
+            .ok_or("missing fixture columns")?
+            .1
+            .split('\t')
+            .collect();
         let start = cases.len();
         for (line, row) in lines {
             let fields: Vec<_> = row.split('\t').collect();
             assert_eq!(fields.len(), columns.len());
             let r: std::collections::BTreeMap<_, _> = columns.iter().copied().zip(fields).collect();
-            let number = |name| r[name].parse::<f64>().unwrap();
-            if routine == "coeffs" && r["kind"] != "second" {
+            let get = |name| r.get(name).copied().ok_or("missing fixture field");
+            let number = |name| -> Result<f64, Box<dyn std::error::Error>> {
+                Ok(get(name)?.parse::<f64>()?)
+            };
+            if routine == "coeffs" && get("kind")? != "second" {
                 continue;
             }
             let call = if routine == "coeffs" {
-                Call::From(r["n"].parse().unwrap(), named(r["function"]))
+                Call::From(
+                    get("n")?.parse()?,
+                    named(get("function")?).ok_or("unknown fixture function")?,
+                )
             } else {
-                let c = if r["coeffs"] == "-" {
+                let c = if get("coeffs")? == "-" {
                     Vec::new()
                 } else {
-                    r["coeffs"].split(',').map(|v| v.parse().unwrap()).collect()
+                    get("coeffs")?
+                        .split(',')
+                        .map(str::parse)
+                        .collect::<Result<Vec<_>, _>>()?
                 };
                 if routine == "eval" {
-                    Call::Eval(c, number("t"))
+                    Call::Eval(c, number("t")?)
                 } else {
-                    Call::Roots(c, r["deg"].parse().unwrap())
+                    Call::Roots(c, get("deg")?.parse()?)
                 }
             };
             cases.push(Case {
                 routine,
                 row: line + 1,
                 iv: RmChebInterval {
-                    a: number("a"),
-                    b: number("b"),
+                    a: number("a")?,
+                    b: number("b")?,
                 },
                 call,
             });
@@ -177,7 +191,7 @@ fn thread_cases() -> (Vec<Case>, Vec<(&'static str, usize)>) {
             let call = match routine {
                 "eval" => Call::Eval(c, 0.0),
                 "roots" => Call::Roots(c, 1),
-                _ => Call::From(c.len(), named("line")),
+                _ => Call::From(c.len(), named("line").ok_or("missing line function")?),
             };
             let iv = if invalid {
                 RmChebInterval { a: 2.0, b: 1.0 }
@@ -192,12 +206,12 @@ fn thread_cases() -> (Vec<Case>, Vec<(&'static str, usize)>) {
             });
         }
     }
-    (cases, counts)
+    Ok((cases, counts))
 }
 
 #[test]
 fn threads_match_serial() {
-    let (cases, counts) = thread_cases();
+    let (cases, counts) = thread_cases().unwrap();
     // Build the reference in one thread, with separate writable storage.
     let expected = std::thread::scope(|s| {
         s.spawn(|| cases.iter().map(run).collect::<Vec<_>>())

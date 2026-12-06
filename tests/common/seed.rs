@@ -351,3 +351,22 @@ pub(crate) fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: 
 pub(crate) fn coeffs_t<T: Float>(field: &str) -> Vec<T> {
     list_t(field)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn seed_helpers_replay_the_core() {
+        // Given both point kinds, when each seed helper replays the core, then every row passes.
+        use ricemath_cheb::*;
+        assert!(replay_points::<f64, _>("first", chebyshev_points_first) > 0);
+        assert!(replay_points::<f64, _>("second", chebyshev_points_second) > 0);
+        assert!(replay_values_to_coeffs::<f64, _>("first", values_first_to_coeffs) > 0);
+        assert!(replay_values_to_coeffs::<f64, _>("second", values_to_coeffs) > 0);
+        assert!(replay_coeffs_to_values::<f64, _>("first", coeffs_to_values_first) > 0);
+        assert!(replay_coeffs_to_values::<f64, _>("second", coeffs_to_values) > 0);
+        assert!(replay_eval_on::<f64, _>(eval_series_on) > 0);
+        assert!(replay_eval_unit::<f64, _>(eval_series) > 0);
+    }
+}

@@ -11,6 +11,14 @@ import (
 	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
 )
 
+// mustValue stops a test helper when a required operation fails.
+func mustValue[T any](value T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return value
+}
+
 func mustInterval[T Float](a, b float64) Interval[T] {
 	iv, err := NewInterval(T(a), T(b))
 	if err != nil {
@@ -147,9 +155,9 @@ func TestIntegralIdentities(t *testing.T) {
 			t.Errorf("recovered[%d] = %g, want %g", i, v, want)
 		}
 	}
-	atB, _ := EvalSeriesOn(iv, anti, 4)
-	atA, _ := EvalSeriesOn(iv, anti, 0)
-	definite, _ := DefiniteIntegral(iv, coeffs)
+	atB := mustValue(EvalSeriesOn(iv, anti, 4))
+	atA := mustValue(EvalSeriesOn(iv, anti, 0))
+	definite := mustValue(DefiniteIntegral(iv, coeffs))
 	if math.Abs(definite-atB) > bound || math.Abs(atA) > bound {
 		t.Errorf("definite %g, F(b) %g, F(a) %g", definite, atB, atA)
 	}
@@ -275,17 +283,17 @@ func calculus2Identities[T Float](r *replayReport, at string, iv Interval[T], c 
 	}
 	switch {
 	case op == "derivative_at":
-		y, _ := EvalSeriesOn(iv, d, u)
+		y := mustValue(EvalSeriesOn(iv, d, u))
 		r.compare(at+" derivative", float64(got[0]), float64(y), bound)
 	case op == "derivative_n" && m == 1:
 		for i, a := range got {
 			r.compare(at+" derivative", float64(a), float64(d[i]), bound)
 		}
 	case op == "integral_between":
-		back, _ := IntegralBetween(iv, c, v, u)
+		back := mustValue(IntegralBetween(iv, c, v, u))
 		r.compare(at+" reversed", float64(got[0]), -float64(back), bound)
-		whole, _ := IntegralBetween(iv, c, iv.A(), iv.B())
-		definite, _ := DefiniteIntegral(iv, c)
+		whole := mustValue(IntegralBetween(iv, c, iv.A(), iv.B()))
+		definite := mustValue(DefiniteIntegral(iv, c))
 		r.compare(at+" whole", float64(whole), float64(definite), bound)
 	}
 }
@@ -413,7 +421,7 @@ func quadModes[T Float](r *replayReport, at string, w, nodes []T, eps float64) {
 			y, _ := EvalSeries(c, x)
 			sum += T(w[j] * y)
 		}
-		exact, _ := DefiniteIntegral(iv, c)
+		exact := mustValue(DefiniteIntegral(iv, c))
 		r.compare(fmt.Sprintf("%s mode %d", at, k), float64(sum), float64(exact), 64*eps)
 	}
 }

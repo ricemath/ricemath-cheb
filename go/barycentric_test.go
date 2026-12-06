@@ -234,7 +234,7 @@ func derivRow[T Float](r *replayReport, line, function string, first bool, value
 			r.compare(at+" poly5", g, (5*tt*tt-6)*tt*tt+0.5, bound)
 		}
 		if function == "runge" {
-			opp, _ := derivEval(first, y, -x)
+			opp := mustValue(derivEval(first, y, -x))
 			r.compare(at+" symmetry", g+float64(opp), 0, 2*bound)
 		}
 		r.compare(at+" numpy", g, num(q[4]), bound+1e-10*(1+math.Abs(oracle)))
@@ -263,12 +263,12 @@ func derivProperties[T Float](t *testing.T) {
 			}
 			bound := fromUsize[T](32*n*n) * epsilon[T]()
 			for _, x := range append(append([]T{}, p...), 0.234375, 1, -1) {
-				got, _ := derivEval(first, y, x)
+				got := mustValue(derivEval(first, y, x))
 				want := T(0)
 				if n > 2 {
 					want = 2 * x
 				}
-				opp, _ := derivEval(first, y, -x)
+				opp := mustValue(derivEval(first, y, -x))
 				if abs(got-want) > bound || abs(got+opp) > 2*bound {
 					t.Errorf("first=%v n=%d x=%g: %g, want %g", first, n, x, got, want)
 				}

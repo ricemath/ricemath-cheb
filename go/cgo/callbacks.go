@@ -50,7 +50,11 @@ func (s *callbackState[T]) repanic() {
 //export chebCallback
 func chebCallback(x C.double, ctx unsafe.Pointer) C.double {
 	h := *(*cgo.Handle)(ctx)
-	return C.double(h.Value().(*callbackState[float64]).call(float64(x)))
+	state, ok := h.Value().(*callbackState[float64])
+	if !ok {
+		panic("invalid float64 callback handle")
+	}
+	return C.double(state.call(float64(x)))
 }
 
 // chebCallbackF32 is the float32 callback boundary.
@@ -58,5 +62,9 @@ func chebCallback(x C.double, ctx unsafe.Pointer) C.double {
 //export chebCallbackF32
 func chebCallbackF32(x C.float, ctx unsafe.Pointer) C.float {
 	h := *(*cgo.Handle)(ctx)
-	return C.float(h.Value().(*callbackState[float32]).call(float32(x)))
+	state, ok := h.Value().(*callbackState[float32])
+	if !ok {
+		panic("invalid float32 callback handle")
+	}
+	return C.float(state.call(float32(x)))
 }

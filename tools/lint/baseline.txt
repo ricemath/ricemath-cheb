@@ -1,21 +1,13 @@
 # Only shrinks; a new exception adds its line in the same change.
-capi/tests/callbacks.rs 7
-capi/tests/threads.rs 7
 tests/oracle_density.rs 1
-examples/validation_report.rs 7
-tests/adaptive.rs 2
 tests/algebra.rs 1
 tests/barycentric.rs 1
 tests/calculus.rs 1
-tests/clenshaw.rs 2
 tests/common/mod.rs 2
-tests/common/planned.rs 5
-tests/common/seed.rs 4
-tests/construct.rs 2
+tests/common/planned.rs 2
+tests/common/seed.rs 2
 tests/eigen.rs 1
 tests/fixtures.rs 1
 tests/points.rs 1
-tests/replay_guard.rs 2
 tests/roots.rs 1
-tests/transform.rs 2
 excel-xll/tests/harness.c 1

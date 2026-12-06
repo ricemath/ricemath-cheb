@@ -1,9 +1,4 @@
 //! Replay and property tests for fixed-length construction from a closure.
-#![expect(
-    clippy::large_stack_arrays,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::construct::from_fn;
@@ -63,7 +58,7 @@ fn length_checks_precede_sampling() {
         Err(Error::EmptySlice { name: "coeffs" })
     );
     assert_eq!(
-        from_fn(&mut f, iv, &mut [0.0; MAX_LEN + 1], &mut []),
+        from_fn(&mut f, iv, &mut vec![0.0; MAX_LEN + 1], &mut []),
         Err(Error::TooLarge {
             name: "coeffs",
             value: MAX_LEN + 1,
@@ -121,4 +116,10 @@ fn nonfinite_sample_stops_before_transform() {
         assert_eq!(calls, 2);
         assert_eq!(coeffs, [42.0; 3]);
     }
+}
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
 }

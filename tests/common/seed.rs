@@ -22,11 +22,6 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN};
 
 use super::{Table, eps, expect_error, finish, list, list_t, nan, num, within};
@@ -85,7 +80,7 @@ pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
             if !within((y[j] - s.x[j]).abs(), s.k * e) {
                 fails.push(format!("{at} j={j}: {} vs {}", y[j], s.x[j]));
             }
-            if y[j] != -y[s.n - 1 - j] {
+            if y[j].partial_cmp(&-y[s.n - 1 - j]) != Some(core::cmp::Ordering::Equal) {
                 fails.push(format!("{at} j={j}: not symmetric"));
             }
             if j > 0 && y[j] <= y[j - 1] {
@@ -95,7 +90,10 @@ pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
         if s.n % 2 == 1 && y[s.n / 2] != 0.0 {
             fails.push(format!("{at}: middle point is not 0"));
         }
-        if kind == "second" && s.n > 1 && (y[0] != -1.0 || y[s.n - 1] != 1.0) {
+        if kind == "second"
+            && s.n > 1
+            && (y[0].to_bits() != (-1.0_f64).to_bits() || y[s.n - 1].to_bits() != 1.0_f64.to_bits())
+        {
             fails.push(format!("{at}: ends are not -1 and 1"));
         }
     }
@@ -144,7 +142,7 @@ pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
     let rows = t
         .rows
         .iter()
-        .filter(|r| r[ix["kind"]] == kind)
+        .filter(|r| r[t.col("kind")] == kind)
         .map(|r| CoeffRow {
             function: r[ix["function"]].clone(),
             a: num(&r[ix["a"]]),
@@ -152,7 +150,7 @@ pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
             kind: r[ix["kind"]].clone(),
             n: r[ix["n"]].parse().unwrap(),
             values: list(&r[ix["values"]]),
-            coeffs: list(&r[ix["coeffs"]]),
+            coeffs: coeffs_t::<f64>(&r[ix["coeffs"]]),
             vscale: num(&r[ix["vscale"]]),
             csum: num(&r[ix["csum"]]),
             dscale: num(&r[ix["dscale"]]),
@@ -217,7 +215,7 @@ pub(crate) fn replay_values_to_coeffs<T: Float, F: Fn(&[T], &mut [T]) -> Result<
         let mut y = vec![T::ZERO; r.n];
         match f(&v, &mut y) {
             Ok(()) => {
-                let bound = r.k_vc * e * r.vscale * (r.n as f64).sqrt();
+                let bound = r.k_vc * e * r.vscale * <f64 as Float>::from_usize(r.n).sqrt();
                 compare_list(&r.label(), &y, &r.coeffs, bound, &mut fails);
             }
             Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
@@ -244,7 +242,7 @@ pub(crate) fn replay_coeffs_to_values<T: Float, F: Fn(&[T], &mut [T]) -> Result<
         let mut y = vec![T::ZERO; r.n];
         match f(&c, &mut y) {
             Ok(()) => {
-                let bound = r.k_cv * e * r.csum * (r.n as f64).sqrt();
+                let bound = r.k_cv * e * r.csum * <f64 as Float>::from_usize(r.n).sqrt();
                 compare_list(&r.label(), &y, &r.values, bound, &mut fails);
             }
             Err(err) => fails.push(format!("{}: error {err:?}", r.label())),
@@ -279,7 +277,7 @@ pub(crate) fn eval_rows<T: Float>() -> (String, Vec<EvalRow>) {
             a: num(&r[ix["a"]]),
             b: num(&r[ix["b"]]),
             t: num(&r[ix["t"]]),
-            coeffs: list(&r[ix["coeffs"]]),
+            coeffs: coeffs_t::<f64>(&r[ix["coeffs"]]),
             o: num(&r[ix["o"]]),
             bound_units: num(&r[ix["csum"]]) + num(&r[ix["dterm"]]),
             k: num(&r[ix["k"]]),
@@ -326,7 +324,10 @@ pub(crate) fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: 
     let e = eps::<T>();
     let mut fails = Vec::new();
     let mut count = 0;
-    for r in rows.iter().filter(|r| r.a == -1.0 && r.b == 1.0) {
+    for r in rows
+        .iter()
+        .filter(|r| r.a.to_bits() == (-1.0_f64).to_bits() && r.b.to_bits() == 1.0_f64.to_bits())
+    {
         count += 1;
         let c: Vec<T> = r.coeffs.iter().map(|&x| T::from_f64(x)).collect();
         match f(&c, T::from_f64(r.t)) {
@@ -349,4 +350,18 @@ pub(crate) fn replay_eval_unit<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(f: 
 /// The coefficients of a row of a list file as `T` (a helper for the test files).
 pub(crate) fn coeffs_t<T: Float>(field: &str) -> Vec<T> {
     list_t(field)
+}
+
+#[cfg(test)]
+pub(crate) fn seed_helpers_replay_the_core() {
+    // Given both point kinds, when each seed helper replays the core, then every row passes.
+    use ricemath_cheb::*;
+    assert!(replay_points::<f64, _>("first", chebyshev_points_first) > 0);
+    assert!(replay_points::<f64, _>("second", chebyshev_points_second) > 0);
+    assert!(replay_values_to_coeffs::<f64, _>("first", values_first_to_coeffs) > 0);
+    assert!(replay_values_to_coeffs::<f64, _>("second", values_to_coeffs) > 0);
+    assert!(replay_coeffs_to_values::<f64, _>("first", coeffs_to_values_first) > 0);
+    assert!(replay_coeffs_to_values::<f64, _>("second", coeffs_to_values) > 0);
+    assert!(replay_eval_on::<f64, _>(eval_series_on) > 0);
+    assert!(replay_eval_unit::<f64, _>(eval_series) > 0);
 }

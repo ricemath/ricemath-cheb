@@ -1809,7 +1809,7 @@ mod tests {
                     };
                     let mut coeffs = [<$t>::from(19.0f32); 33];
                     let mut work = coeffs;
-                    let mut len = 19_usize;
+                    let mut len;
                     // SAFETY: slices are live and disjoint. ctx and len are writable.
                     unsafe {
                         calls = 0;
@@ -1874,7 +1874,31 @@ mod tests {
                         );
 
                         assert_eq!(calls, 0);
-
+                    }
+                    bad_callbacks();
+                }
+                fn bad_callbacks() {
+                    let mut calls = 0_u32;
+                    let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();
+                    let on = RmChebInterval {
+                        a: <$t>::from(0.0f32),
+                        b: 2.0,
+                    };
+                    let unit = RmChebInterval {
+                        a: <$t>::from(-1.0f32),
+                        b: 1.0,
+                    };
+                    let bits = |a: &[$t], b: &[$t]| {
+                        assert_eq!(a.len(), b.len());
+                        for (a, b) in a.iter().zip(b) {
+                            assert_eq!(a.to_bits(), b.to_bits());
+                        }
+                    };
+                    let mut coeffs = [<$t>::from(19.0f32); 33];
+                    let mut work = coeffs;
+                    let mut len;
+                    // SAFETY: slices are live and disjoint. ctx and len are writable.
+                    unsafe {
                         let mut kept = [<$t>::from(19.0f32), 18.0, 17.0, 16.0, 15.0];
                         let saved = kept;
                         let mut short_w = [<$t>::from(7.0f32); 5];
@@ -1924,7 +1948,7 @@ mod tests {
                     };
                     let mut coeffs = [<$t>::from(19.0f32); 33];
                     let mut work = coeffs;
-                    let mut len = 19_usize;
+                    let mut len;
                     // SAFETY: slices are live and disjoint. ctx and len are writable.
                     unsafe {
                         calls = 0;

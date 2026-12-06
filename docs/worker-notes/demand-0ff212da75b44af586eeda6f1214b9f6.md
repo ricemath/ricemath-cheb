@@ -17,3 +17,4 @@ Focused mutation progress: total_mutants: 24, caught: 8, missed: 16, timeout: 0.
 Focused mutation progress: total_mutants: 26, caught: 10, missed: 16, timeout: 0. The gate and tie checks continue.
 The final signed-zero test catches all four tie mutations. The focused checks establish 14 killed and 12 equivalent. Workspace tests and validation report checks passed; the gate continues in no_std mode.
 The gate is still running. Mutation checks are complete for all 26 listed cases. No source file has changed.
+The gate stopped at Go staticcheck because the default cache is read-only. Rust, no_std, C, and WebAssembly checks passed. I will rerun the gate with writable caches under /tmp.

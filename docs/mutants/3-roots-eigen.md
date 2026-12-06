@@ -1,4 +1,4 @@
-Before: 26 not caught; killed by this row: 15; equivalent: 11.
+Before: 26 not caught; killed by this row: 14; equivalent: 12.
 
 The locations below use the current source lines. Tests are in
 `tests/mutants_3_roots_eigen.rs`. Values follow exact polynomial identities.
@@ -10,7 +10,7 @@ No fixture or production code changes are needed.
 | algebra.rs:222 | `-` to `+` | Equivalent: the zip consumes at most `n` entries, so it reads at most `n - 1` current entries after the leading zero. |
 | algebra.rs:222 | `-` to `/` | Equivalent: `take(n / 1)` supplies the same first `n - 1` current entries that the zip can consume. |
 | construct.rs:86 | `*` to `+` | Killed: `quotient_checks_workspace_and_overflow` requires six slots when `n = 3`, before any writes. |
-| construct.rs:86 | `*` to `/` | Killed: `quotient_checks_workspace_and_overflow` checks the required length and unchanged work. |
+| construct.rs:86 | `*` to `/` | Equivalent: the following `prefix_mut` enforces the original `2 * n` length with the same error before any writes. |
 | construct.rs:134 | `||` to `&&` | Killed: `quotient_checks_workspace_and_overflow` requires an error naming `b` for overflow with a nonzero divisor. |
 | eigen.rs:144 | `<` to `<=` | Equivalent: finite f64 values need at most 1023 downward scaling steps, below 4096. |
 | eigen.rs:148 | `+=` to `*=` | Equivalent: the maximum reaches `[1, 2)` before the guard can stop scaling, even if the guard stays zero. |

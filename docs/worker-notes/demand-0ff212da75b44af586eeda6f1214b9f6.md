@@ -26,3 +26,4 @@ The gate rerun uses writable caches and is still running. The final tests catch 
 The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
 The gate rerun uses writable caches and is still running. The final tests catch 14 listed mutations; 12 have code-based equivalence reasons.
 The second gate reached the XLL Wine harness, then failed because /run/user/1000 is read-only. I will use XDG_RUNTIME_DIR under /tmp for the next full gate run. The earlier language checks passed.
+- 2026-12-06T09:07:01Z launcher: no commit for 60 s; 1188 s elapsed. Files changed so far: docs/mutants/3-roots-eigen.md, docs/worker-notes/demand-0ff212da75b44af586eeda6f1214b9f6.md, tests/mutants_3_roots_eigen.rs.

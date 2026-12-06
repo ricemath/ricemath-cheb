@@ -4,3 +4,4 @@ I will check equivalent mutations and loop limits from the code.
 I will run focused tests and the project gate, and record results.
 The mutation tool found 972 mutations; it is running with two workers to meet the CPU limit. Several guard mutations appear equivalent because finite float exponents cannot reach the guard limits.
 I added focused tests for work errors, overflow error names, signed node zeros, extrema scale, and signed-zero endpoint ties. The first focused test run is compiling.
+All six initial tests passed. I tightened the transform checks and added a test that a linear extrema search does not write work. The first gate stopped on formatting; formatting is fixed and the gate is running again.

@@ -122,6 +122,7 @@ Scope of this run: the session had 30 turns. Only the statements marked yes were
 - Docs: `python3 -I tools/lint/check_fn_docs.py` printed `function docs: ok`. A read of each doc: SKIPPED.
 - API list: `cargo public-api` is not installed: SKIPPED. Coverage: `cargo llvm-cov` is installed but was not run: SKIPPED (not correctness evidence).
 - Bindings (D5): replay tests were not read: SKIPPED.
+- Gate: `XDG_CACHE_HOME=<run-local> bash tools/gate.sh` exits 0, last line GATE GREEN. With a TMPDIR inside the source tree, matlab/tests/test_pkg.m fails (`out_dir must be outside the source tree`), so the run-local TMPDIR advice of the row cannot be used.
 - `cargo test --offline --test sverif`: 8 passed, 0 ignored. `-- --ignored` runs no test: no finding of grade C, D or F.
 
 ## Findings

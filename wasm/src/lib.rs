@@ -27,7 +27,7 @@ pub struct RmChebError {
     pub reason: [c_char; 80],
 }
 fn text<const N: usize>(out: &mut [c_char; N], s: &str) {
-    for (dest, src) in out[..N - 1].iter_mut().zip(s.bytes()) {
+    for (dest, src) in out.iter_mut().take(N.saturating_sub(1)).zip(s.bytes()) {
         *dest = c_char::from_ne_bytes([src]);
     }
 }
@@ -41,12 +41,8 @@ pub fn error_record(e: &Error) -> RmChebError {
     let (name, reason, expected, found) = match *e {
         Error::InvalidInput { name, reason } => (name, reason, 0, 0),
         Error::TooLarge { name, value, max } => (name, "", max, value),
-        Error::LengthMismatch {
-            name,
-            expected,
-            found,
-        } => (name, "", expected, found),
-        Error::SliceTooShort {
+        
+        Error::LengthMismatch { name, expected: needed, found } | Error::SliceTooShort {
             name,
             needed,
             found,
@@ -108,10 +104,45 @@ pub fn test_function<T: Float>(index: u32, t: T) -> T {
     }
 }
 fn whole(value: f64, max: u32) -> Result<usize, Fault> {
-    if !(0.0..=f64::from(max)).contains(&value) || value != f64::from(value as u32) {
+    let bad = Fault::BadCall("integer argument is outside its range");
+    if !(0.0..=f64::from(max)).contains(&value) {
+        return Err(bad);
+    }
+    if value == 0.0 {
+        return Ok(0);
+    }
+    // Decode a nonnegative binary64 value. A u32 has at most 32 significant bits.
+    let bits = value.to_bits();
+    let exponent = i32::try_from((bits >> 52) & 0x7ff).map_err(|_| bad)? - 1023;
+    if !(0..=31).contains(&exponent) {
         return Err(Fault::BadCall("integer argument is outside its range"));
     }
-    Ok(value as usize)
+    let shift = u32::try_from(52 - exponent)
+        .map_err(|_| Fault::BadCall("integer argument is outside its range"))?;
+    let significand = (bits & ((1_u64 << 52) - 1)) | (1_u64 << 52);
+    if significand & ((1_u64 << shift) - 1) != 0 {
+        return Err(Fault::BadCall("integer argument is outside its range"));
+    }
+    usize::try_from(significand >> shift)
+        .map_err(|_| Fault::BadCall("integer argument is outside its range"))
+}
+fn at<T: Copy>(values: &[T], index: usize) -> Result<T, Fault> {
+    values.get(index).copied().ok_or(Fault::BadCall("argument list is too short"))
+}
+fn tail<T>(values: &[T], start: usize) -> Result<&[T], Fault> {
+    values.get(start..).ok_or(Fault::BadCall("argument list is too short"))
+}
+// The ABI exposes the low 32 address bits on native hosts, and the full wasm32 address.
+fn address<T>(pointer: *const T) -> u32 {
+    let bytes = pointer.addr().to_le_bytes();
+    let mut low = [0; 4];
+    for (dest, src) in low.iter_mut().zip(bytes) {
+        *dest = src;
+    }
+    u32::from_le_bytes(low)
+}
+fn count(value: usize) -> u32 {
+    u32::try_from(value).unwrap_or(u32::MAX)
 }
 /// The function number is the index in this list.
 pub const FUNCTION_NAMES: [&CStr; 34] = [
@@ -158,31 +189,32 @@ pub enum Fault {
     /// The function number or argument list is invalid.
     BadCall(&'static str),
     /// The core routine rejected an input.
-    Core(ricemath_cheb::Error),
+    Core(Error),
 }
-impl From<ricemath_cheb::Error> for Fault {
-    fn from(e: ricemath_cheb::Error) -> Self {
+impl From<Error> for Fault {
+    fn from(e: Error) -> Self {
         Self::Core(e)
     }
 }
 /// Call a numbered core routine. Float inputs are rounded to `T`.
 /// On success, replace `out` with the result list.
+///
+/// # Errors
+/// Returns `Fault::BadCall` for an invalid function number or argument list.
+/// Returns `Fault::Core` if the core routine rejects an input.
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     use ricemath_cheb::{adaptive, algebra, calculus, construct, eigen, roots};
     use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};
     out.clear();
     let fixed = match function {
-        0..=2 | 8..=11 => 1,
+        0..=2 | 8..=11 | 15 | 17 | 27..=30 => 1,
         3 => 3,
-        4..=7 | 21 | 22 => 0,
+        4..=7 | 21..=23 => 0,
         12..=14 | 16 | 18 => 2,
-        15 | 17 => 1,
         19 => 4,
         20 => 6,
-        23 => 0,
         24 | 25 => 3,
         26 => 4,
-        27..=30 => 1,
         31..=33 => 2,
         _ => return Err(Fault::BadCall("unknown function number")),
     };
@@ -192,54 +224,88 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let a: Vec<T> = args.iter().copied().map(T::from_f64).collect();
     let mut result = Vec::new();
     match function {
-        0 | 1 | 8 | 9 => {
-            let n = args[0];
-            if !(0.0..=16777216.0).contains(&n) || n != (n as usize) as f64 {
-                return Err(Fault::BadCall("length must be whole and in 0..=16777216"));
-            }
-            result.resize(n as usize, T::ZERO);
-            match function {
-                0 => p::chebyshev_points_first(&mut result),
-                1 => p::chebyshev_points_second(&mut result),
-                8 => b::barycentric_weights_first(&mut result),
-                _ => b::barycentric_weights_second(&mut result),
-            }?;
+        0 | 1 | 8 | 9 => call_points(function, args, &mut result)?,
         }
-        4..=7 => {
-            result.resize(a.len(), T::ZERO);
-            match function {
-                4 => t::values_to_coeffs(&a, &mut result),
-                5 => t::coeffs_to_values(&a, &mut result),
-                6 => t::values_first_to_coeffs(&a, &mut result),
-                _ => t::coeffs_to_values_first(&a, &mut result),
-            }?;
+        4..=7 => call_transform(function, &a, &mut result)?,
         }
-        12..=14 | 18 => {
-            let interval = Interval::new(a[0], a[1])?;
-            let coeffs = &a[2..];
+        12..=14 | 18 => call_calculus_roots(function, &a, &mut result)?,
+        }
+        15 | 16 => call_binary_algebra(function, args, &a, &mut result)?,
+        }
+        21 | 22 => call_monomial_from(function, &a, &mut result)?,
+        }
+        23 => call_monomial_to(&a, &mut result)?,
+        }
+        24..=26 | 31 => call_calculus_at(function, args, &a, &mut result)?,
+        }
+        27 | 28 => call_weights(function, args, &mut result)?,
+        }
+        29 | 30 => call_barycentric_at(function, &a, &mut result)?,
+        } else {
+            b::barycentric_derivative_first(tail(a, 1)?, at(a, 0)?)?
+        }),
+        32 | 33 => call_construct_binary(function, args, &a, &mut result)?,
+        }
+        17 => call_eigenvalues(args, &a, &mut result)?,
+        }
+        19 | 20 => call_construct_fn(function, args, &a, &mut result)?,
+        }
+        _ => call_evaluate(function, &a, &mut result)?,
+    }
+    *out = result.into_iter().map(T::to_f64).collect();
+    Ok(())
+}
+fn call_points<T: Float>(function: u32, args: &[f64], result: &mut Vec<T>) -> Result<(), Fault> {
+let n = whole(at(args, 0)?, 16_777_216)
+                .map_err(|_| Fault::BadCall("length must be whole and in 0..=16_777_216"))?;
+            result.resize(n, T::ZERO);
+            match function {
+                0 => p::chebyshev_points_first(result),
+                1 => p::chebyshev_points_second(result),
+                8 => b::barycentric_weights_first(result),
+                _ => b::barycentric_weights_second(result),
+            }?;
+    Ok(())
+}
+
+fn call_transform<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+result.resize(a.len(), T::ZERO);
+            match function {
+                4 => t::values_to_coeffs(&a, result),
+                5 => t::coeffs_to_values(&a, result),
+                6 => t::values_first_to_coeffs(&a, result),
+                _ => t::coeffs_to_values_first(&a, result),
+            }?;
+    Ok(())
+}
+
+fn call_calculus_roots<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+let interval = Interval::new(at(a, 0)?, at(a, 1)?)?;
+            let coeffs = tail(a, 2)?;
             match function {
                 12 => {
                     result.resize(coeffs.len(), T::ZERO);
-                    calculus::derivative(interval, coeffs, &mut result)?;
+                    calculus::derivative(interval, coeffs, result)?;
                 }
                 13 => {
                     result.resize(coeffs.len() + 1, T::ZERO);
-                    calculus::integral(interval, coeffs, &mut result)?;
+                    calculus::integral(interval, coeffs, result)?;
                 }
                 14 => result.push(calculus::definite_integral(interval, coeffs)?),
                 _ => {
                     let dd = coeffs.len().saturating_sub(1).min(256);
                     result.resize(dd.max(1), T::ZERO);
                     let mut work = vec![T::ZERO; (dd * dd + 2 * dd).max(1)];
-                    let n = roots::roots(interval, coeffs, &mut result, &mut work)?;
+                    let n = roots::roots(interval, coeffs, result, &mut work)?;
                     result.truncate(n);
-                }
-            }
-        }
-        15 | 16 => {
-            let offset = if function == 15 { 1 } else { 2 };
-            let na = whole(args[offset - 1], 16777216)?;
-            let values = &a[offset..];
+                };
+    Ok(())
+}
+
+fn call_binary_algebra<T: Float>(function: u32, args: &[f64], a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+let offset = if function == 15 { 1 } else { 2 };
+            let na = whole(at(args, offset - 1)?, 16_777_216)?;
+            let values = tail(a, offset)?;
             if na > values.len() {
                 return Err(Fault::BadCall("na exceeds the list length"));
             }
@@ -247,117 +313,129 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
             let n = if function == 15 {
                 left.len().max(right.len())
             } else {
-                whole(args[0], 16777216)?
+                whole(at(args, 0)?, 16_777_216)?
             };
             result.resize(n, T::ZERO);
             if function == 15 {
-                algebra::series_add(left, right, &mut result)?;
+                algebra::series_add(left, right, result)?;
             } else {
-                algebra::series_multiply(left, right, &mut result)?;
-            }
-        }
-        21 | 22 => {
-            result.resize(a.len() + usize::from(function == 21), T::ZERO);
+                algebra::series_multiply(left, right, result)?;
+    Ok(())
+}
+
+fn call_monomial_from<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+result.resize(a.len() + usize::from(function == 21), T::ZERO);
             if function == 21 {
-                algebra::series_multiply_x(&a, &mut result)?;
+                algebra::series_multiply_x(&a, result)?;
             } else {
-                algebra::series_from_monomial(&a, &mut result)?;
-            }
-        }
-        23 => {
-            result.resize(a.len(), T::ZERO);
-            algebra::series_to_monomial(&a, &mut result, &mut vec![T::ZERO; 2 * a.len()])?;
-        }
-        24..=26 | 31 => {
-            let interval = Interval::new(a[0], a[1])?;
+                algebra::series_from_monomial(&a, result)?;
+    Ok(())
+}
+
+fn call_monomial_to<T: Float>(a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+result.resize(a.len(), T::ZERO);
+            algebra::series_to_monomial(&a, result, &mut vec![T::ZERO; 2 * a.len()])?;
+    Ok(())
+}
+
+fn call_calculus_at<T: Float>(function: u32, args: &[f64], a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+let interval = Interval::new(at(a, 0)?, at(a, 1)?)?;
             match function {
-                24 => result.push(calculus::derivative_at(interval, &a[3..], a[2])?),
+                24 => result.push(calculus::derivative_at(interval, tail(a, 3)?, at(a, 2)?)?),
                 25 => {
                     result.resize(a.len() - 3, T::ZERO);
                     calculus::derivative_n(
                         interval,
-                        &a[3..],
-                        whole(args[2], 16777216)?,
-                        &mut result,
+                        tail(a, 3)?,
+                        whole(at(args, 2)?, 16_777_216)?,
+                        result,
                     )?;
                 }
-                26 => result.push(calculus::integral_between(interval, &a[4..], a[2], a[3])?),
+                26 => result.push(calculus::integral_between(interval, tail(a, 4)?, at(a, 2)?, at(a, 3)?)?),
                 _ => {
                     let n = a.len() - 2;
                     let d = n.saturating_sub(1).min(256);
                     result.extend(roots::series_extrema(
                         interval,
-                        &a[2..],
+                        tail(a, 2)?,
                         &mut vec![T::ZERO; n + d * d + 2 * d],
                     )?);
-                }
-            }
-        }
-        27 | 28 => {
-            result.resize(whole(args[0], 16777216)?, T::ZERO);
+                };
+    Ok(())
+}
+
+fn call_weights<T: Float>(function: u32, args: &[f64], result: &mut Vec<T>) -> Result<(), Fault> {
+result.resize(whole(at(args, 0)?, 16_777_216)?, T::ZERO);
             if function == 27 {
-                calculus::clenshaw_curtis_weights(&mut result)?;
+                calculus::clenshaw_curtis_weights(result)?;
             } else {
-                calculus::fejer_weights(&mut result)?;
-            }
-        }
-        29 | 30 => result.push(if function == 29 {
-            b::barycentric_derivative(&a[1..], a[0])?
-        } else {
-            b::barycentric_derivative_first(&a[1..], a[0])?
-        }),
-        32 | 33 => {
-            let n = whole(args[0], 16777216)?;
-            let na = whole(args[1], 16777216)?;
+                calculus::fejer_weights(result)?;
+    Ok(())
+}
+
+fn call_barycentric_at<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+result.push(if function == 29 {
+            b::barycentric_derivative(tail(a, 1)?, at(a, 0)?)?;
+    Ok(())
+}
+
+fn call_construct_binary<T: Float>(function: u32, args: &[f64], a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+let n = whole(at(args, 0)?, 16_777_216)?;
+            let na = whole(at(args, 1)?, 16_777_216)?;
             if na > a.len() - 2 {
                 return Err(Fault::BadCall("na exceeds the list length"));
             }
-            let (left, right) = a[2..].split_at(na);
+            let (left, right) = tail(a, 2)?.split_at(na);
             result.resize(n, T::ZERO);
             let mut work = vec![T::ZERO; 2 * n];
             if function == 32 {
-                construct::series_quotient(left, right, &mut result, &mut work)?;
+                construct::series_quotient(left, right, result, &mut work)?;
             } else {
-                construct::series_compose(left, right, &mut result, &mut work)?;
-            }
-        }
-        17 => {
-            let n = whole(args[0], 16777216)?;
-            let mut h = a[1..].to_vec();
+                construct::series_compose(left, right, result, &mut work)?;
+    Ok(())
+}
+
+fn call_eigenvalues<T: Float>(args: &[f64], a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+let n = whole(at(args, 0)?, 16_777_216)?;
+            let mut h = tail(a, 1)?.to_vec();
             let mut im = vec![T::ZERO; n];
             result.resize(n, T::ZERO);
-            eigen::hessenberg_eigenvalues(&mut h, n, &mut result, &mut im)?;
+            eigen::hessenberg_eigenvalues(&mut h, n, result, &mut im)?;
             result.extend(im);
-        }
-        19 | 20 => {
-            let handle = whole(args[0], u32::MAX)? as u32;
-            let interval = Interval::new(a[1], a[2])?;
-            let n = whole(args[if function == 19 { 3 } else { 4 }], 16777216)?;
+    Ok(())
+}
+
+fn call_construct_fn<T: Float>(function: u32, args: &[f64], a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+let handle = u32::try_from(whole(at(args, 0)?, u32::MAX)?)
+                .map_err(|_| Fault::BadCall("integer argument is outside its range"))?;
+            let interval = Interval::new(at(a, 1)?, at(a, 2)?)?;
+            let n = whole(at(args, if function == 19 { 3 } else { 4 })?, 16_777_216)?;
             let work_len = if function == 19 {
                 n
             } else {
-                whole(args[5], 16777216)?
+                whole(at(args, 5)?, 16_777_216)?
             };
             result.resize(n, T::ZERO);
             let mut work = vec![T::ZERO; work_len];
             let f = |t: T| T::from_f64(host_call(handle, t.to_f64()));
             if function == 19 {
-                construct::from_fn(f, interval, &mut result, &mut work)?;
+                construct::from_fn(f, interval, result, &mut work)?;
             } else {
-                let len = adaptive::from_fn_adaptive(f, interval, a[3], &mut result, &mut work)?;
+                let len = adaptive::from_fn_adaptive(f, interval, at(a, 3)?, result, &mut work)?;
                 result.truncate(len);
-            }
-        }
-        _ => result.push(match function {
-            2 => c::eval_series(&a[1..], a[0]),
-            3 => c::eval_series_on(Interval::new(a[0], a[1])?, &a[3..], a[2]),
-            10 => b::barycentric_eval(&a[1..], a[0]),
-            _ => b::barycentric_eval_first(&a[1..], a[0]),
-        }?),
-    }
-    *out = result.into_iter().map(T::to_f64).collect();
     Ok(())
 }
+
+fn call_evaluate<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+result.push(match function {
+            2 => c::eval_series(tail(a, 1)?, at(a, 0)?),
+            3 => c::eval_series_on(Interval::new(at(a, 0)?, at(a, 1)?)?, tail(a, 3)?, at(a, 2)?),
+            10 => b::barycentric_eval(tail(a, 1)?, at(a, 0)?),
+            _ => b::barycentric_eval_first(tail(a, 1)?, at(a, 0)?),
+        }?);
+    Ok(())
+}
+
 const ZERO: RmChebError = RmChebError {
     expected: 0,
     found: 0,
@@ -377,7 +455,7 @@ fn args_ptr(count: u32) -> *mut f64 {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.args.clear();
-        s.args.resize(count as usize, 0.0);
+        s.args.resize(usize::try_from(count).unwrap_or(usize::MAX), 0.0);
         s.args.as_mut_ptr()
     })
 }
@@ -395,9 +473,7 @@ fn run<T: Float>(function: u32) -> i32 {
                 status: RM_CHEB_WASM_BAD_CALL,
                 ..ZERO
             };
-            for (dest, src) in record.reason[..79].iter_mut().zip(reason.bytes()) {
-                *dest = src as c_char;
-            }
+            text(&mut record.reason, reason);
             record
         }
     };
@@ -426,22 +502,22 @@ macro_rules! exports {
 exports! {
     rm_cheb_wasm_test_function(index: u32, t: f64) -> f64, "Evaluate a test function in f64.", test_function(index, t);
     rm_cheb_wasm_test_function_f32(index: u32, t: f32) -> f32, "Evaluate a test function in f32.", test_function(index, t);
-    rm_cheb_wasm_args(count: u32) -> u32, "Set the zero-filled argument list and return its address.", args_ptr(count) as usize as u32;
+    rm_cheb_wasm_args(count: u32) -> u32, "Set the zero-filled argument list and return its address.", address(args_ptr(count));
     rm_cheb_wasm_call(function: u32) -> i32, "Call a routine with f64 inputs.", run::<f64>(function);
     rm_cheb_wasm_call_f32(function: u32) -> i32, "Call a routine with float inputs rounded to f32.", run::<f32>(function);
-    rm_cheb_wasm_result_ptr() -> u32, "Return the result list address.", STATE.with(|s| s.borrow().out.as_ptr() as usize as u32);
-    rm_cheb_wasm_result_len() -> u32, "Return the result list length.", STATE.with(|s| s.borrow().out.len() as u32);
-    rm_cheb_wasm_error_ptr() -> u32, "Return the error record address.", STATE.with(|s| (&s.borrow().error as *const RmChebError) as usize as u32);
-    rm_cheb_wasm_function_count() -> u32, "Return the number of named functions.", FUNCTION_NAMES.len() as u32;
-    rm_cheb_wasm_function_name(function: u32) -> u32, "Return a function name address, or zero for an unknown number.", FUNCTION_NAMES.get(function as usize).map_or(0, |name| name.as_ptr() as usize as u32);
-    rm_cheb_wasm_status_name(status: i32) -> u32, "Return a status name address.", status_name(status) as usize as u32;
-    rm_cheb_wasm_version() -> u32, "Return the core version string address.", ricemath_cheb_capi::rm_cheb_version() as usize as u32;
+    rm_cheb_wasm_result_ptr() -> u32, "Return the result list address.", STATE.with(|s| address(s.borrow().out.as_ptr()));
+    rm_cheb_wasm_result_len() -> u32, "Return the result list length.", STATE.with(|s| count(s.borrow().out.len()));
+    rm_cheb_wasm_error_ptr() -> u32, "Return the error record address.", STATE.with(|s| address(core::ptr::from_ref(&s.borrow().error)));
+    rm_cheb_wasm_function_count() -> u32, "Return the number of named functions.", count(FUNCTION_NAMES.len());
+    rm_cheb_wasm_function_name(function: u32) -> u32, "Return a function name address, or zero for an unknown number.", FUNCTION_NAMES.get(usize::try_from(function).unwrap_or(usize::MAX)).map_or(0, |name| address(name.as_ptr()));
+    rm_cheb_wasm_status_name(status: i32) -> u32, "Return a status name address.", address(status_name(status));
+    rm_cheb_wasm_version() -> u32, "Return the core version string address.", address(ricemath_cheb_capi::rm_cheb_version());
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};
-    use std::ffi::CStr;
+    
 
     fn same<T: Float>(number: u32, args: &[f64], expected: &[T]) {
         let mut out = vec![99.0];
@@ -651,7 +727,7 @@ mod tests {
             (19, &[0.0, 0.0, 2.0, 5.0][..], 1, "f"),
             (20, &[0.0, -1.0, 1.0, tol, 32.0, 33.0], 4, "coeffs"),
         ] {
-            args_ptr(args.len() as u32);
+            args_ptr(u32::try_from(args.len()).unwrap());
             STATE.with(|s| s.borrow_mut().args.copy_from_slice(args));
             assert_eq!(run::<T>(number), status);
             STATE.with(|s| {
@@ -661,7 +737,7 @@ mod tests {
                     &s.error.name[..name.len()],
                     name.as_bytes()
                         .iter()
-                        .map(|b| *b as c_char)
+                        .map(|b| c_char::from_ne_bytes([*b]))
                         .collect::<Vec<_>>()
                 );
             });
@@ -682,14 +758,14 @@ mod tests {
         set_host_stand_in(Some(|handle, t| {
             assert_eq!(handle, u32::MAX);
             assert_eq!(invoke(2, &[0.0, 7.0]).0, 0);
-            assert_eq!(rm_cheb_wasm_test_function(1, t), 2.0 * t - 1.0);
+            assert_eq!(rm_cheb_wasm_test_function(1, t).to_bits(), (2.0 * t - 1.0).to_bits());
             assert_eq!(
-                rm_cheb_wasm_test_function_f32(1, t as f32),
-                2.0 * t as f32 - 1.0
+                rm_cheb_wasm_test_function_f32(1, <f32 as Float>::from_f64(t)).to_bits(),
+                (2.0 * <f32 as Float>::from_f64(t) - 1.0).to_bits()
             );
             t * t
         }));
-        assert_eq!(invoke(19, &[u32::MAX as f64, 0.0, 2.0, 5.0]).0, 0);
+        assert_eq!(invoke(19, &[f64::from(u32::MAX), 0.0, 2.0, 5.0]).0, 0);
         assert_eq!(rm_cheb_wasm_result_len(), 5);
         set_host_stand_in(None);
     }
@@ -710,7 +786,7 @@ mod tests {
             assert_eq!(actual, status);
             assert_eq!(
                 record.name[0],
-                name.as_bytes().first().copied().unwrap_or(0) as c_char
+                c_char::from_ne_bytes([name.as_bytes().first().copied().unwrap_or(0)])
             );
         }
     }
@@ -718,9 +794,9 @@ mod tests {
     fn integer_limits_and_empty_results() {
         for (number, args) in [
             (15, &[1.5, 1.0, 2.0][..]),
-            (16, &[16777217.0, 1.0, 1.0, 2.0]),
+            (16, &[16_777_217.0, 1.0, 1.0, 2.0]),
             (17, &[f64::NAN]),
-            (19, &[4294967296.0, 0.0, 1.0, 5.0]),
+            (19, &[4_294_967_296.0, 0.0, 1.0, 5.0]),
             (19, &[-1.0, 0.0, 1.0, 5.0]),
             (19, &[0.5, 0.0, 1.0, 5.0]),
             (20, &[0.0, -1.0, 1.0, 1e-6, 33.0, f64::INFINITY]),
@@ -746,7 +822,7 @@ mod tests {
         seed::<f32>();
     }
     fn invoke(number: u32, args: &[f64]) -> (i32, RmChebError) {
-        args_ptr(args.len() as u32);
+        args_ptr(u32::try_from(args.len()).unwrap());
         STATE.with(|s| s.borrow_mut().args.copy_from_slice(args));
         let status = run::<f64>(number);
         STATE.with(|s| {
@@ -779,7 +855,7 @@ mod tests {
     fn errors_and_reset() {
         let e = ricemath_cheb::Error::EmptySlice { name: "coeffs" };
         assert_eq!(invoke(2, &[0.3]), (5, error_record(&e)));
-        assert_eq!(invoke(3, &[2.0, 1.0, 0.0, 1.0]).1.name[0], b'b' as _);
+        assert_eq!(invoke(3, &[2.0, 1.0, 0.0, 1.0]).1.name[0], c_char::from_ne_bytes([b'b']));
         assert_eq!(invoke(3, &[2.0, 1.0, 0.0, 1.0]).0, 1);
         assert_eq!(invoke(0, &[4098.0]).0, 2);
         for (number, args) in [
@@ -790,7 +866,7 @@ mod tests {
             (0, &[-1.0]),
             (0, &[f64::NAN]),
             (0, &[f64::INFINITY]),
-            (0, &[16777217.0]),
+            (0, &[16_777_217.0]),
             (2, &[]),
             (3, &[0.0, 1.0]),
             (10, &[]),

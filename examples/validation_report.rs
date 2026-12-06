@@ -37,13 +37,10 @@ fn main() -> ReportResult<()> {
             entry!($name, $run($($arg,)* $name));
         };
         ($name:ident, $run:ident($($arg:expr),*)) => {
-            for (ty, (rows, max)) in [("f64", $run::<f64>($($arg),*)?), ("f32", $run::<f32>($($arg),*)?)] {
-                assert!(max.is_finite() && (0.0..=1.0).contains(&max));
-                let name = stringify!($name);
-                lines.push(format!(
-                    "{{\"routine\":\"{name}\",\"type\":\"{ty}\",\"rows\":{rows},\"max_route_o_units\":{max:.3e}}}"
-                ));
-            }
+            append_entry(&mut lines, stringify!($name), [
+                ("f64", $run::<f64>($($arg),*)?),
+                ("f32", $run::<f32>($($arg),*)?),
+            ]);
         };
     }
     entry!(chebyshev_points_first => grid("first", false));
@@ -71,6 +68,15 @@ fn main() -> ReportResult<()> {
     std::fs::write(path, format!("[\n{}\n]\n", lines.join(",\n")))?;
     Ok(())
 }
+fn append_entry(lines: &mut Vec<String>, name: &str, measurements: [(&str, (usize, f64)); 2]) {
+    for (ty, (rows, max)) in measurements {
+        assert!(max.is_finite() && (0.0..=1.0).contains(&max));
+        lines.push(format!(
+            "{{\"routine\":\"{name}\",\"type\":\"{ty}\",\"rows\":{rows},\"max_route_o_units\":{max:.3e}}}"
+        ));
+    }
+}
+
 fn keep(max: &mut f64, err: f64, bound: f64) {
     assert!(err.is_finite() && bound.is_finite() && err <= bound);
     *max = max.max(if bound == 0.0 { 0.0 } else { err / bound });

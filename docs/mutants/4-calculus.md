@@ -14,3 +14,7 @@ The focused cargo-mutants check reports one mutant tested and one caught.
 The full calculus run with cargo-mutants 27.1.0 reports 176 mutants tested:
 164 caught, 12 that could not compile, zero missed, and zero timeouts.
 There are no equivalent mutants in the supplied list.
+
+The gate passes the checks before the Wine harness. The harness cannot start
+because Wine cannot create its server directory under `/run/user/1000` in
+the read-only sandbox. The gate does not reach `GATE GREEN` in this environment.

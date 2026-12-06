@@ -56,7 +56,7 @@ def _rows() -> list[tuple[str, str, str, list[float], list[float]]]:
 
 
 def _test_function(name: str, kind: str) -> object:
-    """The test function of the Rust core, with each operation rounded to the precision."""
+    """Return the test function with each operation rounded to the precision."""
 
     def rnd(v: float) -> float:
         return struct.unpack("<f", struct.pack("<f", v))[0] if kind == "f32" else v
@@ -140,16 +140,12 @@ ERRORS = [
 ]
 
 
-@pytest.mark.parametrize(("function", "args", "error", "status", "name", "position"), ERRORS)
+@pytest.mark.parametrize("case", ERRORS)
 def test_error_fields(
-    function: object,
-    args: tuple[object, ...],
-    error: type[rc.ChebError],
-    status: int,
-    name: str,
-    position: int,
+    case: tuple[object, tuple[object, ...], type[rc.ChebError], int, str, int],
 ) -> None:
     """Given an error input, when a function runs, then it raises with the C fields."""
+    function, args, error, status, name, position = case
     with pytest.raises(error) as caught:
         function(*args)  # type: ignore[operator]
     assert (caught.value.status, caught.value.name, caught.value.position) == (
@@ -160,19 +156,19 @@ def test_error_fields(
     assert caught.value.reason
 
 
-class _Boom(Exception):
+class _BoomError(Exception):
     """An error raised inside a callback."""
 
 
 def test_callback_exception_is_raised_unchanged() -> None:
     """Given a callback that raises, when from_fn runs, then the same exception object rises."""
-    error = _Boom("boom")
+    error = _BoomError("boom")
 
     def bad(_t: float) -> float:
         raise error
 
     for function in (rc.from_fn, rc.from_fn_f32):
-        with pytest.raises(_Boom) as caught:
+        with pytest.raises(_BoomError) as caught:
             function(bad, (-1.0, 1.0), [0.0] * 4, [0.0] * 4)
         assert caught.value is error
 

@@ -122,7 +122,8 @@ fn input(s: &[f64]) -> RmChebSlice<f64> {
         len: s.len(),
     }
 }
-fn thread_cases() -> Result<(Vec<Case>, Vec<(&'static str, usize)>), Box<dyn std::error::Error>> {
+type ThreadCases = (Vec<Case>, Vec<(&'static str, usize)>);
+fn thread_cases() -> Result<ThreadCases, Box<dyn core::error::Error>> {
     let mut cases = Vec::new();
     let mut counts = Vec::new();
     for (routine, text) in [
@@ -147,7 +148,7 @@ fn thread_cases() -> Result<(Vec<Case>, Vec<(&'static str, usize)>), Box<dyn std
             assert_eq!(fields.len(), columns.len());
             let r: std::collections::BTreeMap<_, _> = columns.iter().copied().zip(fields).collect();
             let get = |name| r.get(name).copied().ok_or("missing fixture field");
-            let number = |name| -> Result<f64, Box<dyn std::error::Error>> {
+            let number = |name| -> Result<f64, Box<dyn core::error::Error>> {
                 Ok(get(name)?.parse::<f64>()?)
             };
             if routine == "coeffs" && get("kind")? != "second" {
@@ -186,27 +187,35 @@ fn thread_cases() -> Result<(Vec<Case>, Vec<(&'static str, usize)>), Box<dyn std
         let count = cases.len() - start;
         assert!(count > 0);
         counts.push((routine, count));
-        for invalid in [false, true] {
-            let c = if invalid { vec![1.0, 1.0] } else { Vec::new() };
-            let call = match routine {
-                "eval" => Call::Eval(c, 0.0),
-                "roots" => Call::Roots(c, 1),
-                _ => Call::From(c.len(), named("line").ok_or("missing line function")?),
-            };
-            let iv = if invalid {
-                RmChebInterval { a: 2.0, b: 1.0 }
-            } else {
-                RmChebInterval { a: -1.0, b: 1.0 }
-            };
-            cases.push(Case {
-                routine,
-                row: 0,
-                iv,
-                call,
-            });
-        }
+        append_error_cases(&mut cases, routine)?;
     }
     Ok((cases, counts))
+}
+
+fn append_error_cases(
+    cases: &mut Vec<Case>,
+    routine: &'static str,
+) -> Result<(), Box<dyn core::error::Error>> {
+    for invalid in [false, true] {
+        let c = if invalid { vec![1.0, 1.0] } else { Vec::new() };
+        let call = match routine {
+            "eval" => Call::Eval(c, 0.0),
+            "roots" => Call::Roots(c, 1),
+            _ => Call::From(c.len(), named("line").ok_or("missing line function")?),
+        };
+        let iv = if invalid {
+            RmChebInterval { a: 2.0, b: 1.0 }
+        } else {
+            RmChebInterval { a: -1.0, b: 1.0 }
+        };
+        cases.push(Case {
+            routine,
+            row: 0,
+            iv,
+            call,
+        });
+    }
+    Ok(())
 }
 
 #[test]

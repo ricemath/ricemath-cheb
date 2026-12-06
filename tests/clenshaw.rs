@@ -33,3 +33,9 @@ fn unit_series_is_the_cosine_of_n_times_the_angle() {
         }
     }
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

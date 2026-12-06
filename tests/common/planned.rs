@@ -696,27 +696,20 @@ pub(crate) fn replay_roots<
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn planned_helpers_replay_the_core() {
-        // Given the planned fixtures, when each helper replays the core, then every row passes.
-        use ricemath_cheb::*;
-        assert!(replay_weights::<f64, _>("first", barycentric_weights_first) > 0);
-        assert!(replay_weights::<f64, _>("second", barycentric_weights_second) > 0);
-        assert!(replay_barycentric::<f64, _>("first", barycentric_eval_first) > 0);
-        assert!(replay_barycentric::<f64, _>("second", barycentric_eval) > 0);
-        assert!(
-            replay_from_fn::<f64, _>(|name, iv, c, w| from_fn(func::<f64>(name), iv, c, w)) > 0
-        );
-        assert!(replay_adaptive::<f64>(&|f, iv, tol, c, w| from_fn_adaptive(f, iv, tol, c, w)) > 0);
-        assert!(replay_derivative::<f64, _>(derivative) > 0);
-        assert!(replay_integral::<f64, _>(integral) > 0);
-        assert!(replay_definite::<f64, _>(definite_integral) > 0);
-        assert!(replay_add::<f64, _>(series_add) > 0);
-        assert!(replay_multiply::<f64, _>(series_multiply) > 0);
-        assert!(replay_eigen::<f64, _>(hessenberg_eigenvalues) > 0);
-        assert!(replay_roots::<f64, _>(roots) > 0);
-    }
+pub(crate) fn planned_helpers_replay_the_core() {
+    // Given the planned fixtures, when each helper replays the core, then every row passes.
+    use ricemath_cheb::*;
+    assert!(replay_weights::<f64, _>("first", barycentric_weights_first) > 0);
+    assert!(replay_weights::<f64, _>("second", barycentric_weights_second) > 0);
+    assert!(replay_barycentric::<f64, _>("first", barycentric_eval_first) > 0);
+    assert!(replay_barycentric::<f64, _>("second", barycentric_eval) > 0);
+    assert!(replay_from_fn::<f64, _>(|name, iv, c, w| from_fn(func::<f64>(name), iv, c, w)) > 0);
+    assert!(replay_adaptive::<f64>(&|f, iv, tol, c, w| from_fn_adaptive(f, iv, tol, c, w)) > 0);
+    assert!(replay_derivative::<f64, _>(derivative) > 0);
+    assert!(replay_integral::<f64, _>(integral) > 0);
+    assert!(replay_definite::<f64, _>(definite_integral) > 0);
+    assert!(replay_add::<f64, _>(series_add) > 0);
+    assert!(replay_multiply::<f64, _>(series_multiply) > 0);
+    assert!(replay_eigen::<f64, _>(hessenberg_eigenvalues) > 0);
+    assert!(replay_roots::<f64, _>(roots) > 0);
 }

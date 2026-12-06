@@ -4,8 +4,8 @@
 mod common;
 
 use ricemath_cheb::{
-    Error, Float, Interval, chebyshev_points_first, chebyshev_points_second, definite_integral,
-    eval_series_on, series_multiply,
+    chebyshev_points_first, chebyshev_points_second, definite_integral, eval_series_on,
+    series_multiply, Error, Float, Interval,
 };
 
 use common::{eps, finish, list_t, num, within};
@@ -45,7 +45,13 @@ fn replay<T: Float>() {
             T::from_f64(num(&r[4])),
             T::from_f64(num(&r[5])),
         );
-        let lt = |f: &str| -> Vec<T> { if f.is_empty() { Vec::new() } else { list_t(f) } };
+        let lt = |f: &str| -> Vec<T> {
+            if f.is_empty() {
+                Vec::new()
+            } else {
+                list_t(f)
+            }
+        };
         let (c, c2) = (lt(&r[6]), lt(&r[7]));
         let (o, csum) = (num(&r[8]), num(&r[9]));
         let at = format!("{} {} n={n} a={} b={} x={}", r[0], r[1], r[3], r[4], r[5]);
@@ -184,11 +190,20 @@ fn shared_helpers_replay_the_core() {
 #[test]
 fn report_names_uncovered_bindings_and_docs() {
     // Given the SVERIF report, when read, then each uncovered binding item and each doc gap is named.
-    let report = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/sverif/report.md"))
-        .expect("report");
+    let report = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/docs/sverif/report.md"
+    ))
+    .expect("report");
     for name in [
-        "series_multiply_x", "fejer_weights", "clenshaw_curtis_weights", "rm_cheb_version",
-        "NoConvergenceError", "PanicError", "series_compose", "D5.18",
+        "series_multiply_x",
+        "fejer_weights",
+        "clenshaw_curtis_weights",
+        "rm_cheb_version",
+        "NoConvergenceError",
+        "PanicError",
+        "series_compose",
+        "D5.18",
     ] {
         assert!(report.contains(name), "report does not name {name}");
     }

@@ -217,14 +217,11 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     out.clear();
     let fixed = match function {
         0..=2 | 8..=11 | 15 | 17 | 27..=30 => 1,
-        3 => 3,
+        3 | 24 | 25 => 3,
         4..=7 | 21..=23 => 0,
-        12..=14 | 16 | 18 => 2,
-        19 => 4,
+        12..=14 | 16 | 18 | 31..=33 => 2,
+        19 | 26 => 4,
         20 => 6,
-        24 | 25 => 3,
-        26 => 4,
-        31..=33 => 2,
         _ => return Err(Fault::BadCall("unknown function number")),
     };
     if args.len() < fixed {
@@ -266,10 +263,10 @@ fn call_points<T: Float>(function: u32, args: &[f64], result: &mut Vec<T>) -> Re
 fn call_transform<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
     result.resize(a.len(), T::ZERO);
     match function {
-        4 => t::values_to_coeffs(&a, result),
-        5 => t::coeffs_to_values(&a, result),
-        6 => t::values_first_to_coeffs(&a, result),
-        _ => t::coeffs_to_values_first(&a, result),
+        4 => t::values_to_coeffs(a, result),
+        5 => t::coeffs_to_values(a, result),
+        6 => t::values_first_to_coeffs(a, result),
+        _ => t::coeffs_to_values_first(a, result),
     }?;
     Ok(())
 }
@@ -294,7 +291,7 @@ fn call_calculus_roots<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) ->
             let n = roots(interval, coeffs, result, &mut work)?;
             result.truncate(n);
         }
-    };
+    }
     Ok(())
 }
 
@@ -321,23 +318,23 @@ fn call_binary_algebra<T: Float>(
         algebra::series_add(left, right, result)?;
     } else {
         algebra::series_multiply(left, right, result)?;
-    };
+    }
     Ok(())
 }
 
 fn call_monomial_from<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
     result.resize(a.len() + usize::from(function == 21), T::ZERO);
     if function == 21 {
-        algebra::series_multiply_x(&a, result)?;
+        algebra::series_multiply_x(a, result)?;
     } else {
-        algebra::series_from_monomial(&a, result)?;
-    };
+        algebra::series_from_monomial(a, result)?;
+    }
     Ok(())
 }
 
 fn call_monomial_to<T: Float>(a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
     result.resize(a.len(), T::ZERO);
-    algebra::series_to_monomial(&a, result, &mut vec![T::ZERO; 2 * a.len()])?;
+    algebra::series_to_monomial(a, result, &mut vec![T::ZERO; 2 * a.len()])?;
     Ok(())
 }
 
@@ -374,7 +371,7 @@ fn call_calculus_at<T: Float>(
                 &mut vec![T::ZERO; n + d * d + 2 * d],
             )?);
         }
-    };
+    }
     Ok(())
 }
 
@@ -384,7 +381,7 @@ fn call_weights<T: Float>(function: u32, args: &[f64], result: &mut Vec<T>) -> R
         calculus::clenshaw_curtis_weights(result)?;
     } else {
         calculus::fejer_weights(result)?;
-    };
+    }
     Ok(())
 }
 
@@ -415,7 +412,7 @@ fn call_construct_binary<T: Float>(
         construct::series_quotient(left, right, result, &mut work)?;
     } else {
         construct::series_compose(left, right, result, &mut work)?;
-    };
+    }
     Ok(())
 }
 
@@ -452,7 +449,7 @@ fn call_construct_fn<T: Float>(
     } else {
         let len = adaptive::from_fn_adaptive(f, interval, at(a, 3)?, result, &mut work)?;
         result.truncate(len);
-    };
+    }
     Ok(())
 }
 

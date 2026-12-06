@@ -1,13 +1,5 @@
 # Only shrinks; a new exception adds its line in the same change.
-tests/oracle_density.rs 1
-tests/algebra.rs 1
-tests/barycentric.rs 1
-tests/calculus.rs 1
-tests/common/mod.rs 2
+tests/common/mod.rs 1
 tests/common/planned.rs 2
 tests/common/seed.rs 2
-tests/eigen.rs 1
-tests/fixtures.rs 1
-tests/points.rs 1
-tests/roots.rs 1
 excel-xll/tests/harness.c 1

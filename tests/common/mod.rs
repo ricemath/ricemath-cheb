@@ -11,8 +11,7 @@
 //! `failed rows` and the list. `tests/replay_guard.rs` proves that the helpers accept correct
 //! results and reject wrong results.
 //!
-//! Items here are used by some test files and not by others, so dead-code warnings are
-//! switched off for this module only.
+//! Each test target runs the shared replay checks so all helpers are used.
 
 #![cfg_attr(
     not(test),
@@ -144,9 +143,9 @@ pub(crate) fn expect_error<V: core::fmt::Debug>(
     failures: &mut Vec<String>,
 ) {
     match r {
-        Err(ref e) if error_name(e) == Some(name) => {}
-        _ => failures.push(format!(
-            "{at}: expected an error that names {name}, got {r:?}"
+        Err(e) if error_name(&e) == Some(name) => {}
+        other => failures.push(format!(
+            "{at}: expected an error that names {name}, got {other:?}"
         )),
     }
 }

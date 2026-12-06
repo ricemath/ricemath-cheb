@@ -39,3 +39,10 @@ fn product_matches_the_product_of_the_values() {
         assert!((left - right).abs() <= tol, "x = {x}: {left} vs {right}");
     }
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    // Given the shared fixtures, when all helpers replay the core, then every row passes.
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

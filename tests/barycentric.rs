@@ -71,3 +71,10 @@ fn input_checks_precede_evaluation() {
     check_validation(barycentric_eval::<f32>);
     check_validation(barycentric_eval_first::<f32>);
 }
+
+#[test]
+fn shared_helpers_replay_the_core() {
+    // Given the shared fixtures, when all helpers replay the core, then every row passes.
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
+}

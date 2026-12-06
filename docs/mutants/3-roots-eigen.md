@@ -64,3 +64,9 @@ not cover 972 mutations within the session limit. It completed 14 caught
 mutations and one timeout before it stopped. The timeout was replacement
 of `series_multiply_x` by `Ok(())`, outside the 26 listed mutations.
 No completed full-scan result is claimed.
+
+The gate passed every check before the final XLL Wine harness. That harness
+could not start: Wine tried to create its server directory under the read-only
+`/run/user/1000/wine` path. Writable cache directories fixed the earlier Go
+cache error, but `XDG_RUNTIME_DIR` and `TMPDIR` did not redirect Wine's server
+directory. The gate therefore did not reach `GATE GREEN`.

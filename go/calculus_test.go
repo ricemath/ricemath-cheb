@@ -418,7 +418,7 @@ func quadModes[T Float](r *replayReport, at string, w, nodes []T, eps float64) {
 		c[k] = 1
 		var sum T
 		for j, x := range nodes {
-			y, _ := EvalSeries(c, x)
+			y := mustValue(EvalSeries(c, x))
 			sum += T(w[j] * y)
 		}
 		exact := mustValue(DefiniteIntegral(iv, c))

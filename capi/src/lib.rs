@@ -1709,10 +1709,6 @@ mod tests {
     macro_rules! callback_cases {
         ($test:ident, $t:ty, $from:ident, $adaptive:ident, $tol:expr, $square:ident, $bad:ident, $re:ident) => {
             #[test]
-            #[expect(
-                clippy::too_many_lines,
-                reason = "test code from the base predates lint standard v1; recorded in the baseline"
-            )]
             fn $test() {
                 let mut calls = 0_u32;
                 let ctx = ptr::from_mut(&mut calls).cast::<core::ffi::c_void>();

@@ -1,9 +1,4 @@
 //! Replay and property tests for fixed-length construction from a closure.
-#![expect(
-    clippy::large_stack_arrays,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::construct::from_fn;

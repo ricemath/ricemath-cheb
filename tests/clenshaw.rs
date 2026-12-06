@@ -1,11 +1,6 @@
 //! `eval_series` and `eval_series_on` against every row of `tests/fixtures/eval.tsv` and its
 //! `_f32` twin (route O; see `tests/common/seed.rs`), and `T_n(cos s) = cos(n s)` (route P).
 
-#![expect(
-    clippy::cast_precision_loss,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::clenshaw::{eval_series, eval_series_on};

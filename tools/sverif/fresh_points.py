@@ -10,7 +10,6 @@ column is `-` and the header says `upstream none`.
 """
 
 import argparse
-import random
 import struct
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,12 +52,16 @@ def digits(v: mpmath.mpf) -> str:
     return mpmath.nstr(v, 17, min_fixed=-30, max_fixed=30)
 
 
-def draw(rng: random.Random, n: int, t: str) -> list[float]:
+def draw(rng: list[int], n: int, t: str) -> list[float]:
     """`n` coefficients in (-1, 1), rounded to `t`."""
-    return [rnd(rng.uniform(-1, 1), t) for _ in range(n)]
+    out = []
+    for _ in range(n):
+        rng[0] = (rng[0] * 6364136223846793005 + 1442695040888963407) % 2**64
+        out.append(rnd(rng[0] / 2**63 - 1, t))
+    return out
 
 
-def eval_rows(rng: random.Random, t: str, fix: list[set[float]]) -> list[Row]:
+def eval_rows(rng: list[int], t: str, fix: list[set[float]]) -> list[Row]:
     """Clenshaw sums and definite integrals on three intervals."""
     out: list[Row] = []
     for n in (3, 8, 17, 33):
@@ -119,7 +122,7 @@ def point_rows(t: str) -> list[Row]:
     return out
 
 
-def product_rows(rng: random.Random, t: str) -> list[Row]:
+def product_rows(rng: list[int], t: str) -> list[Row]:
     """Prefixes of Chebyshev products, with T_i T_j = (T_{i+j} + T_{|i-j|}) / 2."""
     out: list[Row] = []
     for na, nb, olen in ((3, 4, 6), (5, 2, 4), (7, 7, 13), (4, 4, 3)):
@@ -141,7 +144,7 @@ def main() -> None:
     ap.add_argument("--upstream-src")
     ap.parse_args()
     fix = fixture_rows()
-    rng = random.Random(20261206)
+    rng = [20261206]
     out: list[Row] = []
     for t in ("f64", "f32"):
         out += eval_rows(rng, t, fix) + point_rows(t) + product_rows(rng, t)

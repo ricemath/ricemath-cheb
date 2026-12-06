@@ -50,3 +50,17 @@ not claims that a timeout is a passing test.
 
 The normal decrement makes each of these searches finite. The QR step budget
 covers Francis steps, not the scalar and pair deflation paths.
+
+Validation used cargo-mutants 27.1.0 with two workers to meet the CPU limit.
+The scan of the 26 listed mutations caught 10 and missed 16 with the first
+version of the tie test. A second scan caught all four tie mutations with
+the final test. A separate scan also caught the linear-extrema mutation.
+Thus the final tests catch 14 of the listed mutations; the remaining 12
+have the equivalence reasons above. The seven new tests pass in under one
+second, including their combined execution time.
+
+The full six-file scan was started, then stopped because its rate could
+not cover 972 mutations within the session limit. It completed 14 caught
+mutations and one timeout before it stopped. The timeout was replacement
+of `series_multiply_x` by `Ok(())`, outside the 26 listed mutations.
+No completed full-scan result is claimed.

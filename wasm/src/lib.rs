@@ -42,7 +42,6 @@ pub fn error_record(e: &Error) -> RmChebError {
     let (name, reason, expected, found) = match *e {
         Error::InvalidInput { name, reason } => (name, reason, 0, 0),
         Error::TooLarge { name, value, max } => (name, "", max, value),
-
         Error::LengthMismatch {
             name,
             expected: needed,
@@ -652,8 +651,8 @@ mod tests {
         }
     }
     fn extension_bits<T: Float>() {
-        let weights: fn(&mut [T]) -> Result<(), Error> = calculus::clenshaw_curtis_weights;
         use ricemath_cheb::{algebra, barycentric, calculus, construct, roots};
+        let weights: fn(&mut [T]) -> Result<(), Error> = calculus::clenshaw_curtis_weights;
         let iv = Interval::unit();
         let c = [T::ONE, T::HALF, T::HALF];
         let mut out = [T::ZERO; 3];

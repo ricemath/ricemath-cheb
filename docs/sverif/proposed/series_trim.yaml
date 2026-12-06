@@ -1,0 +1,21 @@
+# Draft spec; not checked by tools/check_specs.py (outside spec/).
+name: series_trim
+module: adaptive
+status: proposed
+row: PROPOSED-SERIES-TRIM
+functions: [series_trim]
+signatures: |
+  pub fn series_trim<T: Float>(coeffs: &[T], tol: T) -> Result<usize, Error>
+summary: "the length L = 1 + the largest k with |c_k| > tol max |c|; L = 1 when no term is above"
+fixture: "to be made by tools/oracle (not typed by hand)"
+formula: "th = tol max_k |c_k|; L = 1 + max{k : |c_k| > th}"
+range_note: "0 < tol < 1 and finite (InvalidInput tol); coeffs as C3 of PLAN.md"
+citations:
+  - source: "chop rule of this crate, PLAN.md design point C8"
+    locator: "PLAN.md C8"
+    read: direct
+validation:
+  - route: O
+    what: "exact count from mpmath coefficients at 60 digits"
+    test: tests/series_trim.rs
+types: [f32, f64]

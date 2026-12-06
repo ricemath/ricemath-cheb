@@ -10,6 +10,5 @@ Symmetry and the exact integrals of `1` and `x^2` give these weights for
 the nodes `-1`, `-1/2`, `1/2`, and `1`.
 
 The focused test passes on the real code in less than 0.01 seconds.
-The mutation check and the gate could not finish because the temporary disk
-quota was exceeded. The kill count needs a completed mutation check.
+The focused cargo-mutants check reports one mutant tested and one caught.
 There are no equivalent mutants in the supplied list.

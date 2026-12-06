@@ -1,4 +1,4 @@
-//! SVERIF-2: fresh oracle points (tests/sverif/generated/fresh_points.tsv) and dod.md edge checks.
+//! SVERIF-2: fresh oracle points (`tests/sverif/generated/fresh_points.tsv`) and dod.md edge checks.
 //! Ignored tests name a finding of docs/sverif/report.md.
 
 mod common;
@@ -9,6 +9,10 @@ use ricemath_cheb::{
 };
 
 use common::{eps, finish, list_t, num, within};
+
+fn index(field: &str) -> usize {
+    field.trim_end_matches(".0").parse().unwrap()
+}
 
 fn fresh<T: Float>() -> Vec<Vec<String>> {
     let path = concat!(
@@ -61,12 +65,12 @@ fn replay<T: Float>() {
                 } else {
                     chebyshev_points_second(&mut out).unwrap();
                 }
-                (out[x.to_f64() as usize].to_f64(), 4.0 * e)
+                (out[index(&r[5])].to_f64(), 4.0 * e)
             }
             "series_multiply" => {
                 let mut out = vec![T::ZERO; n];
                 series_multiply(&c, &c2, &mut out).unwrap();
-                (out[x.to_f64() as usize].to_f64(), 16.0 * e * csum)
+                (out[index(&r[5])].to_f64(), 16.0 * e * csum)
             }
             other => panic!("unknown fn {other}"),
         };
@@ -152,7 +156,7 @@ fn points_properties<T: Float>() {
             );
             for k in 0..n {
                 assert!(
-                    p[k].to_f64() == -p[n - 1 - k].to_f64(),
+                    (p[k].to_f64() + 0.0).to_bits() == (-p[n - 1 - k].to_f64() + 0.0).to_bits(),
                     "antisymmetry n={n} k={k}"
                 );
             }

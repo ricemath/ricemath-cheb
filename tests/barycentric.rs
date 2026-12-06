@@ -1,5 +1,4 @@
 //! Replay the barycentric weights and interpolants for both point kinds and float types.
-#[expect(dead_code, reason = "lint standard v1 baseline: refactory clears it")]
 mod common;
 
 use ricemath_cheb::Float;

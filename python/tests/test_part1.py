@@ -118,19 +118,12 @@ ERRORS = [
 ]
 
 
-@pytest.mark.parametrize(
-    ("function", "args", "error", "base", "status", "name", "position"), ERRORS
-)
+@pytest.mark.parametrize("case", ERRORS)
 def test_error_fields(
-    function: object,
-    args: tuple[object, ...],
-    error: type[rc.ChebError],
-    base: type[Exception],
-    status: int,
-    name: str,
-    position: int,
+    case: tuple[object, tuple[object, ...], type[rc.ChebError], type[Exception], int, str, int],
 ) -> None:
     """Given an error input, when the function runs, then it raises with the C fields."""
+    function, args, error, base, status, name, position = case
     with pytest.raises(error) as caught:
         function(*args)  # type: ignore[operator]
     assert isinstance(caught.value, base)
@@ -188,3 +181,23 @@ def test_missing_library_fails_the_import() -> None:
     assert run.returncode != 0
     assert "LibraryNotFoundError" in run.stderr
     assert "no-such-library.so" in run.stderr
+
+
+@pytest.mark.parametrize("routine", ["from_fn", "from_fn_adaptive"])
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+@pytest.mark.parametrize("error", [ValueError, KeyboardInterrupt, SystemExit])
+def test_callback_preserves_base_exception(
+    routine: str, suffix: str, error: type[BaseException]
+) -> None:
+    """Given a callback error, when C returns, then the same exception is raised."""
+    original = error("callback stopped")
+
+    def fail(_t: float) -> float:
+        raise original
+
+    args = ((-1.0, 1.0),)
+    if routine == "from_fn_adaptive":
+        args += (0.001,)
+    with pytest.raises(error) as caught:
+        getattr(rc, routine + suffix)(fail, *args, [0.0] * 33, [0.0] * 33)
+    assert caught.value is original

@@ -1,11 +1,11 @@
 //! Compare serial C results with calls from four threads.
 use ricemath_cheb::Float;
 use ricemath_cheb_capi::*;
-use std::ffi::c_void;
+use core::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
 fn named<T: Float>(name: &str) -> fn(T) -> T {
-    match name {
+    let f: fn(T) -> T = match name {
         "const3" => |t: T| t * T::ZERO + T::from_f64(3.0),
         "line" => |t: T| T::TWO * t - T::ONE,
         "poly5" => |t: T| ((t * t - T::TWO) * t * t + T::HALF) * t,
@@ -15,8 +15,9 @@ fn named<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => panic!("unknown function {name}"),
-    }
+        _ => return None::<fn(T) -> T>.expect("unknown fixture function"),
+    };
+    f
 }
 struct Probe<T> {
     f: fn(T) -> T,
@@ -38,7 +39,7 @@ fn filled_detail(byte: u8) -> RmChebErrorDetail {
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
         ptr: if s.is_empty() {
-            std::ptr::null_mut()
+            core::ptr::null_mut()
         } else {
             s.as_mut_ptr()
         },
@@ -92,7 +93,7 @@ fn run(case: &Case) -> Answer {
                 let mut probe = Probe { f: *f, calls: 0 };
                 rm_cheb_from_fn(
                     Some(trampoline),
-                    (&mut probe as *mut Probe<f64>).cast(),
+                    core::ptr::from_mut(&mut probe).cast(),
                     case.iv,
                     output(&mut out),
                     output(&mut work),
@@ -108,7 +109,7 @@ fn run(case: &Case) -> Answer {
 fn input(s: &[f64]) -> RmChebSlice<f64> {
     RmChebSlice {
         ptr: if s.is_empty() {
-            std::ptr::null()
+            core::ptr::null()
         } else {
             s.as_ptr()
         },

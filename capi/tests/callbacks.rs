@@ -1,11 +1,11 @@
 //! Replay callback inputs through the core and the C boundary.
 use ricemath_cheb::{Error, Float, Interval};
 use ricemath_cheb_capi::*;
-use std::ffi::c_void;
+use core::ffi::c_void;
 
 // These formulas and their operation order come from tests/common/mod.rs::func.
 fn named<T: Float>(name: &str) -> fn(T) -> T {
-    match name {
+    let f: fn(T) -> T = match name {
         "const3" => |t: T| t * T::ZERO + T::from_f64(3.0),
         "line" => |t: T| T::TWO * t - T::ONE,
         "poly5" => |t: T| ((t * t - T::TWO) * t * t + T::HALF) * t,
@@ -15,8 +15,9 @@ fn named<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => panic!("unknown function {name}"),
-    }
+        _ => return None::<fn(T) -> T>.expect("unknown fixture function"),
+    };
+    f
 }
 struct Probe<T> {
     f: fn(T) -> T,
@@ -38,7 +39,7 @@ fn filled_detail(byte: u8) -> RmChebErrorDetail {
 fn output<T>(s: &mut [T]) -> RmChebSliceMut<T> {
     RmChebSliceMut {
         ptr: if s.is_empty() {
-            std::ptr::null_mut()
+            core::ptr::null_mut()
         } else {
             s.as_mut_ptr()
         },
@@ -92,7 +93,7 @@ macro_rules! replay {
                     let fields: Vec<_> = row.split('\t').collect();
                     assert_eq!(fields.len(), columns.len(), "{file}: row {}", line + 1);
                     let get = |name| fields[columns.iter().position(|&c| c == name).unwrap()];
-                    let number = |name| get(name).parse::<f64>().unwrap() as $t;
+                    let number = |name| <$t as Float>::from_f64(get(name).parse::<f64>().unwrap());
                     let adaptive = base == "adaptive";
                     if !adaptive && get("kind") != "second" { continue; }
                     let (nc, nw) = if adaptive {
@@ -117,7 +118,7 @@ macro_rules! replay {
                     };
                     let (mut actual, mut scratch) = (vec![0.0; nc], vec![0.0; nw]);
                     let mut probe = Probe { f, calls: 0 };
-                    let ctx = (&mut probe as *mut Probe<$t>).cast();
+                    let ctx = core::ptr::from_mut(&mut probe).cast();
                     let interval = RmChebInterval { a: iv.a(), b: iv.b() };
                     let mut len = usize::MAX;
                     let mut detail = filled_detail(0xA5);
@@ -143,7 +144,7 @@ macro_rules! replay {
                     assert_eq!(detail.found_value.to_bits(), expected_detail.found_value.to_bits());
                     if result.is_err() {
                         let mut retry_probe = Probe { f, calls: 0 };
-                        let retry_ctx = (&mut retry_probe as *mut Probe<$t>).cast();
+                        let retry_ctx = core::ptr::from_mut(&mut retry_probe).cast();
                         let (mut retry, mut retry_work) = (vec![0.0; nc], vec![0.0; nw]);
                         let mut retry_len = usize::MAX;
                         // SAFETY: the fresh probe, count and disjoint vectors live through the call.
@@ -173,8 +174,9 @@ macro_rules! replay {
                     let (mut c, mut w) = ([0.0; 33], [0.0; 33]);
                     let mut len = usize::MAX;
                     let mut detail = filled_detail(0xA5);
-                    let ctx = (&mut probe as *mut Probe<$t>).cast();
-                    let f = (!null).then_some($trampoline as unsafe extern "C" fn($t, *mut c_void) -> $t);
+                    let ctx = core::ptr::from_mut(&mut probe).cast();
+                    let callback: unsafe extern "C" fn($t, *mut c_void) -> $t = $trampoline;
+                    let f = (!null).then_some(callback);
                     let iv = RmChebInterval { a: -1.0, b: 1.0 };
                     // SAFETY: all buffers and the probe are live and exclusive.
                     let status = unsafe {

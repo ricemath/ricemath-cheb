@@ -180,3 +180,19 @@ fn shared_helpers_replay_the_core() {
     common::seed::seed_helpers_replay_the_core();
     common::planned::planned_helpers_replay_the_core();
 }
+
+#[test]
+fn report_names_uncovered_bindings_and_docs() {
+    // Given the SVERIF report, when read, then each uncovered binding item and each doc gap is named.
+    let report = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/sverif/report.md"))
+        .expect("report");
+    for name in [
+        "series_multiply_x", "fejer_weights", "clenshaw_curtis_weights", "rm_cheb_version",
+        "NoConvergenceError", "PanicError", "series_compose", "D5.18",
+    ] {
+        assert!(report.contains(name), "report does not name {name}");
+    }
+    for rule in ["Units no:", "f32 rule no:", "Citation no"] {
+        assert!(report.contains(rule), "report has no line {rule}");
+    }
+}

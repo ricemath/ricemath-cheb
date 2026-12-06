@@ -145,15 +145,15 @@ fn tail<T>(values: &[T], start: usize) -> Result<&[T], Fault> {
 }
 // The ABI exposes the low 32 address bits on native hosts, and the full wasm32 address.
 fn address<T>(pointer: *const T) -> u32 {
-    let bytes = pointer.addr().to_le_bytes();
+    count(pointer.addr())
+}
+fn count(value: usize) -> u32 {
+    let bytes = value.to_le_bytes();
     let mut low = [0; 4];
     for (dest, src) in low.iter_mut().zip(bytes) {
         *dest = src;
     }
     u32::from_le_bytes(low)
-}
-fn count(value: usize) -> u32 {
-    u32::try_from(value).unwrap_or(u32::MAX)
 }
 /// The function number is the index in this list.
 pub const FUNCTION_NAMES: [&CStr; 34] = [
@@ -555,8 +555,10 @@ mod tests {
         }
     }
     fn seed<T: Float>() {
+        let points_first: fn(&mut [T]) -> Result<(), Error> = p::chebyshev_points_first;
+        let values_to_coeffs: fn(&[T], &mut [T]) -> Result<(), Error> = t::values_to_coeffs;
         for (number, routine) in [
-            (0, p::chebyshev_points_first::<T> as fn(&mut [T]) -> _),
+            (0, points_first),
             (1, p::chebyshev_points_second::<T>),
             (8, b::barycentric_weights_first::<T>),
             (9, b::barycentric_weights_second::<T>),
@@ -584,7 +586,7 @@ mod tests {
         );
         let input = [1.0, 2.0, 4.0, 3.0].map(T::from_f64);
         for (number, routine) in [
-            (4, t::values_to_coeffs::<T> as fn(&[T], &mut [T]) -> _),
+            (4, values_to_coeffs),
             (5, t::coeffs_to_values::<T>),
             (6, t::values_first_to_coeffs::<T>),
             (7, t::coeffs_to_values_first::<T>),
@@ -650,6 +652,7 @@ mod tests {
         }
     }
     fn extension_bits<T: Float>() {
+        let weights: fn(&mut [T]) -> Result<(), Error> = calculus::clenshaw_curtis_weights;
         use ricemath_cheb::{algebra, barycentric, calculus, construct, roots};
         let iv = Interval::unit();
         let c = [T::ONE, T::HALF, T::HALF];
@@ -668,13 +671,7 @@ mod tests {
             &[-1.0, 1.0, -0.5, 0.25, 1.0, 0.5, 0.5],
             &[calculus::integral_between(iv, &c, -T::HALF, T::from_f64(0.25)).unwrap()],
         );
-        for (id, f) in [
-            (
-                27,
-                calculus::clenshaw_curtis_weights::<T> as fn(&mut [T]) -> _,
-            ),
-            (28, calculus::fejer_weights::<T>),
-        ] {
+        for (id, f) in [(27, weights), (28, calculus::fejer_weights::<T>)] {
             f(&mut out).unwrap();
             same::<T>(id, &[3.0], &out);
         }
@@ -759,7 +756,7 @@ mod tests {
             assert_eq!(run::<T>(number), status);
             STATE.with(|s| {
                 let s = s.borrow();
-                assert!(s.out.is_empty());
+                assert_eq!(s.out, Vec::<f64>::new());
                 assert_eq!(
                     &s.error.name[..name.len()],
                     name.as_bytes()
@@ -811,7 +808,7 @@ mod tests {
                 Fault::BadCall(_) => 100,
             };
             assert_eq!(actual, status);
-            assert!(out.is_empty());
+            assert_eq!(out, Vec::<f64>::new());
             let (actual, record) = invoke(number, args);
             assert_eq!(actual, status);
             assert_eq!(
@@ -819,6 +816,44 @@ mod tests {
                 c_char::from_ne_bytes([name.as_bytes().first().copied().unwrap_or(0)])
             );
         }
+    }
+    #[test]
+    fn whole_numbers_at_binary_boundaries() {
+        // Given binary boundaries, when decoded, then decimal integer parsing agrees.
+        for exponent in 0..32 {
+            let boundary = f64::from(1_u32 << exponent);
+            for bits in [
+                boundary.to_bits() - 1,
+                boundary.to_bits(),
+                boundary.to_bits() + 1,
+            ] {
+                let value = f64::from_bits(bits);
+                let expected = value
+                    .to_string()
+                    .parse::<u32>()
+                    .ok()
+                    .map(|n| usize::try_from(n).unwrap());
+                assert_eq!(whole(value, u32::MAX).ok(), expected);
+            }
+        }
+        for value in [0.0, -0.0] {
+            assert_eq!(whole(value, u32::MAX).unwrap(), 0);
+        }
+        assert_eq!(
+            whole(f64::from(u32::MAX), u32::MAX).unwrap(),
+            usize::try_from(u32::MAX).unwrap()
+        );
+        for value in [
+            f64::NAN,
+            f64::INFINITY,
+            -1.0,
+            f64::from(u32::MAX) + 1.0,
+            f64::from_bits(1),
+        ] {
+            assert!(whole(value, u32::MAX).is_err());
+        }
+        assert_eq!(whole(16_777_216.0, 16_777_216).unwrap(), 16_777_216);
+        assert!(whole(16_777_217.0, 16_777_216).is_err());
     }
     #[test]
     fn integer_limits_and_empty_results() {
@@ -837,7 +872,7 @@ mod tests {
                     routine(number, args, &mut out),
                     Err(Fault::BadCall(_))
                 ));
-                assert!(out.is_empty());
+                assert_eq!(out, Vec::<f64>::new());
             }
         }
         same::<f64>(18, &[-1.0, 1.0, 3.0], &[]);
@@ -858,7 +893,7 @@ mod tests {
         STATE.with(|s| {
             let s = s.borrow();
             if status != 0 {
-                assert!(s.out.is_empty());
+                assert_eq!(s.out, Vec::<f64>::new());
             }
             (status, s.error)
         })
@@ -887,7 +922,7 @@ mod tests {
         assert_eq!(invoke(2, &[0.3]), (5, error_record(&e)));
         assert_eq!(
             invoke(3, &[2.0, 1.0, 0.0, 1.0]).1.name[0],
-            c_char::from_ne_bytes([b'b'])
+            c_char::from_ne_bytes(*b"b")
         );
         assert_eq!(invoke(3, &[2.0, 1.0, 0.0, 1.0]).0, 1);
         assert_eq!(invoke(0, &[4098.0]).0, 2);

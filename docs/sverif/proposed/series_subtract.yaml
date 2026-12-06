@@ -1,0 +1,21 @@
+# Draft spec; not checked by tools/check_specs.py (outside spec/).
+name: series_subtract
+module: algebra
+status: proposed
+row: PROPOSED-SERIES-SUBTRACT
+functions: [series_subtract]
+signatures: |
+  pub fn series_subtract<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
+summary: "the coefficients of a - b; output length max(a.len(), b.len())"
+fixture: "to be made by tools/oracle (not typed by hand)"
+formula: "out_k = a_k - b_k, a missing term is 0"
+range_note: "same input rules as series_add (C3 of PLAN.md); out.len() = max (LengthMismatch out)"
+citations:
+  - source: "linearity of the series (textbook mathematics)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "mpmath exact difference at 60 digits"
+    test: tests/series_subtract.rs
+types: [f32, f64]

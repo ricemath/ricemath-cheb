@@ -24,7 +24,7 @@
 )]
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN};
 
-use super::{eps, expect_error, finish, list, list_t, nan, num, within, Table};
+use super::{Table, eps, expect_error, finish, list, list_t, nan, num, within};
 
 /// One set of `points.tsv`: `n`, the points `x`, the weights `w` and the factor `k`.
 pub(crate) struct PointSet {

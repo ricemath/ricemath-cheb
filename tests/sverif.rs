@@ -4,8 +4,8 @@
 mod common;
 
 use ricemath_cheb::{
-    chebyshev_points_first, chebyshev_points_second, definite_integral, eval_series_on,
-    series_multiply, Error, Float, Interval,
+    Error, Float, Interval, chebyshev_points_first, chebyshev_points_second, definite_integral,
+    eval_series_on, series_multiply,
 };
 
 use common::{eps, finish, list_t, num, within};
@@ -45,13 +45,7 @@ fn replay<T: Float>() {
             T::from_f64(num(&r[4])),
             T::from_f64(num(&r[5])),
         );
-        let lt = |f: &str| -> Vec<T> {
-            if f.is_empty() {
-                Vec::new()
-            } else {
-                list_t(f)
-            }
-        };
+        let lt = |f: &str| -> Vec<T> { if f.is_empty() { Vec::new() } else { list_t(f) } };
         let (c, c2) = (lt(&r[6]), lt(&r[7]));
         let (o, csum) = (num(&r[8]), num(&r[9]));
         let at = format!("{} {} n={n} a={} b={} x={}", r[0], r[1], r[3], r[4], r[5]);

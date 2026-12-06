@@ -4,16 +4,23 @@
 mod common;
 
 use ricemath_cheb::{
-    chebyshev_points_first, chebyshev_points_second, definite_integral, eval_series_on,
-    series_multiply, Error, Float, Interval,
+    Error, Float, Interval, chebyshev_points_first, chebyshev_points_second, definite_integral,
+    eval_series_on, series_multiply,
 };
 
 use common::{eps, finish, list_t, num, within};
 
 fn fresh<T: Float>() -> Vec<Vec<String>> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/sverif/generated/fresh_points.tsv"
+    );
     let text = std::fs::read_to_string(path).unwrap();
-    let want = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
+    let want = if T::MANTISSA_DIGITS == 53 {
+        "f64"
+    } else {
+        "f32"
+    };
     text.lines()
         .filter(|l| !l.starts_with('#') && !l.starts_with("fn\t"))
         .map(|l| l.split('\t').map(str::to_string).collect::<Vec<_>>())
@@ -29,7 +36,11 @@ fn replay<T: Float>() {
     assert!(rows.len() > 50);
     for r in &rows {
         let n: usize = r[2].parse().unwrap();
-        let (a, b, x) = (T::from_f64(num(&r[3])), T::from_f64(num(&r[4])), T::from_f64(num(&r[5])));
+        let (a, b, x) = (
+            T::from_f64(num(&r[3])),
+            T::from_f64(num(&r[4])),
+            T::from_f64(num(&r[5])),
+        );
         let lt = |f: &str| -> Vec<T> { if f.is_empty() { Vec::new() } else { list_t(f) } };
         let (c, c2) = (lt(&r[6]), lt(&r[7]));
         let (o, csum) = (num(&r[8]), num(&r[9]));
@@ -78,7 +89,10 @@ fn fresh_points_f32() {
 
 #[test]
 fn fresh_points_header_names_generator() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/sverif/generated/fresh_points.tsv");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/sverif/generated/fresh_points.tsv"
+    );
     let text = std::fs::read_to_string(path).unwrap();
     let first = text.lines().next().unwrap();
     assert!(first.starts_with("# generator: tools/sverif/fresh_points.py "));
@@ -97,7 +111,10 @@ fn edges<T: Float>() {
     assert!(chebyshev_points_first(&mut none).is_err());
     assert!(chebyshev_points_second(&mut none).is_err());
     let mut big = vec![T::ZERO; ricemath_cheb::MAX_LEN + 1];
-    assert!(matches!(chebyshev_points_first(&mut big), Err(Error::TooLarge { .. })));
+    assert!(matches!(
+        chebyshev_points_first(&mut big),
+        Err(Error::TooLarge { .. })
+    ));
     // D3.14: the product of a constant and a series, and a one-point second-kind array is an error or 0.
     let mut out = [T::ZERO; 3];
     series_multiply(&[T::TWO], &[one, T::HALF, T::ONE], &mut out).unwrap();
@@ -129,9 +146,15 @@ fn points_properties<T: Float>() {
             } else {
                 chebyshev_points_second(&mut p).unwrap();
             }
-            assert!(p.windows(2).all(|w| w[0] < w[1]), "rising n={n} kind={kind}");
+            assert!(
+                p.windows(2).all(|w| w[0] < w[1]),
+                "rising n={n} kind={kind}"
+            );
             for k in 0..n {
-                assert!(p[k].to_f64() == -p[n - 1 - k].to_f64(), "antisymmetry n={n} k={k}");
+                assert!(
+                    p[k].to_f64() == -p[n - 1 - k].to_f64(),
+                    "antisymmetry n={n} k={k}"
+                );
             }
         }
     }

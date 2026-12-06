@@ -89,6 +89,17 @@ fn extrema_degree_and_scale_boundaries() {
 }
 
 #[test]
+fn linear_extrema_leave_work_unchanged() {
+    // Given a line, when extrema use only the ends, then work is unchanged.
+    let mut work = [7.0_f64; 5];
+    assert_eq!(
+        series_extrema(Interval::unit(), &[0.0, 1.0], &mut work),
+        Ok([-1.0, -1.0, 1.0, 1.0])
+    );
+    assert_eq!(work, [7.0; 5]);
+}
+
+#[test]
 fn extrema_keep_the_first_signed_zero_coordinate() {
     // Given a stationary left end at -0, when searched, then keep its original bits.
     let interval = Interval::new(-0.0_f64, 2.0).unwrap();

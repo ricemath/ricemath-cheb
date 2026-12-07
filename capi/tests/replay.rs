@@ -186,6 +186,74 @@ fn perturb<T: Copy>(probe: usize, base: &str, nan: T, n: &mut usize, bufs: Bufs<
         }
     }
 }
+/// Route O for the C output of one successful fixture call: the stored O column with the
+/// stored bound of the fixture header. `set` holds the `(x, w, k)` rows of a point set.
+/// Returns the failed checks; an empty list is a pass.
+fn oracle_check(
+    base: &str,
+    routine: &str,
+    get: &dyn Fn(&str) -> String,
+    set: &[[f64; 3]],
+    eps: f64,
+    (y, z, count): (&[f64], &[f64], usize),
+) -> Vec<String> {
+    let num = |c: &str| get(c).parse::<f64>().unwrap();
+    let list = |c: &str| -> Vec<f64> {
+        let f = get(c);
+        if f == "-" { Vec::new() } else { f.split(',').map(|v| v.parse().unwrap()).collect() }
+    };
+    let mut bad = Vec::new();
+    let mut near = |what: &str, i: usize, got: f64, want: f64, bound: f64| {
+        if !((got - want).abs() <= bound) {
+            bad.push(format!("{routine} O {what}[{i}]: {got:e} vs {want:e}, bound {bound:e}"));
+        }
+    };
+    let short = routine.rsplit(':').next().unwrap_or(routine).trim();
+    match (base, short) {
+        ("points", r) => {
+            let col = usize::from(r.starts_with("barycentric"));
+            assert_eq!(y.len(), set.len(), "{routine}");
+            for (j, row) in set.iter().enumerate() { near("y", j, y[j], row[col], row[2] * eps); }
+        }
+        ("coeffs", r) => {
+            let s = num("n").sqrt();
+            let (want, bound) = if r.starts_with("values") {
+                (list("coeffs"), num("k_vc") * eps * num("vscale") * s)
+            } else {
+                (list("values"), num("k_cv") * eps * num("csum") * s)
+            };
+            assert_eq!(y.len(), want.len(), "{routine}");
+            for (j, w) in want.iter().enumerate() { near("y", j, y[j], *w, bound); }
+        }
+        ("eval", _) => near("y", 0, y[0], num("o"), num("k") * eps * (num("csum") + num("dterm"))),
+        ("interp", _) => near("y", 0, y[0], num("o"), num("k") * eps * num("lam")),
+        ("calculus" | "algebra", _) => {
+            let want = list("o");
+            assert_eq!(y.len().max(1), want.len(), "{routine}");
+            for (j, w) in want.iter().enumerate() { near("y", j, y[j], *w, num("k") * num("unit")); }
+        }
+        ("eigen", _) => {
+            let (re, im, units) = (list("re"), list("im"), list("units"));
+            let mut used = vec![false; re.len()];
+            for i in 0..y.len() {
+                let d = |m: usize| (y[i] - re[m]).hypot(z[i] - im[m]);
+                let m = (0..re.len()).filter(|&m| !used[m]).min_by(|&p, &q| d(p).total_cmp(&d(q))).unwrap();
+                used[m] = true;
+                near("lambda", i, d(m), 0.0, num("k") * units[m]);
+            }
+        }
+        ("roots", _) => {
+            let (want, units) = (list("roots"), list("units"));
+            if count != get("count").parse::<usize>().unwrap() || count != want.len() {
+                bad.push(format!("{routine} O count {count}, fixture {}", get("count")));
+            } else {
+                for i in 0..count { near("root", i, y[i], want[i], num("k") * units[i]); }
+            }
+        }
+        _ => unreachable!("{base} {routine}"),
+    }
+    bad
+}
 fn finish(
     started: std::time::Instant,
     failures: &[String],
@@ -283,6 +351,7 @@ macro_rules! replay {
             let mut failures = Vec::new();
             let mut coverage = BTreeMap::new();
             let mut probes = BTreeSet::new();
+            let mut oracle: BTreeMap<&str, i32> = BTreeMap::new();
             for (base, text) in tables!($suffix: "points", "coeffs", "eval", "interp", "calculus", "algebra", "eigen", "roots") {
                 let file = format!("{base}{}.tsv", $suffix);
                 let (columns, rows) = parse_table(text).unwrap();
@@ -336,6 +405,17 @@ macro_rules! replay {
                                 if expected.is_err() { if probe == 0 { errors += 1; } else { probe_errors += 1; } }
                                 let pairs = [(&y[..], &wanted.1[..]), (&z[..], &wanted.2[..]), (&w[..], &wanted.3[..]), (&u[..], &wanted.0[..])];
                                 if !result_matches(&expected, (status, count), stringify!($d ret) == "roots", routine, pairs) { failures.push(format!("{at}: status {status}, count {count}, expected {expected:?}; value bits checked")); }
+                                if probe == 0 && status == 0 && expected.is_ok() {
+                                    // Route O: the C output against the stored O column and bound.
+                                    let set: Vec<[f64; 3]> = if base == "points" { rows.iter().map(|(_, r)| r.split('\t').collect::<Vec<_>>()).filter(|f| f[0] == kind && f[1] == get("n")).map(|f| [f[3].parse().unwrap(), f[4].parse().unwrap(), f[5].parse().unwrap()]).collect() } else { Vec::new() };
+                                    let yo: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
+                                    let zo: Vec<f64> = z.iter().map(|v| v.to_f64()).collect();
+                                    let got = if stringify!($d ret) == "roots" { &yo[..count.min(yo.len())] } else { &yo[..] };
+                                    let owned = |c: &str| get(c).to_string();
+                                    let eps = f64::from(<$t>::EPSILON);
+                                    failures.extend(oracle_check(base, routine, &owned, &set, eps, (got, &zo, count)).into_iter().map(|m| format!("{file} row {}: {m}", line + 1)));
+                                    *oracle.entry(routine).or_insert(0) += 1;
+                                }
                                 if probe == 0 { calls += 1; *coverage.entry(routine).or_insert(0) += 1; } else { probe_calls += 1; }
                             }
                         }};
@@ -362,6 +442,8 @@ macro_rules! replay {
             }
             }
             println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
+            // Every one of the 19 routines has at least one direct route O check.
+            assert_eq!(oracle.len(), 19, "route O coverage: {oracle:?}");
             finish(started, &failures, &coverage, probes.len());
         }
     };

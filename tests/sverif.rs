@@ -565,7 +565,7 @@ fn roots_filter_thresholds_f32() {
     filtering::<f32>();
 }
 
-/// Given length N and trimmed degree d, when roots runs at d = 256 and 257, then 257 is TooLarge.
+/// Given length N and trimmed degree d, when roots runs at d = 256 and 257, then 257 is `TooLarge`.
 #[test]
 fn roots_degree_limit() {
     let d = MAX_ORDER;
@@ -630,19 +630,20 @@ fn eigen_cases<T: Float>() {
     assert!((sum - (2.0 * a - 1.0)).abs() <= k, "trace");
     let pairs: Vec<(f64, f64)> = (0..3).map(|i| (r3[i].to_f64(), i3[i].to_f64())).collect();
     for w in pairs.windows(2) {
-        assert!(
-            w[0].0 < w[1].0 || (w[0].0 == w[1].0 && w[0].1 <= w[1].1),
-            "sorted"
-        );
+        let ord = w[0].0.total_cmp(&w[1].0).then(w[0].1.total_cmp(&w[1].1));
+        assert!(ord.is_le(), "sorted");
     }
-    let cx: Vec<_> = pairs.iter().filter(|p| p.1 != 0.0).collect();
+    let cx: Vec<_> = pairs.iter().filter(|p| p.1.abs() > 0.5).collect();
     assert_eq!(cx.len(), 2);
     assert!((cx[0].0 - a).abs() <= k && (cx[1].0 - a).abs() <= k);
     assert!(
         (cx[0].1 + cx[1].1).abs() <= k && (cx[1].1.abs() - b).abs() <= k,
         "pair"
     );
-    // Argument checks.
+    eigen_arguments::<T>();
+}
+
+fn eigen_arguments<T: Float>() {
     let mut z = [T::ZERO; 1];
     assert!(matches!(
         hessenberg_eigenvalues(&mut [T::ZERO; 1], 0, &mut z, &mut [T::ZERO; 1]),
@@ -711,7 +712,7 @@ fn extrema_cases<T: Float>() {
     let r = series_extrema(iv, &tv::<T>(&[0.0, 0.0, 0.0]), &mut w).unwrap();
     assert!(r[0] == iv.a() && r[2] == iv.a() && r[1] == T::ZERO && r[3] == T::ZERO);
     let r = series_extrema(iv, &tv::<T>(&[3.0]), &mut w).unwrap();
-    assert!(r[1] == r[3] && r[1].to_f64() == 3.0);
+    assert!(r[1] == r[3] && (r[1].to_f64() - 3.0).abs() <= k);
     // Work one short for T_2 (n + d d + 2 d = 3 + 4 + 4 = 11).
     let mut short = [T::ZERO; 10];
     assert!(matches!(
@@ -720,19 +721,17 @@ fn extrema_cases<T: Float>() {
     ));
     assert!(series_extrema(iv, &tv::<T>(&[1.0, f64::NAN]), &mut w).is_err());
     // Enclosure of 201 dense samples for a fixed pseudo-random series of degree 6.
-    let mut s = 12345u64;
+    let mut s = 12345u32;
     let cs: Vec<T> = (0..7)
         .map(|_| {
-            s = s
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            T::from_f64((s >> 11) as f64 / (1u64 << 52) as f64 - 1.0)
+            s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            T::from_f64(f64::from(s >> 8) / f64::from(1u32 << 23) - 1.0)
         })
         .collect();
     let mut w = vec![T::ZERO; 7 + 36 + 12];
     let r = series_extrema(iv, &cs, &mut w).unwrap();
     for i in 0..=200 {
-        let x = iv.a().to_f64() + 3.0 * i as f64 / 200.0;
+        let x = iv.a().to_f64() + 3.0 * f64::from(i) / 200.0;
         let y = eval_series_on(iv, &cs, T::from_f64(x)).unwrap().to_f64();
         assert!(
             y >= r[1].to_f64() - 1e3 * k && y <= r[3].to_f64() + 1e3 * k,

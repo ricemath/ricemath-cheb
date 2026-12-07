@@ -405,7 +405,11 @@ def test_backend_is_pyo3_when_required() -> None:
     backend = vars(rc)["_BACKEND_NAME"]
     if os.environ.get("PYRMCHEB_REQUIRE_PYO3") == "1":
         assert backend == "pyrmcheb._native_pyo3", f"backend in use: {backend}"
-        assert rc.eval_series.__module__ != "pyrmcheb._functions", rc.eval_series.__module__
+        native = vars(rc)["_BACKEND"]
+        for name in FUNCTIONS:
+            for suffix in ("", "_f32"):
+                assert getattr(rc, name + suffix) is getattr(native, name + suffix), name + suffix
+        assert rc.ChebError is native.ChebError
     else:
         assert backend in {"pyrmcheb._native_pyo3", "pyrmcheb._native"}, backend
 

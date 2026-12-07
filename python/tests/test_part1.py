@@ -40,15 +40,7 @@ def test_bits_of_rust_core(row: Row) -> None:
 ERRORS = [
     (rc.series_add, ([], [1.0], [0.0]), rc.EmptySliceError, ValueError, 261, "a", 0),
     (rc.chebyshev_points_first, ([],), rc.EmptySliceError, ValueError, 261, "out", 0),
-    (
-        rc.eval_series,
-        ([1.0], float("nan")),
-        rc.InvalidInputError,
-        ValueError,
-        513,
-        "x",
-        1,
-    ),
+    (rc.eval_series, ([1.0], float("nan")), rc.InvalidInputError, ValueError, 513, "x", 1),
     (
         rc.derivative,
         ((1.0, 0.0), [1.0, 2.0], [0.0, 0.0]),
@@ -95,11 +87,7 @@ def test_number_fields_follow_the_set_mask() -> None:
     """Given a length error, then expected and found are set and index is None."""
     with pytest.raises(rc.LengthMismatchError) as caught:
         rc.hessenberg_eigenvalues([1.0, 2.0, 3.0], 2, [0.0] * 2, [0.0] * 2)
-    assert (caught.value.expected, caught.value.found, caught.value.index) == (
-        4,
-        3,
-        None,
-    )
+    assert (caught.value.expected, caught.value.found, caught.value.index) == (4, 3, None)
 
 
 def test_stub_names_and_parameters_match() -> None:

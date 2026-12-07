@@ -98,8 +98,8 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D5.14 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
 | D5.15 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
 | D5.16 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
-| D5.17 | no | Replay inventory still lacks later-function fixture replay in several bindings; spot rows do not meet every-applicable-fixture coverage (F1c). |
-| D5.18 | no | There is no common fresh stream replayed through Rust and every present binding. Pairwise core comparisons are insufficient (F1c). |
+| D5.17 | no | The R2-4 evidence below adds independent extension replay. Direct O checks for 16 original names in C, Node and Python remain open. C and Node keep the existing core bit replay. |
+| D5.18 | no | All five requested binding surfaces now replay the same 304 rounded fresh rows as Rust. The stream covers five names. The other 29 names, root/eigen counts and ordering, and shared error rows remain open; see R2-4 below. |
 | D6.1 | no | Units and source gaps remain in algebra, calculus and other public docs; see retained item inventory below (F1d). |
 | D6.2 | no | Explicit f32 rules remain absent from the public items in the retained inventory (F1d). |
 | D6.3 | SKIPPED | Gate runs doctests and binding examples; a complete per-item example inventory remains absent (F1d). |
@@ -166,6 +166,27 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 - The scan is a text match, not a read of each sentence. It can miss a rule worded in other terms.
 
 
+## R2-4 binding coverage evidence
+
+This tests-only change adds the following checks. No reference value changed.
+
+- C: `capi/tests/more_series.rs` checks the monomial, calculus2 and quadrature O columns with their stored bounds in both precisions. Its parser now rejects a bad numeric token. `capi/tests/replay.rs` checks the barycentric derivative, quotient, composition and extrema O columns. It keeps core/C bit checks. `version_matches_package` checks `rm_cheb_version` against the package version.
+- Node: `wasm/tests/replay.mjs` reads all six extension tables in both precisions. It checks independent O values through dispatch and the named wrappers, with exact output lengths. It checks all 13 extension names. Extrema positions use the stored position bound only where `check_position` is true. The existing 5,077 native-result rows still have equal bits.
+- Python: `python/tests/test_part3.py::test_extension_oracles` checks all eight declared extensions against O. `test_six_reachable_error_categories` induces all six core kinds in both precisions. This includes `NoConvergenceError`. `test_boundary_error_decoding` checks synthetic null, panic and unknown details, including `PanicError` and all five marked number fields. This tests decoding, not a live native panic. No safe public input was found that causes a native panic or unknown core variant.
+- Python: `test_replay.py` now covers all 29 declared names. It validates the whole input END count before it filters the five names that Python does not bind. It does not add those bindings. The old part 1 sampler now selects only names that its adapter handles. Empty and length errors can have an empty reason; the tests require a reason for InvalidInput only.
+- Go: the existing pure tests already read the extension O rows. The cgo surface declares the original 21 names only. Its existing fixture tests compare both implementations with O. No later cgo function was added.
+- Shared stream: `fresh_points_f64/f32` in Rust, `fresh_c_f64/f32` in C, Node replay, Python `test_shared_fresh_oracle`, and `TestSharedFreshStream` in Go pure and cgo each require 152 rows per precision from the unchanged generated file. They use the same rounded coefficients, intervals, query or output index, and O values. Bounds are 4 eps for points and 16 eps times the stored scale for evaluation, integration and products. The Node test also checks dispatch result lengths. The shared row count and column count are now explicit in Rust.
+- Node has named checks for InvalidInput, TooLarge, SliceTooShort, EmptySlice, NoConvergence and BAD_CALL. LengthMismatch is not induced by these dispatch layouts: the wrapper allocates the paired arrays. Native pointer faults do not cross the JS interface. The C and Go tests retain their existing category and detail checks.
+
+D5.17 stays open. Direct independent O assertions for these original names are still absent from C, Node and Python replay: `eval_series`, `values_to_coeffs`, `coeffs_to_values`, `values_first_to_coeffs`, `coeffs_to_values_first`, `barycentric_weights_first`, `barycentric_weights_second`, `barycentric_eval`, `barycentric_eval_first`, `derivative`, `integral`, `series_add`, `hessenberg_eigenvalues`, `roots`, `from_fn`, `from_fn_adaptive`. Their native/core comparison still runs. Extension error rows that require a caller-selected work or output length still need a per-binding applicability audit. Python's new direct extension test checks numeric rows; its result replay also checks reachable extension error rows.
+
+D5.18 stays open. Only `chebyshev_points_first`, `chebyshev_points_second`, `eval_series_on`, `definite_integral` and `series_multiply` have common fresh rows. All other declared numeric names still need common fresh rows. The stream has no error rows and no root or eigenvalue rows, so it does not prove their counts or ordering. Separate error tests do not close that gap. Perl, MATLAB, Excel and XLL are outside this task's test paths; no new independent fresh replay is claimed for them. F2 stays open: the existing ignored uniqueness test still names the 18 reused point rows.
+
+Validation: the focused C suites pass 17 tests; Node passes 5,077 result rows plus direct O and fresh checks; the full Python suite passes 130 tests in 13.72 s. Go pure and cgo pass. The focused Rust SVERIF suite passes 11 tests, with its existing F2 test ignored. The full gate with writable cache paths passed Rust, C, wasm, Go (including race and cross builds), Perl, MATLAB, Excel and XLL build/lint. It exited 1 at the final Wine harness: `wineserver: mkdir /run/user/1000/wine/server-802-15c2109: Read-only file system`. A direct harness retry with a private, mode-700 `XDG_RUNTIME_DIR` under `/tmp` failed with the same path. There is no `GATE GREEN`. This confirms the existing F4 execution blocker. No gate check was removed or weakened.
+
+
+R2-4 post-check: Python smoke and thread tests now reuse the full replay dispatcher. Both Go bindings use `go/internal/fixture/fresh.go` for the same rounded stream. Node oracle checks replace duplicate extension spot checks. Pyright reports no errors; Ruff and Vulture pass for the Python tests. All 130 Python tests and both Go suites pass. D5.17 and D5.18 keep the exact open checks above.
+Final post-check gate: Rust, C, Node, Go lint and race tests, Perl, MATLAB and Excel pass. The gate exits 1 at the final XLL Wine harness: Wine cannot create its server directory under `/run/user/1000/wine` on the read-only filesystem. No `GATE GREEN` line was produced.
 
 ## Algebra and calculus gate repair
 

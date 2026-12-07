@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import timeit
 import zipfile
 from pathlib import Path
 
@@ -127,6 +128,15 @@ def test_docs_describe_compiled_module() -> None:
     text = (ROOT / "docs/python.md").read_text()
     assert "pyrmcheb._native_pyo3" in text
     assert "call overhead" in text.lower()
+
+
+def test_call_overhead() -> None:
+    """Print the time of one eval_series call through each layer (the numbers of docs/python.md)."""
+    for size, number in ((4, 20000), (1000, 2000)):
+        coeffs = [0.001 * i for i in range(size)]
+        for name, function in (("pyo3", _native_pyo3.eval_series), ("ctypes", FUNCTIONS["eval_series"])):
+            calls = timeit.repeat(lambda f=function, c=coeffs: f(c, 0.3), number=number, repeat=3)
+            print(f"overhead: {name} eval_series {size} coefficients: {min(calls) / number * 1e6:.2f} us")
 
 
 def main() -> int:

@@ -21,20 +21,7 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 		}
 		return v
 	}
-	list := func(s string) []T {
-		if s == "" {
-			return nil
-		}
-		v, e := Floats(s, ",")
-		if e != nil {
-			t.Fatal(e)
-		}
-		out := make([]T, len(v))
-		for i := range v {
-			out[i] = T(v[i])
-		}
-		return out
-	}
+
 	kind, eps, count := "f64", 0x1p-52, 0
 	if T(1)+T(0x1p-24) == T(1) {
 		kind, eps = "f32", 0x1p-23
@@ -44,7 +31,7 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 			continue
 		}
 		out := make([]T, int(number(r[2])))
-		c, c2, x := list(r[6]), list(r[7]), T(number(r[5]))
+		c, c2, x := freshList[T](t, r[6]), freshList[T](t, r[7]), T(number(r[5]))
 		var got T
 		var callErr error
 		switch r[0] {
@@ -83,4 +70,21 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 	if count != 152 {
 		t.Fatalf("fresh count %d", count)
 	}
+}
+
+// freshList converts oracle inputs to the binding precision.
+func freshList[T interface{ ~float32 | ~float64 }](t *testing.T, s string) []T {
+	t.Helper()
+	if s == "" {
+		return nil
+	}
+	v, e := Floats(s, ",")
+	if e != nil {
+		t.Fatal(e)
+	}
+	out := make([]T, len(v))
+	for i := range v {
+		out[i] = T(v[i])
+	}
+	return out
 }

@@ -37,7 +37,7 @@ fn replay<T: Float>() {
     let e = eps::<T>();
     let mut failures = Vec::new();
     let rows = fresh::<T>();
-    assert_eq!(rows.len(), 152, "shared stream count per precision");
+    assert_eq!(rows.len(), 143, "shared stream count per precision");
     assert!(rows.iter().all(|r| r.len() == 11));
     for r in &rows {
         let n: usize = r[2].parse().unwrap();

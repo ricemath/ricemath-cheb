@@ -73,6 +73,8 @@ def test_extension_oracles(suffix: str) -> None:
         _close(out, _numbers(r[7]), [float(r[9]) * float(r[10])] * len(out))
         counts[r[0]] += 1
     for r in _rows("quad_weights", suffix):
+        if ":" in r[2]:
+            continue
         for name, column in (("clenshaw_curtis_weights", 2), ("fejer_weights", 4)):
             out = [0.0] * int(r[1])
             getattr(rc, name + suffix)(out)

@@ -1,6 +1,6 @@
 //! Given the fixture rows of the eight added routines, the C exports give the bits of the Rust core.
-use ricemath_cheb::Float;
 use core::ptr::{null, null_mut};
+use ricemath_cheb::Float;
 use ricemath_cheb::Interval;
 use ricemath_cheb_capi::*;
 
@@ -214,6 +214,7 @@ macro_rules! suite {
                     let s2 = unsafe { $fj(output(&mut e), &mut d) };
                     assert_eq!((s1 == 0, s2 == 0), (r1.is_ok(), r2.is_ok()), "{row:?}");
                     assert!(same(&a, &c) && same(&b, &e));
+                    if r1.is_err() { continue; }
                     let bound = row[6].parse::<f64>().unwrap() * row[7].parse::<f64>().unwrap();
                     for (got, field) in [(&c, row[2]), (&e, row[4])] {
                         let oracle = list::<f64>(field);

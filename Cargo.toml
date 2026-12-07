@@ -18,7 +18,9 @@ include = [
     "/docs/perl.md", "/docs/python.md", "/docs/wasm.md", "/docs/sverif/report.md",
     "/docs/sverif/dod.md", "/docs/sverif/followups.md", "/docs/mutants/5-eigen-float.md",
     "/docs/mutants/6-float-algebra.md", "/tools/lint/baseline.txt", "/tools/lint/check_fn_docs.py",
-    "/capi/src/lib.rs", "/capi/tests/callbacks.rs", "/capi/tests/threads.rs", "/wasm/src/lib.rs",
+    "/docs/validation-report.json", "/tools/oracle/gen_fixtures.py", "/tools/oracle/funcs.py",
+    "/tools/oracle/README.md", "/tools/check_fixtures.py", "/tools/check_specs.py",
+    "/tools/lint/check_lints.py", "/tools/lint/ruff.toml", "/tools/lint/ruff-baseline.toml",
 ]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false

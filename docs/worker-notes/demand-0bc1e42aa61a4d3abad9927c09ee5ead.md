@@ -10,3 +10,4 @@ Workspace tests and doctests passed. The validation report matches. The gate is 
 The gate passed no_std tests, docs, the embedded build, and C smoke and example checks. WebAssembly builds and its type check passes; binding checks continue.
 The gate passed 5,077 WebAssembly replay calls, then stopped because Go staticcheck could not write its default cache. Retry with XDG_CACHE_HOME in the writable target directory; no source change is needed.
 The retry uses a writable cache and has passed lint checks. Workspace tests continue to pass. The report remains unchanged after the conflict resolution.
+The writable cache resolved the staticcheck failure. Go lint reports zero issues. The retry has passed Rust, no_std, C and WebAssembly checks and reached Go race tests.

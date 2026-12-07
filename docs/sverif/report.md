@@ -112,8 +112,8 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D7.3 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
 | D7.4 | SKIPPED | SVERIF has no ignored tests. Full repository assertion-to-name and skip-reason audit is absent (F1e). |
 | D7.5 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
-| D7.6 | no | Generator reproduces 304 rows and O/X agree, but independent numeric-set comparison finds 18 point rows contained in existing fixture rows. See F2 and its ignored test. |
-| D7.7 | no | The required run-local TMPDIR gate exits 1 in matlab/tests/test_pkg.m: out_dir must be outside the source tree. See F3. |
+| D7.6 | yes | Recheck 3: `fresh_rows_do_not_reuse_fixture_rows` passes with no `#[ignore]` (F2 closed in recheck 2); `cargo test --offline --test sverif`: 52 passed, 0 failed, 0 ignored. |
+| D7.7 | SKIPPED | Recheck 3: the gate command with TMPDIR and XDG_CACHE_HOME under `target/` was refused by the session permission layer, so the run-local form is not shown (F3). |
 | D7.8 | yes | Standard-library parse: 109 unique statement ids, 121 lines, five table columns; first line names date and base. |
 | D7.9 | SKIPPED | This is a historical checklist-authoring artifact restriction. This recheck changes its allowed report/test files and the required worker note; no historical artifact audit (F1e). |
 

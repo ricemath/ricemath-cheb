@@ -294,7 +294,11 @@ fn recheck_artifacts_cover_the_checklist() {
     );
     assert_eq!(fields[3].len(), 40);
     assert!(fields[3].bytes().all(|c| c.is_ascii_hexdigit()));
-    if fields[1] == "A" {
+    check_followups(fields[1], &followups);
+}
+
+fn check_followups(grade: &str, followups: &str) {
+    if grade == "A" {
         assert_eq!(followups.trim(), "No follow-up rows: grade A.");
     } else {
         let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();

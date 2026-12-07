@@ -14,7 +14,7 @@ REASON_BYTES = 128
 
 
 class LibraryNotFoundError(OSError):
-    """The C library file is in neither of the two places that `load` looks at."""
+    """The C library file is in none of the three places that `load` looks at."""
 
 
 class Detail(ctypes.Structure):
@@ -89,18 +89,35 @@ FIXED = {
 }
 
 
-def load() -> ctypes.CDLL:
-    """Find the C library, load it and set the prototypes of its functions."""
-    root = Path(__file__).resolve().parents[2]
+def library_name() -> str:
+    """Return the file name of the C library on this platform."""
     if sys.platform == "win32":
-        default = root / "target" / "release" / "ricemath_cheb_capi.dll"
-    else:
-        extension = ".dylib" if sys.platform == "darwin" else ".so"
-        default = root / "target" / "release" / f"libricemath_cheb_capi{extension}"
+        return "ricemath_cheb_capi.dll"
+    extension = ".dylib" if sys.platform == "darwin" else ".so"
+    return f"libricemath_cheb_capi{extension}"
+
+
+def load() -> ctypes.CDLL:
+    """Find the C library, load it and set the prototypes of its functions.
+
+    The order is: the file named by `RICEMATH_CHEB_LIB`, then `_lib/` next to this
+    module (an installed wheel), then `target/release/` of the source checkout.
+    """
+    here = Path(__file__).resolve().parent
+    name = library_name()
+    bundled = here / "_lib" / name
+    default = here.parents[1] / "target" / "release" / name
     chosen = os.environ.get(LIB_ENV)
-    path = Path(chosen) if chosen else default
+    if chosen:
+        path = Path(chosen)
+    elif bundled.is_file():
+        path = bundled
+    else:
+        path = default
     if not path.is_file():
-        message = f"C library not found: tried {LIB_ENV}={chosen!r} and {default}"
+        message = (
+            f"C library not found: tried {LIB_ENV}={chosen!r}, {bundled} and {default}"
+        )
         raise LibraryNotFoundError(message)
     lib = ctypes.CDLL(str(path))
     for name, (result, arguments) in FIXED.items():

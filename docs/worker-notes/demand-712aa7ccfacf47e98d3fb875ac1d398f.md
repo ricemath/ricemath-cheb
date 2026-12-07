@@ -12,3 +12,4 @@ Go cross builds pass. The gate now checks Perl syntax, documentation and tests. 
 Perl passes all 500 checks. MATLAB generated-file and lint checks pass. Octave tests are running; the gate has not yet returned a final result.
 Octave passes with 5077 replay rows and no differences. Excel type, lint, format and manifest checks pass. The gate is finishing Excel tests before the XLL checks.
 All 13 Excel tests pass. The XLL Windows cross build passes. The gate now runs XLL lint and will then run the Wine harness.
+Done: both conflicts are resolved, both test groups and report sections remain, and no conflict marker remains. The suite passes 37 tests with one existing ignore in std and no_std; workspace Clippy passes. The gate passes all steps before the final Wine harness, which fails because /run/user/1000/wine is read-only (F4). The report records this limit. The launcher owns the commit.

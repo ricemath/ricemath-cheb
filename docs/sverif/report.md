@@ -230,4 +230,6 @@ D7.1 to D7.5: NOT closed by this run. The per-routine O, X or S, and P table for
 unavailable route is claimed to pass. The missing assertion scales and unsupported claims are not yet named.
 D7.9: the original row is a historical checklist-authoring restriction. This recheck is a separate scope with its own allowed files.
 F3 and F4: not changed or proved here. No Wine run or gate run was done in this session, so no GATE GREEN claim is made.
+
+F3 and F4 run: `tools/gate.sh` under Wine ended with `XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=0` and last line `GATE GREEN`. Fresh stream count is now 143 per precision after the 18 reused rows were filtered; the replay counts in the Rust, C, Go, Wasm and Python tests were updated to match. D7.1 to D7.5 stay open.
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

@@ -305,7 +305,7 @@ fn check_followups(grade: &str, followups: &str) {
         let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
         assert!((1..=6).contains(&blocks.len()));
         for (index, block) in blocks.iter().enumerate() {
-            assert!(block.starts_with(&format!("SVERIF-FIX-R2-{}-", index + 1)));
+            assert!(block.starts_with(&format!("SVERIF-FIX-R3-{}-", index + 1)));
             assert!(block.contains("\nTITLE: "));
             assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT: "));
             assert!(block.contains("\nFiles it may change: "));

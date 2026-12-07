@@ -14,7 +14,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D1.5 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.6 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.7 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.8 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.8 | yes | tests/sverif.rs eigen_roots_extrema_signatures_match_the_specs coerces hessenberg_eigenvalues and roots to the spec fn types for f32 and f64. |
 | D1.9 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.10 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.11 | yes | src/lib.rs declares ten routine modules and the original root exports; check_specs: 16 specs, 34 routines, all implemented. Stub scan has no hit. |
@@ -56,7 +56,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D3.13 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.14 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.15 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
-| D3.16 | SKIPPED | No verification instrumentation proves both exceptional shifts and the exact 30n limit. No core change is allowed here (F1b). |
+| D3.16 | SKIPPED | No public input reaches the exceptional shifts or the exact 30n limit without core instrumentation. Reported only; no core change is allowed here (F1b). |
 | D3.17 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.18 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.19 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |

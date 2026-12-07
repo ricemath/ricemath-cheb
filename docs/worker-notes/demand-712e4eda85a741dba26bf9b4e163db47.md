@@ -5,3 +5,4 @@ The launcher will commit the files. I will not write Git metadata.
 The conflict contains two separate evidence additions. I kept both, with the interpolation checks before the public-doc fix heading. Next I will run the report tests and the gate.
 The focused SVERIF suite passed: 23 tests passed, with the existing F2 test ignored. The report marker and evidence checks passed. The gate has passed fixture, spec, function-doc, format and Clippy checks and is still running.
 The workspace tests and Rust doc tests passed. The gate is now checking the generated validation report and the remaining builds and bindings. No further report edit is needed.
+The no_std tests, Rust documentation build, embedded build, C checks and WebAssembly replay passed. The gate has reached the Go checks. I will wait for its result without changing other files.

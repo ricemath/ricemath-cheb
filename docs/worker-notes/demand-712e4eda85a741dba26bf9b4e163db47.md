@@ -13,3 +13,4 @@ Go race tests and benchmarks passed. The gate is running the cross builds. The r
 Go cross builds passed. Perl syntax, POD and critic checks passed. The gate is checking Perl formatting before its remaining language checks.
 All 500 Perl tests passed. MATLAB generated-file and lint checks passed. Octave emitted package warnings; the gate is still running, so I will check its exit status.
 MATLAB replay passed all 5,077 rows with zero differences. Excel metadata, type, lint, format and manifest checks passed. The gate is running Excel function tests next.
+All 13 Excel function tests and the add-in build passed. The XLL Windows library and cross build passed. The gate is running XLL lint and its final harness.

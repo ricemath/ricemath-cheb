@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"reflect"
-	"strings"
 	"sync"
 	"testing"
 
@@ -376,79 +375,7 @@ func BenchmarkSeriesAddGo(b *testing.B)  { benchmark(b, cheb.SeriesAdd[float64])
 func BenchmarkSeriesAddCgo(b *testing.B) { benchmark(b, SeriesAdd) }
 
 // Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
-func sharedFresh[T cheb.Float](t *testing.T, eval func(cheb.Interval[T], []T, T) (T, error), integral func(cheb.Interval[T], []T) (T, error), first, second func([]T) error, multiply func([]T, []T, []T) error) {
-	t.Helper()
-	count := 0
-	kind, eps := "f64", 0x1p-52
-	if T(1)+T(0x1p-24) == T(1) {
-		kind, eps = "f32", 0x1p-23
-	}
-	for _, r := range freshRows(t, kind) {
-		line := strings.Join(r, "\t")
-		n, x := int(number(r[2])), T(number(r[5]))
-		c, c2 := list[T](r[6]), list[T](r[7])
-		out := make([]T, n)
-		var got T
-		var callErr error
-		points := strings.HasPrefix(r[0], "chebyshev_points")
-		switch r[0] {
-		case "chebyshev_points_first":
-			callErr = first(out)
-			got = out[int(x)]
-		case "chebyshev_points_second":
-			callErr = second(out)
-			got = out[int(x)]
-		case "series_multiply":
-			callErr = multiply(c, c2, out)
-			got = out[int(x)]
-		case "eval_series_on", "definite_integral":
-			iv, e := cheb.NewInterval(T(number(r[3])), T(number(r[4])))
-			if e != nil {
-				t.Fatal(e)
-			}
-			if r[0] == "eval_series_on" {
-				got, callErr = eval(iv, c, x)
-			} else {
-				got, callErr = integral(iv, c)
-			}
-		default:
-			t.Fatalf("unknown fresh routine %s", r[0])
-		}
-		bound := 16 * eps * number(r[9])
-		if points {
-			bound = 4 * eps
-		}
-		if callErr != nil || !(math.Abs(float64(got)-number(r[8])) <= bound) {
-			t.Fatalf("%s: %g, %v", line, got, callErr)
-		}
-		count++
-	}
-	if count != 152 {
-		t.Fatalf("fresh count %d", count)
-	}
-}
-
 func TestSharedFreshStream(t *testing.T) {
-	sharedFresh(t, EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
-	sharedFresh(t, EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)
-}
-
-func freshRows(t *testing.T, kind string) [][]string {
-	t.Helper()
-	table, err := fixture.Read("../../tests/sverif/generated/fresh_points.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var rows [][]string
-	for _, r := range table.Rows {
-		for _, column := range []int{6, 7} {
-			if r[column] == "" {
-				r[column] = "-"
-			}
-		}
-		if r[1] == kind {
-			rows = append(rows, r)
-		}
-	}
-	return rows
+	fixture.CheckFresh(t, "../../tests/sverif/generated/fresh_points.tsv", cheb.NewInterval[float64], EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
+	fixture.CheckFresh(t, "../../tests/sverif/generated/fresh_points.tsv", cheb.NewInterval[float32], EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)
 }

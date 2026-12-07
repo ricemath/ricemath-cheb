@@ -7,3 +7,4 @@ Both conflicts are resolved. The combined sverif suite passes 37 tests in 0.47 s
 The gate passes fixture checks, specs, formatting, Clippy, lint and workspace tests. It now runs no_std tests. Both report sections and all 38 combined tests remain on disk without conflict markers.
 The no_std suite also passes, including all 37 active sverif tests. Documentation, embedded cross build and C smoke tests pass. The gate now builds WebAssembly and checks bindings.
 WebAssembly replay passes 5077 calls with equal bits. Go format and lint checks pass; the gate now runs Go race tests. No further source edit is needed.
+Go race tests and benchmark checks pass. Cross builds are in progress. The merge resolution is complete; remaining work is the full gate result and final record.

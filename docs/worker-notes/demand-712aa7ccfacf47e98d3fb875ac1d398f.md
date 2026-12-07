@@ -10,3 +10,4 @@ WebAssembly replay passes 5077 calls with equal bits. Go format and lint checks 
 Go race tests and benchmark checks pass. Cross builds are in progress. The merge resolution is complete; remaining work is the full gate result and final record.
 Go cross builds pass. The gate now checks Perl syntax, documentation and tests. The report still retains both original follow-up records.
 Perl passes all 500 checks. MATLAB generated-file and lint checks pass. Octave tests are running; the gate has not yet returned a final result.
+Octave passes with 5077 replay rows and no differences. Excel type, lint, format and manifest checks pass. The gate is finishing Excel tests before the XLL checks.

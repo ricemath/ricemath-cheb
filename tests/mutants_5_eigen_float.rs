@@ -3,7 +3,7 @@
 //! The other mutants of this row are equivalent; see `docs/mutants/5-eigen-float.md`.
 
 use ricemath_cheb::roots::series_extrema;
-use ricemath_cheb::{derivative, eval_series_on, roots, Interval};
+use ricemath_cheb::{Interval, derivative, eval_series_on, roots};
 
 // An interval on which `from_unit` maps a unit point just above -1 to a value just below `a`
 // (found by a search of random intervals; any interval with this property serves).
@@ -22,7 +22,10 @@ fn stationary_point(interval: Interval<f64>, coeffs: &[f64; 3]) -> f64 {
     derivative(interval, coeffs, &mut deriv).unwrap();
     let mut out = [0.0; 1];
     let mut work = [0.0; 3];
-    assert_eq!(roots(interval, &deriv[..2], &mut out, &mut work).unwrap(), 1);
+    assert_eq!(
+        roots(interval, &deriv[..2], &mut out, &mut work).unwrap(),
+        1
+    );
     out[0]
 }
 
@@ -32,7 +35,10 @@ fn minimum_on_tie_takes_stationary_point_below_a() {
     let interval = Interval::new(A, B).unwrap();
     let coeffs = near_left_series(1.0);
     let t = stationary_point(interval, &coeffs);
-    assert!(t < A, "the setup needs a stationary point below a, got {t:?}");
+    assert!(
+        t < A,
+        "the setup needs a stationary point below a, got {t:?}"
+    );
     let at_t = eval_series_on(interval, &coeffs, t).unwrap();
     let at_a = eval_series_on(interval, &coeffs, A).unwrap();
     assert!(at_t <= at_a, "the setup needs f(t) <= f(a)");
@@ -54,7 +60,10 @@ fn maximum_on_tie_takes_stationary_point_below_a() {
     let interval = Interval::new(A, B).unwrap();
     let coeffs = near_left_series(-1.0);
     let t = stationary_point(interval, &coeffs);
-    assert!(t < A, "the setup needs a stationary point below a, got {t:?}");
+    assert!(
+        t < A,
+        "the setup needs a stationary point below a, got {t:?}"
+    );
     let at_t = eval_series_on(interval, &coeffs, t).unwrap();
     let at_a = eval_series_on(interval, &coeffs, A).unwrap();
     assert!(at_t >= at_a, "the setup needs f(t) >= f(a)");

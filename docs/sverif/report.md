@@ -131,6 +131,8 @@ This corrects the earlier yes entries that covered only part of a statement.
 
 ## Findings
 
+The core Rust crate, C library and wasm wrapper remain at B for incomplete proof. Go pure, Go cgo and Python also remain at B for the binding and doc gaps. A green gate does not close these coverage findings. Other gate bindings have no separate SVERIF surface inventory here.
+
 F1 (OPEN, grade B): incomplete statement proof and documentation. Both fix rows added useful checks but did not close this finding. The subparts are F1a (API and fresh formula checks), F1b (edge and property checks), F1c (bindings), F1d (docs), and F1e (validation audit). Each non-yes table row names its missing proof or defect. There is no known numeric failure and no ignored failing test for F1. F2 has a separate ignored failing test.
 
 Closed parts of F1: mpmath and NumPy availability, generator reproducibility, coarse route X for the existing fresh rows, and checklist structure. The fresh-input uniqueness claim is withdrawn under F2. Evidence is above. These close the old tool blockers for those rows only. SymPy, upstream inventory, missing fresh function rows and the named doc gaps remain open. A passing error-variant test does not prove every clause of D3.26.

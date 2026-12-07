@@ -46,20 +46,21 @@ mod native;
 /// A scalar type of the module: `f64` for the plain names, `f32` for the names with `_f32`.
 pub trait Scalar: Element + ricemath_cheb::Float + Copy + Send + Sync + 'static {
     /// Round a Python float to this type, as a ctypes scalar does.
-    fn from_f64(value: f64) -> Self;
+    fn from_py(value: f64) -> Self;
     /// The value as a Python float.
-    fn to_f64(self) -> f64;
+    fn to_py(self) -> f64;
     /// Not a number: the value that a failed callback returns.
-    fn nan() -> Self {
-        Self::from_f64(f64::NAN)
+    #[must_use]
+    fn not_a_number() -> Self {
+        Self::from_py(f64::NAN)
     }
 }
 
 impl Scalar for f64 {
-    fn from_f64(value: f64) -> Self {
+    fn from_py(value: f64) -> Self {
         value
     }
-    fn to_f64(self) -> f64 {
+    fn to_py(self) -> f64 {
         self
     }
 }
@@ -69,10 +70,10 @@ impl Scalar for f32 {
         clippy::cast_possible_truncation,
         reason = "ctypes c_float rounds a Python float the same way"
     )]
-    fn from_f64(value: f64) -> Self {
+    fn from_py(value: f64) -> Self {
         value as f32
     }
-    fn to_f64(self) -> f64 {
+    fn to_py(self) -> f64 {
         f64::from(self)
     }
 }
@@ -95,7 +96,7 @@ pub fn read<T: Scalar>(obj: &Bound<'_, PyAny>) -> PyResult<Vec<T>> {
         )));
     }
     obj.try_iter()?
-        .map(|item| item?.extract::<f64>().map(T::from_f64))
+        .map(|item| item?.extract::<f64>().map(T::from_py))
         .collect()
 }
 
@@ -108,7 +109,7 @@ pub fn write_back<T: Scalar>(obj: &Bound<'_, PyAny>, data: &[T]) -> PyResult<()>
         return buffer.copy_from_slice(obj.py(), data);
     }
     for (index, value) in data.iter().enumerate() {
-        obj.set_item(index, value.to_f64())?;
+        obj.set_item(index, value.to_py())?;
     }
     Ok(())
 }
@@ -118,7 +119,7 @@ pub fn write_back<T: Scalar>(obj: &Bound<'_, PyAny>, data: &[T]) -> PyResult<()>
 /// # Errors
 /// `TypeError` for an object that is not a float.
 pub fn value<T: Scalar>(obj: &Bound<'_, PyAny>) -> PyResult<T> {
-    obj.extract::<f64>().map(T::from_f64)
+    obj.extract::<f64>().map(T::from_py)
 }
 
 /// Read an interval argument: a sequence of two floats `(a, b)`.
@@ -136,7 +137,7 @@ pub fn interval<T: Scalar>(obj: &Bound<'_, PyAny>) -> PyResult<(T, T)> {
 /// A Python float for a scalar result.
 #[must_use]
 pub fn float<T: Scalar>(py: Python<'_>, v: T) -> Py<PyAny> {
-    PyFloat::new(py, v.to_f64()).into_any().unbind()
+    PyFloat::new(py, v.to_py()).into_any().unbind()
 }
 
 /// The Python source of the error classes. Same names, bases and fields as `_errors.py`.

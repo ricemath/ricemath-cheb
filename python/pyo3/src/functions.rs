@@ -241,11 +241,11 @@ fn with_callback<T: Scalar, R>(
     let mut w = read::<T>(work)?;
     let mut saved: Option<PyErr> = None;
     let mut g = |t: T| -> T {
-        match f.call1((t.to_f64(),)).and_then(|r| r.extract::<f64>()) {
-            Ok(v) => T::from_f64(v),
+        match f.call1((t.to_py(),)).and_then(|r| r.extract::<f64>()) {
+            Ok(v) => T::from_py(v),
             Err(e) => {
                 saved.get_or_insert(e);
-                T::nan()
+                T::not_a_number()
             }
         }
     };

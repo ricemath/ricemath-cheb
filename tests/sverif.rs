@@ -258,3 +258,52 @@ fn report_names_uncovered_bindings_and_docs() {
         assert!(report.contains(rule), "report has no line {rule}");
     }
 }
+
+/// Given the recheck artifacts, when read, then each statement and follow-up has a result.
+#[test]
+fn recheck_artifacts_cover_the_checklist() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let report = std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
+    let dod = std::fs::read_to_string(root.join("docs/sverif/dod.md")).unwrap();
+    let followups = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
+    for line in dod.lines().filter(|line| line.starts_with("| D")) {
+        let id = line.split('|').nth(1).unwrap().trim();
+        let prefix = format!("| {id} |");
+        let rows: Vec<_> = report.lines().filter(|row| row.starts_with(&prefix)).collect();
+        assert_eq!(rows.len(), 1, "one recheck result for {id}");
+        let fields: Vec<_> = rows[0].split('|').collect();
+        assert!(matches!(fields[2].trim(), "yes" | "no" | "SKIPPED"));
+        assert!(!fields[3].trim().is_empty(), "evidence or reason for {id}");
+    }
+    let last = report.lines().last().unwrap();
+    let fields: Vec<_> = last.split_whitespace().collect();
+    assert_eq!(fields.len(), 4);
+    assert_eq!(fields[0], "SVERIF:");
+    assert!(matches!(fields[1], "A" | "B" | "C" | "D" | "F"));
+    let date = fields[2].as_bytes();
+    assert_eq!(date.len(), 10);
+    assert_eq!(date[4], b'-');
+    assert_eq!(date[7], b'-');
+    assert!(date.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()));
+    assert_eq!(fields[3].len(), 40);
+    assert!(fields[3].bytes().all(|c| c.is_ascii_hexdigit()));
+    if fields[1] == "A" {
+        assert_eq!(followups.trim(), "No follow-up rows: grade A.");
+    } else {
+        let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
+        assert!((1..=6).contains(&blocks.len()));
+        for (index, block) in blocks.iter().enumerate() {
+            assert!(block.starts_with(&format!("SVERIF-FIX-R2-{}-", index + 1)));
+            assert!(block.contains("\nTITLE: "));
+            assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT: "));
+            assert!(block.contains("\nFiles it may change: "));
+            let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
+            assert_eq!(text.lines().last(), Some("Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`."));
+            let criteria: Vec<_> = criteria.lines().filter(|line| !line.is_empty()).collect();
+            assert!((2..=6).contains(&criteria.len()));
+            for criterion in criteria {
+                assert!(criterion.contains("Given ") && criterion.contains(", when ") && criterion.contains(", then "));
+            }
+        }
+    }
+}

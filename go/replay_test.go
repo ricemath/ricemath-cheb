@@ -204,14 +204,7 @@ func sharedFresh[T Float](t *testing.T, eval func(Interval[T], []T, T) (T, error
 	for _, r := range freshRows(t, kind) {
 		line := strings.Join(r, "\t")
 		n, x := int(num(r[2])), T(num(r[5]))
-		left, right := r[6], r[7]
-		if left == "" {
-			left = "-"
-		}
-		if right == "" {
-			right = "-"
-		}
-		c, c2 := listT[T](left), listT[T](right)
+		c, c2 := listT[T](r[6]), listT[T](r[7])
 		out := make([]T, n)
 		var got T
 		var callErr error
@@ -272,6 +265,11 @@ func freshRows(t *testing.T, kind string) [][]string {
 		r := strings.Split(line, "\t")
 		if len(r) != 11 {
 			t.Fatal("fresh column count")
+		}
+		for _, column := range []int{6, 7} {
+			if r[column] == "" {
+				r[column] = "-"
+			}
 		}
 		if r[1] == kind {
 			rows = append(rows, r)

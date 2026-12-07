@@ -387,14 +387,7 @@ func sharedFresh[T cheb.Float](t *testing.T, eval func(cheb.Interval[T], []T, T)
 	for _, r := range freshRows(t, kind) {
 		line := strings.Join(r, "\t")
 		n, x := int(number(r[2])), T(number(r[5]))
-		left, right := r[6], r[7]
-		if left == "" {
-			left = "-"
-		}
-		if right == "" {
-			right = "-"
-		}
-		c, c2 := list[T](left), list[T](right)
+		c, c2 := list[T](r[6]), list[T](r[7])
 		out := make([]T, n)
 		var got T
 		var callErr error
@@ -455,6 +448,11 @@ func freshRows(t *testing.T, kind string) [][]string {
 		r := strings.Split(line, "\t")
 		if len(r) != 11 {
 			t.Fatal("fresh column count")
+		}
+		for _, column := range []int{6, 7} {
+			if r[column] == "" {
+				r[column] = "-"
+			}
 		}
 		if r[1] == kind {
 			rows = append(rows, r)

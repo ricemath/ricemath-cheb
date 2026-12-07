@@ -3,3 +3,4 @@ Plan: fix clippy errors in capi/tests/replay.rs (too_many_lines, unwrap, neg cmp
 Why: review found gate exits 101 on capi replay test compile under clippy -D.
 No library code change; keep O assertions of the 16 names.
 - spliced RouteO rewrite into capi/tests/replay.rs; running clippy
+- clippy clean, replay test passes (11 ok); committing, then full gate with run-local TMPDIR

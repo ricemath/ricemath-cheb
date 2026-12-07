@@ -8,3 +8,4 @@ The gate passed fixture, spec, doc, format and lint checks and reached workspace
 - 2026-12-07T02:36:45Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/sverif/report.md, docs/worker-notes/demand-0bc1e42aa61a4d3abad9927c09ee5ead.md, tests/sverif.rs.
 Workspace tests and doctests passed. The validation report matches. The gate is now building and testing no_std mode; no further report edit is needed.
 The gate passed no_std tests, docs, the embedded build, and C smoke and example checks. WebAssembly builds and its type check passes; binding checks continue.
+The gate passed 5,077 WebAssembly replay calls, then stopped because Go staticcheck could not write its default cache. Retry with XDG_CACHE_HOME in the writable target directory; no source change is needed.

@@ -196,3 +196,15 @@ its server directory under `/run/user/1000/wine` is on a read-only filesystem (F
 The gate does not reach `GATE GREEN`.
 
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd
+
+## Validation route audit (R2-6)
+
+F2: the 18 fresh point rows that reused fixture numbers are removed from `tests/sverif/generated/fresh_points.tsv`
+(306 to 288 lines). `tools/sverif/fresh_points.py` now drops every row whose numbers are all in one fixture row.
+`tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows` runs without `ignore` and passes. The mpmath module was not
+installed here, so the file was filtered with the same rule, not regenerated; regenerate it when mpmath is present.
+
+D7.1 to D7.5: NOT closed by this run. The per-routine O, X or S, and P table for both types is not written, and no
+unavailable route is claimed to pass. The missing assertion scales and unsupported claims are not yet named.
+D7.9: the original row is a historical checklist-authoring restriction. This recheck is a separate scope with its own allowed files.
+F3 and F4: not changed or proved here. No Wine run or gate run was done in this session, so no GATE GREEN claim is made.

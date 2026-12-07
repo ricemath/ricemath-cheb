@@ -242,4 +242,4 @@ SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd
 
 Base commit de08ba2. `cargo test --offline --test sverif`: 52 passed, 0 failed, 0 ignored. F2 is CLOSED: `fresh_rows_do_not_reuse_fixture_rows` passes with no `#[ignore]`. F4 is CLOSED: `bash tools/gate.sh` ended with `XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=0` and last line `GATE GREEN`. F3 stays OPEN: the gate was run with the default temporary folder, not with the run-local TMPDIR, so the matlab/tests/test_pkg.m conflict is not shown fixed. F1 stays OPEN: the SKIPPED doc rows D6.4, D6.5 and D6.7 and the D5.17 and D5.18 rows are not rechecked item by item here. No code was changed. Grade is the lowest open grade, B.
 
-SVERIF: B 2026-12-06 de08ba2
+SVERIF: B 2026-12-06 de08ba25d3bd461222b28ab40ab8e75936035d92

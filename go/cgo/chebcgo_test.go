@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"reflect"
 	"strings"
 	"sync"
@@ -436,19 +435,12 @@ func TestSharedFreshStream(t *testing.T) {
 
 func freshRows(t *testing.T, kind string) [][]string {
 	t.Helper()
-	data, err := os.ReadFile("../../tests/sverif/generated/fresh_points.tsv")
+	table, err := fixture.Read("../../tests/sverif/generated/fresh_points.tsv")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var rows [][]string
-	for _, line := range strings.Split(string(data), "\n") {
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "fn\t") {
-			continue
-		}
-		r := strings.Split(line, "\t")
-		if len(r) != 11 {
-			t.Fatal("fresh column count")
-		}
+	for _, r := range table.Rows {
 		for _, column := range []int{6, 7} {
 			if r[column] == "" {
 				r[column] = "-"

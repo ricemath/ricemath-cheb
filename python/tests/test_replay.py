@@ -163,6 +163,18 @@ def read_rows() -> tuple[list[Row], int]:
     return rows, len(rows)
 
 
+def sample_rows(names: set[str]) -> list[Row]:
+    """Select two successful records per name and precision for the smoke tests."""
+    taken: dict[tuple[str, str], int] = {}
+    selected = []
+    for row in read_rows()[0]:
+        key = (row.kind, row.name)
+        if row.name in names and row.status == 0 and taken.get(key, 0) < 2:
+            selected.append(row)
+            taken[key] = taken.get(key, 0) + 1
+    return selected
+
+
 @cache
 def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     """Use the Rust callback formulas, as the JavaScript replay does.
@@ -284,6 +296,9 @@ def call_extension(row: Row, function: Callable[..., Any], args: list[float | in
             function(tuple(args[:2]), args[3:], args[2], out)
         case "integral_between":
             return [function(tuple(args[:2]), args[4:], args[2], args[3])]
+        case _:
+            message = f"no extension layout: {row.name}"
+            raise AssertionError(message)
     return out
 
 

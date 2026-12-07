@@ -345,6 +345,9 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
   RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
   timeout 60 python3 python/tests/test_pyo3_errors.py
+env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+  RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
+  timeout 60 python3 python/tests/test_pyo3_parity.py
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

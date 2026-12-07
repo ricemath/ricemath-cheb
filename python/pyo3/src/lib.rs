@@ -1,12 +1,132 @@
 //! Python extension module `pyrmcheb._native_pyo3` over the `ricemath-cheb` crate.
 //!
-//! This part holds the error classes and the error mapping. The classes have the names, the
-//! bases and the fields of `python/pyrmcheb/_errors.py`. [`status_error`] and [`core_error`]
-//! give the class that the ctypes layer raises for the same C status.
+//! This file holds the error classes, the error mapping and the argument conversion. The classes
+//! have the names, the bases and the fields of `python/pyrmcheb/_errors.py`. [`status_error`] and
+//! [`core_error`] give the class that the ctypes layer raises for the same C status.
+//!
+//! The functions are in one file for each source module of the ctypes package: `native.rs` for
+//! `_native.py` and `functions.rs` for `_functions.py`.
+use pyo3::buffer::{Element, PyBuffer};
+use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyList, PyType};
+use pyo3::types::{PyFloat, PyList, PyMemoryView, PyType};
 use ricemath_cheb::Error;
+
+/// Make the f64 and the f32 Python function of one generic function.
+///
+/// Each argument is a positional-or-keyword parameter without a default, as in the ctypes layer.
+macro_rules! twin {
+    ($inner:ident => $f64:ident, $f32:ident ($($arg:ident),*)) => {
+        #[doc = concat!("The f64 form of `", stringify!($f64), "`. Same signature as the ctypes layer.")]
+        #[pyfunction]
+        #[pyo3(signature = ($($arg),*))]
+        fn $f64(py: Python<'_>, $($arg: &Bound<'_, PyAny>),*) -> PyResult<Py<PyAny>> {
+            $inner::<f64>(py, $($arg),*)
+        }
+        #[doc = concat!("The f32 form of `", stringify!($f64), "`. Same signature as the ctypes layer.")]
+        #[pyfunction]
+        #[pyo3(signature = ($($arg),*))]
+        fn $f32(py: Python<'_>, $($arg: &Bound<'_, PyAny>),*) -> PyResult<Py<PyAny>> {
+            $inner::<f32>(py, $($arg),*)
+        }
+    };
+}
+
+/// Add the named functions to the module.
+macro_rules! add_all {
+    ($m:ident, $($name:ident),* $(,)?) => {
+        $($m.add_function(wrap_pyfunction!($name, $m)?)?;)*
+    };
+}
+
+mod functions;
+mod native;
+
+/// A scalar type of the module: `f64` for the plain names, `f32` for the names with `_f32`.
+pub trait Scalar: Element + ricemath_cheb::Float + Copy + Send + Sync + 'static {
+    /// Round a Python float to this type (the nearest value), as a ctypes scalar does.
+    #[must_use]
+    fn from_py(value: f64) -> Self {
+        <Self as ricemath_cheb::Float>::from_f64(value)
+    }
+    /// The value as a Python float (exact).
+    #[must_use]
+    fn to_py(self) -> f64 {
+        <Self as ricemath_cheb::Float>::to_f64(self)
+    }
+    /// Not a number: the value that a failed callback returns.
+    #[must_use]
+    fn not_a_number() -> Self {
+        Self::from_py(f64::NAN)
+    }
+}
+
+impl Scalar for f64 {}
+
+impl Scalar for f32 {}
+
+/// Read a slice argument.
+///
+/// An object with the buffer protocol must have the item format of `T` (`d` or `f`); another
+/// format raises `TypeError`. Any other object is read as a sequence of floats, as ctypes does.
+///
+/// # Errors
+/// `TypeError` for a wrong buffer format or an item that is not a float.
+pub fn read<T: Scalar>(obj: &Bound<'_, PyAny>) -> PyResult<Vec<T>> {
+    if let Ok(buffer) = PyBuffer::<T>::get(obj) {
+        return buffer.to_vec(obj.py());
+    }
+    if PyMemoryView::from(obj).is_ok() {
+        return Err(PyTypeError::new_err(format!(
+            "buffer item format is not that of {}",
+            core::any::type_name::<T>()
+        )));
+    }
+    obj.try_iter()?
+        .map(|item| item?.extract::<f64>().map(T::from_py))
+        .collect()
+}
+
+/// Write `data` back into a slice argument: a writable buffer or a mutable sequence.
+///
+/// # Errors
+/// The error of the buffer copy or of the item assignment.
+pub fn write_back<T: Scalar>(obj: &Bound<'_, PyAny>, data: &[T]) -> PyResult<()> {
+    if let Ok(buffer) = PyBuffer::<T>::get(obj) {
+        return buffer.copy_from_slice(obj.py(), data);
+    }
+    for (index, value) in data.iter().enumerate() {
+        obj.set_item(index, value.to_py())?;
+    }
+    Ok(())
+}
+
+/// Read a scalar argument.
+///
+/// # Errors
+/// `TypeError` for an object that is not a float.
+pub fn value<T: Scalar>(obj: &Bound<'_, PyAny>) -> PyResult<T> {
+    obj.extract::<f64>().map(T::from_py)
+}
+
+/// Read an interval argument: a sequence of two floats `(a, b)`.
+///
+/// # Errors
+/// `TypeError` when the object does not hold exactly two floats.
+pub fn interval<T: Scalar>(obj: &Bound<'_, PyAny>) -> PyResult<(T, T)> {
+    let values = read::<T>(obj)?;
+    match values.as_slice() {
+        [a, b] => Ok((*a, *b)),
+        _ => Err(PyTypeError::new_err("interval must be two floats (a, b)")),
+    }
+}
+
+/// A Python float for a scalar result.
+#[must_use]
+pub fn float<T: Scalar>(py: Python<'_>, v: T) -> Py<PyAny> {
+    PyFloat::new(py, v.to_py()).into_any().unbind()
+}
 
 /// The Python source of the error classes. Same names, bases and fields as `_errors.py`.
 const CLASSES_SOURCE: &core::ffi::CStr = cr#"
@@ -304,5 +424,7 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     }
     m.add_function(wrap_pyfunction!(raise_status, m)?)?;
     m.add_function(wrap_pyfunction!(raise_core, m)?)?;
+    native::register(m)?;
+    functions::register(m)?;
     Ok(())
 }

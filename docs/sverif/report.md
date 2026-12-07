@@ -167,7 +167,6 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 
 
 
-<<<<<<< HEAD
 ## Algebra and calculus gate repair
 
 The retained review found 26 Clippy errors in `tests/sverif.rs`.
@@ -186,8 +185,7 @@ is read-only here. The final Wine harness remains blocked under F4:
 Wine cannot create its server directory under `/run/user/1000/wine`.
 A writable `XDG_RUNTIME_DIR` gives the same error. The gate exits 1 at that step.
 No gate check is removed or skipped by this repair.
-=======
+
 Interpolation and construction checks (SVERIF-FIX-R2-1): tests/sverif.rs now checks the signatures, both transform kinds, barycentric weights, values and derivatives, `from_fn` and `from_fn_adaptive` against independent f64 formulas. The rows above stay SKIPPED: the full per-slot matrices (D3.1, D3.3, D3.4), n=1 point cases, the independent sine route and the upstream inventory (D1.16) are still unproved.
->>>>>>> origin/dev-001
 
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

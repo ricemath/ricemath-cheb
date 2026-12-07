@@ -19,8 +19,16 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = os.environ.get("RICEMATH_CHEB_RESULTS")
 SIZE = {"f64": "<d", "f32": "<f"}
 ROUTINES = {
-    "chebyshev_points_first", "chebyshev_points_second", "eval_series", "eval_series_on",
-    "derivative", "integral", "definite_integral", "series_add", "series_multiply", "hessenberg_eigenvalues",
+    "chebyshev_points_first",
+    "chebyshev_points_second",
+    "eval_series",
+    "eval_series_on",
+    "derivative",
+    "integral",
+    "definite_integral",
+    "series_add",
+    "series_multiply",
+    "hessenberg_eigenvalues",
 }
 
 

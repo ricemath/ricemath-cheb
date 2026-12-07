@@ -196,23 +196,13 @@ func monomialError[T Float](r *replayReport, at string, row []string, f func([]T
 // Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
 func sharedFresh[T Float](t *testing.T, eval func(Interval[T], []T, T) (T, error), integral func(Interval[T], []T) (T, error), first, second func([]T) error, multiply func([]T, []T, []T) error) {
 	t.Helper()
-	data, err := os.ReadFile("../tests/sverif/generated/fresh_points.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
 	count := 0
 	kind, eps := "f64", 0x1p-52
 	if T(1)+T(0x1p-24) == T(1) {
 		kind, eps = "f32", 0x1p-23
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "fn\t") {
-			continue
-		}
-		r := strings.Split(line, "\t")
-		if r[1] != kind {
-			continue
-		}
+	for _, r := range freshRows(t, kind) {
+		line := strings.Join(r, "\t")
 		n, x := int(num(r[2])), T(num(r[5]))
 		left, right := r[6], r[7]
 		if left == "" {
@@ -266,4 +256,26 @@ func sharedFresh[T Float](t *testing.T, eval func(Interval[T], []T, T) (T, error
 func TestSharedFreshStream(t *testing.T) {
 	sharedFresh(t, EvalSeriesOn[float64], DefiniteIntegral[float64], ChebyshevPointsFirst[float64], ChebyshevPointsSecond[float64], SeriesMultiply[float64])
 	sharedFresh(t, EvalSeriesOn[float32], DefiniteIntegral[float32], ChebyshevPointsFirst[float32], ChebyshevPointsSecond[float32], SeriesMultiply[float32])
+}
+
+func freshRows(t *testing.T, kind string) [][]string {
+	t.Helper()
+	data, err := os.ReadFile("../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows [][]string
+	for _, line := range strings.Split(string(data), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "fn\t") {
+			continue
+		}
+		r := strings.Split(line, "\t")
+		if len(r) != 11 {
+			t.Fatal("fresh column count")
+		}
+		if r[1] == kind {
+			rows = append(rows, r)
+		}
+	}
+	return rows
 }

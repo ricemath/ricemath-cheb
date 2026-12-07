@@ -379,23 +379,13 @@ func BenchmarkSeriesAddCgo(b *testing.B) { benchmark(b, SeriesAdd) }
 // Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
 func sharedFresh[T cheb.Float](t *testing.T, eval func(cheb.Interval[T], []T, T) (T, error), integral func(cheb.Interval[T], []T) (T, error), first, second func([]T) error, multiply func([]T, []T, []T) error) {
 	t.Helper()
-	data, err := os.ReadFile("../../tests/sverif/generated/fresh_points.tsv")
-	if err != nil {
-		t.Fatal(err)
-	}
 	count := 0
 	kind, eps := "f64", 0x1p-52
 	if T(1)+T(0x1p-24) == T(1) {
 		kind, eps = "f32", 0x1p-23
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "fn\t") {
-			continue
-		}
-		r := strings.Split(line, "\t")
-		if r[1] != kind {
-			continue
-		}
+	for _, r := range freshRows(t, kind) {
+		line := strings.Join(r, "\t")
 		n, x := int(number(r[2])), T(number(r[5]))
 		left, right := r[6], r[7]
 		if left == "" {
@@ -449,4 +439,26 @@ func sharedFresh[T cheb.Float](t *testing.T, eval func(cheb.Interval[T], []T, T)
 func TestSharedFreshStream(t *testing.T) {
 	sharedFresh(t, EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
 	sharedFresh(t, EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)
+}
+
+func freshRows(t *testing.T, kind string) [][]string {
+	t.Helper()
+	data, err := os.ReadFile("../../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows [][]string
+	for _, line := range strings.Split(string(data), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "fn\t") {
+			continue
+		}
+		r := strings.Split(line, "\t")
+		if len(r) != 11 {
+			t.Fatal("fresh column count")
+		}
+		if r[1] == kind {
+			rows = append(rows, r)
+		}
+	}
+	return rows
 }

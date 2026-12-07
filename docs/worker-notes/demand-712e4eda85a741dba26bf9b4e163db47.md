@@ -8,3 +8,4 @@ The workspace tests and Rust doc tests passed. The gate is now checking the gene
 The no_std tests, Rust documentation build, embedded build, C checks and WebAssembly replay passed. The gate has reached the Go checks. I will wait for its result without changing other files.
 The gate stopped at staticcheck because its default cache is read-only. I will rerun with XDG_CACHE_HOME under target/ so the check can write its cache. This needs no source change.
 The gate rerun has passed its initial checks and is running the Rust suites with the writable cache. The resolved report remains unchanged.
+The writable cache fixed the staticcheck error. The rerun passed Go lint and reached Go race tests and benchmarks. I will continue to check the gate result.

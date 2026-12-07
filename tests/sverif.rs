@@ -379,6 +379,16 @@ use ricemath_cheb::{derivative, integral, series_add};
 
 type Res = Result<(), Error>;
 
+/// A small count as `f64`.
+fn fl(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
+
+/// A small count as a power.
+fn pw(n: usize) -> i32 {
+    i32::try_from(n).unwrap()
+}
+
 /// Small integers in -9..=9 from a linear congruential generator.
 fn ints(seed: &mut u64, n: usize) -> Vec<f64> {
     (0..n)
@@ -386,7 +396,7 @@ fn ints(seed: &mut u64, n: usize) -> Vec<f64> {
             *seed = seed
                 .wrapping_mul(6364136223846793005)
                 .wrapping_add(1442695040888963407);
-            ((*seed >> 33) % 19) as f64 - 9.0
+            fl(usize::try_from((*seed >> 33) % 19).unwrap()) - 9.0
         })
         .collect()
 }
@@ -417,7 +427,7 @@ fn mono_of_cheb(c: &[f64]) -> Vec<f64> {
                 next[j] -= prev[j];
             }
         }
-        prev = std::mem::replace(&mut cur, next);
+        prev = core::mem::replace(&mut cur, next);
     }
     out
 }
@@ -429,8 +439,8 @@ fn cheb_of_mono(a: &[f64]) -> Vec<f64> {
     for (k, &ak) in a.iter().enumerate() {
         let mut binom = 1.0f64;
         for j in 0..=k {
-            out[k.abs_diff(2 * j)] += ak * binom / 2f64.powi(k as i32);
-            binom = binom * (k - j) as f64 / (j + 1) as f64;
+            out[k.abs_diff(2 * j)] += ak * binom / 2f64.powi(pw(k));
+            binom = binom * fl(k - j) / fl(j + 1);
         }
     }
     out
@@ -665,7 +675,7 @@ fn primitive(m: &[f64], x: f64) -> f64 {
     let at = |x: f64| -> f64 {
         m.iter()
             .enumerate()
-            .map(|(j, &v)| v * (LCM / (j + 1) as f64) * x.powi(j as i32 + 1))
+            .map(|(j, &v)| v * (LCM / fl(j + 1)) * x.powi(pw(j) + 1))
             .sum()
     };
     (at(x) - at(-1.0)) / LCM
@@ -686,13 +696,9 @@ fn calculus<T: Float>() {
                 .iter()
                 .enumerate()
                 .skip(1)
-                .map(|(j, &v)| v * j as f64)
+                .map(|(j, &v)| v * fl(j))
                 .collect();
-            let ksq: f64 = c
-                .iter()
-                .enumerate()
-                .map(|(k, v)| (k * k) as f64 * v.abs())
-                .sum();
+            let ksq: f64 = c.iter().enumerate().map(|(k, v)| fl(k * k) * v.abs()).sum();
             let (unit_d, unit_i) = (e * (ksq + 1.0) / half, e * (abs_sum(&c) + 1.0) * half);
             let mut d = vec![T::ZERO; n];
             derivative(iv, &ct, &mut d).unwrap();
@@ -787,16 +793,16 @@ fn calculus<T: Float>() {
                     .iter()
                     .enumerate()
                     .skip(1)
-                    .map(|(j, &v)| v * j as f64)
+                    .map(|(j, &v)| v * fl(j))
                     .collect();
                 derivative_n(iv, &ct, order, &mut d2).unwrap();
-                let scale = half.powi(order as i32);
+                let scale = half.powi(pw(order));
                 for xu in [-0.5, 0.25, 0.875] {
                     let want = horner(&dm_n, xu) / scale;
                     let got = eval_series_on(iv, &d2, T::from_f64(mid + half * xu))
                         .unwrap()
                         .to_f64();
-                    let bound = 16.0 * e * (ksq * (n * n) as f64 + 1.0) / scale;
+                    let bound = 16.0 * e * (ksq * fl(n * n) + 1.0) / scale;
                     assert!(
                         (got - want).abs() <= bound,
                         "derivative_n n={n} order={order}"
@@ -909,29 +915,25 @@ fn quadrature<T: Float>() {
                 clenshaw_curtis_weights(&mut w).unwrap();
             }
             let node = |k: usize| -> f64 {
-                let pi = std::f64::consts::PI;
+                let pi = core::f64::consts::PI;
                 if first {
-                    -((2 * k + 1) as f64 * pi / (2 * n) as f64).cos()
+                    -(fl(2 * k + 1) * pi / fl(2 * n)).cos()
                 } else {
-                    -(k as f64 * pi / (n - 1) as f64).cos()
+                    -(fl(k) * pi / fl(n - 1)).cos()
                 }
             };
             let wabs: f64 = w.iter().map(|v| v.to_f64().abs()).sum();
             for j in 0..n {
-                let want = if j % 2 == 0 {
-                    2.0 / (j + 1) as f64
-                } else {
-                    0.0
-                };
-                let got: f64 = (0..n).map(|k| w[k].to_f64() * node(k).powi(j as i32)).sum();
-                let bound = 16.0 * e * n as f64 * wabs + 4.0 * e;
+                let want = if j % 2 == 0 { 2.0 / fl(j + 1) } else { 0.0 };
+                let got: f64 = (0..n).map(|k| w[k].to_f64() * node(k).powi(pw(j))).sum();
+                let bound = 16.0 * e * fl(n) * wabs + 4.0 * e;
                 assert!(
                     (got - want).abs() <= bound,
                     "moment n={n} first={first} j={j}: {got:e} vs {want:e}"
                 );
             }
             let sum: f64 = w.iter().map(|v| v.to_f64()).sum();
-            assert!((sum - 2.0).abs() <= 16.0 * e * n as f64 * wabs, "sum n={n}");
+            assert!((sum - 2.0).abs() <= 16.0 * e * fl(n) * wabs, "sum n={n}");
             for k in 0..n {
                 assert!(
                     (w[k].to_f64() - w[n - 1 - k].to_f64()).abs() <= 16.0 * e,
@@ -967,7 +969,7 @@ fn quadrature_fresh_f32() {
 fn cos_form(c: &[f64], theta: f64) -> f64 {
     c.iter()
         .enumerate()
-        .map(|(k, v)| v * (k as f64 * theta).cos())
+        .map(|(k, v)| v * (fl(k) * theta).cos())
         .sum()
 }
 
@@ -985,14 +987,14 @@ fn quotient_compose<T: Float>() {
         series_quotient(&tl::<T>(&a), &tl::<T>(&b), &mut q, &mut work).unwrap();
         series_compose(&tl::<T>(&f), &tl::<T>(&g), &mut c, &mut work).unwrap();
         for j in 0..n {
-            let theta = std::f64::consts::PI - j as f64 * std::f64::consts::PI / (n - 1) as f64;
+            let theta = core::f64::consts::PI - fl(j) * core::f64::consts::PI / fl(n - 1);
             let x = T::from_f64(theta.cos());
             let want_q = cos_form(&a, theta) / cos_form(&b, theta);
             let want_c = cos_form(&f, cos_form(&g, theta).acos());
             for (series, want, label) in [(&q, want_q, "quotient"), (&c, want_c, "compose")] {
                 let got = ricemath_cheb::eval_series(series, x).unwrap().to_f64();
                 let dscale = abs_sum(&series.iter().map(|v| v.to_f64()).collect::<Vec<_>>());
-                let bound = 16.0 * e * (want.abs() + dscale) * (n as f64).sqrt() + 8.0 * e;
+                let bound = 16.0 * e * (want.abs() + dscale) * (fl(n)).sqrt() + 8.0 * e;
                 assert!(
                     (got - want).abs() <= bound,
                     "{label} n={n} j={j}: {got:e} vs {want:e}"

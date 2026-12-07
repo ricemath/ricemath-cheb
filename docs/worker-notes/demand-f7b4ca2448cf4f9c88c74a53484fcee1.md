@@ -1,0 +1,4 @@
+# demand-f7b4ca2448cf4f9c88c74a53484fcee1
+Plan: fix clippy errors in capi/tests/replay.rs (too_many_lines, unwrap, neg cmp, indexing) so tools/gate.sh is GREEN.
+Why: review found gate exits 101 on capi replay test compile under clippy -D.
+No library code change; keep O assertions of the 16 names.

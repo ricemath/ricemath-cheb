@@ -7,17 +7,15 @@ import ast
 import inspect
 import os
 import re
-import struct
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 import ricemath_cheb as rc
+from test_replay import Row, compare_row, sample_rows
 
 ROOT = Path(__file__).resolve().parents[2]
-RESULTS = os.environ.get("RICEMATH_CHEB_RESULTS")
-SIZE = {"f64": "<d", "f32": "<f"}
 ROUTINES = {
     "chebyshev_points_first",
     "chebyshev_points_second",
@@ -32,82 +30,25 @@ ROUTINES = {
 }
 
 
-def _rows() -> list[tuple[str, str, list[float], list[float]]]:
-    """Two successful rows of each routine and precision.
-
-    The file is one run of the Rust functions (`fixture_results`): the arguments and the
-    results are hex bit patterns of f64 values. A value of an f32 row is an exact f32 value.
-    """
-    if not RESULTS:
-        return []
-    taken: dict[tuple[str, str], int] = {}
-    rows = []
-    for line in Path(RESULTS).read_text().splitlines():
-        fields = line.split("\t")
-        if fields[0] != "R" or fields[2] not in ROUTINES or fields[6] != "0":
-            continue
-        key = (fields[1], fields[2])
-        if taken.get(key, 0) < 2:
-            taken[key] = taken.get(key, 0) + 1
-            numbers = [
-                [struct.unpack(">d", bytes.fromhex(h))[0] for h in field.split(",") if h]
-                for field in (fields[5], fields[7])
-            ]
-            rows.append((fields[1], fields[2], numbers[0], numbers[1]))
-    return rows
-
-
-def _call(name: str, args: list[float]) -> list[float]:
-    """Call the function with the arguments of a result row. Return its output values."""
-    n = int(args[0]) if args else 0
-    match name.removesuffix("_f32"):
-        case "chebyshev_points_first" | "chebyshev_points_second":
-            out = [0.0] * n
-            getattr(rc, name)(out)
-        case "eval_series":
-            return [getattr(rc, name)(args[1:], args[0])]
-        case "eval_series_on":
-            return [getattr(rc, name)(tuple(args[:2]), args[3:], args[2])]
-        case "definite_integral":
-            return [getattr(rc, name)(tuple(args[:2]), args[2:])]
-        case "derivative" | "integral":
-            out = [0.0] * (len(args) - 2 + name.startswith("integral"))
-            getattr(rc, name)(tuple(args[:2]), args[2:], out)
-        case "series_add":
-            a, b = args[1 : 1 + n], args[1 + n :]
-            out = [0.0] * max(len(a), len(b))
-            getattr(rc, name)(a, b, out)
-        case "series_multiply":
-            m = int(args[1])
-            out = [0.0] * n
-            getattr(rc, name)(args[2 : 2 + m], args[2 + m :], out)
-        case _:
-            re, im = [0.0] * n, [0.0] * n
-            getattr(rc, name)(args[1:], n, re, im)
-            out = re + im
-    return out
-
-
-@pytest.mark.parametrize(
-    ("kind", "routine", "args", "expected"),
-    _rows(),
-    ids=lambda v: v if isinstance(v, str) else "",
-)
-def test_bits_of_rust_core(
-    kind: str, routine: str, args: list[float], expected: list[float]
-) -> None:
-    """Given a result row of the Rust core, when the function runs, then the bits are equal."""
-    name = routine + ("_f32" if kind == "f32" else "")
-    packed = SIZE[kind]
-    got = [struct.pack(packed, v) for v in _call(name, args)]
-    assert got == [struct.pack(packed, v) for v in expected]
+@pytest.mark.parametrize("row", sample_rows(ROUTINES), ids=lambda row: f"{row.kind}-{row.name}")
+def test_bits_of_rust_core(row: Row) -> None:
+    """Given a Rust result row, when replayed, then the result bits and count agree."""
+    compare_row(row)
 
 
 # The status, name and position that the C library gives for each input.
 ERRORS = [
     (rc.series_add, ([], [1.0], [0.0]), rc.EmptySliceError, ValueError, 261, "a", 0),
     (rc.chebyshev_points_first, ([],), rc.EmptySliceError, ValueError, 261, "out", 0),
-    (rc.eval_series, ([1.0], float("nan")), rc.InvalidInputError, ValueError, 513, "x", 1),
+    (
+        rc.eval_series,
+        ([1.0], float("nan")),
+        rc.InvalidInputError,
+        ValueError,
+        513,
+        "x",
+        1,
+    ),
     (
         rc.derivative,
         ((1.0, 0.0), [1.0, 2.0], [0.0, 0.0]),
@@ -154,7 +95,11 @@ def test_number_fields_follow_the_set_mask() -> None:
     """Given a length error, then expected and found are set and index is None."""
     with pytest.raises(rc.LengthMismatchError) as caught:
         rc.hessenberg_eigenvalues([1.0, 2.0, 3.0], 2, [0.0] * 2, [0.0] * 2)
-    assert (caught.value.expected, caught.value.found, caught.value.index) == (4, 3, None)
+    assert (caught.value.expected, caught.value.found, caught.value.index) == (
+        4,
+        3,
+        None,
+    )
 
 
 def test_stub_names_and_parameters_match() -> None:

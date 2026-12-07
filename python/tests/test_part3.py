@@ -11,18 +11,8 @@ import ricemath_cheb as rc
 from ricemath_cheb._errors import check
 from ricemath_cheb._native import Detail
 
-NAMES = (
-    "series_multiply_x",
-    "series_from_monomial",
-    "series_to_monomial",
-    "derivative_at",
-)
-NAMES += (
-    "derivative_n",
-    "integral_between",
-    "clenshaw_curtis_weights",
-    "fejer_weights",
-)
+NAMES = ("series_multiply_x", "series_from_monomial", "series_to_monomial", "derivative_at")
+NAMES += ("derivative_n", "integral_between", "clenshaw_curtis_weights", "fejer_weights")
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])
@@ -78,13 +68,7 @@ def test_extension_oracles(suffix: str) -> None:
             out = [0.0] * len(args[1])
             f(*args, int(r[6]), out)
         else:
-            out = [
-                f(
-                    *args,
-                    float(r[4]),
-                    *([float(r[5])] if r[0] == "integral_between" else []),
-                )
-            ]
+            out = [f(*args, float(r[4]), *([float(r[5])] if r[0] == "integral_between" else []))]
         _close(out, _numbers(r[7]), [float(r[9]) * float(r[10])] * len(out))
         counts[r[0]] += 1
     for r in _rows("quad_weights", suffix):
@@ -134,12 +118,7 @@ def test_six_reachable_error_categories(suffix: str) -> None:
         ("eval_series", ([1.0], float("nan")), rc.InvalidInputError, "x"),
         ("chebyshev_points_first", ([0.0] * 4098,), rc.TooLargeError, "out"),
         ("values_to_coeffs", ([1.0, 2.0], [0.0]), rc.LengthMismatchError, "coeffs"),
-        (
-            "from_fn",
-            (lambda x: x, (-1.0, 1.0), [0.0] * 2, [0.0]),
-            rc.SliceTooShortError,
-            "work",
-        ),
+        ("from_fn", (lambda x: x, (-1.0, 1.0), [0.0] * 2, [0.0]), rc.SliceTooShortError, "work"),
         ("eval_series", ([], 0.0), rc.EmptySliceError, "coeffs"),
         (
             "from_fn_adaptive",
@@ -157,13 +136,8 @@ def test_six_reachable_error_categories(suffix: str) -> None:
 
 def test_boundary_error_decoding() -> None:
     """Given synthetic boundary details, decoding preserves the category and all marked fields."""
-    for kind, category in (
-        (7, rc.NullPointerError),
-        (8, rc.PanicError),
-        (9, rc.UnknownError),
-    ):
-        detail = Detail()
-        detail.set = 31
+    for kind, category in ((7, rc.NullPointerError), (8, rc.PanicError), (9, rc.UnknownError)):
+        detail = Detail(set=31)
         detail.expected, detail.found, detail.index = 7, 3, 2
         detail.expected_value, detail.found_value = 1.25, -0.5
         detail.field, detail.reason = b"out", b"synthetic boundary detail"

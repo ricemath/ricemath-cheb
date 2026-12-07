@@ -330,6 +330,22 @@ python3 -c 'import setuptools, wheel' 2>/dev/null || fail "required Python packa
   grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
 }
 
+step "Python: pyo3 package (python/pyo3): outside the root workspace, fmt, build, clippy, error class tests"
+PYO3_TOML=python/pyo3/Cargo.toml
+cargo metadata --offline --locked --no-deps --format-version 1 | python3 -I -c '
+import json, sys
+names = [p["name"] for p in json.load(sys.stdin)["packages"]]
+if "pyrmcheb-pyo3" in names:
+    raise SystemExit("the root workspace includes python/pyo3: " + " ".join(names))
+'
+cargo fmt --manifest-path "$PYO3_TOML" --check
+cargo build --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3
+cargo clippy --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3 --all-targets -- -D warnings
+cargo build --offline --locked $J --release -p ricemath-cheb-capi
+env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+  RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
+  timeout 60 python3 python/tests/test_pyo3_errors.py
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 

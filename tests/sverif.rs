@@ -1437,3 +1437,383 @@ fn adaptive_construction_f64() {
 fn adaptive_construction_f32() {
     adaptive::<f32>();
 }
+
+// ---- F1a and F1b: eigenvalues, roots and extrema (D1.8, D1.14, D2.9, D2.10, D2.15, D3.15 to D3.21,
+// D3.24, D4.10, D4.11, D4.14). Expected values come from the definitions (cos formula, triangular
+// diagonals, closed forms), never from the crate. No fixture value is typed.
+
+use ricemath_cheb::{MAX_ORDER, hessenberg_eigenvalues, roots, roots::series_extrema};
+
+fn ep<T: Float>() -> f64 {
+    T::EPSILON.to_f64()
+}
+
+fn tv<T: Float>(v: &[f64]) -> Vec<T> {
+    v.iter().map(|x| T::from_f64(*x)).collect()
+}
+
+fn unit<T: Float>() -> Interval<T> {
+    Interval::new(-T::ONE, T::ONE).unwrap()
+}
+
+fn tn_coeffs<T: Float>(n: usize) -> Vec<T> {
+    let mut c = vec![T::ZERO; n + 1];
+    c[n] = T::ONE;
+    c
+}
+
+/// Given both float types, when the calls are named with the spec signatures, then they compile.
+#[test]
+fn eigen_roots_extrema_signatures_match_the_specs() {
+    type EigFn<T> = fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>;
+    type RootsFn<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error>;
+    type ExtFn<T> = fn(Interval<T>, &[T], &mut [T]) -> Result<[T; 4], Error>;
+    fn check<T: Float>() {
+        let _: EigFn<T> = hessenberg_eigenvalues::<T>;
+        let _: RootsFn<T> = roots::<T>;
+        let _: ExtFn<T> = series_extrema::<T>;
+    }
+    check::<f64>();
+    check::<f32>();
+}
+
+fn tn_roots<T: Float>() {
+    let k = 64.0 * ep::<T>();
+    for (a, b) in [(-1.0, 1.0), (2.0, 5.0), (-30.0, -29.0)] {
+        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
+        for n in 2..=14usize {
+            let c = tn_coeffs::<T>(n);
+            let mut out = vec![T::ZERO; n];
+            let mut work = vec![T::ZERO; n * n + 2 * n];
+            let cnt = roots(iv, &c, &mut out, &mut work).unwrap();
+            assert_eq!(cnt, n, "count n={n}");
+            let (ra, rb) = (iv.a().to_f64(), iv.b().to_f64());
+            for j in 0..n {
+                // Rising order: the j-th smallest root has the (n-1-j)-th cosine angle.
+                let ang = fl(2 * (n - 1 - j) + 1) * core::f64::consts::PI / fl(2 * n);
+                let want = f64::midpoint(ra, rb) + (rb - ra) / 2.0 * ang.cos();
+                let got = out[j].to_f64();
+                assert!(
+                    (got - want).abs() <= k * (ra.abs().max(rb.abs()) + 1.0),
+                    "n={n} j={j}"
+                );
+                if j > 0 {
+                    assert!(out[j - 1] <= out[j], "rising n={n}");
+                }
+            }
+        }
+    }
+}
+
+/// Given `T_n` series on three intervals, when roots runs, then count, order and cos positions hold.
+#[test]
+fn roots_chebyshev_cos_f64() {
+    tn_roots::<f64>();
+}
+
+#[test]
+fn roots_chebyshev_cos_f32() {
+    tn_roots::<f32>();
+}
+
+fn constructed_roots<T: Float>() {
+    // (x - p)(x - q)(x - r) in the T basis: x = T1, x^2 = (T0 + T2)/2, x^3 = (3 T1 + T3)/4.
+    let k = 1000.0 * ep::<T>();
+    for set in [[-0.7, 0.1, 0.55], [-0.9, -0.2, 0.8], [0.3, 0.4, 0.95]] {
+        let [p, q, r] = set;
+        let s1 = p + q + r;
+        let s2 = p * q + p * r + q * r;
+        let s3 = p * q * r;
+        let c = tv::<T>(&[-s1 / 2.0 - s3, 0.75 + s2, -s1 / 2.0, 0.25]);
+        let mut out = [T::ZERO; 3];
+        let mut work = [T::ZERO; 15];
+        let cnt = roots(unit(), &c, &mut out, &mut work).unwrap();
+        assert_eq!(cnt, 3);
+        let mut want = set;
+        want.sort_by(f64::total_cmp);
+        for j in 0..3 {
+            assert!((out[j].to_f64() - want[j]).abs() <= k, "set {set:?} j={j}");
+        }
+    }
+}
+
+#[test]
+fn roots_constructed_simple_f64() {
+    constructed_roots::<f64>();
+}
+
+#[test]
+fn roots_constructed_simple_f32() {
+    constructed_roots::<f32>();
+}
+
+fn trimming<T: Float>() {
+    let e = ep::<T>();
+    let mut out = [T::ZERO; 3];
+    // c2 = eps * max |c| is not strictly greater: trimmed to degree 1, closed form, work of 3 is enough.
+    let at = tv::<T>(&[0.5, 1.0, e]);
+    let mut w3 = [T::ZERO; 3];
+    assert_eq!(roots(unit(), &at, &mut out, &mut w3).unwrap(), 1);
+    assert_eq!(out[0].to_f64(), -0.5);
+    // Above the threshold the degree stays 2 and the work needs 8 values.
+    let above = tv::<T>(&[0.5, 1.0, 4.0 * e]);
+    assert!(matches!(
+        roots(unit(), &above, &mut out, &mut w3),
+        Err(Error::SliceTooShort { name: "work", .. })
+    ));
+    let mut w8 = [T::ZERO; 8];
+    assert_eq!(roots(unit(), &above, &mut out, &mut w8).unwrap(), 1);
+    // A nonzero constant has no root; a zero series is an error; an empty slice is an error.
+    assert_eq!(
+        roots(unit(), &tv::<T>(&[2.0]), &mut out, &mut w3).unwrap(),
+        0
+    );
+    assert!(matches!(
+        roots(unit(), &tv::<T>(&[0.0, 0.0]), &mut out, &mut w3),
+        Err(Error::InvalidInput { name: "coeffs", .. })
+    ));
+    assert!(matches!(
+        roots(unit(), &[], &mut out, &mut w3),
+        Err(Error::EmptySlice { .. })
+    ));
+    assert!(roots(unit(), &tv::<T>(&[1.0, f64::NAN]), &mut out, &mut w3).is_err());
+    // Output one short.
+    let mut none: [T; 0] = [];
+    assert!(matches!(
+        roots(unit(), &tv::<T>(&[0.5, 1.0]), &mut none, &mut w3),
+        Err(Error::SliceTooShort { name: "out", .. })
+    ));
+}
+
+#[test]
+fn roots_trimming_and_arguments_f64() {
+    trimming::<f64>();
+}
+
+#[test]
+fn roots_trimming_and_arguments_f32() {
+    trimming::<f32>();
+}
+
+fn filtering<T: Float>() {
+    let tau = 8.0 * ep::<T>().sqrt();
+    let mut out = [T::ZERO; 2];
+    let mut work = [T::ZERO; 8];
+    // (x - r)(x + 0.3) = x^2 + (0.3 - r) x - 0.3 r; x^2 = (T0 + T2)/2.
+    for r in [
+        1.0 + tau / 4.0,
+        1.0 + 4.0 * tau,
+        -1.0 - tau / 4.0,
+        -1.0 - 4.0 * tau,
+    ] {
+        let c = tv::<T>(&[-0.3 * r + 0.5, 0.3 - r, 0.5]);
+        let cnt = roots(unit(), &c, &mut out, &mut work).unwrap();
+        if r.abs() > 1.0 + tau {
+            assert_eq!(cnt, 1, "outside by 4 tau is dropped, r={r}");
+            assert!((out[0].to_f64() + 0.3).abs() < 1e3 * ep::<T>());
+        } else {
+            assert_eq!(cnt, 2, "outside by tau/4 is kept, r={r}");
+            let kept = if r > 0.0 { out[1] } else { out[0] };
+            assert_eq!(kept.to_f64(), r.signum(), "clamped to the end");
+        }
+    }
+    // A complex pair 0.3 +- i b with b far above tau is dropped.
+    let b = 10.0 * tau;
+    let c = tv::<T>(&[0.09 + b * b + 0.5, -0.6, 0.5]);
+    assert_eq!(roots(unit(), &c, &mut out, &mut work).unwrap(), 0);
+}
+
+#[test]
+fn roots_filter_thresholds_f64() {
+    filtering::<f64>();
+}
+
+#[test]
+fn roots_filter_thresholds_f32() {
+    filtering::<f32>();
+}
+
+/// Given length N and trimmed degree d, when roots runs at d = 256 and 257, then 257 is `TooLarge`.
+#[test]
+fn roots_degree_limit() {
+    let d = MAX_ORDER;
+    let mut out = vec![0.0_f64; d + 1];
+    let mut work = vec![0.0_f64; (d + 1) * (d + 1) + 2 * (d + 1)];
+    let ok = roots(unit(), &tn_coeffs::<f64>(d), &mut out, &mut work);
+    assert!(
+        !matches!(ok, Err(Error::TooLarge { .. })),
+        "d=256 accepted: {ok:?}"
+    );
+    assert!(matches!(
+        roots(unit(), &tn_coeffs::<f64>(d + 1), &mut out, &mut work),
+        Err(Error::TooLarge { .. })
+    ));
+    // Length 300 with trimmed degree 2 is fine.
+    let mut c = vec![0.0_f64; 300];
+    c[2] = 1.0;
+    c[299] = 1e-30;
+    assert_eq!(roots(unit(), &c, &mut out, &mut work).unwrap(), 2);
+}
+
+fn eigen_cases<T: Float>() {
+    let k = 100.0 * ep::<T>();
+    // Upper triangular: the spectrum is the diagonal; entries below the band must not change it.
+    let diag = [0.5, -2.0, 3.0, 1.25];
+    let n = 4;
+    let mut h = vec![T::ZERO; n * n];
+    for i in 0..n {
+        h[i * n + i] = T::from_f64(diag[i]);
+        for j in i + 1..n {
+            h[i * n + j] = T::from_f64(0.1 * fl(i + j));
+        }
+    }
+    let base = h.clone();
+    h[2 * n] = T::from_f64(7.0);
+    h[3 * n] = T::from_f64(-9.0);
+    h[3 * n + 1] = T::from_f64(4.0);
+    let (mut re, mut im) = ([T::ZERO; 4], [T::ZERO; 4]);
+    hessenberg_eigenvalues(&mut h, n, &mut re, &mut im).unwrap();
+    let mut want = diag;
+    want.sort_by(f64::total_cmp);
+    for i in 0..n {
+        assert!(
+            (re[i].to_f64() - want[i]).abs() <= k && im[i] == T::ZERO,
+            "triangular {i}"
+        );
+    }
+    let mut h2 = base;
+    let (mut re2, mut im2) = ([T::ZERO; 4], [T::ZERO; 4]);
+    hessenberg_eigenvalues(&mut h2, n, &mut re2, &mut im2).unwrap();
+    assert!(re == re2 && im == im2, "entries below the band are unused");
+    // n = 1.
+    let (mut r1, mut i1) = ([T::ZERO], [T::ZERO]);
+    hessenberg_eigenvalues(&mut [T::from_f64(-4.5)], 1, &mut r1, &mut i1).unwrap();
+    assert!((r1[0].to_f64() + 4.5).abs() <= k && i1[0] == T::ZERO);
+    // A block a +- i b plus a real eigenvalue -1: trace, order and conjugate pair.
+    let (a, b) = (0.75, 1.5);
+    let mut m = tv::<T>(&[a, -b, 0.2, b, a, 0.3, 0.0, 0.0, -1.0]);
+    let (mut r3, mut i3) = ([T::ZERO; 3], [T::ZERO; 3]);
+    hessenberg_eigenvalues(&mut m, 3, &mut r3, &mut i3).unwrap();
+    let sum: f64 = r3.iter().map(|x| x.to_f64()).sum();
+    assert!((sum - (2.0 * a - 1.0)).abs() <= k, "trace");
+    let pairs: Vec<(f64, f64)> = (0..3).map(|i| (r3[i].to_f64(), i3[i].to_f64())).collect();
+    for w in pairs.windows(2) {
+        let ord = w[0].0.total_cmp(&w[1].0).then(w[0].1.total_cmp(&w[1].1));
+        assert!(ord.is_le(), "sorted");
+    }
+    let cx: Vec<_> = pairs.iter().filter(|p| p.1.abs() > 0.5).collect();
+    assert_eq!(cx.len(), 2);
+    assert!((cx[0].0 - a).abs() <= k && (cx[1].0 - a).abs() <= k);
+    assert!(
+        (cx[0].1 + cx[1].1).abs() <= k && (cx[1].1.abs() - b).abs() <= k,
+        "pair"
+    );
+    eigen_arguments::<T>();
+}
+
+fn eigen_arguments<T: Float>() {
+    let mut z = [T::ZERO; 1];
+    assert!(matches!(
+        hessenberg_eigenvalues(&mut [T::ZERO; 1], 0, &mut z, &mut [T::ZERO; 1]),
+        Err(Error::EmptySlice { .. })
+    ));
+    let big = MAX_ORDER + 1;
+    let mut hb = vec![T::ZERO; big * big];
+    let (mut rb, mut ib) = (vec![T::ZERO; big], vec![T::ZERO; big]);
+    assert!(matches!(
+        hessenberg_eigenvalues(&mut hb, big, &mut rb, &mut ib),
+        Err(Error::TooLarge { .. })
+    ));
+    let mut h3 = [T::ZERO; 9];
+    let (mut s, mut t) = ([T::ZERO; 3], [T::ZERO; 3]);
+    assert!(hessenberg_eigenvalues(&mut h3[..8], 3, &mut s, &mut t).is_err());
+    assert!(hessenberg_eigenvalues(&mut h3, 3, &mut s[..2], &mut t).is_err());
+    assert!(hessenberg_eigenvalues(&mut h3, 3, &mut s, &mut t[..2]).is_err());
+    h3[1] = T::from_f64(f64::NAN);
+    assert!(hessenberg_eigenvalues(&mut h3, 3, &mut s, &mut t).is_err());
+    h3[1] = T::ZERO;
+    h3[6] = T::from_f64(f64::NAN);
+    assert!(hessenberg_eigenvalues(&mut h3, 3, &mut s, &mut t).is_ok());
+}
+
+#[test]
+fn eigen_fresh_spectra_f64() {
+    eigen_cases::<f64>();
+}
+
+#[test]
+fn eigen_fresh_spectra_f32() {
+    eigen_cases::<f32>();
+}
+
+fn extrema_cases<T: Float>() {
+    let k = 64.0 * ep::<T>();
+    let iv = Interval::new(T::from_f64(2.0), T::from_f64(5.0)).unwrap();
+    // T_2 on [2, 5]: minimum -1 at 3.5, maximum 1 at both ends; the smallest coordinate wins.
+    // Result order: [x of min, min, x of max, max].
+    let c = tn_coeffs::<T>(2);
+    let mut work = [T::ZERO; 11];
+    let r = series_extrema(iv, &c, &mut work).unwrap();
+    assert!((r[0].to_f64() - 3.5).abs() <= k * 5.0 && (r[1].to_f64() + 1.0).abs() <= k);
+    assert!((r[3].to_f64() - 1.0).abs() <= k);
+    let fa = eval_series_on(iv, &c, iv.a()).unwrap();
+    let fb = eval_series_on(iv, &c, iv.b()).unwrap();
+    if fa == fb {
+        assert_eq!(r[2], iv.a(), "tie: smallest coordinate");
+    }
+    // T_3 on [-1, 1]: min -1 at -1 or 0.5, max 1 at -0.5 or 1.
+    let c3 = tn_coeffs::<T>(3);
+    let mut w3 = [T::ZERO; 4 + 9 + 6];
+    let r = series_extrema(unit(), &c3, &mut w3).unwrap();
+    assert!((r[1].to_f64() + 1.0).abs() <= k && (r[3].to_f64() - 1.0).abs() <= k);
+    let (xm, xx) = (r[0].to_f64(), r[2].to_f64());
+    assert!(
+        (xm + 1.0).abs() <= 1e3 * k || (xm - 0.5).abs() <= 1e3 * k,
+        "xmin {xm}"
+    );
+    assert!(
+        (xx + 0.5).abs() <= 1e3 * k || (xx - 1.0).abs() <= 1e3 * k,
+        "xmax {xx}"
+    );
+    // Zero series and a constant series.
+    let mut w = [T::ZERO; 3];
+    let r = series_extrema(iv, &tv::<T>(&[0.0, 0.0, 0.0]), &mut w).unwrap();
+    assert!(r[0] == iv.a() && r[2] == iv.a() && r[1] == T::ZERO && r[3] == T::ZERO);
+    let r = series_extrema(iv, &tv::<T>(&[3.0]), &mut w).unwrap();
+    assert!(r[1] == r[3] && (r[1].to_f64() - 3.0).abs() <= k);
+    // Work one short for T_2 (n + d d + 2 d = 3 + 4 + 4 = 11).
+    let mut short = [T::ZERO; 10];
+    assert!(matches!(
+        series_extrema(iv, &c, &mut short),
+        Err(Error::SliceTooShort { name: "work", .. })
+    ));
+    assert!(series_extrema(iv, &tv::<T>(&[1.0, f64::NAN]), &mut w).is_err());
+    // Enclosure of 201 dense samples for a fixed pseudo-random series of degree 6.
+    let mut s = 12345u32;
+    let cs: Vec<T> = (0..7)
+        .map(|_| {
+            s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            T::from_f64(f64::from(s >> 8) / f64::from(1u32 << 23) - 1.0)
+        })
+        .collect();
+    let mut w = vec![T::ZERO; 7 + 36 + 12];
+    let r = series_extrema(iv, &cs, &mut w).unwrap();
+    for i in 0..=200 {
+        let x = iv.a().to_f64() + 3.0 * f64::from(i) / 200.0;
+        let y = eval_series_on(iv, &cs, T::from_f64(x)).unwrap().to_f64();
+        assert!(
+            y >= r[1].to_f64() - 1e3 * k && y <= r[3].to_f64() + 1e3 * k,
+            "sample {i}"
+        );
+    }
+}
+
+#[test]
+fn extrema_fresh_f64() {
+    extrema_cases::<f64>();
+}
+
+#[test]
+fn extrema_fresh_f32() {
+    extrema_cases::<f32>();
+}

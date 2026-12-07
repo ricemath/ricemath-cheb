@@ -108,7 +108,7 @@ def test_shared_fresh_oracle(suffix: str) -> None:
         bound = 4 * eps if points else 16 * eps * float(r[9])
         assert abs(got - float(r[8])) <= bound, line
         count += 1
-    assert count == 152
+    assert count == 143
 
 
 @pytest.mark.parametrize("suffix", ["", "_f32"])

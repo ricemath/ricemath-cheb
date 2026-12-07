@@ -37,7 +37,7 @@ fn replay<T: Float>() {
     let e = eps::<T>();
     let mut failures = Vec::new();
     let rows = fresh::<T>();
-    assert_eq!(rows.len(), 152, "shared stream count per precision");
+    assert_eq!(rows.len(), 143, "shared stream count per precision");
     assert!(rows.iter().all(|r| r.len() == 11));
     for r in &rows {
         let n: usize = r[2].parse().unwrap();
@@ -329,7 +329,6 @@ fn check_followups(grade: &str, followups: &str) {
 
 /// Given fresh rows, when compared with fixtures, then no row reuses all its numbers.
 #[test]
-#[ignore = "F2: 18 fresh point rows reuse numbers from existing fixture rows"]
 fn fresh_rows_do_not_reuse_fixture_rows() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let numbers = |line: &str| -> Vec<f64> {

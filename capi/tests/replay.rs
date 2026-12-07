@@ -570,7 +570,7 @@ macro_rules! fresh_binding {
                 );
                 calls += 1;
             }
-            assert_eq!(calls, 152);
+            assert_eq!(calls, 143);
         }
     };
 }

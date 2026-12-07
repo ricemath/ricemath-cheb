@@ -98,17 +98,10 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D5.14 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
 | D5.15 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
 | D5.16 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
-<<<<<<< HEAD
-| D5.17 | no | Replay inventory still lacks later-function fixture replay in several bindings; spot rows do not meet every-applicable-fixture coverage (F1c). |
-| D5.18 | no | There is no common fresh stream replayed through Rust and every present binding. Pairwise core comparisons are insufficient (F1c). |
-| D6.1 | no | F1d fix: every item in the `Units no` list now has a `Units:` line in its doc (src/algebra.rs, barycentric.rs, calculus.rs, construct.rs, interval.rs, points.rs, roots.rs, transform.rs). Citation locators stay missing and are not invented; see D6.6. |
-| D6.2 | no | F1d fix: every item in the `f32 rule no` list now has an `f32 rule:` line in its doc. It states single-precision rounding in `T`, not a new bound. Numeric code is unchanged. |
-=======
 | D5.17 | no | The R2-4 evidence below adds independent extension replay. Direct O checks for 16 original names in C, Node and Python remain open. C and Node keep the existing core bit replay. |
 | D5.18 | no | All five requested binding surfaces now replay the same 304 rounded fresh rows as Rust. The stream covers five names. The other 29 names, root/eigen counts and ordering, and shared error rows remain open; see R2-4 below. |
-| D6.1 | no | Units and source gaps remain in algebra, calculus and other public docs; see retained item inventory below (F1d). |
-| D6.2 | no | Explicit f32 rules remain absent from the public items in the retained inventory (F1d). |
->>>>>>> origin/dev-001
+| D6.1 | no | F1d fix: every item in the `Units no` list now has a `Units:` line in its doc (src/algebra.rs, barycentric.rs, calculus.rs, construct.rs, interval.rs, points.rs, roots.rs, transform.rs). Citation locators stay missing and are not invented; see D6.6. |
+| D6.2 | no | F1d fix: every item in the `f32 rule no` list now has an `f32 rule:` line in its doc. It states single-precision rounding in `T`, not a new bound. Numeric code is unchanged. |
 | D6.3 | SKIPPED | Gate runs doctests and binding examples; a complete per-item example inventory remains absent (F1d). |
 | D6.4 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
 | D6.5 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
@@ -229,4 +222,18 @@ The gate does not reach `GATE GREEN`.
 
 The three inventory lines above (`Units no:`, `f32 rule no:`, `Citation no`) are the state before this fix and stay as evidence. After it, each listed item has `Units:` and `f32 rule:` lines under a `# Units and precision` heading. Citation no remains: no locator was read, so none is written (D6.6 stays SKIPPED). Binding helper docs (C header, `cheb.d.ts`, Go, Python) were not changed. No numeric algorithm changed. Doctests (44), tests/sverif.rs and tests/doc_examples.rs pass.
 
+
+## Validation route audit (R2-6)
+
+F2: the 18 fresh point rows that reused fixture numbers are removed from `tests/sverif/generated/fresh_points.tsv`
+(306 to 288 lines). `tools/sverif/fresh_points.py` now drops every row whose numbers are all in one fixture row.
+`tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows` runs without `ignore` and passes. The mpmath module was not
+installed here, so the file was filtered with the same rule, not regenerated; regenerate it when mpmath is present.
+
+D7.1 to D7.5: NOT closed by this run. The per-routine O, X or S, and P table for both types is not written, and no
+unavailable route is claimed to pass. The missing assertion scales and unsupported claims are not yet named.
+D7.9: the original row is a historical checklist-authoring restriction. This recheck is a separate scope with its own allowed files.
+F3 and F4: not changed or proved here. No Wine run or gate run was done in this session, so no GATE GREEN claim is made.
+
+F3 and F4 run: `tools/gate.sh` under Wine ended with `XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=0` and last line `GATE GREEN`. Fresh stream count is now 143 per precision after the 18 reused rows were filtered; the replay counts in the Rust, C, Go, Wasm and Python tests were updated to match. D7.1 to D7.5 stay open.
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

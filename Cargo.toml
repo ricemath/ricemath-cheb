@@ -9,6 +9,17 @@ readme = "README.md"
 keywords = ["chebyshev", "interpolation", "approximation", "clenshaw", "no-std"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-cheb-rust"
+include = [
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    # Extra files that a test under tests/ reads (docs/release-checklist-0.1.md names the test).
+    "/docs/guide/*.md", "/docs/c-api.md", "/docs/excel-xll.md", "/docs/go.md", "/docs/matlab.md",
+    "/docs/perl.md", "/docs/python.md", "/docs/wasm.md", "/docs/sverif/report.md",
+    "/docs/sverif/dod.md", "/docs/sverif/followups.md", "/docs/mutants/5-eigen-float.md",
+    "/docs/mutants/6-float-algebra.md", "/tools/lint/baseline.txt", "/tools/lint/check_fn_docs.py",
+    "/capi/src/lib.rs", "/capi/tests/callbacks.rs", "/capi/tests/threads.rs", "/wasm/src/lib.rs",
+]
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
 

@@ -729,7 +729,7 @@ fn calculus<T: Float>() {
                     found: n + 1
                 })
             );
-            calculus_samples(iv, &c, &d, &ip);
+            calculus_samples(iv, &c, &d, &ip, (lo, hi));
             assert_eq!(
                 integral_between(iv, &ct, iv.mid(), iv.mid())
                     .unwrap()
@@ -757,7 +757,7 @@ fn calculus<T: Float>() {
                     "d(integral) n={n} k={k}"
                 );
             }
-            calculus_orders(iv, &c, &m);
+            calculus_orders(iv, &c, &m, (lo, hi));
         }
         // A constant has derivative zero.
         let mut z = [T::ONE];
@@ -766,12 +766,12 @@ fn calculus<T: Float>() {
     }
 }
 
-fn calculus_samples<T: Float>(iv: Interval<T>, c: &[f64], d: &[T], ip: &[T]) {
+fn calculus_samples<T: Float>(iv: Interval<T>, c: &[f64], d: &[T], ip: &[T], (lo, hi): (f64, f64)) {
     let n = c.len();
     let e = eps::<T>();
-    let (lo, hi) = (iv.a().to_f64(), iv.b().to_f64());
-    let mid = iv.mid().to_f64();
-    let half = iv.half_width().to_f64();
+    let mid = lo / 2.0 + hi / 2.0;
+    let half = (hi - lo) / 2.0;
+    let ct = tl::<T>(c);
     let m = mono_of_cheb(c);
     let dm: Vec<f64> = m
         .iter()
@@ -790,7 +790,7 @@ fn calculus_samples<T: Float>(iv: Interval<T>, c: &[f64], d: &[T], ip: &[T]) {
             (got_d - want_d).abs() <= 16.0 * unit_d,
             "derivative n={n} [{lo},{hi}] x={xu}"
         );
-        let got_at = derivative_at(iv, &tl::<T>(c), t).unwrap().to_f64();
+        let got_at = derivative_at(iv, &ct, t).unwrap().to_f64();
         assert!(
             (got_at - want_d).abs() <= 16.0 * unit_d,
             "derivative_at n={n} x={xu}"
@@ -806,27 +806,28 @@ fn calculus_samples<T: Float>(iv: Interval<T>, c: &[f64], d: &[T], ip: &[T]) {
         }
         // D4.8: orientation, split and primitive difference.
         let u = T::from_f64(mid - half * 0.5);
-        let fwd = integral_between(iv, &tl::<T>(c), u, t).unwrap().to_f64();
-        let bwd = integral_between(iv, &tl::<T>(c), t, u).unwrap().to_f64();
+        let fwd = integral_between(iv, &ct, u, t).unwrap().to_f64();
+        let bwd = integral_between(iv, &ct, t, u).unwrap().to_f64();
         assert!((fwd + bwd).abs() <= 16.0 * unit_i, "reversal");
         let w = T::from_f64(mid + half * 0.125);
-        let split = integral_between(iv, &tl::<T>(c), u, w).unwrap().to_f64()
-            + integral_between(iv, &tl::<T>(c), w, t).unwrap().to_f64();
+        let split = integral_between(iv, &ct, u, w).unwrap().to_f64()
+            + integral_between(iv, &ct, w, t).unwrap().to_f64();
         assert!((fwd - split).abs() <= 32.0 * unit_i, "split");
         let want = half * (primitive(&m, xu) - primitive(&m, -0.5));
         assert!((fwd - want).abs() <= 16.0 * unit_i, "primitive difference");
     }
 }
 
-fn calculus_orders<T: Float>(iv: Interval<T>, c: &[f64], m: &[f64]) {
+fn calculus_orders<T: Float>(iv: Interval<T>, c: &[f64], m: &[f64], (lo, hi): (f64, f64)) {
     let n = c.len();
     let e = eps::<T>();
-    let mid = iv.mid().to_f64();
-    let half = iv.half_width().to_f64();
+    let mid = lo / 2.0 + hi / 2.0;
+    let half = (hi - lo) / 2.0;
+    let ct = tl::<T>(c);
     let ksq: f64 = c.iter().enumerate().map(|(k, v)| fl(k * k) * v.abs()).sum();
     let mut d2 = vec![T::ZERO; n];
     // derivative_n: order 0 is identity, order >= N is zero, repeated orders compose.
-    derivative_n(iv, &tl::<T>(c), 0, &mut d2).unwrap();
+    derivative_n(iv, &ct, 0, &mut d2).unwrap();
     assert!(
         d2.iter()
             .zip(c)
@@ -840,7 +841,7 @@ fn calculus_orders<T: Float>(iv: Interval<T>, c: &[f64], m: &[f64]) {
             .skip(1)
             .map(|(j, &v)| v * fl(j))
             .collect();
-        derivative_n(iv, &tl::<T>(c), order, &mut d2).unwrap();
+        derivative_n(iv, &ct, order, &mut d2).unwrap();
         let scale = half.powi(pw(order));
         for xu in [-0.5, 0.25, 0.875] {
             let want = horner(&dm_n, xu) / scale;

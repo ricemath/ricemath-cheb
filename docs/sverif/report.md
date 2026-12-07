@@ -188,4 +188,11 @@ No gate check is removed or skipped by this repair.
 
 Interpolation and construction checks (SVERIF-FIX-R2-1): tests/sverif.rs now checks the signatures, both transform kinds, barycentric weights, values and derivatives, `from_fn` and `from_fn_adaptive` against independent f64 formulas. The rows above stay SKIPPED: the full per-slot matrices (D3.1, D3.3, D3.4), n=1 point cases, the independent sine route and the upstream inventory (D1.16) are still unproved.
 
+Merge verification retains both follow-up test groups and report sections.
+The combined suite passes 37 tests with the existing F2 ignore in both std and no_std modes.
+Workspace Clippy passes with warnings denied.
+The gate passes through XLL build and lint, then exits 1 at the Wine harness:
+its server directory under `/run/user/1000/wine` is on a read-only filesystem (F4).
+The gate does not reach `GATE GREEN`.
+
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

@@ -200,12 +200,18 @@ fn oracle_check(
     let num = |c: &str| get(c).parse::<f64>().unwrap();
     let list = |c: &str| -> Vec<f64> {
         let f = get(c);
-        if f == "-" { Vec::new() } else { f.split(',').map(|v| v.parse().unwrap()).collect() }
+        if f == "-" {
+            Vec::new()
+        } else {
+            f.split(',').map(|v| v.parse().unwrap()).collect()
+        }
     };
     let mut bad = Vec::new();
     let mut near = |what: &str, i: usize, got: f64, want: f64, bound: f64| {
         if !((got - want).abs() <= bound) {
-            bad.push(format!("{routine} O {what}[{i}]: {got:e} vs {want:e}, bound {bound:e}"));
+            bad.push(format!(
+                "{routine} O {what}[{i}]: {got:e} vs {want:e}, bound {bound:e}"
+            ));
         }
     };
     let short = routine.rsplit(':').next().unwrap_or(routine).trim();
@@ -213,7 +219,9 @@ fn oracle_check(
         ("points", r) => {
             let col = usize::from(r.starts_with("barycentric"));
             assert_eq!(y.len(), set.len(), "{routine}");
-            for (j, row) in set.iter().enumerate() { near("y", j, y[j], row[col], row[2] * eps); }
+            for (j, row) in set.iter().enumerate() {
+                near("y", j, y[j], row[col], row[2] * eps);
+            }
         }
         ("coeffs", r) => {
             let s = num("n").sqrt();
@@ -223,21 +231,34 @@ fn oracle_check(
                 (list("values"), num("k_cv") * eps * num("csum") * s)
             };
             assert_eq!(y.len(), want.len(), "{routine}");
-            for (j, w) in want.iter().enumerate() { near("y", j, y[j], *w, bound); }
+            for (j, w) in want.iter().enumerate() {
+                near("y", j, y[j], *w, bound);
+            }
         }
-        ("eval", _) => near("y", 0, y[0], num("o"), num("k") * eps * (num("csum") + num("dterm"))),
+        ("eval", _) => near(
+            "y",
+            0,
+            y[0],
+            num("o"),
+            num("k") * eps * (num("csum") + num("dterm")),
+        ),
         ("interp", _) => near("y", 0, y[0], num("o"), num("k") * eps * num("lam")),
         ("calculus" | "algebra", _) => {
             let want = list("o");
             assert_eq!(y.len().max(1), want.len(), "{routine}");
-            for (j, w) in want.iter().enumerate() { near("y", j, y[j], *w, num("k") * num("unit")); }
+            for (j, w) in want.iter().enumerate() {
+                near("y", j, y[j], *w, num("k") * num("unit"));
+            }
         }
         ("eigen", _) => {
             let (re, im, units) = (list("re"), list("im"), list("units"));
             let mut used = vec![false; re.len()];
             for i in 0..y.len() {
                 let d = |m: usize| (y[i] - re[m]).hypot(z[i] - im[m]);
-                let m = (0..re.len()).filter(|&m| !used[m]).min_by(|&p, &q| d(p).total_cmp(&d(q))).unwrap();
+                let m = (0..re.len())
+                    .filter(|&m| !used[m])
+                    .min_by(|&p, &q| d(p).total_cmp(&d(q)))
+                    .unwrap();
                 used[m] = true;
                 near("lambda", i, d(m), 0.0, num("k") * units[m]);
             }
@@ -245,9 +266,14 @@ fn oracle_check(
         ("roots", _) => {
             let (want, units) = (list("roots"), list("units"));
             if count != get("count").parse::<usize>().unwrap() || count != want.len() {
-                bad.push(format!("{routine} O count {count}, fixture {}", get("count")));
+                bad.push(format!(
+                    "{routine} O count {count}, fixture {}",
+                    get("count")
+                ));
             } else {
-                for i in 0..count { near("root", i, y[i], want[i], num("k") * units[i]); }
+                for i in 0..count {
+                    near("root", i, y[i], want[i], num("k") * units[i]);
+                }
             }
         }
         _ => unreachable!("{base} {routine}"),

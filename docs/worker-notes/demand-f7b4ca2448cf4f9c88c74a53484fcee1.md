@@ -7,3 +7,4 @@ No library code change; keep O assertions of the 16 names.
 - 2026-12-07T06:20:27Z launcher: no commit for 60 s; 180 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.
 - 2026-12-07T06:21:28Z launcher: no commit for 60 s; 241 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.
 - 2026-12-07T06:22:29Z launcher: no commit for 60 s; 301 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.
+- 2026-12-07T06:23:29Z launcher: no commit for 60 s; 362 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.

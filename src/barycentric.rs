@@ -37,6 +37,11 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// [`barycentric_eval`](fn@crate::barycentric_eval) computes them itself: you do not need this call to interpolate.
 /// Common mistake: use these weights with points of the first kind.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
@@ -151,6 +156,11 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// For `t` on `[a, b]`, first map it with [`Interval::to_unit`](crate::Interval::to_unit).
 /// Common mistakes: values in falling order; values sampled at points of the first kind.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// The routine checks `values` before `x`.
@@ -259,6 +269,11 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// # Usage
 /// Give 1 to [`crate::MAX_LEN`] finite samples in rising point order, and finite `x`.
 /// One sample gives zero. Accuracy is stated on `[-1, 1]`, except very near a node.
+/// # Units and precision
+///
+/// Units: the result is in unit of the values per unit of `x`.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `values` before `x`, as [`barycentric_eval`]: `EmptySlice` or `TooLarge`
 /// with name `"values"`; `InvalidInput` with name `"values"` for nonfinite samples,

@@ -24,6 +24,11 @@ use crate::interval::Interval;
 /// The result is in the units of `p` divided by the units of `t`.
 /// Common mistakes: give `out` the length `N - 1`; divide by the half width a second time.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
@@ -87,6 +92,11 @@ pub fn derivative<T: Float>(
 /// `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN) finite coefficients on `interval`; `out.len() == coeffs.len() + 1`.
 /// The result is in the units of `p` times the units of `t`.
 /// Common mistakes: give `out` the length `N`; multiply by the half width a second time.
+///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
 ///
 /// # Errors
 ///
@@ -157,6 +167,11 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 /// The result is in the units of `p` times the units of `t`. It needs no output slice.
 /// Common mistakes: pass samples of `f` instead of coefficients; use an interval that is not that of the series.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
@@ -187,6 +202,11 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
 /// Returns `dp/dt` with one Clenshaw sum in the second-kind basis.
 /// # Usage
 /// Pass finite coefficients (1 to `MAX_LEN`) and finite `t`. Outside points have no accuracy promise. Units: `p/t`.
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `coeffs` as [`derivative`] does, then rejects nonfinite `t` (`InvalidInput`, name `t`).
 /// # Examples
@@ -209,6 +229,11 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
 /// Writes the `m`-th derivative series without work space.
 /// # Usage
 /// Pass finite coefficients and an equal-length output. Order zero copies; `m >= coeffs.len()` gives zeros. Units: `p/t^m`.
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `coeffs` and output length as [`derivative`] does. Errors leave `out` unchanged.
 /// # Examples
@@ -248,6 +273,11 @@ pub fn derivative_n<T: Float>(
 /// # Usage
 /// Pass finite coefficients (1 to `MAX_LEN`) and finite limits in interval units. Units: `p*t`.
 /// Reversed limits change the sign. Outside limits have no accuracy promise.
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `coeffs` as [`derivative`] does, then nonfinite `u`, then `v` (`InvalidInput` with that name).
 /// # Examples
@@ -282,6 +312,11 @@ pub fn integral_between<T: Float>(
 /// Writes Clenshaw-Curtis weights for second-kind points in rising order.
 /// # Usage
 /// Use 1 to [`crate::MAX_LEN`] entries for the degree `out.len()-1` interpolant on `[-1,1]`; multiply by the interval half width for mapped nodes.
+/// # Units and precision
+///
+/// Units: the weights are in units of the interval length (the sum is the length `b - a`); multiply by function values for the integral.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Empty or excessive lengths give [`Error::EmptySlice`] or [`Error::TooLarge`] (`"out"`), before writes.
 /// # Examples

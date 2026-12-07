@@ -1,7 +1,7 @@
 # SVERIF recheck 1: release 0.1 against docs/sverif/dod.md
 
 Recheck date: 2026-12-07 (UTC). Base: 438d185126c1a31cd39bbf0e2618a1936ede33bd.
-The two fix rows are present. F1 and F2 remain open at grade B. No numeric defect was found.
+The two fix rows are present. F1, F2 and F3 remain open at grade B. No numeric defect was found.
 A yes applies to the whole statement. Partial proof is SKIPPED with the missing check named.
 This corrects the earlier yes entries that covered only part of a statement.
 
@@ -113,12 +113,13 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D7.4 | SKIPPED | SVERIF has no ignored tests. Full repository assertion-to-name and skip-reason audit is absent (F1e). |
 | D7.5 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
 | D7.6 | no | Generator reproduces 304 rows and O/X agree, but independent numeric-set comparison finds 18 point rows contained in existing fixture rows. See F2 and its ignored test. |
-| D7.7 | SKIPPED | Gate rerun in progress; replace with its observed exit and last line before hand-in. |
+| D7.7 | no | The required run-local TMPDIR gate exits 1 in matlab/tests/test_pkg.m: out_dir must be outside the source tree. See F3. |
 | D7.8 | yes | Standard-library parse: 109 unique statement ids, 121 lines, five table columns; first line names date and base. |
 | D7.9 | SKIPPED | This is a historical checklist-authoring artifact restriction. This recheck changes its allowed report/test files and the required worker note; no historical artifact audit (F1e). |
 
 ## Recheck evidence
 
+- Scope check: comparison with the base changes only tests/sverif.rs, this report, followups.md and the required worker note. No protected code, fixture, dependency or generated row changed.
 - Before edits: `cargo test --offline --locked -j 2 --test sverif`: 10 passed, 0 failed, 0 ignored, 0.85 s. No ignored failing test existed to turn on. F1 is a coverage finding.
 - Final focused suite: 11 passed, 0 failed, 1 ignored; clippy with warnings as errors passes. The F2 ignored test was run explicitly: it fails with 18 reused rows in 2.24 s.
 - The new `recheck_artifacts_cover_the_checklist` test first failed for missing D1.1. It requires one result per statement, evidence or a reason, a valid last line, and the follow-up format.
@@ -138,6 +139,8 @@ F1 (OPEN, grade B): incomplete statement proof and documentation. Both fix rows 
 Closed parts of F1: mpmath and NumPy availability, generator reproducibility, coarse route X for the existing fresh rows, and checklist structure. The fresh-input uniqueness claim is withdrawn under F2. Evidence is above. These close the old tool blockers for those rows only. SymPy, upstream inventory, missing fresh function rows and the named doc gaps remain open. A passing error-variant test does not prove every clause of D3.26.
 
 F2 (OPEN, grade B): 18 generated point rows reuse numbers from existing fixture rows. `fresh_rows_do_not_reuse_fixture_rows` fails with left 18, right 0 and is ignored with this finding id. Numeric oracle agreement still holds. This row records the defect and does not change the generator or generated rows. The validation follow-up must remove reused rows through the generator and turn on this test.
+
+F3 (OPEN, grade B): the required local TMPDIR conflicts with matlab/tests/test_pkg.m. The gate exits 1 at the Octave package test, without GATE GREEN. Direct test_pkg() with the same environment also exits 1: out_dir must be outside the source tree (build_pkg line 12; test_pkg line 25). This is outside the allowed edit paths. A second gate run uses the system temporary directory to check the remaining stages; its result is recorded below.
 
 ## F1 follow-up 2: bindings (D5) and docs (D6) read
 

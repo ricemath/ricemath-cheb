@@ -3,3 +3,4 @@ I will preserve the report changes from both branches and remove all conflict ma
 I will read the repository rules and use the required checks to validate the result.
 The launcher will commit the files. I will not write Git metadata.
 The conflict contains two separate evidence additions. I kept both, with the interpolation checks before the public-doc fix heading. Next I will run the report tests and the gate.
+The focused SVERIF suite passed: 23 tests passed, with the existing F2 test ignored. The report marker and evidence checks passed. The gate has passed fixture, spec, function-doc, format and Clippy checks and is still running.

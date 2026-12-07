@@ -7,3 +7,4 @@ Plan: run tools/gate.sh, find failing step, fix within file set, rerun gate, com
 - 2026-12-07T19:11:31Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
 - 2026-12-07T19:12:33Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
 - 2026-12-07T19:13:34Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
+- 2026-12-07T19:14:34Z launcher: no commit for 60 s; 394 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.

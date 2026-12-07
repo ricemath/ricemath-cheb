@@ -148,7 +148,10 @@ def main() -> None:
             digits(cs),
             "-",
         ]
-        print("\t".join(cols))
+        line = "\t".join(cols)
+        if any(numbers(line) <= row for row in fix):
+            continue  # the row reuses a fixture row
+        print(line)
 
 
 main()

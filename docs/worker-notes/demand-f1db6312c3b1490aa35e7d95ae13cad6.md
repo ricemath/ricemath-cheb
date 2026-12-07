@@ -24,3 +24,4 @@ Plan: run tools/gate.sh, find failing step, fix within file set, rerun gate, com
 - 2026-12-07T19:29:02Z launcher: no commit for 61 s; 1262 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
 - added wheels.yml, docs/python.md Install section, README line; running gate again
 - gate rerun 2 started in background; waiting
+- 2026-12-07T19:30:36Z launcher: no commit for 60 s; 1355 s elapsed. Files changed so far: .github/workflows/wheels.yml, README.md, docs/python.md, docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.

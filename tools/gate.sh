@@ -305,29 +305,35 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
-step "Python: wheel build, install and replay"
-python3 -c 'import setuptools, wheel' 2>/dev/null || fail "required Python packages setuptools and wheel are not installed"
+step "Python: maturin wheel build, install and replay through the pyo3 module"
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 {
   cmp python/LICENSE-MIT LICENSE-MIT
   cmp python/LICENSE-APACHE LICENSE-APACHE
-  rm -rf target/wheels target/wheel-run
-  mkdir -p target/wheels target/wheel-run target/python-build
-  python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  rm -rf target/wheels target/wheel-run python/pyrmcheb/_lib
+  mkdir -p target/wheels target/wheel-run python/pyrmcheb/_lib
+  # The ctypes layer of the wheel loads the C library from pyrmcheb/_lib/: copy it there for the build only.
+  cargo build --offline --locked $J --release -p ricemath-cheb-capi
+  cp target/release/libricemath_cheb_capi.so python/pyrmcheb/_lib/
+  (cd python && CARGO_TARGET_DIR=../target/pyo3 nice -n 10 maturin build --quiet --release --offline --locked $J --out ../target/wheels) \
+    || { rm -rf python/pyrmcheb/_lib; exit 1; }
+  rm -rf python/pyrmcheb/_lib
   WHEELS=$(find target/wheels -name '*.whl' | sort)
   if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
   case "$(basename "$WHEELS")" in
-    *-any.whl) echo "wheel is not platform specific: $WHEELS"; exit 1 ;;
-    pyrmcheb-0.1.0-py3-none-*.whl) ;;
-    *) echo "unexpected wheel name: $WHEELS"; exit 1 ;;
+    pyrmcheb-0.1.0-cp311-abi3-*.whl) ;;
+    *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
   esac
-  python3 -m zipfile -l "$WHEELS" | grep -q 'pyrmcheb/_lib/libricemath_cheb_capi\.so' || { echo "no C library in pyrmcheb/_lib/"; exit 1; }
   python3 -m venv --clear --system-site-packages target/wheel-venv
-  target/wheel-venv/bin/python -m pip install --no-deps --no-index --force-reinstall "$WHEELS"
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
   cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
-  # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own library.
+  # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own modules.
   (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
-    ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
+    PYRMCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
   grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
+  grep -q '^backend: pyrmcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH PYRMCHEB_WHEEL="../../$WHEELS" PYRMCHEB_ROOT=../.. \
+    timeout 60 ../wheel-venv/bin/python ../../python/tests/test_pyo3_wheel.py)
 }
 
 step "Python: pyo3 package (python/pyo3): outside the root workspace, fmt, build, clippy, error class tests"

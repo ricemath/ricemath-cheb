@@ -396,6 +396,20 @@ def test_c_status_keeps_argument_position() -> None:
             assert actual == (status, field, position, status & 255)
 
 
+def test_backend_is_pyo3_when_required() -> None:
+    """Given PYRMCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module does the calls.
+
+    Scenario 'pyo3 replay has equal bits' of python/tests/features/pyo3_replay.feature: with this
+    variable, test_fixture_rows_replay compares the pyo3 results, f64 and f32, bit for bit.
+    """
+    backend = vars(rc)["_BACKEND_NAME"]
+    if os.environ.get("PYRMCHEB_REQUIRE_PYO3") == "1":
+        assert backend == "pyrmcheb._native_pyo3", f"backend in use: {backend}"
+        assert rc.eval_series.__module__ != "pyrmcheb._functions", rc.eval_series.__module__
+    else:
+        assert backend in {"pyrmcheb._native_pyo3", "pyrmcheb._native"}, backend
+
+
 def test_reference_environment_is_required() -> None:
     """Given no reference variable, when rows load, then the failure names the variable."""
     with patch.dict(os.environ):
@@ -423,6 +437,7 @@ def main() -> int:
             else:
                 print(f"ok {name}")
     print(f"package: {rc.__file__}")
+    print(f"backend: {vars(rc)['_BACKEND_NAME']}")
     return 1 if failed else 0
 
 

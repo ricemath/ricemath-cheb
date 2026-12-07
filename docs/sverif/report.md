@@ -103,10 +103,10 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D6.1 | no | F1d fix: every item in the `Units no` list now has a `Units:` line in its doc (src/algebra.rs, barycentric.rs, calculus.rs, construct.rs, interval.rs, points.rs, roots.rs, transform.rs). Citation locators stay missing and are not invented; see D6.6. |
 | D6.2 | no | F1d fix: every item in the `f32 rule no` list now has an `f32 rule:` line in its doc. It states single-precision rounding in `T`, not a new bound. Numeric code is unchanged. |
 | D6.3 | SKIPPED | Gate runs doctests and binding examples; a complete per-item example inventory remains absent (F1d). |
-| D6.4 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
-| D6.5 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
+| D6.4 | no | Defect F5 (R3-1 item-by-item read): the Errors text of `chebyshev_points_first`, `chebyshev_points_second`, `values_to_coeffs`, `coeffs_to_values`, `values_first_to_coeffs`, `coeffs_to_values_first` and `series_extrema` does not state whether `out` or `work` changes on failure. The other D6.4 subjects are stated; see R3-1 below. |
+| D6.5 | yes | R3-1 read: `from_fn_adaptive` states NoConvergence and the f32 floor; `roots` states the trim rule, degree limit 256, filter tau and the double-root limit; `hessenberg_eigenvalues` states the sort order; `series_from_monomial` and `series_to_monomial` state ill-conditioning for large lengths. |
 | D6.6 | SKIPPED | PROVENANCE.md and spec read:none fields are available. Every citation and locator has not been read and checked (F1d). |
-| D6.7 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
+| D6.7 | no | Defect F6 (R3-1 read): PLAN.md has stale scope text. `Later, not in 0.1` lists the series quotient and composition, the Python package and other languages, which now exist. `Not measured` says that no CI workflow file exists, but `.github/workflows/ci.yml` and `release-ci.yml` exist. The MSRV line correctly says that no 1.85 build runs. |
 | D7.1 | SKIPPED | check_fixtures: 20 files match MANIFEST. Full independence audit of every generated reference is not complete (F1e). |
 | D7.2 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
 | D7.3 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |

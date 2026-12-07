@@ -166,7 +166,6 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 - The scan is a text match, not a read of each sentence. It can miss a rule worded in other terms.
 
 
-SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd
 
 ## Algebra and calculus gate repair
 
@@ -178,3 +177,5 @@ The reference maps still use the input endpoints and independent formulas.
 The focused test run passes: 25 passed, 0 failed and 1 existing F2 ignore.
 Both float types pass the signature, algebra, conversion, calculus, quadrature,
 quotient and composition checks. The F2 ignore stays open.
+
+SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

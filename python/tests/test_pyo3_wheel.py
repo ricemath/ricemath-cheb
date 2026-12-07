@@ -18,6 +18,10 @@ import sys
 import zipfile
 from pathlib import Path
 
+import pyrmcheb
+from pyrmcheb import _errors, _native_pyo3
+from pyrmcheb._functions import FUNCTIONS
+
 ROOT = Path(os.environ.get("PYRMCHEB_ROOT", Path(__file__).resolve().parents[2])).resolve()
 SITE = "/site-packages/pyrmcheb/"
 
@@ -37,19 +41,15 @@ print(" ".join(pyrmcheb.__all__))
 
 def public_names() -> list[str]:
     """The `__all__` of the package with the pyo3 module."""
-    import pyrmcheb  # noqa: PLC0415 - imported here so that each test names what it loads
-
     return list(pyrmcheb.__all__)
 
 
 def test_installed_wheel_uses_pyo3() -> None:
     """Scenario 'installed wheel uses the pyo3 module'."""
-    import pyrmcheb  # noqa: PLC0415 - imported here so that each test names what it loads
-    from pyrmcheb import _native_pyo3  # noqa: PLC0415 - the compiled module of the wheel
 
     assert SITE in Path(pyrmcheb.__file__).as_posix(), pyrmcheb.__file__
     assert SITE in Path(_native_pyo3.__file__).as_posix(), _native_pyo3.__file__
-    assert pyrmcheb._BACKEND_NAME == "pyrmcheb._native_pyo3", pyrmcheb._BACKEND_NAME  # noqa: SLF001
+    assert pyrmcheb._BACKEND_NAME == "pyrmcheb._native_pyo3", pyrmcheb._BACKEND_NAME
     assert pyrmcheb.series_add is _native_pyo3.series_add
     assert pyrmcheb.ChebError is _native_pyo3.ChebError
 
@@ -68,9 +68,6 @@ def test_fallback_to_ctypes() -> None:
 
 def test_same_signatures_and_errors() -> None:
     """Each public function has the same signature in both layers, and errors have the same classes."""
-    import pyrmcheb  # noqa: PLC0415 - imported here so that each test names what it loads
-    from pyrmcheb import _errors  # noqa: PLC0415 - the ctypes error classes
-    from pyrmcheb._functions import FUNCTIONS  # noqa: PLC0415 - the ctypes functions
 
     for name, theirs in FUNCTIONS.items():
         ours = getattr(pyrmcheb, name)

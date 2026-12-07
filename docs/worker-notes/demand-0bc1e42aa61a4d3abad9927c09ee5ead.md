@@ -12,3 +12,4 @@ The gate passed 5,077 WebAssembly replay calls, then stopped because Go staticch
 The retry uses a writable cache and has passed lint checks. Workspace tests continue to pass. The report remains unchanged after the conflict resolution.
 The writable cache resolved the staticcheck failure. Go lint reports zero issues. The retry has passed Rust, no_std, C and WebAssembly checks and reached Go race tests.
 Go pure and cgo race tests passed. Cross builds are running. Both report additions and the final verdict remain intact.
+Go cross builds and all 500 Perl tests passed. The gate reached MATLAB checks. No source or test file was changed for this merge.

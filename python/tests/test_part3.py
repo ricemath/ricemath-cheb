@@ -112,3 +112,39 @@ def test_shared_fresh_oracle(suffix: str) -> None:
         assert abs(got - float(r[8])) <= bound, line
         count += 1
     assert count == 152
+
+
+@pytest.mark.parametrize("suffix", ["", "_f32"])
+def test_six_reachable_error_categories(suffix: str) -> None:
+    """Given invalid calls, each twin raises the independent category and field."""
+    cases = (
+        ("eval_series", ([1.0], float("nan")), rc.InvalidInputError, "x"),
+        ("chebyshev_points_first", ([0.0] * 4098,), rc.TooLargeError, "out"),
+        ("values_to_coeffs", ([1.0, 2.0], [0.0]), rc.LengthMismatchError, "coeffs"),
+        ("from_fn", (lambda x: x, (-1.0, 1.0), [0.0] * 2, [0.0]), rc.SliceTooShortError, "work"),
+        ("eval_series", ([], 0.0), rc.EmptySliceError, "coeffs"),
+        ("from_fn_adaptive", (abs, (-1.0, 1.0), 2.0**-40, [0.0] * 33, [0.0] * 33), rc.NoConvergenceError, ""),
+    )
+    for kind, (name, args, category, field) in enumerate(cases, 1):
+        with pytest.raises(category) as found:
+            getattr(rc, name + suffix)(*args)
+        assert found.value.kind == kind
+        assert found.value.name == field
+
+
+def test_boundary_error_decoding() -> None:
+    """Given synthetic boundary details, decoding preserves the category and all marked fields."""
+    from ricemath_cheb._errors import check
+    from ricemath_cheb._native import Detail
+
+    for kind, category in ((7, rc.NullPointerError), (8, rc.PanicError), (9, rc.UnknownError)):
+        detail = Detail()
+        detail.code, detail.set = kind, 31
+        detail.expected, detail.found, detail.index = 7, 3, 2
+        detail.expected_value, detail.found_value = 1.25, -0.5
+        detail.field, detail.reason = b"out", b"synthetic boundary detail"
+        with pytest.raises(category) as found:
+            check(kind, detail)
+        error = found.value
+        assert (error.status, error.kind, error.name, error.reason) == (kind, kind, "out", "synthetic boundary detail")
+        assert (error.expected, error.found, error.index, error.expected_value, error.found_value) == (7, 3, 2, 1.25, -0.5)

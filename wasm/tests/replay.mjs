@@ -122,12 +122,6 @@ try {
       if (name === "derivative_at") { args = [...iv, Number(u), ...coeffs]; actual = [f.derivativeAt(...iv, coeffs, Number(u))]; }
       else if (name === "integral_between") { args = [...iv, Number(u), Number(v), ...coeffs]; actual = [f.integralBetween(...iv, coeffs, Number(u), Number(v))]; }
       else { args = [...iv, Number(order), ...coeffs]; actual = f.derivativeN(...iv, coeffs, Number(order)); }
-      if (r[7].includes(":")) {
-        const [kind, input] = r[7].split(":");
-        const statuses = { EmptySlice: 5, InvalidInput: 1 };
-        assert.throws(() => f.call(name, args), e => e instanceof ChebError && e.status === statuses[kind] && e.input === input);
-        continue;
-      }
       const expected = parse(r[7]);
       check(name, args, expected, expected.map(() => Number(r[9]) * Number(r[10])), actual);
     }
@@ -162,6 +156,15 @@ try {
       }
     }
     assert.equal(covered.size, 13, `${type}: extension coverage`);
+    // These core categories are reachable through the dispatch argument layout.
+    for (const [name, args, fn, status, input] of [
+      ["eval_series", [NaN, 1], undefined, 1, "x"],
+      ["chebyshev_points_first", [4098], undefined, 2, "out"],
+      ["eval_series", [0], undefined, 5, "coeffs"],
+      ["from_fn_adaptive", [-1, 1, 2 ** -40, 33, 33], Math.abs, 6, ""],
+      ["from_fn_adaptive", [-1, 1, 0.001, 33, 1], x => x, 4, "work"],
+    ]) assert.throws(() => f.call(name, args, fn), e => e instanceof ChebError && e.status === status && e.input === input, `${type} error ${status}`);
+    assert.throws(() => f.call("unknown", []), e => e instanceof ChebError && e.status === 100);
     let freshCount = 0;
     for (const r of (await rows("../../tests/sverif/generated/fresh_points.tsv")).slice(1)) {
       if (r[1] !== type) continue;

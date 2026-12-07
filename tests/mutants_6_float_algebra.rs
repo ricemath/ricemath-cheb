@@ -8,38 +8,50 @@
 use ricemath_cheb::Float;
 use ricemath_cheb::algebra::series_to_monomial;
 
-/// The reference is the IEEE 754 round-to-nearest conversion of the language (`as f32`).
-fn check_finite(v: f64) {
+fn check(v: f64, expected: f32) {
     let got = <f32 as Float>::from_f64(v);
-    assert_eq!(got.to_bits(), (v as f32).to_bits(), "value {v:e}");
+    assert_eq!(got.to_bits(), expected.to_bits(), "value {v:e}");
+}
+
+/// The binary32 value `2^k` from its bits, for `-149 <= k <= 128` (`k = 128` is infinity).
+fn pow2_f32(k: i32) -> f32 {
+    let bits = if k >= -126 {
+        u32::try_from(k + 127).unwrap() << 23
+    } else {
+        1_u32 << u32::try_from(k + 149).unwrap()
+    };
+    f32::from_bits(bits)
 }
 
 #[test]
 fn sign_bit_with_largest_magnitudes() {
     // The sign is bit 31; the largest finite and the overflow magnitudes use bits 0 to 30.
-    for v in [
-        -f64::from(f32::MAX),
-        f64::from(f32::MAX),
-        -f64::MAX,
-        f64::MAX,
-        f64::NEG_INFINITY,
-        f64::INFINITY,
-        // Rounds up across the binade into f32::MAX's exponent and then to infinity.
-        -(f64::from(f32::MAX) * (1.0 + f64::EPSILON)),
-        -(2.0_f64.powi(128)),
-        -(2.0_f64.powi(128) - 2.0_f64.powi(103)),
+    let max = f64::from(f32::MAX);
+    // f32::MAX is 2^128 - 2^104, so 2^128 - 2^103 is the midpoint to 2^128; ties go to the
+    // even significand, which overflows to infinity.
+    let midpoint = 2.0_f64.powi(128) - 2.0_f64.powi(103);
+    for (v, expected) in [
+        (max, f32::MAX),
+        (max * (1.0 + f64::EPSILON), f32::MAX),
+        (midpoint, f32::INFINITY),
+        (2.0_f64.powi(128), f32::INFINITY),
+        (f64::MAX, f32::INFINITY),
+        (f64::INFINITY, f32::INFINITY),
     ] {
-        check_finite(v);
+        check(v, expected);
+        check(-v, -expected);
     }
 }
 
 #[test]
 fn significand_with_all_fraction_bits_set() {
-    // A fraction of all ones next to the hidden bit 52, in normal and subnormal ranges.
+    // A fraction of all ones next to the hidden bit 52 is 2^(e+1) - 2^(e-52); it is below
+    // half an f32 ulp from 2^(e+1), so it rounds up, in normal and subnormal ranges.
     for exponent in [-149, -140, -127, -126, 0, 1, 126, 127] {
         let all_ones = (2.0 - f64::EPSILON) * 2.0_f64.powi(exponent);
-        check_finite(all_ones);
-        check_finite(-all_ones);
+        let expected = pow2_f32(exponent + 1);
+        check(all_ones, expected);
+        check(-all_ones, -expected);
     }
 }
 

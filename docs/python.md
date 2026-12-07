@@ -2,9 +2,22 @@
 
 ## Status
 
-The package `ricemath_cheb` is in `python/ricemath_cheb/`. It is not published.
-There is no wheel. It uses the Python standard library only.
-Build the shared C library before import.
+The package `pyrmcheb` is in `python/pyrmcheb/`. It uses the Python standard library only.
+Its platform wheels hold the C library in `pyrmcheb/_lib/`.
+`.github/workflows/wheels.yml` builds the wheels; nothing publishes them from this repository.
+
+## Install
+
+```sh
+pip install pyrmcheb
+```
+
+```python
+import pyrmcheb
+```
+
+The installed package loads the C library from `pyrmcheb/_lib/`.
+A source checkout must build the shared C library before import.
 
 ## Why ctypes
 
@@ -21,7 +34,9 @@ cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-The default library is in `target/release/`: `libricemath_cheb_capi.so` on Linux,
+The package looks for the library in this order: the full path in `RICEMATH_CHEB_LIB`,
+`_lib/` next to `_native.py` (an installed wheel), then `target/release/`.
+The checkout library is in `target/release/`: `libricemath_cheb_capi.so` on Linux,
 `libricemath_cheb_capi.dylib` on macOS, or `ricemath_cheb_capi.dll` on Windows.
 To select another shared library, set `RICEMATH_CHEB_LIB` to its full path before import.
 `PYTHONPATH=python` makes the source package available. Set it even when
@@ -30,7 +45,7 @@ On Windows, use the environment variable syntax of your shell.
 
 ## API
 
-Import with `import ricemath_cheb as rc`. Unqualified functions use f64.
+Import with `import pyrmcheb as rc`. Unqualified functions use f64.
 Each `_f32` function rounds inputs to f32 and returns Python floats with those f32 values.
 An interval is a tuple `(a, b)`, with finite ends and `a < b`.
 Input arrays accept float sequences. Output and work arrays must be mutable sequences,

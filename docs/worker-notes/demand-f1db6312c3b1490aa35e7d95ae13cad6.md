@@ -28,3 +28,4 @@ Plan: run tools/gate.sh, find failing step, fix within file set, rerun gate, com
 - 2026-12-07T19:31:37Z launcher: no commit for 61 s; 1417 s elapsed. Files changed so far: .github/workflows/wheels.yml, README.md, docs/python.md, docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
 - 2026-12-07T19:32:39Z launcher: no commit for 60 s; 1478 s elapsed. Files changed so far: .github/workflows/wheels.yml, README.md, docs/python.md, docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
 - 2026-12-07T19:33:43Z launcher: no commit for 61 s; 1542 s elapsed. Files changed so far: .github/workflows/wheels.yml, README.md, docs/python.md, docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
+- gate rerun 2: EXIT 0, GATE GREEN, wheel step ran (not skipped). Done.

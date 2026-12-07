@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import patch
 
-import ricemath_cheb as rc
+import pyrmcheb as rc
 
 if TYPE_CHECKING:
     from collections.abc import Callable

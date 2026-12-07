@@ -30,6 +30,11 @@ use crate::points::{point_first, point_second};
 /// Use [`values_first_to_coeffs`] for the other node kind; do not mix node sets.
 /// The output is Chebyshev coefficients, not powers of the coordinate.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
@@ -140,6 +145,11 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
 /// Use [`values_to_coeffs`] for the other node kind; do not mix node sets.
 /// The output is Chebyshev coefficients, not powers of the coordinate.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
@@ -194,6 +204,11 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
 /// the same units as the sample values. One entry represents a constant.
 /// Use [`coeffs_to_values`] for the other node kind; do not mix node sets.
 /// Use [`crate::eval_series`] for a single arbitrary unit coordinate.
+///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
 ///
 /// # Errors
 ///

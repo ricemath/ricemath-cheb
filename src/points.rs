@@ -56,6 +56,11 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
 /// (for lengths above 1). One point is `0`. Do not reverse the rising order;
 /// map with [`crate::Interval::from_unit`] to sample on another interval.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.

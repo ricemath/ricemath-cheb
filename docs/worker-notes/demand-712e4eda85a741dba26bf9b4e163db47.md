@@ -12,3 +12,4 @@ The writable cache fixed the staticcheck error. The rerun passed Go lint and rea
 Go race tests and benchmarks passed. The gate is running the cross builds. The report resolution is complete; the remaining work is validation.
 Go cross builds passed. Perl syntax, POD and critic checks passed. The gate is checking Perl formatting before its remaining language checks.
 All 500 Perl tests passed. MATLAB generated-file and lint checks passed. Octave emitted package warnings; the gate is still running, so I will check its exit status.
+MATLAB replay passed all 5,077 rows with zero differences. Excel metadata, type, lint, format and manifest checks passed. The gate is running Excel function tests next.

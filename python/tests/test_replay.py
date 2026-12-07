@@ -44,6 +44,30 @@ FUNCTIONS = {
     "from_fn": (rc.from_fn, (2,)),
     "from_fn_adaptive": (rc.from_fn_adaptive, (3, 4)),
 }
+FUNCTIONS.update(
+    {
+        name: (getattr(rc, name), ())
+        for name in (
+            "series_multiply_x",
+            "series_from_monomial",
+            "series_to_monomial",
+            "derivative_at",
+            "integral_between",
+            "clenshaw_curtis_weights",
+            "fejer_weights",
+        )
+    }
+)
+FUNCTIONS["derivative_n"] = (rc.derivative_n, (2,))
+FUNCTIONS["clenshaw_curtis_weights"] = (rc.clenshaw_curtis_weights, (0,))
+FUNCTIONS["fejer_weights"] = (rc.fejer_weights, (0,))
+UNBOUND = {
+    "barycentric_derivative",
+    "barycentric_derivative_first",
+    "series_extrema",
+    "series_quotient",
+    "series_compose",
+}
 TEST_FUNCTIONS = (
     "const3",
     "line",
@@ -118,6 +142,7 @@ def read_rows() -> tuple[list[Row], int]:
     path = os.environ.get("RICEMATH_CHEB_RESULTS")
     assert path, "RICEMATH_CHEB_RESULTS must name the Rust fixture_results.tsv file"
     rows = []
+    total = 0
     end = None
     for line in Path(path).read_text().splitlines():
         assert end is None, "record after END"
@@ -125,9 +150,29 @@ def read_rows() -> tuple[list[Row], int]:
             assert re.fullmatch(r"END [0-9]+", line), line
             end = int(line[4:])
         else:
+            total += 1
+            fields = line.split("\t")
+            assert len(fields) == 9
+            if fields[2] in UNBOUND:
+                assert fields[0] == "R"
+                assert fields[1] in {"f64", "f32"}
+                continue
             rows.append(decode_line(line))
     assert end is not None, "missing END count"
-    return rows, end
+    assert total == end, "complete reference END count"
+    return rows, len(rows)
+
+
+def sample_rows(names: set[str]) -> list[Row]:
+    """Select two successful records per name and precision for the smoke tests."""
+    taken: dict[tuple[str, str], int] = {}
+    selected = []
+    for row in read_rows()[0]:
+        key = (row.kind, row.name)
+        if row.name in names and row.status == 0 and taken.get(key, 0) < 2:
+            selected.append(row)
+            taken[key] = taken.get(key, 0) + 1
+    return selected
 
 
 @cache
@@ -183,12 +228,23 @@ def call_row(row: Row) -> list[float]:
     base = FUNCTIONS[row.name][0]
     function = getattr(rc, base.__name__ + "_f32") if row.kind == "f32" else base
     args = list(row.args)
+    if row.name in {
+        "series_multiply_x",
+        "series_from_monomial",
+        "series_to_monomial",
+        "derivative_at",
+        "derivative_n",
+        "integral_between",
+    }:
+        return call_extension(row, function, args)
     match row.name:
         case (
             "chebyshev_points_first"
             | "chebyshev_points_second"
             | "barycentric_weights_first"
             | "barycentric_weights_second"
+            | "clenshaw_curtis_weights"
+            | "fejer_weights"
         ):
             out = [0.0] * cast("int", args[0])
             function(out)
@@ -203,7 +259,7 @@ def call_row(row: Row) -> list[float]:
         case "eval_series" | "barycentric_eval" | "barycentric_eval_first":
             return [function(args[1:], args[0])]
         case "eval_series_on":
-            return [function(tuple(args[:2]), args[3:], args[2])]
+            out = [function(tuple(args[:2]), args[3:], args[2])]
         case "definite_integral":
             return [function(tuple(args[:2]), args[2:])]
         case "derivative" | "integral":
@@ -223,6 +279,26 @@ def call_row(row: Row) -> list[float]:
             return real + imag
         case _:
             return call_roots_or_callback(row, function, args)
+    return out
+
+
+def call_extension(row: Row, function: Callable[..., Any], args: list[float | int]) -> list[float]:
+    """Call the declared extension with the emitter layout."""
+    match row.name:
+        case "series_multiply_x" | "series_from_monomial" | "series_to_monomial":
+            out = [0.0] * (len(args) + (row.name == "series_multiply_x"))
+            work = [[0.0] * (2 * len(args) + 1)] if row.name == "series_to_monomial" else []
+            function(args, out, *work)
+        case "derivative_at":
+            return [function(tuple(args[:2]), args[3:], args[2])]
+        case "derivative_n":
+            out = [0.0] * (len(args) - 3)
+            function(tuple(args[:2]), args[3:], args[2], out)
+        case "integral_between":
+            return [function(tuple(args[:2]), args[4:], args[2], args[3])]
+        case _:
+            message = f"no extension layout: {row.name}"
+            raise AssertionError(message)
     return out
 
 

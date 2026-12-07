@@ -63,25 +63,9 @@ try {
   equal(array(eigen.im), [-1, 1]);
   for (const type of ["f64", "f32"]) {
     const f = m[type], fn = m.testFunction("line", type);
-    for (const [name, args, actual] of [
-      ["series_to_monomial", [1, 0.5, 0.5], f.seriesToMonomial([1, 0.5, 0.5])],
-      ["derivative_at", [-1, 1, 0.25, 1, 0.5, 0.5], [f.derivativeAt(-1, 1, [1, 0.5, 0.5], 0.25)]],
-      ["derivative_n", [-1, 1, 2, 1, 0.5, 0.5], f.derivativeN(-1, 1, [1, 0.5, 0.5], 2)],
-      ["integral_between", [-1, 1, -0.5, 0.25, 1, 0.5, 0.5], [f.integralBetween(-1, 1, [1, 0.5, 0.5], -0.5, 0.25)]],
-      ["clenshaw_curtis_weights", [3], f.clenshawCurtisWeights(3)],
-      ["fejer_weights", [3], f.fejerWeights(3)],
-      ["barycentric_derivative", [0.25, 1, 0.5, 0.5], [f.barycentricDerivative([1, 0.5, 0.5], 0.25)]],
-      ["barycentric_derivative_first", [0.25, 1, 0.5, 0.5], [f.barycentricDerivativeFirst([1, 0.5, 0.5], 0.25)]],
-      ["series_extrema", [-1, 1, 1, 0.5, 0.5], f.seriesExtrema(-1, 1, [1, 0.5, 0.5])],
-      ["series_quotient", [3, 3, 1, 0.5, 0.5, 2], f.seriesQuotient([1, 0.5, 0.5], [2], 3)],
-      ["series_compose", [3, 3, 1, 0.5, 0.5, 0, 1], f.seriesCompose([1, 0.5, 0.5], [0, 1], 3)],
-    ]) equal(Array.from(actual, bits), Array.from(f.call(name, args), bits));
-
     equal(f.evalSeriesOn(0, 2, [1, 2, 3], 0.5), f.call("eval_series_on", [0, 2, 0.5, 1, 2, 3])[0]);
     equal(array(f.integral(0, 2, [1, 2, 3])), array(f.call("integral", [0, 2, 1, 2, 3])));
     equal(array(f.seriesMultiply([1, 2], [3, 4], 3)), array(f.call("series_multiply", [3, 2, 1, 2, 3, 4])));
-    equal(array(f.seriesMultiplyX([1, 2])), array(f.call("series_multiply_x", [1, 2])));
-    equal(array(f.seriesFromMonomial([1, 2, 3])), array(f.call("series_from_monomial", [1, 2, 3])));
     equal(array(f.roots(-1, 1, [-0.5, 0, 1])), array(f.call("roots", [-1, 1, -0.5, 0, 1])));
     equal(array(f.fromFnAdaptive(fn, 0, 2, 0.001, 33)), array(f.call("from_fn_adaptive", [0, 2, 0.001, 33, 33], fn)));
   }
@@ -89,6 +73,96 @@ try {
   checks += 1;
   const cargo = await readFile(new URL("../../Cargo.toml", import.meta.url), "utf8");
   equal(m.version, cargo.match(/^version\s*=\s*"([^"]+)"/m)[1]);
+  // Given the common rounded stream, dispatch and named wrappers meet O independently.
+  const parse = s => s === "" || s === "-" ? [] : s.split(",").map(Number);
+  const close = (got, expected, bounds, at) => {
+    assert.equal(got.length, expected.length, `${at}: count`);
+    for (let j = 0; j < got.length; j++) assert(Math.abs(got[j] - expected[j]) <= bounds[j], `${at}: index ${j}, ${got[j]} vs ${expected[j]}, bound ${bounds[j]}`);
+  };
+  const rows = async path => (await readFile(new URL(path, import.meta.url), "utf8")).split("\n").filter(l => l && !l.startsWith("#")).map(l => l.split("\t"));
+  for (const type of ["f64", "f32"]) {
+    const f = m[type], suffix = type === "f32" ? "_f32" : "", covered = new Set();
+    const check = (name, args, expected, bounds, actual) => {
+      close(Array.from(f.call(name, args)), expected, bounds, `${type} ${name}`);
+      close(Array.from(actual), expected, bounds, `${type} wrapper ${name}`);
+      covered.add(name);
+    };
+    for (const r of await rows(`../../tests/data/monomial${suffix}.tsv`)) {
+      if (r[1] === "error") continue;
+      const name = r[0], c = parse(r[1]);
+      const method = name.replace(/_([a-z])/g, (_, x) => x.toUpperCase());
+      check(name, c, parse(r[2]), parse(r[3]).map(u => u * Number(r[4])), f[method](c));
+    }
+    for (const r of await rows(`../../tests/data/calculus2${suffix}.tsv`)) {
+      if (r[0] === "integral") continue;
+      const [name, a, b, c, u, v, order] = r, coeffs = parse(c), iv = [Number(a), Number(b)];
+      if (r[7].includes(":")) {
+        const [kind, input] = r[7].split(":");
+        const args = name === "derivative_at" ? [...iv, Number(u), ...coeffs] : name === "integral_between" ? [...iv, Number(u), Number(v), ...coeffs] : [...iv, Number(order), ...coeffs];
+        assert.throws(() => f.call(name, args), e => e instanceof ChebError && e.status === ({ EmptySlice: 5, InvalidInput: 1 })[kind] && e.input === input);
+        continue;
+      }
+      let args, actual;
+      if (name === "derivative_at") { args = [...iv, Number(u), ...coeffs]; actual = [f.derivativeAt(...iv, coeffs, Number(u))]; }
+      else if (name === "integral_between") { args = [...iv, Number(u), Number(v), ...coeffs]; actual = [f.integralBetween(...iv, coeffs, Number(u), Number(v))]; }
+      else { args = [...iv, Number(order), ...coeffs]; actual = f.derivativeN(...iv, coeffs, Number(order)); }
+      const expected = parse(r[7]);
+      check(name, args, expected, expected.map(() => Number(r[9]) * Number(r[10])), actual);
+    }
+    for (const r of await rows(`../../tests/data/quad_weights${suffix}.tsv`)) {
+      if (r[2].includes(":")) continue;
+      for (const [name, col, method] of [["clenshaw_curtis_weights", 2, "clenshawCurtisWeights"], ["fejer_weights", 4, "fejerWeights"]]) {
+        const expected = parse(r[col]);
+        check(name, [Number(r[1])], expected, expected.map(() => Number(r[6]) * Number(r[7])), f[method](Number(r[1])));
+      }
+    }
+    for (const r of await rows(`../../tests/data/quotient_compose${suffix}.tsv`)) {
+      if (r[4] === "error") continue;
+      const a = parse(r[1]), b = parse(r[2]), n = Number(r[3]), expected = parse(r[4]);
+      check(r[0], [n, a.length, ...a, ...b], expected, expected.map(() => Number(r[6]) * Number(r[7])), r[0] === "series_quotient" ? f.seriesQuotient(a, b, n) : f.seriesCompose(a, b, n));
+    }
+    for (const r of await rows(`../../tests/data/extrema${suffix}.tsv`)) {
+      if (r[5].includes(":")) continue;
+      const c = parse(r[3]), expected = parse(r[5]), actual = f.seriesExtrema(Number(r[1]), Number(r[2]), c);
+      const bounds = expected.map((_, j) => j % 2 ? Number(r[7]) : (r[9] === "True" ? Number(r[8]) : Infinity));
+      check(r[0], [Number(r[1]), Number(r[2]), ...c], expected, bounds, actual);
+    }
+    for (const r of await rows(`../../tests/data/bary_derivative${suffix}.tsv`)) {
+      if (r[0] === "error") continue;
+      for (const first of [false, true]) {
+        const c = parse(r[first ? 4 : 2]), nodes = first ? f.chebyshevPointsFirst(c.length) : f.chebyshevPointsSecond(c.length);
+        for (const query of r[first ? 5 : 3].split(";")) {
+          const q = query.split(","), x = q[0].startsWith("n") ? nodes[Number(q[0].slice(1))] : Number(q[0]);
+          const name = first ? "barycentric_derivative_first" : "barycentric_derivative";
+          const actual = first ? f.barycentricDerivativeFirst(c, x) : f.barycentricDerivative(c, x);
+          check(name, [x, ...c], [Number(q[1])], [Number(q[2]) * Number(q[3])], [actual]);
+        }
+      }
+    }
+    assert.equal(covered.size, 13, `${type}: extension coverage`);
+    // These core categories are reachable through the dispatch argument layout.
+    for (const [name, args, fn, status, input] of [
+      ["eval_series", [NaN, 1], undefined, 1, "x"],
+      ["chebyshev_points_first", [4098], undefined, 2, "out"],
+      ["eval_series", [0], undefined, 5, "coeffs"],
+      ["from_fn_adaptive", [-1, 1, 2 ** -40, 33, 33], Math.abs, 6, ""],
+      ["from_fn_adaptive", [-1, 1, 0.001, 33, 1], x => x, 4, "work"],
+    ]) assert.throws(() => f.call(name, args, fn), e => e instanceof ChebError && e.status === status && e.input === input, `${type} error ${status}`);
+    assert.throws(() => f.call("unknown", []), e => e instanceof ChebError && e.status === 100);
+    let freshCount = 0;
+    for (const r of (await rows("../../tests/sverif/generated/fresh_points.tsv")).slice(1)) {
+      if (r[1] !== type) continue;
+      const [name] = r, n = Number(r[2]), x = Number(r[5]), c = parse(r[6]), c2 = parse(r[7]);
+      const points = name.startsWith("chebyshev_points");
+      const args = points ? [n] : name === "series_multiply" ? [n, c.length, ...c, ...c2] : name === "eval_series_on" ? [Number(r[3]), Number(r[4]), x, ...c] : [Number(r[3]), Number(r[4]), ...c];
+      const result = f.call(name, args), got = result[points || name === "series_multiply" ? x : 0];
+      const eps = type === "f32" ? 2 ** -23 : 2 ** -52;
+      close([got], [Number(r[8])], [points ? 4 * eps : 16 * eps * Number(r[9])], `${type} fresh ${name}`);
+      assert.equal(result.length, points || name === "series_multiply" ? n : 1);
+      freshCount++;
+    }
+    assert.equal(freshCount, 152);
+  }
   console.log(`wasm replay: ${count} calls with equal bits (f64 ${counts.f64}, f32 ${counts.f32}), ${checks} wrapper checks`);
 } catch (error) {
   console.error(error.message);

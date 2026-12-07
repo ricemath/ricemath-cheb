@@ -27,6 +27,11 @@ use crate::interval::Interval;
 /// `f` must return a finite value at every sample point, also at both ends.
 /// Common mistakes: write `f` for `x` on `[-1, 1]`; use an `n` too small for `f` (no error reports this).
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// Checks slice lengths before it calls `f`, in this order:
@@ -100,6 +105,11 @@ fn prepare<'a, T: Float>(
 /// operations. `work.len() >= 2n`.
 /// Common mistake: use an `n` too small for the quotient (no error reports this).
 ///
+/// # Units and precision
+///
+/// Units: the output unit is the unit of the numerator divided by the unit of the denominator.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// Checks in this order: `a` and `b` (as [`eval_series`]), `coeffs` (as [`from_fn`]),
@@ -149,6 +159,11 @@ pub fn series_quotient<T: Float>(
 /// Use it when `g` maps `[-1, 1]` into `[-1, 1]`.
 /// `f` and `g` are series on `[-1, 1]`. Samples `f(g(x_k))` at the `n` points of the second kind,
 /// then calls [`crate::transform::values_to_coeffs`]. Allocates nothing. `work.len() >= 2n`.
+///
+/// # Units and precision
+///
+/// Units: the outer series takes the unit of the inner series values as its argument; the output has the unit of the outer series.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
 ///
 /// # Errors
 ///

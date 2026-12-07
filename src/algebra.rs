@@ -23,6 +23,11 @@ use crate::float::Float;
 /// `out.len()` must be exactly `max(a.len(), b.len())`.
 /// Common mistakes: add series of different intervals; give an `out` that is longer than needed.
 ///
+/// # Units and precision
+///
+/// Units: coefficients keep the unit of the summed function.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// The checks run in this order, and the routine computes nothing before they pass:
@@ -71,6 +76,11 @@ pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error
 /// `a` and `b` are 1 to [`MAX_LEN`](crate::MAX_LEN) finite coefficients; `out.len()` is 1 to `MAX_LEN`.
 /// For the full product, give `out` the length `a.len() + b.len() - 1`.
 /// Common mistakes: a short `out` truncates with no error; series of different intervals give a wrong result.
+///
+/// # Units and precision
+///
+/// Units: the output unit is the product of the unit of `a` and the unit of `b`.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
 ///
 /// # Errors
 ///
@@ -123,6 +133,11 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
 /// # Usage
 /// Pass 1 to `MAX_LEN` finite coefficients and exactly `coeffs.len() + 1` output slots.
 /// The output may have `MAX_LEN + 1` slots. No interval scale is applied.
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `coeffs` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
 /// then checks `out` for `LengthMismatch`. No output changes on error.
@@ -158,6 +173,11 @@ fn multiply_x_in_place<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// # Usage
 /// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite values in `a` and
 /// exactly `a.len()` output slots. Conversion is ill-conditioned for large lengths.
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `a` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
 /// then checks `out` for `LengthMismatch`. No output changes on error.
@@ -186,6 +206,11 @@ pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Erro
 /// Powers are in `x = to_unit(t)`. Pass 1 to `MAX_LEN` finite coefficients,
 /// exactly `coeffs.len()` output slots, and at least `2 * coeffs.len()` work slots.
 /// Conversion is ill-conditioned for large lengths. Extra work slots are unchanged.
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 /// Checks `coeffs` for `EmptySlice`, `TooLarge`, then `InvalidInput`;
 /// `out` for `LengthMismatch`; then `work` for `SliceTooShort`.

@@ -100,8 +100,8 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D5.16 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
 | D5.17 | no | The R2-4 evidence below adds independent extension replay. Direct O checks for 16 original names in C, Node and Python remain open. C and Node keep the existing core bit replay. |
 | D5.18 | no | All five requested binding surfaces now replay the same 304 rounded fresh rows as Rust. The stream covers five names. The other 29 names, root/eigen counts and ordering, and shared error rows remain open; see R2-4 below. |
-| D6.1 | no | Units and source gaps remain in algebra, calculus and other public docs; see retained item inventory below (F1d). |
-| D6.2 | no | Explicit f32 rules remain absent from the public items in the retained inventory (F1d). |
+| D6.1 | no | F1d fix: every item in the `Units no` list now has a `Units:` line in its doc (src/algebra.rs, barycentric.rs, calculus.rs, construct.rs, interval.rs, points.rs, roots.rs, transform.rs). Citation locators stay missing and are not invented; see D6.6. |
+| D6.2 | no | F1d fix: every item in the `f32 rule no` list now has an `f32 rule:` line in its doc. It states single-precision rounding in `T`, not a new bound. Numeric code is unchanged. |
 | D6.3 | SKIPPED | Gate runs doctests and binding examples; a complete per-item example inventory remains absent (F1d). |
 | D6.4 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
 | D6.5 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
@@ -217,6 +217,10 @@ Workspace Clippy passes with warnings denied.
 The gate passes through XLL build and lint, then exits 1 at the Wine harness:
 its server directory under `/run/user/1000/wine` is on a read-only filesystem (F4).
 The gate does not reach `GATE GREEN`.
+
+## F1d fix (R2-5): doc edits
+
+The three inventory lines above (`Units no:`, `f32 rule no:`, `Citation no`) are the state before this fix and stay as evidence. After it, each listed item has `Units:` and `f32 rule:` lines under a `# Units and precision` heading. Citation no remains: no locator was read, so none is written (D6.6 stays SKIPPED). Binding helper docs (C header, `cheb.d.ts`, Go, Python) were not changed. No numeric algorithm changed. Doctests (44), tests/sverif.rs and tests/doc_examples.rs pass.
 
 
 ## Validation route audit (R2-6)

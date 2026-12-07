@@ -202,6 +202,11 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
 /// The degree limit is [`MAX_ORDER`]. A zero series is allowed.
 /// Repeated stationary roots have the limits of [`roots`]. Spec: `spec/extrema.yaml`.
 ///
+/// # Units and precision
+///
+/// Units: see the module doc and the arguments above; this item adds no unit of its own.
+/// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+///
 /// # Errors
 ///
 /// Checks run in this order: coefficients, degree limit, work length.

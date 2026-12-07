@@ -166,4 +166,7 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 - The scan is a text match, not a read of each sentence. It can miss a rule worded in other terms.
 
 
+
+Interpolation and construction checks (SVERIF-FIX-R2-1): tests/sverif.rs now checks the signatures, both transform kinds, barycentric weights, values and derivatives, `from_fn` and `from_fn_adaptive` against independent f64 formulas. The rows above stay SKIPPED: the full per-slot matrices (D3.1, D3.3, D3.4), n=1 point cases, the independent sine route and the upstream inventory (D1.16) are still unproved.
+
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

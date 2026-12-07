@@ -14,7 +14,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D1.5 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.6 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.7 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.8 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.8 | yes | tests/sverif.rs eigen_roots_extrema_signatures_match_the_specs coerces hessenberg_eigenvalues and roots to the spec fn types for f32 and f64. |
 | D1.9 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.10 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.11 | yes | src/lib.rs declares ten routine modules and the original root exports; check_specs: 16 specs, 34 routines, all implemented. Stub scan has no hit. |
@@ -56,7 +56,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D3.13 | yes | T: calculus_fresh_*: equal, reversed, split and exterior limits (F1b) |
 | D3.14 | yes | T: algebra_fresh_*: unequal lengths and output lengths 1, shorter, full, longer (F1b) |
 | D3.15 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
-| D3.16 | SKIPPED | No verification instrumentation proves both exceptional shifts and the exact 30n limit. No core change is allowed here (F1b). |
+| D3.16 | SKIPPED | No public input reaches the exceptional shifts or the exact 30n limit without core instrumentation. Reported only; no core change is allowed here (F1b). |
 | D3.17 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.18 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.19 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
@@ -139,6 +139,8 @@ This corrects the earlier yes entries that covered only part of a statement.
 
 - Gate with the requested local temporary and cache folders: exit 1 at the MATLAB package test. No GATE GREEN.
 - Diagnostic gate with the system temporary directory and local cache: MATLAB and Excel pass, then the last XLL Wine harness exits 1. Wine cannot create its server directory on the inherited read-only runtime filesystem. A direct harness retry, including a local XDG_RUNTIME_DIR, has the same error. No GATE GREEN was observed. No gate or protected binding file was changed.
+
+- F1a/F1b eigenvalue, root and extrema checks (tests/sverif.rs, route P, analytic expected values; no O or X fresh rows were added): `roots_chebyshev_cos_*` and `roots_constructed_simple_*` (count, rising order and positions), `roots_trimming_and_arguments_*` (trim at eps max is strict, work and out one short, zero, constant, empty, NaN), `roots_filter_thresholds_*` (tau/4 kept and clamped, 4 tau dropped, far complex pair dropped), `roots_degree_limit` (d 256 accepted, 257 TooLarge), `eigen_fresh_spectra_*` (triangular, complex pair, n 1, order, trace, below-band entries unused, argument checks), `extrema_fresh_*` (T_2, T_3, tie, zero, constant, work one short, dense enclosure). Result order of series_extrema is [x of min, min, x of max, max]. Statements D2.9, D2.10, D2.15, D3.15, D3.17 to D3.21, D3.24, D4.10, D4.11 and D4.14 stay SKIPPED: each lacks O and X fresh rows or part of its matrix. D3.16 stays SKIPPED: the exceptional shifts and the 30n limit need core instrumentation.
 
 ## Findings
 

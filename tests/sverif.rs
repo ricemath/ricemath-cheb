@@ -377,25 +377,25 @@ use ricemath_cheb::{
     from_fn_adaptive, values_first_to_coeffs, values_to_coeffs,
 };
 
-/// Route P reference: T_k(x) by the cosine definition in f64 (shares no code with the crate).
+/// Route P reference: `T_k(x)` by the cosine definition in f64 (shares no code with the crate).
 fn tk(k: usize, x: f64) -> f64 {
-    (k as f64 * x.clamp(-1.0, 1.0).acos()).cos()
+    (fl(k) * x.clamp(-1.0, 1.0).acos()).cos()
 }
 
 /// Rising points of the chosen kind in f64, from the closed form.
 fn pts(n: usize, second: bool) -> Vec<f64> {
-    let pi = std::f64::consts::PI;
+    let pi = core::f64::consts::PI;
     (0..n)
         .map(|j| {
-            let jj = (n - 1 - j) as f64;
+            let jj = fl(n - 1 - j);
             if second {
                 if n == 1 {
                     0.0
                 } else {
-                    (jj * pi / (n - 1) as f64).cos()
+                    (jj * pi / fl(n - 1)).cos()
                 }
             } else {
-                ((2.0 * jj + 1.0) * pi / (2.0 * n as f64)).cos()
+                ((2.0 * jj + 1.0) * pi / (2.0 * fl(n))).cos()
             }
         })
         .collect()
@@ -406,9 +406,9 @@ fn sample_coeffs<T: Float>(n: usize, seed: u64) -> Vec<T> {
     (0..n)
         .map(|_| {
             s = s
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
-            T::from_f64(((s >> 11) as f64 / (1u64 << 52) as f64) - 1.0)
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            T::from_f64(f64::from(u32::try_from(s >> 32).unwrap()) / 2_147_483_648.0 - 1.0)
         })
         .collect()
 }
@@ -416,6 +416,12 @@ fn sample_coeffs<T: Float>(n: usize, seed: u64) -> Vec<T> {
 type Fill<T> = fn(&mut [T]) -> Result<(), Error>;
 type Map<T> = fn(&[T], &mut [T]) -> Result<(), Error>;
 type At<T> = fn(&[T], T) -> Result<T, Error>;
+type Build<T> = fn(fn(T) -> T, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>;
+type Adapt<T> = fn(fn(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
+
+fn fl(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
 
 /// D1.1 and D1.2: the module path and the root path give the spec signatures for both types.
 fn signatures<T: Float>() {
@@ -432,8 +438,6 @@ fn signatures<T: Float>() {
     let _: At<T> = barycentric_eval_first::<T>;
     let _: At<T> = barycentric_derivative::<T>;
     let _: At<T> = barycentric_derivative_first::<T>;
-    type Build<T> = fn(fn(T) -> T, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>;
-    type Adapt<T> = fn(fn(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
     let _: Build<T> = from_fn::<T, fn(T) -> T>;
     let _: Adapt<T> = from_fn_adaptive::<T, fn(T) -> T>;
 }
@@ -448,7 +452,7 @@ fn signatures_match_specs_f32() {
     signatures::<f32>();
 }
 
-/// D2 transforms: both kinds, both directions, against direct T_k sums, 16 eps scale sqrt(n).
+/// D2 transforms: both kinds, both directions, against direct `T_k` sums, 16 eps scale `sqrt(n)`.
 fn transforms<T: Float>() {
     let e = eps::<T>();
     for n in [2usize, 5, 17, 40] {
@@ -464,7 +468,7 @@ fn transforms<T: Float>() {
             }
             for j in 0..n {
                 let want: f64 = (0..n).map(|k| c[k].to_f64() * tk(k, x[j])).sum();
-                let bound = 16.0 * e * csum * (n as f64).sqrt();
+                let bound = 16.0 * e * csum * fl(n).sqrt();
                 assert!(
                     within((v[j].to_f64() - want).abs(), bound),
                     "cv n={n} j={j} second={second}"
@@ -478,7 +482,7 @@ fn transforms<T: Float>() {
             }
             let vmax = v.iter().map(|q| q.to_f64().abs()).fold(0.0, f64::max);
             for k in 0..n {
-                let bound = 32.0 * e * (vmax + csum) * (n as f64).sqrt();
+                let bound = 32.0 * e * (vmax + csum) * fl(n).sqrt();
                 assert!(
                     within((back[k].to_f64() - c[k].to_f64()).abs(), bound),
                     "roundtrip n={n} k={k}"
@@ -501,7 +505,7 @@ fn transforms_f32() {
 /// D2.4, D3.7: barycentric values against a Lagrange form, exact at nodes, weights closed forms.
 fn bary<T: Float>() {
     let e = eps::<T>();
-    let pi = std::f64::consts::PI;
+    let pi = core::f64::consts::PI;
     for n in [1usize, 2, 6, 15] {
         for second in [true, false] {
             let mut w = vec![T::ZERO; n];
@@ -510,16 +514,16 @@ fn bary<T: Float>() {
             } else {
                 barycentric_weights_first(&mut w).unwrap();
             }
-            for j in 0..n {
+            for (j, wj) in w.iter().enumerate() {
                 let sign = if j % 2 == 0 { 1.0 } else { -1.0 };
                 let want = if second {
                     let end = n == 1 || j == 0 || j == n - 1;
                     if n > 1 && end { sign * 0.5 } else { sign }
                 } else {
-                    sign * ((2 * j + 1) as f64 * pi / (2.0 * n as f64)).sin()
+                    sign * (fl(2 * j + 1) * pi / (2.0 * fl(n))).sin()
                 };
                 assert!(
-                    (w[j].to_f64() - want).abs() <= 4.0 * e,
+                    (wj.to_f64() - want).abs() <= 4.0 * e,
                     "weight n={n} j={j} second={second}"
                 );
             }
@@ -605,7 +609,13 @@ fn bary_derivative<T: Float>() {
             );
         }
     }
-    assert!(barycentric_derivative(&[T::from_f64(3.0)], T::HALF).unwrap() == T::ZERO);
+    assert_eq!(
+        barycentric_derivative(&[T::from_f64(3.0)], T::HALF)
+            .unwrap()
+            .to_f64()
+            .to_bits(),
+        0.0f64.to_bits()
+    );
 }
 
 #[test]
@@ -618,7 +628,7 @@ fn barycentric_derivative_f32() {
     bary_derivative::<f32>();
 }
 
-/// D2.5, D3.6: from_fn gives the interpolant coefficients; f is called n times in rising order;
+/// D2.5, D3.6: `from_fn` gives the interpolant coefficients; `f` is called `n` times in rising order;
 /// a polynomial of degree d < n has zero coefficients above d; exterior points evaluate finitely.
 fn construct<T: Float>() {
     let e = eps::<T>();
@@ -645,7 +655,7 @@ fn construct<T: Float>() {
     let want = [0.5, 1.25, 0.0, 0.75];
     for k in 0..n {
         let w = if k < 4 { want[k] } else { 0.0 };
-        let bound = 16.0 * e * 8.0 * (n as f64).sqrt();
+        let bound = 16.0 * e * 8.0 * fl(n).sqrt();
         assert!((coeffs[k].to_f64() - w).abs() <= bound, "coeff {k}");
     }
     let m = a.to_f64() + (b.to_f64() - a.to_f64()) / 2.0;

@@ -9,3 +9,4 @@ The no_std tests, Rust documentation build, embedded build, C checks and WebAsse
 The gate stopped at staticcheck because its default cache is read-only. I will rerun with XDG_CACHE_HOME under target/ so the check can write its cache. This needs no source change.
 The gate rerun has passed its initial checks and is running the Rust suites with the writable cache. The resolved report remains unchanged.
 The writable cache fixed the staticcheck error. The rerun passed Go lint and reached Go race tests and benchmarks. I will continue to check the gate result.
+Go race tests and benchmarks passed. The gate is running the cross builds. The report resolution is complete; the remaining work is validation.

@@ -24,10 +24,9 @@ fn list<T: core::str::FromStr>(field: &str) -> Vec<T> {
     if field.is_empty() || field == "-" {
         return Vec::new();
     }
-    field
-        .split(',')
-        .map(|v| v.parse().unwrap_or_else(|_| panic!("numeric field")))
-        .collect()
+    let parsed: Result<Vec<T>, _> = field.split(',').map(str::parse).collect();
+    assert!(parsed.is_ok(), "numeric field");
+    parsed.ok().unwrap_or_default()
 }
 fn rows(text: &str) -> Vec<Vec<&str>> {
     text.lines()

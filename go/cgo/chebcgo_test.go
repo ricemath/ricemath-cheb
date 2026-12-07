@@ -397,7 +397,14 @@ func sharedFresh[T cheb.Float](t *testing.T, eval func(cheb.Interval[T], []T, T)
 			continue
 		}
 		n, x := int(number(r[2])), T(number(r[5]))
-		c, c2 := list[T](r[6]), list[T](r[7])
+		left, right := r[6], r[7]
+		if left == "" {
+			left = "-"
+		}
+		if right == "" {
+			right = "-"
+		}
+		c, c2 := list[T](left), list[T](right)
 		out := make([]T, n)
 		var got T
 		var callErr error

@@ -214,7 +214,14 @@ func sharedFresh[T Float](t *testing.T, eval func(Interval[T], []T, T) (T, error
 			continue
 		}
 		n, x := int(num(r[2])), T(num(r[5]))
-		c, c2 := listT[T](r[6]), listT[T](r[7])
+		left, right := r[6], r[7]
+		if left == "" {
+			left = "-"
+		}
+		if right == "" {
+			right = "-"
+		}
+		c, c2 := listT[T](left), listT[T](right)
 		out := make([]T, n)
 		var got T
 		var callErr error

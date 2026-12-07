@@ -554,7 +554,7 @@ macro_rules! fresh_binding {
                 assert_eq!(detail, filled_detail(0));
                 let points = r[0].starts_with("chebyshev_points");
                 let actual = if points || r[0] == "series_multiply" {
-                    out[number(5) as usize]
+                    out[r[5].trim_end_matches(".0").parse::<usize>().unwrap()]
                 } else {
                     scalar
                 };

@@ -438,6 +438,7 @@ func sharedFresh[T cheb.Float](t *testing.T, eval func(cheb.Interval[T], []T, T)
 		t.Fatalf("fresh count %d", count)
 	}
 }
+
 func TestSharedFreshStream(t *testing.T) {
 	sharedFresh(t, EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
 	sharedFresh(t, EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)

@@ -373,3 +373,9 @@ func BenchmarkValuesToCoeffsCgo(b *testing.B) {
 }
 func BenchmarkSeriesAddGo(b *testing.B)  { benchmark(b, cheb.SeriesAdd[float64]) }
 func BenchmarkSeriesAddCgo(b *testing.B) { benchmark(b, SeriesAdd) }
+
+// Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
+func TestSharedFreshStream(t *testing.T) {
+	fixture.CheckFresh(t, "../../tests/sverif/generated/fresh_points.tsv", cheb.NewInterval[float64], EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
+	fixture.CheckFresh(t, "../../tests/sverif/generated/fresh_points.tsv", cheb.NewInterval[float32], EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)
+}

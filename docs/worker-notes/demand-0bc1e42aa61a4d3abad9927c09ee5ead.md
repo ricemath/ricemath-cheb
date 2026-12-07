@@ -14,3 +14,4 @@ The writable cache resolved the staticcheck failure. Go lint reports zero issues
 Go pure and cgo race tests passed. Cross builds are running. Both report additions and the final verdict remain intact.
 Go cross builds and all 500 Perl tests passed. The gate reached MATLAB checks. No source or test file was changed for this merge.
 MATLAB style, lint and metric checks passed. Octave package checks emitted a help-text warning; the gate is still running. Wait for its exit result before handoff.
+MATLAB replay passed all 5,077 lines with zero differences. All 13 Excel tests passed. The gate is at the final XLL build and harness checks.

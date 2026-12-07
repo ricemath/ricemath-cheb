@@ -167,3 +167,14 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 
 
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd
+
+## Algebra and calculus gate repair
+
+The retained review found 26 Clippy errors in `tests/sverif.rs`.
+The repair splits the conversion, calculus and finite-input helpers.
+It adds function-pointer type aliases and fixes literals, documentation and loops.
+Identity checks compare bits. All numeric bounds stay the same.
+The reference maps still use the input endpoints and independent formulas.
+The focused test run passes: 25 passed, 0 failed and 1 existing F2 ignore.
+Both float types pass the signature, algebra, conversion, calculus, quadrature,
+quotient and composition checks. The F2 ignore stays open.

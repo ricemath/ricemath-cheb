@@ -5,3 +5,4 @@ Leave git metadata unchanged. The launcher will commit the resolved files.
 The launcher cleared the merge index stages during the read. Rebuilt both sides from the conflict blocks, kept both test groups, shared fl, and renamed the interpolation signature helper. The first test attempt saw unresolved syntax; rerun follows.
 Both conflicts are resolved. The combined sverif suite passes 37 tests in 0.47 seconds, with the existing F2 ignore. Workspace Clippy passes with warnings denied. The full gate is running with a writable cache.
 The gate passes fixture checks, specs, formatting, Clippy, lint and workspace tests. It now runs no_std tests. Both report sections and all 38 combined tests remain on disk without conflict markers.
+The no_std suite also passes, including all 37 active sverif tests. Documentation, embedded cross build and C smoke tests pass. The gate now builds WebAssembly and checks bindings.

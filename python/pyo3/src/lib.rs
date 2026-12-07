@@ -5,7 +5,7 @@
 //! give the class that the ctypes layer raises for the same C status.
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::PyType;
+use pyo3::types::{PyList, PyType};
 use ricemath_cheb::Error;
 
 /// The Python source of the error classes. Same names, bases and fields as `_errors.py`.
@@ -126,7 +126,10 @@ pub fn kind_name(kind: i32) -> &'static str {
 #[must_use]
 pub fn class_name(status: i32) -> &'static str {
     match status & 255 {
-        k @ 1..=8 => CLASS_NAMES.get(usize::try_from(k).unwrap_or(9)).copied().unwrap_or("UnknownError"),
+        k @ 1..=8 => CLASS_NAMES
+            .get(usize::try_from(k).unwrap_or(9))
+            .copied()
+            .unwrap_or("UnknownError"),
         _ => "UnknownError",
     }
 }
@@ -227,8 +230,8 @@ pub fn core_error(py: Python<'_>, e: &Error, inputs: &[&str]) -> PyErr {
 
 /// Raise the exception for `status` and its detail. Used by the tests of the mapping.
 #[pyfunction]
-#[pyo3(signature = (status, name, reason, expected=None, found=None))]
-fn _raise_status(
+#[pyo3(name = "_raise_status", signature = (status, name, reason, expected=None, found=None))]
+fn raise_status(
     py: Python<'_>,
     status: i32,
     name: &str,
@@ -251,7 +254,12 @@ fn _raise_status(
 /// Raise the exception for a core error of `kind` (1 to 6) on the argument `coeffs`.
 /// Used by the tests of the mapping.
 #[pyfunction]
-fn _raise_core(py: Python<'_>, kind: i32, inputs: Vec<String>) -> PyResult<()> {
+#[pyo3(name = "_raise_core")]
+fn raise_core(py: Python<'_>, kind: i32, inputs: &Bound<'_, PyList>) -> PyResult<()> {
+    let inputs = inputs
+        .iter()
+        .map(|item| item.extract::<String>())
+        .collect::<PyResult<Vec<String>>>()?;
     let e = match kind {
         1 => Error::InvalidInput {
             name: "coeffs",
@@ -287,14 +295,14 @@ fn _raise_core(py: Python<'_>, kind: i32, inputs: Vec<String>) -> PyResult<()> {
 }
 
 /// The module `pyrmcheb._native_pyo3`.
-#[pymodule]
-fn _native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pymodule(name = "_native_pyo3")]
+fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let source = classes(m.py())?;
     for name in CLASS_NAMES {
         let cls = source.getattr(name)?.cast_into::<PyType>()?;
         m.add(name, cls)?;
     }
-    m.add_function(wrap_pyfunction!(_raise_status, m)?)?;
-    m.add_function(wrap_pyfunction!(_raise_core, m)?)?;
+    m.add_function(wrap_pyfunction!(raise_status, m)?)?;
+    m.add_function(wrap_pyfunction!(raise_core, m)?)?;
     Ok(())
 }

@@ -218,7 +218,6 @@ The gate passes through XLL build and lint, then exits 1 at the Wine harness:
 its server directory under `/run/user/1000/wine` is on a read-only filesystem (F4).
 The gate does not reach `GATE GREEN`.
 
-SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd
 
 ## Validation route audit (R2-6)
 
@@ -231,3 +230,4 @@ D7.1 to D7.5: NOT closed by this run. The per-routine O, X or S, and P table for
 unavailable route is claimed to pass. The missing assertion scales and unsupported claims are not yet named.
 D7.9: the original row is a historical checklist-authoring restriction. This recheck is a separate scope with its own allowed files.
 F3 and F4: not changed or proved here. No Wine run or gate run was done in this session, so no GATE GREEN claim is made.
+SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

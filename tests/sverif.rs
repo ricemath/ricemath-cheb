@@ -207,7 +207,7 @@ fn error_variants_c3() {
         })
     );
     // from_fn_adaptive: coeffs below 33 gives SliceTooShort with needed 33.
-    let r = ricemath_cheb::from_fn_adaptive(|x: f64| x, iv, 1e-8, &mut [0.0; 32], &mut [0.0; 400]);
+    let r = from_fn_adaptive(|x: f64| x, iv, 1e-8, &mut [0.0; 32], &mut [0.0; 400]);
     assert!(matches!(
         r,
         Err(Error::SliceTooShort {
@@ -217,7 +217,7 @@ fn error_variants_c3() {
         })
     ));
     // A nonsmooth function does not resolve within the largest size.
-    let r = ricemath_cheb::from_fn_adaptive(
+    let r = from_fn_adaptive(
         |x: f64| x.abs().sqrt() * (1.0 / (x + 1.0001)).sin(),
         iv,
         1e-15,
@@ -364,4 +364,349 @@ fn fresh_rows_do_not_reuse_fixture_rows() {
         reused, 0,
         "F2: fresh rows contained in existing fixture rows"
     );
+}
+
+// ---- SVERIF-FIX-R2-1: interpolation and construction (D1.1, D1.2, D2.4, D2.5, D2.6, D3.6, D3.7) ----
+
+use ricemath_cheb::barycentric::{barycentric_derivative, barycentric_derivative_first};
+use ricemath_cheb::points::chebyshev_points_first as mod_first;
+use ricemath_cheb::transform::coeffs_to_values as mod_cv;
+use ricemath_cheb::{
+    barycentric_eval, barycentric_eval_first, barycentric_weights_first,
+    barycentric_weights_second, coeffs_to_values, coeffs_to_values_first, from_fn,
+    from_fn_adaptive, values_first_to_coeffs, values_to_coeffs,
+};
+
+/// Route P reference: T_k(x) by the cosine definition in f64 (shares no code with the crate).
+fn tk(k: usize, x: f64) -> f64 {
+    (k as f64 * x.clamp(-1.0, 1.0).acos()).cos()
+}
+
+/// Rising points of the chosen kind in f64, from the closed form.
+fn pts(n: usize, second: bool) -> Vec<f64> {
+    let pi = std::f64::consts::PI;
+    (0..n)
+        .map(|j| {
+            let jj = (n - 1 - j) as f64;
+            if second {
+                if n == 1 {
+                    0.0
+                } else {
+                    (jj * pi / (n - 1) as f64).cos()
+                }
+            } else {
+                ((2.0 * jj + 1.0) * pi / (2.0 * n as f64)).cos()
+            }
+        })
+        .collect()
+}
+
+fn sample_coeffs<T: Float>(n: usize, seed: u64) -> Vec<T> {
+    let mut s = seed;
+    (0..n)
+        .map(|_| {
+            s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            T::from_f64(((s >> 11) as f64 / (1u64 << 52) as f64) - 1.0)
+        })
+        .collect()
+}
+
+type Fill<T> = fn(&mut [T]) -> Result<(), Error>;
+type Map<T> = fn(&[T], &mut [T]) -> Result<(), Error>;
+type At<T> = fn(&[T], T) -> Result<T, Error>;
+
+/// D1.1 and D1.2: the module path and the root path give the spec signatures for both types.
+fn signatures<T: Float>() {
+    let _: Fill<T> = mod_first::<T>;
+    let _: Fill<T> = chebyshev_points_first::<T>;
+    let _: Fill<T> = chebyshev_points_second::<T>;
+    let _: Map<T> = values_to_coeffs::<T>;
+    let _: Map<T> = mod_cv::<T>;
+    let _: Map<T> = values_first_to_coeffs::<T>;
+    let _: Map<T> = coeffs_to_values_first::<T>;
+    let _: Fill<T> = barycentric_weights_first::<T>;
+    let _: Fill<T> = barycentric_weights_second::<T>;
+    let _: At<T> = barycentric_eval::<T>;
+    let _: At<T> = barycentric_eval_first::<T>;
+    let _: At<T> = barycentric_derivative::<T>;
+    let _: At<T> = barycentric_derivative_first::<T>;
+    type Build<T> = fn(fn(T) -> T, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>;
+    type Adapt<T> = fn(fn(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
+    let _: Build<T> = from_fn::<T, fn(T) -> T>;
+    let _: Adapt<T> = from_fn_adaptive::<T, fn(T) -> T>;
+}
+
+#[test]
+fn signatures_match_specs_f64() {
+    signatures::<f64>();
+}
+
+#[test]
+fn signatures_match_specs_f32() {
+    signatures::<f32>();
+}
+
+/// D2 transforms: both kinds, both directions, against direct T_k sums, 16 eps scale sqrt(n).
+fn transforms<T: Float>() {
+    let e = eps::<T>();
+    for n in [2usize, 5, 17, 40] {
+        for second in [true, false] {
+            let c: Vec<T> = sample_coeffs(n, 7 + n as u64);
+            let x = pts(n, second);
+            let csum: f64 = c.iter().map(|v| v.to_f64().abs()).sum();
+            let mut v = vec![T::ZERO; n];
+            if second {
+                coeffs_to_values(&c, &mut v).unwrap();
+            } else {
+                coeffs_to_values_first(&c, &mut v).unwrap();
+            }
+            for j in 0..n {
+                let want: f64 = (0..n).map(|k| c[k].to_f64() * tk(k, x[j])).sum();
+                let bound = 16.0 * e * csum * (n as f64).sqrt();
+                assert!(
+                    within((v[j].to_f64() - want).abs(), bound),
+                    "cv n={n} j={j} second={second}"
+                );
+            }
+            let mut back = vec![T::ZERO; n];
+            if second {
+                values_to_coeffs(&v, &mut back).unwrap();
+            } else {
+                values_first_to_coeffs(&v, &mut back).unwrap();
+            }
+            let vmax = v.iter().map(|q| q.to_f64().abs()).fold(0.0, f64::max);
+            for k in 0..n {
+                let bound = 32.0 * e * (vmax + csum) * (n as f64).sqrt();
+                assert!(
+                    within((back[k].to_f64() - c[k].to_f64()).abs(), bound),
+                    "roundtrip n={n} k={k}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn transforms_f64() {
+    transforms::<f64>();
+}
+
+#[test]
+fn transforms_f32() {
+    transforms::<f32>();
+}
+
+/// D2.4, D3.7: barycentric values against a Lagrange form, exact at nodes, weights closed forms.
+fn bary<T: Float>() {
+    let e = eps::<T>();
+    let pi = std::f64::consts::PI;
+    for n in [1usize, 2, 6, 15] {
+        for second in [true, false] {
+            let mut w = vec![T::ZERO; n];
+            if second {
+                barycentric_weights_second(&mut w).unwrap();
+            } else {
+                barycentric_weights_first(&mut w).unwrap();
+            }
+            for j in 0..n {
+                let sign = if j % 2 == 0 { 1.0 } else { -1.0 };
+                let want = if second {
+                    let end = n == 1 || j == 0 || j == n - 1;
+                    if n > 1 && end { sign * 0.5 } else { sign }
+                } else {
+                    sign * ((2 * j + 1) as f64 * pi / (2.0 * n as f64)).sin()
+                };
+                assert!(
+                    (w[j].to_f64() - want).abs() <= 4.0 * e,
+                    "weight n={n} j={j} second={second}"
+                );
+            }
+            let vals: Vec<T> = sample_coeffs(n, 99 + n as u64);
+            let ev = |q: &[T], x: T| {
+                if second {
+                    barycentric_eval(q, x)
+                } else {
+                    barycentric_eval_first(q, x)
+                }
+            };
+            let mut pt = vec![T::ZERO; n];
+            if second {
+                chebyshev_points_second(&mut pt).unwrap();
+            } else {
+                chebyshev_points_first(&mut pt).unwrap();
+            }
+            for j in 0..n {
+                assert!(ev(&vals, pt[j]).unwrap() == vals[j], "node n={n} j={j}");
+            }
+            for q in [-0.9137f64, -0.31, 0.0123, 0.5871, 0.97] {
+                let x = T::from_f64(q);
+                let xq = x.to_f64();
+                let (mut want, mut lam) = (0.0f64, 0.0f64);
+                for j in 0..n {
+                    let mut l = 1.0;
+                    for m in 0..n {
+                        if m != j {
+                            l *= (xq - pt[m].to_f64()) / (pt[j].to_f64() - pt[m].to_f64());
+                        }
+                    }
+                    want += l * vals[j].to_f64();
+                    lam += l.abs();
+                }
+                let bound = 32.0 * e * lam.max(1.0);
+                let got = ev(&vals, x).unwrap().to_f64();
+                assert!(
+                    within((got - want).abs(), bound),
+                    "eval n={n} second={second} x={q}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn barycentric_values_f64() {
+    bary::<f64>();
+}
+
+#[test]
+fn barycentric_values_f32() {
+    bary::<f32>();
+}
+
+/// D2.11, D3.7: derivative of a cubic known in closed form; one sample gives 0.
+fn bary_derivative<T: Float>() {
+    let e = eps::<T>();
+    let f = |x: f64| 2.0 * x * x * x - 0.5 * x * x + 0.25 * x - 1.0;
+    let df = |x: f64| 6.0 * x * x - x + 0.25;
+    for second in [true, false] {
+        let n = 8;
+        let mut pt = vec![T::ZERO; n];
+        if second {
+            chebyshev_points_second(&mut pt).unwrap();
+        } else {
+            chebyshev_points_first(&mut pt).unwrap();
+        }
+        let vals: Vec<T> = pt.iter().map(|p| T::from_f64(f(p.to_f64()))).collect();
+        for q in [-0.83f64, -0.2, 0.31, 0.77] {
+            let x = T::from_f64(q);
+            let got = if second {
+                barycentric_derivative(&vals, x)
+            } else {
+                barycentric_derivative_first(&vals, x)
+            }
+            .unwrap()
+            .to_f64();
+            let want = df(x.to_f64());
+            assert!(
+                (got - want).abs() <= 4096.0 * e,
+                "deriv second={second} x={q}: {got} vs {want}"
+            );
+        }
+    }
+    assert!(barycentric_derivative(&[T::from_f64(3.0)], T::HALF).unwrap() == T::ZERO);
+}
+
+#[test]
+fn barycentric_derivative_f64() {
+    bary_derivative::<f64>();
+}
+
+#[test]
+fn barycentric_derivative_f32() {
+    bary_derivative::<f32>();
+}
+
+/// D2.5, D3.6: from_fn gives the interpolant coefficients; f is called n times in rising order;
+/// a polynomial of degree d < n has zero coefficients above d; exterior points evaluate finitely.
+fn construct<T: Float>() {
+    let e = eps::<T>();
+    let (a, b) = (T::from_f64(-0.75), T::from_f64(2.5));
+    let iv = Interval::new(a, b).unwrap();
+    let n = 12;
+    let mut coeffs = vec![T::ZERO; n];
+    let mut work = vec![T::ZERO; n];
+    let mut calls = Vec::new();
+    from_fn(
+        |x: T| {
+            calls.push(x.to_f64());
+            let t = (2.0 * x.to_f64() - (a.to_f64() + b.to_f64())) / (b.to_f64() - a.to_f64());
+            T::from_f64(3.0 * t * t * t - t + 0.5)
+        },
+        iv,
+        &mut coeffs,
+        &mut work,
+    )
+    .unwrap();
+    assert_eq!(calls.len(), n);
+    assert!(calls.windows(2).all(|w| w[0] < w[1]), "rising call order");
+    // t^3 = (T_3 + 3 T_1) / 4, so the series is 0.75 T_3 + 1.25 T_1 + 0.5 T_0.
+    let want = [0.5, 1.25, 0.0, 0.75];
+    for k in 0..n {
+        let w = if k < 4 { want[k] } else { 0.0 };
+        let bound = 16.0 * e * 8.0 * (n as f64).sqrt();
+        assert!((coeffs[k].to_f64() - w).abs() <= bound, "coeff {k}");
+    }
+    let m = a.to_f64() + (b.to_f64() - a.to_f64()) / 2.0;
+    let got = eval_series_on(iv, &coeffs, T::from_f64(m))
+        .unwrap()
+        .to_f64();
+    assert!((got - 0.5).abs() <= 64.0 * e, "center: one term at t=0");
+    let far = eval_series_on(iv, &coeffs, T::from_f64(10.0))
+        .unwrap()
+        .to_f64();
+    assert!(far.is_finite());
+}
+
+#[test]
+fn from_fn_construction_f64() {
+    construct::<f64>();
+}
+
+#[test]
+fn from_fn_construction_f32() {
+    construct::<f32>();
+}
+
+/// D2.6: adaptive construction returns a length in range; the chopped series meets the tolerance;
+/// a degree-2 polynomial chops short; a bad tol is rejected with its field name.
+fn adaptive<T: Float>() {
+    let iv = Interval::new(-T::ONE, T::from_f64(3.0)).unwrap();
+    let mut coeffs = [T::ZERO; 129];
+    let mut work = [T::ZERO; 129];
+    let tol = T::from_f64(1e-3);
+    let l = from_fn_adaptive(
+        |x: T| T::from_f64(x.to_f64().exp().sin()),
+        iv,
+        tol,
+        &mut coeffs,
+        &mut work,
+    )
+    .unwrap();
+    assert!((1..=129).contains(&l));
+    for q in [-0.9f64, 0.1, 1.7, 2.9] {
+        let got = eval_series_on(iv, &coeffs[..l], T::from_f64(q))
+            .unwrap()
+            .to_f64();
+        assert!((got - q.exp().sin()).abs() <= 20.0 * tol.to_f64(), "x={q}");
+    }
+    let mut c2 = [T::ZERO; 33];
+    let mut w2 = [T::ZERO; 33];
+    let l2 = from_fn_adaptive(|x: T| x * x, iv, tol, &mut c2, &mut w2).unwrap();
+    assert!(l2 <= 8, "degree 2 length {l2}");
+    assert!(matches!(
+        from_fn_adaptive(|x: T| x, iv, T::ONE, &mut c2, &mut w2),
+        Err(Error::InvalidInput { name: "tol", .. })
+    ));
+}
+
+#[test]
+fn adaptive_construction_f64() {
+    adaptive::<f64>();
+}
+
+#[test]
+fn adaptive_construction_f32() {
+    adaptive::<f32>();
 }

@@ -1,30 +1,43 @@
-KEY_TAIL: SVERIF-FIX-R2-1-CORE-FORMULAS
-TITLE: Cheb SVERIF check the remaining core api and fresh formulas
+KEY_TAIL: SVERIF-FIX-R2-1-INTERPOLATION-CONSTRUCTION
+TITLE: Cheb SVERIF check interpolation and construction statements
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1a: D1 except D1.11 and D1.17, and D2. Existing fresh rows cover only points, mapped evaluation, definite integrals and products. No ignored test exists to turn on. Add named checks for each remaining clause; retain SKIPPED for an unavailable upstream inventory.
+TEXT: F1a and F1b: points, transforms, evaluation, barycentric values and derivatives, fixed and adaptive construction. Cover their D1 to D4 statements with fresh independent checks. No ignored test exists to turn on. Keep unproved clauses explicit, including upstream inventory limits.
 Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given the D1 signatures, when tests/sverif.rs compiles explicit module and root calls for both types, then each required signature and constant has a checked assertion.
-2. Given independent fresh rows for every D2 formula, when tests/sverif.rs replays both types, then each complete formula meets its spec bound and missing bounds remain explicit.
-3. Given no upstream inventory, when the report is read, then D1.16 stays SKIPPED with its source reason.
+1. Given both float types, when tests/sverif.rs compiles the interpolation and construction API calls, then their module and root signatures match the specs.
+2. Given fresh rounded inputs, when tests/sverif.rs checks transforms, interpolation and construction, then each complete formula meets its unchanged spec bound.
+3. Given edge and property cases for these modules, when tests/sverif.rs runs, then each checked D3 and D4 clause has an observable assertion and an independent expected result.
 
-KEY_TAIL: SVERIF-FIX-R2-2-CORE-EDGES
-TITLE: Cheb SVERIF check the remaining core edges and properties
+KEY_TAIL: SVERIF-FIX-R2-2-ALGEBRA-CALCULUS
+TITLE: Cheb SVERIF check algebra and calculus statements
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1b: D3 except D3.23, and D4. No ignored test exists to turn on. Extend tests/sverif.rs with per-slot edges, exact error fields, threshold cases and independent properties. Do not instrument or change core code in this row; report any proof that needs core instrumentation.
+TEXT: F1a and F1b: algebra, monomial conversion, calculus, quadrature, quotient and composition. Cover their D1 to D4 statements with fresh independent checks. No ignored test exists to turn on. Obtain an independent bound where a spec gives none; do not widen a bound.
 Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
-1. Given both float types and the D3 input slots, when tests/sverif.rs runs, then boundaries and argument-order errors have named fields and observable assertions.
-2. Given independent D4 expected values, when tests/sverif.rs runs, then every claimed property has an independent comparison and an unchanged spec bound.
-3. Given a check that cannot be observed through the public API, when the report is read, then its statement stays SKIPPED with the required proof named.
+1. Given both float types, when tests/sverif.rs compiles algebra and calculus calls, then their signatures match the specs.
+2. Given fresh rational series and independent formulas, when tests/sverif.rs runs, then algebra, conversion, calculus and quadrature checks meet the unchanged bounds.
+3. Given length, finite-input, orientation and work-size cases, when tests/sverif.rs runs, then each checked error field and property has an observable assertion.
 
-KEY_TAIL: SVERIF-FIX-R2-3-BINDING-COVERAGE
+KEY_TAIL: SVERIF-FIX-R2-3-EIGEN-ROOTS
+TITLE: Cheb SVERIF check eigenvalue root and extrema statements
+SIZE: m
+DEPENDS_ON: none
+TEXT: F1a and F1b: eigenvalues, roots and extrema, including their D1 to D4 statements. No ignored test exists to turn on. Check independent spectra and stationary points, trimming and filtering thresholds, argument checks and ordering. Report proof that needs core instrumentation; do not change core code.
+Files it may change: tests/sverif.rs, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, docs/sverif/report.md
+Limits: tests only.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given both float types, when tests/sverif.rs compiles the eigenvalue, root and extrema calls, then their signatures match the specs.
+2. Given independent fresh spectra, roots and extrema, when tests/sverif.rs runs, then counts, positions, ordering and values meet the unchanged spec bounds.
+3. Given QR budgets and root threshold cases, when tests/sverif.rs runs or the report is read, then each checked clause has evidence and each unavailable internal observation remains SKIPPED with its reason.
+
+KEY_TAIL: SVERIF-FIX-R2-4-BINDING-COVERAGE
 TITLE: Cheb SVERIF check the remaining binding functions and errors
 SIZE: m
 DEPENDS_ON: none
@@ -37,7 +50,7 @@ CRITERIA:
 2. Given the same rounded fresh input stream, when tests/sverif.rs and the binding replay tests run, then values, counts, ordering and error categories agree within their route bounds.
 3. Given the report, when D5.17 and D5.18 are read, then each is yes with complete evidence or remains open with its exact missing checks.
 
-KEY_TAIL: SVERIF-FIX-R2-4-PUBLIC-DOCS
+KEY_TAIL: SVERIF-FIX-R2-5-PUBLIC-DOCS
 TITLE: Cheb SVERIF complete the public item documentation checks
 SIZE: m
 DEPENDS_ON: none
@@ -50,7 +63,7 @@ CRITERIA:
 2. Given every public use example, when tests/doc_examples.rs and the existing binding example tests run, then each example compiles and asserts its documented result.
 3. Given the release and API docs, when D6.4 to D6.7 are checked, then limits and present binding scope match the base and missing citations stay explicit.
 
-KEY_TAIL: SVERIF-FIX-R2-5-VALIDATION-AUDIT
+KEY_TAIL: SVERIF-FIX-R2-6-VALIDATION-AUDIT
 TITLE: Cheb SVERIF complete the remaining validation route audit
 SIZE: m
 DEPENDS_ON: none

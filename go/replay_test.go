@@ -192,3 +192,9 @@ func monomialError[T Float](r *replayReport, at string, row []string, f func([]T
 		r.compare(at+" error buffer", float64(v), 1, 0)
 	}
 }
+
+// Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
+func TestSharedFreshStream(t *testing.T) {
+	fixture.CheckFresh(t, "../tests/sverif/generated/fresh_points.tsv", NewInterval[float64], EvalSeriesOn[float64], DefiniteIntegral[float64], ChebyshevPointsFirst[float64], ChebyshevPointsSecond[float64], SeriesMultiply[float64])
+	fixture.CheckFresh(t, "../tests/sverif/generated/fresh_points.tsv", NewInterval[float32], EvalSeriesOn[float32], DefiniteIntegral[float32], ChebyshevPointsFirst[float32], ChebyshevPointsSecond[float32], SeriesMultiply[float32])
+}

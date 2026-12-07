@@ -321,3 +321,43 @@ fn recheck_artifacts_cover_the_checklist() {
         }
     }
 }
+
+/// Given fresh rows, when compared with fixtures, then no row reuses all its numbers.
+#[test]
+#[ignore = "F2: 18 fresh point rows reuse numbers from existing fixture rows"]
+fn fresh_rows_do_not_reuse_fixture_rows() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let numbers = |line: &str| -> Vec<f64> {
+        line.split(['\t', ','])
+            .filter_map(|part| part.parse().ok())
+            .collect()
+    };
+    let mut fixtures = Vec::new();
+    for entry in std::fs::read_dir(root.join("tests/fixtures")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "tsv") {
+            let text = std::fs::read_to_string(path).unwrap();
+            fixtures.extend(
+                text.lines()
+                    .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                    .map(&numbers),
+            );
+        }
+    }
+    let text =
+        std::fs::read_to_string(root.join("tests/sverif/generated/fresh_points.tsv")).unwrap();
+    let reused = text
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.starts_with("fn\t"))
+        .map(numbers)
+        .filter(|row| {
+            fixtures
+                .iter()
+                .any(|fixture| row.iter().all(|v| fixture.contains(v)))
+        })
+        .count();
+    assert_eq!(
+        reused, 0,
+        "F2: fresh rows contained in existing fixture rows"
+    );
+}

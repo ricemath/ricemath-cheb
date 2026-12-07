@@ -120,6 +120,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 ## Recheck evidence
 
 - Before edits: `cargo test --offline --locked -j 2 --test sverif`: 10 passed, 0 failed, 0 ignored, 0.85 s. No ignored failing test existed to turn on. F1 is a coverage finding.
+- Final focused suite: 11 passed, 0 failed, 1 ignored. The F2 ignored test was run explicitly: it fails with 18 reused rows in 2.24 s.
 - The new `recheck_artifacts_cover_the_checklist` test first failed for missing D1.1. It requires one result per statement, evidence or a reason, a valid last line, and the follow-up format.
 - `python3 -I` cannot import mpmath. The supplied isolated interpreter has mpmath 1.4.1 and NumPy 2.5.5. SymPy and chebpy are absent. No package was downloaded.
 - Running `tools/sverif/fresh_points.py` with that interpreter reproduced all 304 stored data rows. Only the header date changed. The generated file was not changed.

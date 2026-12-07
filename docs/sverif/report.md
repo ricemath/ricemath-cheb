@@ -178,4 +178,12 @@ The focused test run passes: 25 passed, 0 failed and 1 existing F2 ignore.
 Both float types pass the signature, algebra, conversion, calculus, quadrature,
 quotient and composition checks. The F2 ignore stays open.
 
+The gate passes Clippy, workspace and no_std tests, cross builds, C, WebAssembly,
+Go, Perl, MATLAB and Excel checks, and the XLL build and lint checks.
+The run uses a writable `XDG_CACHE_HOME` because the default Staticcheck cache
+is read-only here. The final Wine harness remains blocked under F4:
+Wine cannot create its server directory under `/run/user/1000/wine`.
+A writable `XDG_RUNTIME_DIR` gives the same error. The gate exits 1 at that step.
+No gate check is removed or skipped by this repair.
+
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

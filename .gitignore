@@ -7,3 +7,10 @@ __pycache__/
 .DS_Store
 *.swp
 .codegraph/
+
+# npm package @ricemath/cheb: files made by wasm/build-npm.sh and npm pack; never commit them
+/wasm/js/cheb.wasm
+/wasm/js/LICENSE-MIT
+/wasm/js/LICENSE-APACHE
+/wasm/js/NOTICE
+/wasm/js/*.tgz

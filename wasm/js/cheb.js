@@ -320,11 +320,36 @@ function functions(wasm, slot, names, kind) {
   }));
 }
 
+/** File name of the module packaged next to this file (made by wasm/build-npm.sh). */
+const packagedWasm = "cheb.wasm";
+
+/**
+ * Read the packaged module: node:fs/promises in Node, fetch in a browser.
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function readPackaged() {
+  const url = new URL(packagedWasm, import.meta.url);
+  if (url.protocol === "file:") {
+    // Names in variables: the lint config has no Node types, and a browser bundler skips them.
+    const fsName = "node:fs/promises";
+    const urlName = "node:url";
+    /** @type {{ readFile: (path: string) => Promise<ArrayBufferView> }} */
+    const fs = await import(fsName);
+    /** @type {{ fileURLToPath: (url: URL) => string }} */
+    const nodeUrl = await import(urlName);
+    return fs.readFile(nodeUrl.fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw badCall(`cannot fetch ${packagedWasm}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
 /**
  * Instantiate the module and return named functions.
- * `source` is an `ArrayBuffer`, a typed array, or a `WebAssembly.Module`.
+ * `source` is an `ArrayBuffer`, a typed array, or a `WebAssembly.Module`. With no `source`,
+ * the module file `cheb.wasm` packaged next to this file is loaded.
  * The wrapper computes no number. Every number comes from the module.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  * @returns {Promise<{
  *   version: string,
  *   exports: WebAssembly.Exports,
@@ -356,7 +381,7 @@ export async function load(source) {
     },
   };
   const compiled = /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */ (
-    await WebAssembly.instantiate(source, imports)
+    await WebAssembly.instantiate(source ?? (await readPackaged()), imports)
   );
   const instance = compiled instanceof WebAssembly.Instance ? compiled : compiled.instance;
   const wasm = /** @type {Raw} */ (/** @type {unknown} */ (instance.exports));

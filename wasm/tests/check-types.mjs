@@ -20,7 +20,7 @@ try {
   for (const type of ["f64", "f32"]) assert.deepEqual(members("Functions"), Object.keys(m[type]).sort(), `${type} Functions members`);
   assert.deepEqual(members("Cheb"), Object.keys(m).sort(), "Cheb members");
   const pkg = JSON.parse(await readFile(new URL("../js/package.json", import.meta.url), "utf8"));
-  assert.equal(pkg.private, true);
+  assert(!Object.hasOwn(pkg, "private"));
   assert.equal(pkg.name, "@ricemath/cheb");
   assert.equal(pkg.type, "module");
   assert(!Object.hasOwn(pkg, "dependencies"));

@@ -35,6 +35,24 @@ Scope of this run: the session had 30 turns. Only the statements marked yes were
 
 F1 (grade B): SKIPPED statements. All statements marked SKIPPED above; reasons: turn budget (D1.x, D2.2, D2.4-D2.6, D2.9-D2.16, D3.x except D3.5, D4.x except D4.1, D5.x, D6.x, D7.x except D7.6 and D7.7), route X upstream missing, mpmath 1.4.1 instead of 1.3.0, public-api and coverage tools not run.
 
+## F1 follow-up 2: bindings (D5) and docs (D6) read
+
+Read of the replay tests on the base. Fixture replay (`tests/fixtures/*.tsv`) covers only the 21 original functions. The later functions have spot checks only. Each name below is not covered by the replay of that binding.
+
+- C replay (`capi/tests/replay.rs`): not replayed: `series_multiply_x`, `series_from_monomial`, `series_to_monomial`, `derivative_at`, `derivative_n`, `integral_between`, `clenshaw_curtis_weights`, `fejer_weights` (both precisions; `capi/tests/more_series.rs` has spot checks). Helpers `rm_cheb_error_kind`, `rm_cheb_error_kind_name`, `rm_cheb_status_name`, `rm_cheb_version`, `rm_cheb_error_detail`: no replay test (D5.4 only).
+- Node (`wasm/tests/replay.mjs`): fixture replay covers the 21 originals; the 13 later names are one spot row each, not a fixture replay. Error variants other than status 5 (`EmptySlice`) are not asserted in this file.
+- Python (`python/tests/test_replay.py`): the 21 originals replay. `series_multiply_x`, `series_from_monomial`, `series_to_monomial`, `derivative_at`, `derivative_n`, `integral_between`, `clenshaw_curtis_weights`, `fejer_weights` have spot checks in `test_part3.py` only. `barycentric_derivative`, `barycentric_derivative_first`, `series_extrema`, `series_quotient`, `series_compose` are not in `__init__.pyi`: pending, not a defect (D5.1). Error classes with no test: `TooLargeError`, `SliceTooShortError`, `NoConvergenceError`, `NullPointerError`, `PanicError`, `UnknownError`.
+- Go pure (`go/replay_test.go`) and Go cgo (`go/cgo/chebcgo_test.go`): not read in depth; cgo compares each call with pure Go, and no fixture replay of the later functions was found. Go error variants checked in cgo: `InvalidInputError` only by name; `TooLargeError`, `LengthMismatchError`, `SliceTooShortError`, `EmptySliceError`, `NoConvergenceError` are not named in its tests.
+- D5.18 (shared input stream across bindings): no such test exists. Not covered.
+
+Read of the public docs in `src/*.rs` (42 public functions, by a text scan of the doc comment). Result per item: units, f32 rule, citation. A citation counts yes when the item doc or the module doc has a Source line. Modules with a module Source line: `barycentric`, `clenshaw`, `eigen`, `points`, `transform`.
+
+- Units no: `series_add`, `series_multiply`, `barycentric_derivative`, `barycentric_derivative_first`, `clenshaw_curtis_weights`, `fejer_weights`, `series_quotient`, `series_compose`.
+- f32 rule no: `series_add`, `series_multiply`, `series_multiply_x`, `series_from_monomial`, `series_to_monomial`, `barycentric_weights_second`, `barycentric_eval`, `barycentric_derivative`, `derivative`, `integral`, `definite_integral`, `derivative_at`, `derivative_n`, `integral_between`, `clenshaw_curtis_weights`, `from_fn`, `series_quotient`, `series_compose`, `unit`, `a`, `b`, `mid`, `half_width`, `from_unit`, `to_unit`, `chebyshev_points_first`, `series_extrema`, `values_to_coeffs`, `values_first_to_coeffs`, `coeffs_to_values_first`.
+- Citation no (item and module): every function of `adaptive`, `algebra`, `calculus`, `construct`, `interval`, `roots`.
+- Binding helper docs (C header, `cheb.d.ts`, Go, Python) were not scanned: SKIPPED.
+- The scan is a text match, not a read of each sentence. It can miss a rule worded in other terms.
+
 ## Tools that were missing
 
 - mpmath (not in the repository; installed into target/sverif-venv from one download), numpy, upstream source, cargo public-api.

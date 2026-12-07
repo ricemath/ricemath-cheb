@@ -67,7 +67,7 @@ KEY_TAIL: SVERIF-FIX-R2-6-VALIDATION-AUDIT
 TITLE: Cheb SVERIF complete the remaining validation route audit
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1e, F2 and F3: D7.1 to D7.5 and the historical D7.9 restriction. Turn on tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows after generator filtering removes the 18 reused rows. Audit the oracle dependency routes, rounded f32 inputs, tolerance scales, skip reasons and observable assertions. Distinguish historical checklist-authoring scope from recheck scope.
+TEXT: F1e, F2, F3 and F4: D7.1 to D7.5 and the historical D7.9 restriction. Turn on tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows after generator filtering removes the 18 reused rows. Audit the oracle dependency routes, rounded f32 inputs, tolerance scales, skip reasons and observable assertions. Distinguish historical checklist-authoring scope from recheck scope.
 Files it may change: tests/sverif.rs, docs/sverif/report.md, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv, matlab/tests/test_pkg.m
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
@@ -77,3 +77,4 @@ CRITERIA:
 3. Given the historical D7.9 statement, when its artifact scope is checked, then its original row and this recheck are distinguished with evidence.
 4. Given generator output, when tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows runs without ignore, then no fresh row is contained in an existing fixture row.
 5. Given the required run-local TMPDIR, when matlab/tests/test_pkg.m runs in the gate, then its valid package output uses a supported temporary location and the gate ends with GATE GREEN.
+6. Given a supported writable Wine environment, when the XLL harness and the full gate run, then the harness passes and the final gate line is GATE GREEN; record the command and result in docs/sverif/report.md.

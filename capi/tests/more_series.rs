@@ -26,7 +26,7 @@ fn list<T: core::str::FromStr>(field: &str) -> Vec<T> {
     }
     field
         .split(',')
-        .map(|v| v.parse().ok().expect("numeric field"))
+        .map(|v| v.parse().unwrap_or_else(|_| panic!("numeric field")))
         .collect()
 }
 fn rows(text: &str) -> Vec<Vec<&str>> {
@@ -214,7 +214,9 @@ macro_rules! suite {
                     let s2 = unsafe { $fj(output(&mut e), &mut d) };
                     assert_eq!((s1 == 0, s2 == 0), (r1.is_ok(), r2.is_ok()), "{row:?}");
                     assert!(same(&a, &c) && same(&b, &e));
-                    if r1.is_err() { continue; }
+                    if r1.is_err() {
+                        continue;
+                    }
                     let bound = row[6].parse::<f64>().unwrap() * row[7].parse::<f64>().unwrap();
                     for (got, field) in [(&c, row[2]), (&e, row[4])] {
                         let oracle = list::<f64>(field);

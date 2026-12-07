@@ -366,7 +366,6 @@ fn fresh_rows_do_not_reuse_fixture_rows() {
     );
 }
 
-<<<<<<< HEAD
 // ---- F1a / F1b: fresh independent checks of algebra, conversion, calculus, quadrature, quotient, composition.
 // References use exact small-integer arithmetic (power basis) or the cosine form T_k(cos t) = cos(k t);
 // no reference calls the crate. Intervals have power-of-two half widths, so the maps are exact.
@@ -401,44 +400,10 @@ fn ints(seed: &mut u64, n: usize) -> Vec<f64> {
                 .wrapping_mul(6_364_136_223_846_793_005)
                 .wrapping_add(1_442_695_040_888_963_407);
             fl(usize::try_from((*seed >> 33) % 19).unwrap()) - 9.0
-=======
-// ---- SVERIF-FIX-R2-1: interpolation and construction (D1.1, D1.2, D2.4, D2.5, D2.6, D3.6, D3.7) ----
-
-use ricemath_cheb::barycentric::{barycentric_derivative, barycentric_derivative_first};
-use ricemath_cheb::points::chebyshev_points_first as mod_first;
-use ricemath_cheb::transform::coeffs_to_values as mod_cv;
-use ricemath_cheb::{
-    barycentric_eval, barycentric_eval_first, barycentric_weights_first,
-    barycentric_weights_second, coeffs_to_values, coeffs_to_values_first, from_fn,
-    from_fn_adaptive, values_first_to_coeffs, values_to_coeffs,
-};
-
-/// Route P reference: `T_k(x)` by the cosine definition in f64 (shares no code with the crate).
-fn tk(k: usize, x: f64) -> f64 {
-    (fl(k) * x.clamp(-1.0, 1.0).acos()).cos()
-}
-
-/// Rising points of the chosen kind in f64, from the closed form.
-fn pts(n: usize, second: bool) -> Vec<f64> {
-    let pi = core::f64::consts::PI;
-    (0..n)
-        .map(|j| {
-            let jj = fl(n - 1 - j);
-            if second {
-                if n == 1 {
-                    0.0
-                } else {
-                    (jj * pi / fl(n - 1)).cos()
-                }
-            } else {
-                ((2.0 * jj + 1.0) * pi / (2.0 * fl(n))).cos()
-            }
->>>>>>> origin/dev-001
         })
         .collect()
 }
 
-<<<<<<< HEAD
 fn tl<T: Float>(v: &[f64]) -> Vec<T> {
     v.iter().map(|&x| T::from_f64(x)).collect()
 }
@@ -526,56 +491,10 @@ fn signatures<T: Float>() {
 
 #[test]
 fn algebra_calculus_signatures_f64() {
-=======
-fn sample_coeffs<T: Float>(n: usize, seed: u64) -> Vec<T> {
-    let mut s = seed;
-    (0..n)
-        .map(|_| {
-            s = s
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1_442_695_040_888_963_407);
-            T::from_f64(f64::from(u32::try_from(s >> 32).unwrap()) / 2_147_483_648.0 - 1.0)
-        })
-        .collect()
-}
-
-type Fill<T> = fn(&mut [T]) -> Result<(), Error>;
-type Map<T> = fn(&[T], &mut [T]) -> Result<(), Error>;
-type At<T> = fn(&[T], T) -> Result<T, Error>;
-type Build<T> = fn(fn(T) -> T, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>;
-type Adapt<T> = fn(fn(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
-
-fn fl(n: usize) -> f64 {
-    f64::from(u32::try_from(n).unwrap())
-}
-
-/// D1.1 and D1.2: the module path and the root path give the spec signatures for both types.
-fn signatures<T: Float>() {
-    let _: Fill<T> = mod_first::<T>;
-    let _: Fill<T> = chebyshev_points_first::<T>;
-    let _: Fill<T> = chebyshev_points_second::<T>;
-    let _: Map<T> = values_to_coeffs::<T>;
-    let _: Map<T> = mod_cv::<T>;
-    let _: Map<T> = values_first_to_coeffs::<T>;
-    let _: Map<T> = coeffs_to_values_first::<T>;
-    let _: Fill<T> = barycentric_weights_first::<T>;
-    let _: Fill<T> = barycentric_weights_second::<T>;
-    let _: At<T> = barycentric_eval::<T>;
-    let _: At<T> = barycentric_eval_first::<T>;
-    let _: At<T> = barycentric_derivative::<T>;
-    let _: At<T> = barycentric_derivative_first::<T>;
-    let _: Build<T> = from_fn::<T, fn(T) -> T>;
-    let _: Adapt<T> = from_fn_adaptive::<T, fn(T) -> T>;
-}
-
-#[test]
-fn signatures_match_specs_f64() {
->>>>>>> origin/dev-001
     signatures::<f64>();
 }
 
 #[test]
-<<<<<<< HEAD
 fn algebra_calculus_signatures_f32() {
     signatures::<f32>();
 }
@@ -1063,9 +982,190 @@ fn quadrature<T: Float>() {
                 assert!(
                     (w[k].to_f64() - w[n - 1 - k].to_f64()).abs() <= 16.0 * e,
                     "symmetry n={n} k={k}"
-=======
+                );
+            }
+        }
+    }
+    assert_eq!(
+        fejer_weights(&mut [T::ZERO; 0]),
+        Err(Error::EmptySlice { name: "out" })
+    );
+    assert!(matches!(
+        clenshaw_curtis_weights(&mut [T::ZERO; ricemath_cheb::MAX_LEN + 1]),
+        Err(Error::TooLarge { name: "out", .. })
+    ));
+    let mut one = [T::ZERO];
+    fejer_weights(&mut one).unwrap();
+    assert_eq!(one[0].to_f64(), 2.0);
+}
+
+#[test]
+fn quadrature_fresh_f64() {
+    quadrature::<f64>();
+}
+
+#[test]
+fn quadrature_fresh_f32() {
+    quadrature::<f32>();
+}
+
+/// `sum c_k T_k` at `x = cos(theta)`, by the cosine form.
+fn cos_form(c: &[f64], theta: f64) -> f64 {
+    c.iter()
+        .enumerate()
+        .map(|(k, v)| v * (fl(k) * theta).cos())
+        .sum()
+}
+
+/// D2.16: quotient and composition series interpolate the sampled function on the second-kind grid.
+/// The spec gives no bound, so this derives one from the `from_fn` bound 16 eps (vscale + dscale) sqrt(n).
+fn quotient_compose<T: Float>() {
+    let e = eps::<T>();
+    let a = [1.0, -2.0, 0.5, 3.0, -1.0];
+    let b = [4.0, 1.0, -1.0]; // b(x) >= 2 on [-1, 1]
+    let f = [0.5, 1.0, -0.25, 0.75, 2.0];
+    let g = [0.125, 0.5, -0.25]; // |g(x)| <= 0.875
+    for n in [2usize, 5, 9, 17, 33] {
+        let (mut q, mut c) = (vec![T::ZERO; n], vec![T::ZERO; n]);
+        let mut work = vec![T::ZERO; 2 * n];
+        series_quotient(&tl::<T>(&a), &tl::<T>(&b), &mut q, &mut work).unwrap();
+        series_compose(&tl::<T>(&f), &tl::<T>(&g), &mut c, &mut work).unwrap();
+        for j in 0..n {
+            let theta = core::f64::consts::PI - fl(j) * core::f64::consts::PI / fl(n - 1);
+            let x = T::from_f64(theta.cos());
+            let want_q = cos_form(&a, theta) / cos_form(&b, theta);
+            let want_c = cos_form(&f, cos_form(&g, theta).acos());
+            for (series, want, label) in [(&q, want_q, "quotient"), (&c, want_c, "compose")] {
+                let got = ricemath_cheb::eval_series(series, x).unwrap().to_f64();
+                let dscale = abs_sum(&series.iter().map(|v| v.to_f64()).collect::<Vec<_>>());
+                let bound = 16.0 * e * (want.abs() + dscale) * (fl(n)).sqrt() + 8.0 * e;
+                assert!(
+                    (got - want).abs() <= bound,
+                    "{label} n={n} j={j}: {got:e} vs {want:e}"
+                );
+            }
+        }
+    }
+    let mut out = [T::ZERO; 4];
+    assert_eq!(
+        series_quotient(&tl::<T>(&a), &tl::<T>(&b), &mut out, &mut [T::ZERO; 7]),
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed: 8,
+            found: 7
+        })
+    );
+    assert!(series_quotient(&tl::<T>(&a), &[T::ZERO], &mut out, &mut [T::ZERO; 8]).is_err());
+    assert!(matches!(
+        series_compose(
+            &tl::<T>(&f),
+            &tl::<T>(&[0.0, 2.0]),
+            &mut out,
+            &mut [T::ZERO; 8]
+        ),
+        Err(Error::InvalidInput { name: "g", .. })
+    ));
+    assert!(matches!(
+        series_quotient(
+            &[T::from_f64(f64::NAN)],
+            &tl::<T>(&b),
+            &mut out,
+            &mut [T::ZERO; 8]
+        ),
+        Err(Error::InvalidInput { name: "a", .. })
+    ));
+}
+
+#[test]
+fn quotient_compose_fresh_f64() {
+    quotient_compose::<f64>();
+}
+
+#[test]
+fn quotient_compose_fresh_f32() {
+    quotient_compose::<f32>();
+}
+
+// ---- SVERIF-FIX-R2-1: interpolation and construction (D1.1, D1.2, D2.4, D2.5, D2.6, D3.6, D3.7) ----
+
+use ricemath_cheb::barycentric::{barycentric_derivative, barycentric_derivative_first};
+use ricemath_cheb::points::chebyshev_points_first as mod_first;
+use ricemath_cheb::transform::coeffs_to_values as mod_cv;
+use ricemath_cheb::{
+    barycentric_eval, barycentric_eval_first, barycentric_weights_first,
+    barycentric_weights_second, coeffs_to_values, coeffs_to_values_first, from_fn,
+    from_fn_adaptive, values_first_to_coeffs, values_to_coeffs,
+};
+
+/// Route P reference: `T_k(x)` by the cosine definition in f64 (shares no code with the crate).
+fn tk(k: usize, x: f64) -> f64 {
+    (fl(k) * x.clamp(-1.0, 1.0).acos()).cos()
+}
+
+/// Rising points of the chosen kind in f64, from the closed form.
+fn pts(n: usize, second: bool) -> Vec<f64> {
+    let pi = core::f64::consts::PI;
+    (0..n)
+        .map(|j| {
+            let jj = fl(n - 1 - j);
+            if second {
+                if n == 1 {
+                    0.0
+                } else {
+                    (jj * pi / fl(n - 1)).cos()
+                }
+            } else {
+                ((2.0 * jj + 1.0) * pi / (2.0 * fl(n))).cos()
+            }
+        })
+        .collect()
+}
+
+fn sample_coeffs<T: Float>(n: usize, seed: u64) -> Vec<T> {
+    let mut s = seed;
+    (0..n)
+        .map(|_| {
+            s = s
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            T::from_f64(f64::from(u32::try_from(s >> 32).unwrap()) / 2_147_483_648.0 - 1.0)
+        })
+        .collect()
+}
+
+type Fill<T> = fn(&mut [T]) -> Result<(), Error>;
+type Map<T> = fn(&[T], &mut [T]) -> Result<(), Error>;
+type At<T> = fn(&[T], T) -> Result<T, Error>;
+type Build<T> = fn(fn(T) -> T, Interval<T>, &mut [T], &mut [T]) -> Result<(), Error>;
+type Adapt<T> = fn(fn(T) -> T, Interval<T>, T, &mut [T], &mut [T]) -> Result<usize, Error>;
+
+/// D1.1 and D1.2: the module path and the root path give the spec signatures for both types.
+fn interpolation_signatures<T: Float>() {
+    let _: Fill<T> = mod_first::<T>;
+    let _: Fill<T> = chebyshev_points_first::<T>;
+    let _: Fill<T> = chebyshev_points_second::<T>;
+    let _: Map<T> = values_to_coeffs::<T>;
+    let _: Map<T> = mod_cv::<T>;
+    let _: Map<T> = values_first_to_coeffs::<T>;
+    let _: Map<T> = coeffs_to_values_first::<T>;
+    let _: Fill<T> = barycentric_weights_first::<T>;
+    let _: Fill<T> = barycentric_weights_second::<T>;
+    let _: At<T> = barycentric_eval::<T>;
+    let _: At<T> = barycentric_eval_first::<T>;
+    let _: At<T> = barycentric_derivative::<T>;
+    let _: At<T> = barycentric_derivative_first::<T>;
+    let _: Build<T> = from_fn::<T, fn(T) -> T>;
+    let _: Adapt<T> = from_fn_adaptive::<T, fn(T) -> T>;
+}
+
+#[test]
+fn signatures_match_specs_f64() {
+    interpolation_signatures::<f64>();
+}
+
+#[test]
 fn signatures_match_specs_f32() {
-    signatures::<f32>();
+    interpolation_signatures::<f32>();
 }
 
 /// D2 transforms: both kinds, both directions, against direct `T_k` sums, 16 eps scale `sqrt(n)`.
@@ -1179,100 +1279,10 @@ fn bary<T: Float>() {
                 assert!(
                     within((got - want).abs(), bound),
                     "eval n={n} second={second} x={q}"
->>>>>>> origin/dev-001
                 );
             }
         }
     }
-<<<<<<< HEAD
-    assert_eq!(
-        fejer_weights(&mut [T::ZERO; 0]),
-        Err(Error::EmptySlice { name: "out" })
-    );
-    assert!(matches!(
-        clenshaw_curtis_weights(&mut [T::ZERO; ricemath_cheb::MAX_LEN + 1]),
-        Err(Error::TooLarge { name: "out", .. })
-    ));
-    let mut one = [T::ZERO];
-    fejer_weights(&mut one).unwrap();
-    assert_eq!(one[0].to_f64(), 2.0);
-}
-
-#[test]
-fn quadrature_fresh_f64() {
-    quadrature::<f64>();
-}
-
-#[test]
-fn quadrature_fresh_f32() {
-    quadrature::<f32>();
-}
-
-/// `sum c_k T_k` at `x = cos(theta)`, by the cosine form.
-fn cos_form(c: &[f64], theta: f64) -> f64 {
-    c.iter()
-        .enumerate()
-        .map(|(k, v)| v * (fl(k) * theta).cos())
-        .sum()
-}
-
-/// D2.16: quotient and composition series interpolate the sampled function on the second-kind grid.
-/// The spec gives no bound, so this derives one from the `from_fn` bound 16 eps (vscale + dscale) sqrt(n).
-fn quotient_compose<T: Float>() {
-    let e = eps::<T>();
-    let a = [1.0, -2.0, 0.5, 3.0, -1.0];
-    let b = [4.0, 1.0, -1.0]; // b(x) >= 2 on [-1, 1]
-    let f = [0.5, 1.0, -0.25, 0.75, 2.0];
-    let g = [0.125, 0.5, -0.25]; // |g(x)| <= 0.875
-    for n in [2usize, 5, 9, 17, 33] {
-        let (mut q, mut c) = (vec![T::ZERO; n], vec![T::ZERO; n]);
-        let mut work = vec![T::ZERO; 2 * n];
-        series_quotient(&tl::<T>(&a), &tl::<T>(&b), &mut q, &mut work).unwrap();
-        series_compose(&tl::<T>(&f), &tl::<T>(&g), &mut c, &mut work).unwrap();
-        for j in 0..n {
-            let theta = core::f64::consts::PI - fl(j) * core::f64::consts::PI / fl(n - 1);
-            let x = T::from_f64(theta.cos());
-            let want_q = cos_form(&a, theta) / cos_form(&b, theta);
-            let want_c = cos_form(&f, cos_form(&g, theta).acos());
-            for (series, want, label) in [(&q, want_q, "quotient"), (&c, want_c, "compose")] {
-                let got = ricemath_cheb::eval_series(series, x).unwrap().to_f64();
-                let dscale = abs_sum(&series.iter().map(|v| v.to_f64()).collect::<Vec<_>>());
-                let bound = 16.0 * e * (want.abs() + dscale) * (fl(n)).sqrt() + 8.0 * e;
-                assert!(
-                    (got - want).abs() <= bound,
-                    "{label} n={n} j={j}: {got:e} vs {want:e}"
-                );
-            }
-        }
-    }
-    let mut out = [T::ZERO; 4];
-    assert_eq!(
-        series_quotient(&tl::<T>(&a), &tl::<T>(&b), &mut out, &mut [T::ZERO; 7]),
-        Err(Error::SliceTooShort {
-            name: "work",
-            needed: 8,
-            found: 7
-        })
-    );
-    assert!(series_quotient(&tl::<T>(&a), &[T::ZERO], &mut out, &mut [T::ZERO; 8]).is_err());
-    assert!(matches!(
-        series_compose(
-            &tl::<T>(&f),
-            &tl::<T>(&[0.0, 2.0]),
-            &mut out,
-            &mut [T::ZERO; 8]
-        ),
-        Err(Error::InvalidInput { name: "g", .. })
-    ));
-    assert!(matches!(
-        series_quotient(
-            &[T::from_f64(f64::NAN)],
-            &tl::<T>(&b),
-            &mut out,
-            &mut [T::ZERO; 8]
-        ),
-        Err(Error::InvalidInput { name: "a", .. })
-=======
 }
 
 #[test]
@@ -1414,20 +1424,10 @@ fn adaptive<T: Float>() {
     assert!(matches!(
         from_fn_adaptive(|x: T| x, iv, T::ONE, &mut c2, &mut w2),
         Err(Error::InvalidInput { name: "tol", .. })
->>>>>>> origin/dev-001
     ));
 }
 
 #[test]
-<<<<<<< HEAD
-fn quotient_compose_fresh_f64() {
-    quotient_compose::<f64>();
-}
-
-#[test]
-fn quotient_compose_fresh_f32() {
-    quotient_compose::<f32>();
-=======
 fn adaptive_construction_f64() {
     adaptive::<f64>();
 }
@@ -1435,5 +1435,4 @@ fn adaptive_construction_f64() {
 #[test]
 fn adaptive_construction_f32() {
     adaptive::<f32>();
->>>>>>> origin/dev-001
 }

@@ -154,7 +154,8 @@ def read_rows() -> tuple[list[Row], int]:
             fields = line.split("\t")
             assert len(fields) == 9
             if fields[2] in UNBOUND:
-                assert fields[0] == "R" and fields[1] in {"f64", "f32"}
+                assert fields[0] == "R"
+                assert fields[1] in {"f64", "f32"}
                 continue
             rows.append(decode_line(line))
     assert end is not None, "missing END count"
@@ -215,6 +216,15 @@ def call_row(row: Row) -> list[float]:
     base = FUNCTIONS[row.name][0]
     function = getattr(rc, base.__name__ + "_f32") if row.kind == "f32" else base
     args = list(row.args)
+    if row.name in {
+        "series_multiply_x",
+        "series_from_monomial",
+        "series_to_monomial",
+        "derivative_at",
+        "derivative_n",
+        "integral_between",
+    }:
+        return call_extension(row, function, args)
     match row.name:
         case (
             "chebyshev_points_first"
@@ -237,18 +247,7 @@ def call_row(row: Row) -> list[float]:
         case "eval_series" | "barycentric_eval" | "barycentric_eval_first":
             return [function(args[1:], args[0])]
         case "eval_series_on":
-            return [function(tuple(args[:2]), args[3:], args[2])]
-        case "series_multiply_x" | "series_from_monomial" | "series_to_monomial":
-            out = [0.0] * (len(args) + (row.name == "series_multiply_x"))
-            work = [[0.0] * (2 * len(args) + 1)] if row.name == "series_to_monomial" else []
-            function(args, out, *work)
-        case "derivative_at":
-            return [function(tuple(args[:2]), args[3:], args[2])]
-        case "derivative_n":
-            out = [0.0] * (len(args) - 3)
-            function(tuple(args[:2]), args[3:], args[2], out)
-        case "integral_between":
-            return [function(tuple(args[:2]), args[4:], args[2], args[3])]
+            out = [function(tuple(args[:2]), args[3:], args[2])]
         case "definite_integral":
             return [function(tuple(args[:2]), args[2:])]
         case "derivative" | "integral":
@@ -268,6 +267,23 @@ def call_row(row: Row) -> list[float]:
             return real + imag
         case _:
             return call_roots_or_callback(row, function, args)
+    return out
+
+
+def call_extension(row: Row, function: Callable[..., Any], args: list[float | int]) -> list[float]:
+    """Call the declared extension with the emitter layout."""
+    match row.name:
+        case "series_multiply_x" | "series_from_monomial" | "series_to_monomial":
+            out = [0.0] * (len(args) + (row.name == "series_multiply_x"))
+            work = [[0.0] * (2 * len(args) + 1)] if row.name == "series_to_monomial" else []
+            function(args, out, *work)
+        case "derivative_at":
+            return [function(tuple(args[:2]), args[3:], args[2])]
+        case "derivative_n":
+            out = [0.0] * (len(args) - 3)
+            function(tuple(args[:2]), args[3:], args[2], out)
+        case "integral_between":
+            return [function(tuple(args[:2]), args[4:], args[2], args[3])]
     return out
 
 

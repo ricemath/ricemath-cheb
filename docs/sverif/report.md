@@ -25,7 +25,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D1.16 | SKIPPED | No upstream inventory is supplied. chebpy import is unavailable; no upstream download or source read (F1a). |
 | D1.17 | yes | PLAN.md Scope and Later lists the exclusions. Present bindings are checked by the gate, not treated as future defects. |
 | D1.18 | SKIPPED | Gate checks std, no_std and the embedded target. A complete allocation and transcendental-call audit is still absent (F1a). |
-| D2.1 | SKIPPED | fresh_points_* passes 60 rows per type at 4 eps and NumPy agrees; n=1 and the independent sine route are absent (F1a). |
+| D2.1 | SKIPPED | fresh_points_* passes 30 point rows per type at 4 eps and NumPy agrees; n=1 and the independent sine route are absent (F1a). |
 | D2.2 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
 | D2.3 | SKIPPED | fresh_points_* passes eval_series_on on three intervals at 16 eps (csum+dterm); fresh direct eval_series and basis cases are absent (F1a). |
 | D2.4 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |

@@ -199,7 +199,7 @@ fn error_variants_c3() {
         Err(Error::EmptySlice { name: "b" })
     );
     assert_eq!(
-        ricemath_cheb::derivative(iv, &[1.0f64, 2.0], &mut [0.0f64; 5]),
+        derivative(iv, &[1.0f64, 2.0], &mut [0.0f64; 5]),
         Err(Error::LengthMismatch {
             name: "out",
             expected: 2,
@@ -698,11 +698,23 @@ fn calculus<T: Float>() {
             derivative(iv, &ct, &mut d).unwrap();
             let mut ip = vec![T::ZERO; n + 1];
             integral(iv, &ct, &mut ip).unwrap();
-            integral(iv, &ct, &mut vec![T::ZERO; n]).unwrap();
-            assert!(matches!(
-                integral(iv, &ct, &mut vec![T::ZERO; n + 2]),
-                Err(Error::LengthMismatch { name: "out", .. })
-            ));
+            // The derivative writes N values and the integral N + 1; other lengths fail.
+            assert_eq!(
+                integral(iv, &ct, &mut vec![T::ZERO; n]),
+                Err(Error::LengthMismatch {
+                    name: "out",
+                    expected: n + 1,
+                    found: n
+                })
+            );
+            assert_eq!(
+                derivative(iv, &ct, &mut vec![T::ZERO; n + 1]),
+                Err(Error::LengthMismatch {
+                    name: "out",
+                    expected: n,
+                    found: n + 1
+                })
+            );
             let mut d2 = vec![T::ZERO; n];
             for xu in [-1.0, -0.8125, -0.25, 0.0, 0.375, 0.9375, 1.0] {
                 let t = T::from_f64(mid + half * xu);

@@ -90,6 +90,68 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", "creator orcid must be empty")
 PY
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY'
+import os
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+# Files outside src/, tests/ and examples/ that a test under tests/ reads (Cargo.toml `include`).
+EXTRA = (
+    "docs/guide/add-and-multiply-series.md", "docs/guide/approximate-function-adaptive.md",
+    "docs/guide/barycentric-interpolation.md", "docs/guide/chebyshev-coefficients-from-values.md",
+    "docs/guide/chebyshev-points.md", "docs/guide/derivative-and-integral-of-series.md",
+    "docs/guide/evaluate-chebyshev-series-clenshaw.md", "docs/guide/index.md",
+    "docs/guide/real-roots-of-series.md", "docs/c-api.md", "docs/excel-xll.md", "docs/go.md",
+    "docs/matlab.md", "docs/perl.md", "docs/python.md", "docs/wasm.md", "docs/sverif/report.md",
+    "docs/sverif/dod.md", "docs/sverif/followups.md", "docs/mutants/5-eigen-float.md",
+    "docs/mutants/6-float-algebra.md", "docs/validation-report.json", "tools/lint/baseline.txt",
+    "tools/lint/check_fn_docs.py", "tools/lint/check_lints.py", "tools/lint/ruff.toml",
+    "tools/lint/ruff-baseline.toml", "tools/oracle/gen_fixtures.py", "tools/oracle/funcs.py",
+    "tools/oracle/README.md", "tools/check_fixtures.py", "tools/check_specs.py", "PLAN.md",
+    "spec/algebra.yaml", "spec/barycentric.yaml", "spec/calculus.yaml",
+    "spec/chebyshev_points.yaml", "spec/eval_series.yaml", "spec/from_fn_adaptive.yaml",
+    "spec/from_fn.yaml", "spec/hessenberg_eigenvalues.yaml", "spec/roots.yaml",
+    "spec/transform.yaml",
+)
+ALLOWED = {
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+    "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+    *EXTRA,
+}
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+result = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False,
+)
+if result.returncode != 0:
+    raise SystemExit("crates.io package: cargo package --list failed:\n" + result.stderr)
+paths = [line for line in result.stdout.splitlines() if line]
+for path in paths:
+    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+        raise SystemExit("crates.io package: path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit("crates.io package: required path missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 

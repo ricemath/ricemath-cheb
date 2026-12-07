@@ -54,11 +54,12 @@ KEY_TAIL: SVERIF-FIX-R2-5-VALIDATION-AUDIT
 TITLE: Cheb SVERIF complete the remaining validation route audit
 SIZE: m
 DEPENDS_ON: none
-TEXT: F1e: D7.1 to D7.5 and the historical D7.9 restriction. No ignored test exists to turn on. Audit the oracle dependency routes, rounded f32 inputs, tolerance scales, skip reasons and observable assertions. Distinguish historical checklist-authoring scope from recheck scope.
-Files it may change: tests/sverif.rs, docs/sverif/report.md, tools/sverif/fresh_points.py
+TEXT: F1e and F2: D7.1 to D7.5 and the historical D7.9 restriction. Turn on tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows after generator filtering removes the 18 reused rows. Audit the oracle dependency routes, rounded f32 inputs, tolerance scales, skip reasons and observable assertions. Distinguish historical checklist-authoring scope from recheck scope.
+Files it may change: tests/sverif.rs, docs/sverif/report.md, tools/sverif/fresh_points.py, tests/sverif/generated/fresh_points.tsv
 Limits: tests only.
 Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
 CRITERIA:
 1. Given each public numeric routine, when the route audit is recorded in docs/sverif/report.md, then O, X or the explicit S substitute, and P are named for both types without claiming unavailable routes pass.
 2. Given assertion helpers and specs, when their bounds and rounding are compared, then each missing scale or unsupported claim is named in docs/sverif/report.md.
 3. Given the historical D7.9 statement, when its artifact scope is checked, then its original row and this recheck are distinguished with evidence.
+4. Given generator output, when tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows runs without ignore, then no fresh row is contained in an existing fixture row.

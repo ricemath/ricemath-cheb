@@ -1,7 +1,7 @@
 # SVERIF recheck 1: release 0.1 against docs/sverif/dod.md
 
 Recheck date: 2026-12-07 (UTC). Base: 438d185126c1a31cd39bbf0e2618a1936ede33bd.
-The two fix rows are present. F1 remains open at grade B. No numeric defect was found.
+The two fix rows are present. F1 and F2 remain open at grade B. No numeric defect was found.
 A yes applies to the whole statement. Partial proof is SKIPPED with the missing check named.
 This corrects the earlier yes entries that covered only part of a statement.
 
@@ -112,7 +112,7 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D7.3 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
 | D7.4 | SKIPPED | SVERIF has no ignored tests. Full repository assertion-to-name and skip-reason audit is absent (F1e). |
 | D7.5 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
-| D7.6 | yes | The generator reproduced 304 data rows unchanged at 60 digits; independent row-set check found zero contained fixture rows; O and X agree; fresh_points_* passes. |
+| D7.6 | no | Generator reproduces 304 rows and O/X agree, but independent numeric-set comparison finds 18 point rows contained in existing fixture rows. See F2 and its ignored test. |
 | D7.7 | SKIPPED | Gate rerun in progress; replace with its observed exit and last line before hand-in. |
 | D7.8 | yes | Standard-library parse: 109 unique statement ids, 121 lines, five table columns; first line names date and base. |
 | D7.9 | SKIPPED | This is a historical checklist-authoring artifact restriction. This recheck changes its allowed report/test files and the required worker note; no historical artifact audit (F1e). |
@@ -123,16 +123,18 @@ This corrects the earlier yes entries that covered only part of a statement.
 - The new `recheck_artifacts_cover_the_checklist` test first failed for missing D1.1. It requires one result per statement, evidence or a reason, a valid last line, and the follow-up format.
 - `python3 -I` cannot import mpmath. The supplied isolated interpreter has mpmath 1.4.1 and NumPy 2.5.5. SymPy and chebpy are absent. No package was downloaded.
 - Running `tools/sverif/fresh_points.py` with that interpreter reproduced all 304 stored data rows. Only the header date changed. The generated file was not changed.
-- Route X: NumPy chebpts1/chebpts2, chebval, chebint and chebmul independently checked all 304 stored rows against O. The bound was 4 double eps for points and 16 double eps times the stored scale for other rows. This coarse oracle check does not prove Rust f32 behavior or upstream scope completeness. The TSV upstream column remains `-`.
+- Route X: NumPy chebpts1/chebpts2, chebval, chebint and chebmul independently checked all 304 stored rows against O (largest error/bound: 0.532332). The bound was 4 double eps for points and 16 double eps times the stored scale for other rows. This coarse oracle check does not prove Rust f32 behavior or upstream scope completeness. The TSV upstream column remains `-`.
 - The default interpreter can import `tools/oracle/funcs.py` by file location. These definitions do not add the missing SVERIF rows. The full fixture generator still needs SymPy. It was not used to change fixtures.
-- Independent numeric-set comparison found zero fresh rows contained in any one fixture row. Fixture MANIFEST verification passed.
+- Independent numeric-set comparison found 18 point rows contained in existing fixture rows. The generator main path does not filter point_rows against fixtures. Fixture MANIFEST verification passed.
 - The original doc inventory below is retained as evidence of open gaps, not as a claim that every doc sentence was read in this recheck. Source checks confirm that the named algebra and calculus gaps remain.
 
 ## Findings
 
-F1 (OPEN, grade B): incomplete statement proof and documentation. Both fix rows added useful checks but did not close this finding. The subparts are F1a (API and fresh formula checks), F1b (edge and property checks), F1c (bindings), F1d (docs), and F1e (validation audit). Each non-yes table row names its missing proof or defect. There is no known numeric failure and no ignored failing SVERIF test.
+F1 (OPEN, grade B): incomplete statement proof and documentation. Both fix rows added useful checks but did not close this finding. The subparts are F1a (API and fresh formula checks), F1b (edge and property checks), F1c (bindings), F1d (docs), and F1e (validation audit). Each non-yes table row names its missing proof or defect. There is no known numeric failure and no ignored failing test for F1. F2 has a separate ignored failing test.
 
-Closed parts of F1: mpmath and NumPy availability, generator reproducibility, coarse route X for the existing fresh rows, and checklist structure. Evidence is above. These close the old tool blockers for those rows only. SymPy, upstream inventory, missing fresh function rows and the named doc gaps remain open. A passing error-variant test does not prove every clause of D3.26.
+Closed parts of F1: mpmath and NumPy availability, generator reproducibility, coarse route X for the existing fresh rows, and checklist structure. The fresh-input uniqueness claim is withdrawn under F2. Evidence is above. These close the old tool blockers for those rows only. SymPy, upstream inventory, missing fresh function rows and the named doc gaps remain open. A passing error-variant test does not prove every clause of D3.26.
+
+F2 (OPEN, grade B): 18 generated point rows reuse numbers from existing fixture rows. `fresh_rows_do_not_reuse_fixture_rows` fails with left 18, right 0 and is ignored with this finding id. Numeric oracle agreement still holds. This row records the defect and does not change the generator or generated rows. The validation follow-up must remove reused rows through the generator and turn on this test.
 
 ## F1 follow-up 2: bindings (D5) and docs (D6) read
 

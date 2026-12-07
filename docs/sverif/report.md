@@ -166,6 +166,8 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 - The scan is a text match, not a read of each sentence. It can miss a rule worded in other terms.
 
 
+Interpolation and construction checks (SVERIF-FIX-R2-1): tests/sverif.rs now checks the signatures, both transform kinds, barycentric weights, values and derivatives, `from_fn` and `from_fn_adaptive` against independent f64 formulas. The rows above stay SKIPPED: the full per-slot matrices (D3.1, D3.3, D3.4), n=1 point cases, the independent sine route and the upstream inventory (D1.16) are still unproved.
+
 ## F1d fix (R2-5): doc edits
 
 The three inventory lines above (`Units no:`, `f32 rule no:`, `Citation no`) are the state before this fix and stay as evidence. After it, each listed item has `Units:` and `f32 rule:` lines under a `# Units and precision` heading. Citation no remains: no locator was read, so none is written (D6.6 stays SKIPPED). Binding helper docs (C header, `cheb.d.ts`, Go, Python) were not changed. No numeric algorithm changed. Doctests (44), tests/sverif.rs and tests/doc_examples.rs pass.

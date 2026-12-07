@@ -407,11 +407,11 @@ macro_rules! replay {
                                 if !result_matches(&expected, (status, count), stringify!($d ret) == "roots", routine, pairs) { failures.push(format!("{at}: status {status}, count {count}, expected {expected:?}; value bits checked")); }
                                 if probe == 0 && status == 0 && expected.is_ok() {
                                     // Route O: the C output against the stored O column and bound.
-                                    let set: Vec<[f64; 3]> = if base == "points" { rows.iter().map(|(_, r)| r.split('\t').collect::<Vec<_>>()).filter(|f| f[0] == kind && f[1] == get("n")).map(|f| [f[3].parse().unwrap(), f[4].parse().unwrap(), f[5].parse().unwrap()]).collect() } else { Vec::new() };
+                                    let set: Vec<[f64; 3]> = if base == "points" { rows.iter().map(|(_, r)| r.split('\t').collect::<Vec<_>>()).filter(|f| f[0] == kind && f[1] == fields[columns.iter().position(|&h| h == "n").unwrap()]).map(|f| [f[3].parse().unwrap(), f[4].parse().unwrap(), f[5].parse().unwrap()]).collect() } else { Vec::new() };
                                     let yo: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
                                     let zo: Vec<f64> = z.iter().map(|v| v.to_f64()).collect();
                                     let got = if stringify!($d ret) == "roots" { &yo[..count.min(yo.len())] } else { &yo[..] };
-                                    let owned = |c: &str| get(c).to_string();
+                                    let owned = |c: &str| fields[columns.iter().position(|&h| h == c).unwrap()].to_string();
                                     let eps = f64::from(<$t>::EPSILON);
                                     failures.extend(oracle_check(base, routine, &owned, &set, eps, (got, &zo, count)).into_iter().map(|m| format!("{file} row {}: {m}", line + 1)));
                                     *oracle.entry(routine).or_insert(0) += 1;

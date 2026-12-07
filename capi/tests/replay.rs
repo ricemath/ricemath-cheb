@@ -1,4 +1,5 @@
 //! Compare the C value routines with the core on every fixture input.
+use ricemath_cheb::Float;
 use ricemath_cheb::{Error, Interval};
 use ricemath_cheb_capi::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -398,7 +399,7 @@ macro_rules! extension_replay {
                             let q: Vec<_> = query.split(',').collect();
                             let oracle: f64 = q[1].parse().unwrap();
                             let bound = q[2].parse::<f64>().unwrap() * q[3].parse::<f64>().unwrap();
-                            assert!((out as f64 - oracle).abs() <= bound, "{query}");
+                            assert!((out.to_f64() - oracle).abs() <= bound, "{query}");
                             assert_eq!(detail, filled_detail(0));
                             *coverage.get_mut(kind).unwrap() += 1;
                         } }
@@ -432,7 +433,7 @@ macro_rules! extension_replay {
                         let oracle = parse_list::<f64>(fields[4]).unwrap();
                         let bound = fields[6].parse::<f64>().unwrap() * fields[7].parse::<f64>().unwrap();
                         assert_eq!(out.len(), oracle.len());
-                        for (v, o) in out.iter().zip(oracle) { assert!((*v as f64 - o).abs() <= bound); }
+                        for (v, o) in out.iter().zip(oracle) { assert!((v.to_f64() - o).abs() <= bound); }
                     }
                     *coverage.get_mut(slot).unwrap() += 1;
                 }
@@ -461,8 +462,8 @@ macro_rules! extension_replay {
                     if status == 0 {
                         let oracle = parse_list::<f64>(fields[5]).unwrap();
                         assert_eq!(oracle.len(), 4);
-                        for j in [1, 3] { assert!((out[j] as f64 - oracle[j]).abs() <= fields[7].parse::<f64>().unwrap()); }
-                        if fields[9] == "True" { for j in [0, 2] { assert!((out[j] as f64 - oracle[j]).abs() <= fields[8].parse::<f64>().unwrap()); } }
+                        for j in [1, 3] { assert!((out[j].to_f64() - oracle[j]).abs() <= fields[7].parse::<f64>().unwrap()); }
+                        if fields[9] == "True" { for j in [0, 2] { assert!((out[j].to_f64() - oracle[j]).abs() <= fields[8].parse::<f64>().unwrap()); } }
                     }
                     *coverage.get_mut(2).unwrap() += 1;
                 }
@@ -509,42 +510,88 @@ macro_rules! fresh_binding {
         #[test]
         fn $test() {
             let mut calls = 0;
-            for line in include_str!("../../tests/sverif/generated/fresh_points.tsv").lines()
-                .filter(|l| !l.starts_with('#') && !l.starts_with("fn\t")) {
+            for line in include_str!("../../tests/sverif/generated/fresh_points.tsv")
+                .lines()
+                .filter(|l| !l.starts_with('#') && !l.starts_with("fn\t"))
+            {
                 let r: Vec<_> = line.split('\t').collect();
-                if r[1] != stringify!($t) { continue; }
+                if r[1] != stringify!($t) {
+                    continue;
+                }
                 let n = r[2].parse::<usize>().unwrap();
                 let number = |j: usize| r[j].parse::<$t>().unwrap();
-                let list = |s: &str| if s.is_empty() { Vec::new() } else { parse_list::<$t>(s).unwrap() };
+                let list = |s: &str| {
+                    if s.is_empty() {
+                        Vec::new()
+                    } else {
+                        parse_list::<$t>(s).unwrap()
+                    }
+                };
                 let (c, c2) = (list(r[6]), list(r[7]));
                 let mut out = vec![0.0; n];
                 let mut scalar = 0.0;
                 let mut detail = filled_detail(0xA5);
-                let iv = RmChebInterval { a: number(3), b: number(4) };
+                let iv = RmChebInterval {
+                    a: number(3),
+                    b: number(4),
+                };
                 // SAFETY: vectors and scalar storage are live, aligned and disjoint.
-                let status = unsafe { match r[0] {
-                    "eval_series_on" => $eval(iv, input(&c), number(5), &mut scalar, &mut detail),
-                    "definite_integral" => $int(iv, input(&c), &mut scalar, &mut detail),
-                    "chebyshev_points_first" => $p1(output(&mut out), &mut detail),
-                    "chebyshev_points_second" => $p2(output(&mut out), &mut detail),
-                    "series_multiply" => $mul(input(&c), input(&c2), output(&mut out), &mut detail),
-                    other => panic!("unknown fresh routine {other}"),
-                }};
+                let status = unsafe {
+                    match r[0] {
+                        "eval_series_on" => {
+                            $eval(iv, input(&c), number(5), &mut scalar, &mut detail)
+                        }
+                        "definite_integral" => $int(iv, input(&c), &mut scalar, &mut detail),
+                        "chebyshev_points_first" => $p1(output(&mut out), &mut detail),
+                        "chebyshev_points_second" => $p2(output(&mut out), &mut detail),
+                        "series_multiply" => {
+                            $mul(input(&c), input(&c2), output(&mut out), &mut detail)
+                        }
+                        other => panic!("unknown fresh routine {other}"),
+                    }
+                };
                 assert_eq!(status, 0, "{line}");
                 assert_eq!(detail, filled_detail(0));
                 let points = r[0].starts_with("chebyshev_points");
-                let actual = if points || r[0] == "series_multiply" { out[number(5) as usize] } else { scalar };
-                let eps = <$t>::EPSILON as f64;
-                let bound = if points { 4.0 * eps } else { 16.0 * eps * r[9].parse::<f64>().unwrap() };
-                assert!((actual as f64 - r[8].parse::<f64>().unwrap()).abs() <= bound, "{line}");
+                let actual = if points || r[0] == "series_multiply" {
+                    out[number(5) as usize]
+                } else {
+                    scalar
+                };
+                let eps = <$t>::EPSILON.to_f64();
+                let bound = if points {
+                    4.0 * eps
+                } else {
+                    16.0 * eps * r[9].parse::<f64>().unwrap()
+                };
+                assert!(
+                    (actual.to_f64() - r[8].parse::<f64>().unwrap()).abs() <= bound,
+                    "{line}"
+                );
                 calls += 1;
             }
             assert_eq!(calls, 152);
         }
     };
 }
-fresh_binding!(fresh_c_f64, f64, rm_cheb_eval_series_on, rm_cheb_definite_integral, rm_cheb_chebyshev_points_first, rm_cheb_chebyshev_points_second, rm_cheb_series_multiply);
-fresh_binding!(fresh_c_f32, f32, rm_cheb_eval_series_on_f32, rm_cheb_definite_integral_f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_chebyshev_points_second_f32, rm_cheb_series_multiply_f32);
+fresh_binding!(
+    fresh_c_f64,
+    f64,
+    rm_cheb_eval_series_on,
+    rm_cheb_definite_integral,
+    rm_cheb_chebyshev_points_first,
+    rm_cheb_chebyshev_points_second,
+    rm_cheb_series_multiply
+);
+fresh_binding!(
+    fresh_c_f32,
+    f32,
+    rm_cheb_eval_series_on_f32,
+    rm_cheb_definite_integral_f32,
+    rm_cheb_chebyshev_points_first_f32,
+    rm_cheb_chebyshev_points_second_f32,
+    rm_cheb_series_multiply_f32
+);
 
 #[test]
 fn version_matches_package() {

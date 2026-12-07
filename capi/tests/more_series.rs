@@ -1,4 +1,5 @@
 //! Given the fixture rows of the eight added routines, the C exports give the bits of the Rust core.
+use ricemath_cheb::Float;
 use core::ptr::{null, null_mut};
 use ricemath_cheb::Interval;
 use ricemath_cheb_capi::*;
@@ -23,7 +24,10 @@ fn list<T: core::str::FromStr>(field: &str) -> Vec<T> {
     if field.is_empty() || field == "-" {
         return Vec::new();
     }
-    field.split(',').map(|v| v.parse().ok().expect("numeric field")).collect()
+    field
+        .split(',')
+        .map(|v| v.parse().ok().expect("numeric field"))
+        .collect()
 }
 fn rows(text: &str) -> Vec<Vec<&str>> {
     text.lines()
@@ -101,7 +105,10 @@ macro_rules! suite {
                         let units = list::<f64>(row[3]);
                         assert_eq!(got.len(), oracle.len());
                         for ((v, o), u) in got.iter().zip(oracle).zip(units) {
-                            assert!((*v as f64 - o).abs() <= row[4].parse::<f64>().unwrap() * u, "{row:?}");
+                            assert!(
+                                (v.to_f64() - o).abs() <= row[4].parse::<f64>().unwrap() * u,
+                                "{row:?}"
+                            );
                         }
                     }
                     calls += 1;
@@ -165,10 +172,19 @@ macro_rules! suite {
                     assert_eq!(status == 0, want.is_ok(), "{row:?}");
                     if want.is_ok() {
                         let oracle = list::<f64>(row[7]);
-                        let actual = if row[0] == "derivative_n" { got_n.clone() } else { vec![got] };
+                        let actual = if row[0] == "derivative_n" {
+                            got_n.clone()
+                        } else {
+                            vec![got]
+                        };
                         assert_eq!(actual.len(), oracle.len());
                         for (v, o) in actual.iter().zip(oracle) {
-                            assert!((*v as f64 - o).abs() <= row[9].parse::<f64>().unwrap() * row[10].parse::<f64>().unwrap(), "{row:?}");
+                            assert!(
+                                (v.to_f64() - o).abs()
+                                    <= row[9].parse::<f64>().unwrap()
+                                        * row[10].parse::<f64>().unwrap(),
+                                "{row:?}"
+                            );
                         }
                         if row[0] == "derivative_n" {
                             assert!(same(&want_n, &got_n), "{row:?}");
@@ -202,7 +218,9 @@ macro_rules! suite {
                     for (got, field) in [(&c, row[2]), (&e, row[4])] {
                         let oracle = list::<f64>(field);
                         assert_eq!(got.len(), oracle.len());
-                        for (v, o) in got.iter().zip(oracle) { assert!((*v as f64 - o).abs() <= bound); }
+                        for (v, o) in got.iter().zip(oracle) {
+                            assert!((v.to_f64() - o).abs() <= bound);
+                        }
                     }
                 }
             }

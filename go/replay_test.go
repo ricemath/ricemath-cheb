@@ -192,3 +192,70 @@ func monomialError[T Float](r *replayReport, at string, row []string, f func([]T
 		r.compare(at+" error buffer", float64(v), 1, 0)
 	}
 }
+
+// Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
+func sharedFresh[T Float](t *testing.T, eval func(Interval[T], []T, T) (T, error), integral func(Interval[T], []T) (T, error), first, second func([]T) error, multiply func([]T, []T, []T) error) {
+	t.Helper()
+	data, err := os.ReadFile("../tests/sverif/generated/fresh_points.tsv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	kind, eps := "f64", 0x1p-52
+	if T(1)+T(0x1p-24) == T(1) {
+		kind, eps = "f32", 0x1p-23
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "fn\t") {
+			continue
+		}
+		r := strings.Split(line, "\t")
+		if r[1] != kind {
+			continue
+		}
+		n, x := int(num(r[2])), T(num(r[5]))
+		c, c2 := listT[T](r[6]), listT[T](r[7])
+		out := make([]T, n)
+		var got T
+		var callErr error
+		points := strings.HasPrefix(r[0], "chebyshev_points")
+		switch r[0] {
+		case "chebyshev_points_first":
+			callErr = first(out)
+			got = out[int(x)]
+		case "chebyshev_points_second":
+			callErr = second(out)
+			got = out[int(x)]
+		case "series_multiply":
+			callErr = multiply(c, c2, out)
+			got = out[int(x)]
+		case "eval_series_on", "definite_integral":
+			iv, e := NewInterval(T(num(r[3])), T(num(r[4])))
+			if e != nil {
+				t.Fatal(e)
+			}
+			if r[0] == "eval_series_on" {
+				got, callErr = eval(iv, c, x)
+			} else {
+				got, callErr = integral(iv, c)
+			}
+		default:
+			t.Fatalf("unknown fresh routine %s", r[0])
+		}
+		bound := 16 * eps * num(r[9])
+		if points {
+			bound = 4 * eps
+		}
+		if callErr != nil || !(math.Abs(float64(got)-num(r[8])) <= bound) {
+			t.Fatalf("%s: %g, %v", line, got, callErr)
+		}
+		count++
+	}
+	if count != 152 {
+		t.Fatalf("fresh count %d", count)
+	}
+}
+func TestSharedFreshStream(t *testing.T) {
+	sharedFresh(t, EvalSeriesOn[float64], DefiniteIntegral[float64], ChebyshevPointsFirst[float64], ChebyshevPointsSecond[float64], SeriesMultiply[float64])
+	sharedFresh(t, EvalSeriesOn[float32], DefiniteIntegral[float32], ChebyshevPointsFirst[float32], ChebyshevPointsSecond[float32], SeriesMultiply[float32])
+}

@@ -395,6 +395,10 @@ macro_rules! extension_replay {
                             // SAFETY: all input and output storage is live, aligned, and disjoint.
                             unsafe { foreign(input(&values), x, &raw mut out, &raw mut detail) }, 0 );
                             assert_eq!(out.to_bits(), expected.to_bits());
+                            let q: Vec<_> = query.split(',').collect();
+                            let oracle: f64 = q[1].parse().unwrap();
+                            let bound = q[2].parse::<f64>().unwrap() * q[3].parse::<f64>().unwrap();
+                            assert!((out as f64 - oracle).abs() <= bound, "{query}");
                             assert_eq!(detail, filled_detail(0));
                             *coverage.get_mut(kind).unwrap() += 1;
                         } }
@@ -424,6 +428,12 @@ macro_rules! extension_replay {
                     assert_eq!( status, result.as_ref().err().map_or(0, |e| expected_code(e, names)) );
                     assert_eq!( detail, result .as_ref() .err() .map_or_else(|| filled_detail(0), |e| fault_of(e, names).detail()) );
                     assert!( out.iter() .map(|v| v.to_bits()) .eq(expected.iter().map(|v| v.to_bits())) );
+                    if status == 0 {
+                        let oracle = parse_list::<f64>(fields[4]).unwrap();
+                        let bound = fields[6].parse::<f64>().unwrap() * fields[7].parse::<f64>().unwrap();
+                        assert_eq!(out.len(), oracle.len());
+                        for (v, o) in out.iter().zip(oracle) { assert!((*v as f64 - o).abs() <= bound); }
+                    }
                     *coverage.get_mut(slot).unwrap() += 1;
                 }
                 assert!(coverage.iter().skip(3).all(|n| *n > 0));
@@ -448,6 +458,12 @@ macro_rules! extension_replay {
                     assert_eq!( status, result.as_ref().err().map_or(0, |e| expected_code(e, names)) );
                     assert_eq!( detail, result .as_ref() .err() .map_or_else(|| filled_detail(0), |e| fault_of(e, names).detail()) );
                     assert_eq!( out.map(<$t>::to_bits), result.unwrap_or([99.0; 4]).map(<$t>::to_bits) );
+                    if status == 0 {
+                        let oracle = parse_list::<f64>(fields[5]).unwrap();
+                        assert_eq!(oracle.len(), 4);
+                        for j in [1, 3] { assert!((out[j] as f64 - oracle[j]).abs() <= fields[7].parse::<f64>().unwrap()); }
+                        if fields[9] == "True" { for j in [0, 2] { assert!((out[j] as f64 - oracle[j]).abs() <= fields[8].parse::<f64>().unwrap()); } }
+                    }
                     *coverage.get_mut(2).unwrap() += 1;
                 }
                 assert!(coverage.get(2).is_some_and(|n| *n > 0));

@@ -507,14 +507,20 @@ fn conversion<T: Float>() {
         series_to_monomial(&ct, &mut out, &mut vec![T::ZERO; 2 * n]).unwrap();
         for j in 0..n {
             let bound = 16.0 * unit(mono_of_cheb, j);
-            assert!((out[j].to_f64() - want[j]).abs() <= bound, "to_monomial n={n} j={j}");
+            assert!(
+                (out[j].to_f64() - want[j]).abs() <= bound,
+                "to_monomial n={n} j={j}"
+            );
         }
         // x^k = 2^-k sum C(k,j) T_|k-2j|.
         let want = cheb_of_mono(&c);
         series_from_monomial(&ct, &mut out).unwrap();
         for j in 0..n {
             let bound = 16.0 * unit(cheb_of_mono, j);
-            assert!((out[j].to_f64() - want[j]).abs() <= bound, "from_monomial n={n} j={j}");
+            assert!(
+                (out[j].to_f64() - want[j]).abs() <= bound,
+                "from_monomial n={n} j={j}"
+            );
         }
         // x T_0 = T_1, x T_k = (T_{k+1} + T_{k-1}) / 2.
         let mut up = vec![T::ZERO; n + 1];
@@ -529,19 +535,34 @@ fn conversion<T: Float>() {
             }
         }
         for j in 0..=n {
-            assert!((up[j].to_f64() - want[j]).abs() <= 16.0 * e * abs_sum(&c), "mul_x n={n} j={j}");
+            assert!(
+                (up[j].to_f64() - want[j]).abs() <= 16.0 * e * abs_sum(&c),
+                "mul_x n={n} j={j}"
+            );
         }
         assert_eq!(
             series_to_monomial(&ct, &mut out, &mut vec![T::ZERO; 2 * n - 1]),
-            Err(Error::SliceTooShort { name: "work", needed: 2 * n, found: 2 * n - 1 })
+            Err(Error::SliceTooShort {
+                name: "work",
+                needed: 2 * n,
+                found: 2 * n - 1
+            })
         );
         assert_eq!(
             series_multiply_x(&ct, &mut out),
-            Err(Error::LengthMismatch { name: "out", expected: n + 1, found: n })
+            Err(Error::LengthMismatch {
+                name: "out",
+                expected: n + 1,
+                found: n
+            })
         );
         assert_eq!(
             series_from_monomial(&ct, &mut vec![T::ZERO; n + 1]),
-            Err(Error::LengthMismatch { name: "out", expected: n, found: n + 1 })
+            Err(Error::LengthMismatch {
+                name: "out",
+                expected: n,
+                found: n + 1
+            })
         );
     }
     let mut o = [T::ZERO; 2];
@@ -550,7 +571,10 @@ fn conversion<T: Float>() {
         series_multiply_x(&bad, &mut o),
         Err(Error::InvalidInput { name: "coeffs", .. })
     ));
-    assert!(matches!(series_from_monomial(&[], &mut o), Err(Error::EmptySlice { .. })));
+    assert!(matches!(
+        series_from_monomial(&[], &mut o),
+        Err(Error::EmptySlice { .. })
+    ));
 }
 
 #[test]
@@ -592,7 +616,10 @@ fn algebra<T: Float>() {
             series_multiply(&at, &bt, &mut out).unwrap();
             for k in 0..olen {
                 let w = want.get(k).copied().unwrap_or(0.0);
-                assert!((out[k].to_f64() - w).abs() <= unit, "product na={na} nb={nb} olen={olen} k={k}");
+                assert!(
+                    (out[k].to_f64() - w).abs() <= unit,
+                    "product na={na} nb={nb} olen={olen} k={k}"
+                );
                 if k >= full {
                     assert_eq!(out[k].to_f64(), 0.0, "padding beyond the full length");
                 }
@@ -611,7 +638,9 @@ fn algebra<T: Float>() {
             assert!((same[k].to_f64() - a[k]).abs() <= 16.0 * e * abs_sum(&a));
         }
         for x in [-0.75, -0.25, 0.0, 0.5, 0.9375] {
-            let got = ricemath_cheb::eval_series(&ab, T::from_f64(x)).unwrap().to_f64();
+            let got = ricemath_cheb::eval_series(&ab, T::from_f64(x))
+                .unwrap()
+                .to_f64();
             let want = horner(&mono_of_cheb(&a), x) * horner(&mono_of_cheb(&b), x);
             let scale = abs_sum(&a) * abs_sum(&b);
             assert!((got - want).abs() <= 64.0 * e * scale, "eval product x={x}");
@@ -653,8 +682,17 @@ fn calculus<T: Float>() {
             let c = ints(&mut seed, n);
             let ct = tl::<T>(&c);
             let m = mono_of_cheb(&c);
-            let dm: Vec<f64> = m.iter().enumerate().skip(1).map(|(j, &v)| v * j as f64).collect();
-            let ksq: f64 = c.iter().enumerate().map(|(k, v)| (k * k) as f64 * v.abs()).sum();
+            let dm: Vec<f64> = m
+                .iter()
+                .enumerate()
+                .skip(1)
+                .map(|(j, &v)| v * j as f64)
+                .collect();
+            let ksq: f64 = c
+                .iter()
+                .enumerate()
+                .map(|(k, v)| (k * k) as f64 * v.abs())
+                .sum();
             let (unit_d, unit_i) = (e * (ksq + 1.0) / half, e * (abs_sum(&c) + 1.0) * half);
             let mut d = vec![T::ZERO; n];
             derivative(iv, &ct, &mut d).unwrap();
@@ -671,11 +709,20 @@ fn calculus<T: Float>() {
                 let want_d = horner(&dm, xu) / half;
                 let want_i = half * primitive(&m, xu);
                 let got_d = eval_series_on(iv, &d, t).unwrap().to_f64();
-                assert!((got_d - want_d).abs() <= 16.0 * unit_d, "derivative n={n} [{lo},{hi}] x={xu}");
+                assert!(
+                    (got_d - want_d).abs() <= 16.0 * unit_d,
+                    "derivative n={n} [{lo},{hi}] x={xu}"
+                );
                 let got_at = derivative_at(iv, &ct, t).unwrap().to_f64();
-                assert!((got_at - want_d).abs() <= 16.0 * unit_d, "derivative_at n={n} x={xu}");
+                assert!(
+                    (got_at - want_d).abs() <= 16.0 * unit_d,
+                    "derivative_at n={n} x={xu}"
+                );
                 let got_i = eval_series_on(iv, &ip, t).unwrap().to_f64();
-                assert!((got_i - want_i).abs() <= 16.0 * unit_i, "integral n={n} [{lo},{hi}] x={xu}");
+                assert!(
+                    (got_i - want_i).abs() <= 16.0 * unit_i,
+                    "integral n={n} [{lo},{hi}] x={xu}"
+                );
                 // D4.7: the primitive at a is zero.
                 if xu == -1.0 {
                     assert!(got_i.abs() <= 16.0 * unit_i);
@@ -692,11 +739,21 @@ fn calculus<T: Float>() {
                 let want = half * (primitive(&m, xu) - primitive(&m, -0.5));
                 assert!((fwd - want).abs() <= 16.0 * unit_i, "primitive difference");
             }
-            assert_eq!(integral_between(iv, &ct, iv.mid(), iv.mid()).unwrap().to_f64(), 0.0);
-            assert!(integral_between(iv, &ct, T::from_f64(hi + 3.0), T::from_f64(lo - 5.0)).is_ok());
+            assert_eq!(
+                integral_between(iv, &ct, iv.mid(), iv.mid())
+                    .unwrap()
+                    .to_f64(),
+                0.0
+            );
+            assert!(
+                integral_between(iv, &ct, T::from_f64(hi + 3.0), T::from_f64(lo - 5.0)).is_ok()
+            );
             // D4.7: the primitive at b equals the definite integral.
             let def = definite_integral(iv, &ct).unwrap().to_f64();
-            assert!((def - half * primitive(&m, 1.0)).abs() <= 16.0 * unit_i, "definite");
+            assert!(
+                (def - half * primitive(&m, 1.0)).abs() <= 16.0 * unit_i,
+                "definite"
+            );
             let at_b = eval_series_on(iv, &ip, T::from_f64(hi)).unwrap().to_f64();
             assert!((at_b - def).abs() <= 32.0 * unit_i);
             // The derivative of the primitive recovers the series.
@@ -704,24 +761,40 @@ fn calculus<T: Float>() {
             derivative(iv, &ip, &mut back).unwrap();
             for k in 0..n {
                 let bound = 32.0 * e * (ksq + abs_sum(&c) + 1.0);
-                assert!((back[k].to_f64() - c[k]).abs() <= bound, "d(integral) n={n} k={k}");
+                assert!(
+                    (back[k].to_f64() - c[k]).abs() <= bound,
+                    "d(integral) n={n} k={k}"
+                );
             }
             // derivative_n: order 0 is identity, order >= N is zero, repeated orders compose.
             derivative_n(iv, &ct, 0, &mut d2).unwrap();
             assert!(d2.iter().zip(&c).all(|(g, w)| g.to_f64() == *w));
             let mut dm_n = m.clone();
             for order in 1..=n + 1 {
-                dm_n = dm_n.iter().enumerate().skip(1).map(|(j, &v)| v * j as f64).collect();
+                dm_n = dm_n
+                    .iter()
+                    .enumerate()
+                    .skip(1)
+                    .map(|(j, &v)| v * j as f64)
+                    .collect();
                 derivative_n(iv, &ct, order, &mut d2).unwrap();
                 let scale = half.powi(order as i32);
                 for xu in [-0.5, 0.25, 0.875] {
                     let want = horner(&dm_n, xu) / scale;
-                    let got = eval_series_on(iv, &d2, T::from_f64(mid + half * xu)).unwrap().to_f64();
+                    let got = eval_series_on(iv, &d2, T::from_f64(mid + half * xu))
+                        .unwrap()
+                        .to_f64();
                     let bound = 16.0 * e * (ksq * (n * n) as f64 + 1.0) / scale;
-                    assert!((got - want).abs() <= bound, "derivative_n n={n} order={order}");
+                    assert!(
+                        (got - want).abs() <= bound,
+                        "derivative_n n={n} order={order}"
+                    );
                 }
                 if order >= n {
-                    assert!(d2.iter().all(|v| v.to_f64() == 0.0), "order >= N gives zeros");
+                    assert!(
+                        d2.iter().all(|v| v.to_f64() == 0.0),
+                        "order >= N gives zeros"
+                    );
                 }
             }
         }
@@ -748,18 +821,46 @@ fn calculus_errors<T: Float>() {
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let b = T::from_f64(bad);
         let mut o = [T::ZERO; 2];
-        assert!(matches!(derivative(iv, &[b, T::ONE], &mut o), Err(Error::InvalidInput { name: "coeffs", .. })));
-        assert!(matches!(integral(iv, &[b, T::ONE], &mut o), Err(Error::InvalidInput { name: "coeffs", .. })));
-        assert!(matches!(definite_integral(iv, &[b]), Err(Error::InvalidInput { name: "coeffs", .. })));
-        assert!(matches!(derivative_at(iv, &[T::ONE], b), Err(Error::InvalidInput { name: "t", .. })));
-        assert!(matches!(derivative_n(iv, &[b], 1, &mut o[..1]), Err(Error::InvalidInput { name: "coeffs", .. })));
-        assert!(matches!(integral_between(iv, &[T::ONE], b, T::ONE), Err(Error::InvalidInput { name: "u", .. })));
-        assert!(matches!(integral_between(iv, &[T::ONE], T::ONE, b), Err(Error::InvalidInput { name: "v", .. })));
+        assert!(matches!(
+            derivative(iv, &[b, T::ONE], &mut o),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert!(matches!(
+            integral(iv, &[b, T::ONE], &mut o),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert!(matches!(
+            definite_integral(iv, &[b]),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert!(matches!(
+            derivative_at(iv, &[T::ONE], b),
+            Err(Error::InvalidInput { name: "t", .. })
+        ));
+        assert!(matches!(
+            derivative_n(iv, &[b], 1, &mut o[..1]),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert!(matches!(
+            integral_between(iv, &[T::ONE], b, T::ONE),
+            Err(Error::InvalidInput { name: "u", .. })
+        ));
+        assert!(matches!(
+            integral_between(iv, &[T::ONE], T::ONE, b),
+            Err(Error::InvalidInput { name: "v", .. })
+        ));
     }
-    assert_eq!(derivative(iv, &[], &mut [T::ZERO; 1]), Err(Error::EmptySlice { name: "coeffs" }));
+    assert_eq!(
+        derivative(iv, &[], &mut [T::ZERO; 1]),
+        Err(Error::EmptySlice { name: "coeffs" })
+    );
     assert_eq!(
         derivative_n(iv, &[T::ONE, T::TWO], 1, &mut [T::ZERO; 3]),
-        Err(Error::LengthMismatch { name: "out", expected: 2, found: 3 })
+        Err(Error::LengthMismatch {
+            name: "out",
+            expected: 2,
+            found: 3
+        })
     );
     assert!(matches!(
         derivative_at(iv, &vec![T::ONE; ricemath_cheb::MAX_LEN + 1], T::ZERO),
@@ -805,19 +906,32 @@ fn quadrature<T: Float>() {
             };
             let wabs: f64 = w.iter().map(|v| v.to_f64().abs()).sum();
             for j in 0..n {
-                let want = if j % 2 == 0 { 2.0 / (j + 1) as f64 } else { 0.0 };
+                let want = if j % 2 == 0 {
+                    2.0 / (j + 1) as f64
+                } else {
+                    0.0
+                };
                 let got: f64 = (0..n).map(|k| w[k].to_f64() * node(k).powi(j as i32)).sum();
                 let bound = 16.0 * e * n as f64 * wabs + 4.0 * e;
-                assert!((got - want).abs() <= bound, "moment n={n} first={first} j={j}: {got:e} vs {want:e}");
+                assert!(
+                    (got - want).abs() <= bound,
+                    "moment n={n} first={first} j={j}: {got:e} vs {want:e}"
+                );
             }
             let sum: f64 = w.iter().map(|v| v.to_f64()).sum();
             assert!((sum - 2.0).abs() <= 16.0 * e * n as f64 * wabs, "sum n={n}");
             for k in 0..n {
-                assert!((w[k].to_f64() - w[n - 1 - k].to_f64()).abs() <= 16.0 * e, "symmetry n={n} k={k}");
+                assert!(
+                    (w[k].to_f64() - w[n - 1 - k].to_f64()).abs() <= 16.0 * e,
+                    "symmetry n={n} k={k}"
+                );
             }
         }
     }
-    assert_eq!(fejer_weights(&mut [T::ZERO; 0]), Err(Error::EmptySlice { name: "out" }));
+    assert_eq!(
+        fejer_weights(&mut [T::ZERO; 0]),
+        Err(Error::EmptySlice { name: "out" })
+    );
     assert!(matches!(
         clenshaw_curtis_weights(&mut vec![T::ZERO; ricemath_cheb::MAX_LEN + 1]),
         Err(Error::TooLarge { name: "out", .. })
@@ -839,7 +953,10 @@ fn quadrature_fresh_f32() {
 
 /// sum c_k T_k at x = cos(theta), by the cosine form.
 fn cos_form(c: &[f64], theta: f64) -> f64 {
-    c.iter().enumerate().map(|(k, v)| v * (k as f64 * theta).cos()).sum()
+    c.iter()
+        .enumerate()
+        .map(|(k, v)| v * (k as f64 * theta).cos())
+        .sum()
 }
 
 /// D2.16: quotient and composition series interpolate the sampled function on the second-kind grid.
@@ -864,22 +981,39 @@ fn quotient_compose<T: Float>() {
                 let got = ricemath_cheb::eval_series(series, x).unwrap().to_f64();
                 let dscale = abs_sum(&series.iter().map(|v| v.to_f64()).collect::<Vec<_>>());
                 let bound = 16.0 * e * (want.abs() + dscale) * (n as f64).sqrt() + 8.0 * e;
-                assert!((got - want).abs() <= bound, "{label} n={n} j={j}: {got:e} vs {want:e}");
+                assert!(
+                    (got - want).abs() <= bound,
+                    "{label} n={n} j={j}: {got:e} vs {want:e}"
+                );
             }
         }
     }
     let mut out = [T::ZERO; 4];
     assert_eq!(
         series_quotient(&tl::<T>(&a), &tl::<T>(&b), &mut out, &mut [T::ZERO; 7]),
-        Err(Error::SliceTooShort { name: "work", needed: 8, found: 7 })
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed: 8,
+            found: 7
+        })
     );
     assert!(series_quotient(&tl::<T>(&a), &[T::ZERO], &mut out, &mut [T::ZERO; 8]).is_err());
     assert!(matches!(
-        series_compose(&tl::<T>(&f), &tl::<T>(&[0.0, 2.0]), &mut out, &mut [T::ZERO; 8]),
+        series_compose(
+            &tl::<T>(&f),
+            &tl::<T>(&[0.0, 2.0]),
+            &mut out,
+            &mut [T::ZERO; 8]
+        ),
         Err(Error::InvalidInput { name: "g", .. })
     ));
     assert!(matches!(
-        series_quotient(&[T::from_f64(f64::NAN)], &tl::<T>(&b), &mut out, &mut [T::ZERO; 8]),
+        series_quotient(
+            &[T::from_f64(f64::NAN)],
+            &tl::<T>(&b),
+            &mut out,
+            &mut [T::ZERO; 8]
+        ),
         Err(Error::InvalidInput { name: "a", .. })
     ));
 }

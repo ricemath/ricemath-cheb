@@ -110,7 +110,7 @@ def test_stub_names_and_parameters_match() -> None:
         for node in tree.body
         if isinstance(node, ast.FunctionDef | ast.ClassDef)
     }
-    for name in rc.__all__:
+    for name in vars(rc)["__all__"]:
         assert name in stub, name
         if inspect.isfunction(obj := getattr(rc, name)):
             assert list(inspect.signature(obj).parameters) == stub[name], name

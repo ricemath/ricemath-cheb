@@ -9,3 +9,4 @@ The no_std suite also passes, including all 37 active sverif tests. Documentatio
 WebAssembly replay passes 5077 calls with equal bits. Go format and lint checks pass; the gate now runs Go race tests. No further source edit is needed.
 Go race tests and benchmark checks pass. Cross builds are in progress. The merge resolution is complete; remaining work is the full gate result and final record.
 Go cross builds pass. The gate now checks Perl syntax, documentation and tests. The report still retains both original follow-up records.
+Perl passes all 500 checks. MATLAB generated-file and lint checks pass. Octave tests are running; the gate has not yet returned a final result.

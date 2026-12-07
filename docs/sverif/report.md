@@ -188,4 +188,6 @@ Validation: the focused C suites pass 17 tests; Node passes 5,077 result rows pl
 R2-4 post-check: Python smoke and thread tests now reuse the full replay dispatcher. Both Go bindings use `go/internal/fixture/fresh.go` for the same rounded stream. Node oracle checks replace duplicate extension spot checks. Pyright reports no errors; Ruff and Vulture pass for the Python tests. All 130 Python tests and both Go suites pass. D5.17 and D5.18 keep the exact open checks above.
 Final post-check gate: Rust, C, Node, Go lint and race tests, Perl, MATLAB and Excel pass. The gate exits 1 at the final XLL Wine harness: Wine cannot create its server directory under `/run/user/1000/wine` on the read-only filesystem. No `GATE GREEN` line was produced.
 
+Interpolation and construction checks (SVERIF-FIX-R2-1): tests/sverif.rs now checks the signatures, both transform kinds, barycentric weights, values and derivatives, `from_fn` and `from_fn_adaptive` against independent f64 formulas. The rows above stay SKIPPED: the full per-slot matrices (D3.1, D3.3, D3.4), n=1 point cases, the independent sine route and the upstream inventory (D1.16) are still unproved.
+
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

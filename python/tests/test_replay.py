@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import patch
 
-import ricemath_cheb as rc
+import pyrmcheb as rc
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -408,3 +408,23 @@ def test_reference_environment_is_required() -> None:
             message = "read_rows accepted a missing reference variable"
             raise AssertionError(message)
     assert "RICEMATH_CHEB_RESULTS" in message
+
+
+def main() -> int:
+    """Run every test of this file without pytest; return 0 when all pass."""
+    failed = 0
+    for name, test in sorted(globals().items()):
+        if name.startswith("test_") and callable(test):
+            try:
+                test()
+            except AssertionError as error:
+                failed += 1
+                print(f"FAIL {name}: {error}")
+            else:
+                print(f"ok {name}")
+    print(f"package: {rc.__file__}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

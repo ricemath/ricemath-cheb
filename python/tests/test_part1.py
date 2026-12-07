@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import pytest
-import ricemath_cheb as rc
+import pyrmcheb as rc
 from test_replay import Row, compare_row, sample_rows
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,7 +92,7 @@ def test_number_fields_follow_the_set_mask() -> None:
 
 def test_stub_names_and_parameters_match() -> None:
     """Given `__all__`, then each name is in the stub with the same parameter names."""
-    tree = ast.parse((ROOT / "python/ricemath_cheb/__init__.pyi").read_text())
+    tree = ast.parse((ROOT / "python/pyrmcheb/__init__.pyi").read_text())
     stub = {
         node.name: [a.arg for a in node.args.args] if isinstance(node, ast.FunctionDef) else None
         for node in tree.body
@@ -118,7 +118,7 @@ def test_missing_library_fails_the_import() -> None:
     env = {**os.environ, "RICEMATH_CHEB_LIB": str(ROOT / "target/no-such-library.so")}
     env["PYTHONPATH"] = str(ROOT / "python")
     run = subprocess.run(
-        [sys.executable, "-c", "import ricemath_cheb"],
+        [sys.executable, "-c", "import pyrmcheb"],
         env=env,
         capture_output=True,
         text=True,

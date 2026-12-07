@@ -7,9 +7,9 @@ Bits against the Rust core are proved by capi/tests/more_series.rs.
 from pathlib import Path
 
 import pytest
-import ricemath_cheb as rc
-from ricemath_cheb._errors import check
-from ricemath_cheb._native import Detail
+import pyrmcheb as rc
+from pyrmcheb._errors import check
+from pyrmcheb._native import Detail
 
 NAMES = ("series_multiply_x", "series_from_monomial", "series_to_monomial", "derivative_at")
 NAMES += ("derivative_n", "integral_between", "clenshaw_curtis_weights", "fejer_weights")

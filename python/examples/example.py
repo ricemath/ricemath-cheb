@@ -3,7 +3,7 @@
 
 import sys
 
-import ricemath_cheb as rc
+import pyrmcheb as rc
 
 
 def exponential(t: float) -> float:

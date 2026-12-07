@@ -71,7 +71,7 @@ A host callback may call the test function exports or a call export again. The o
 
 ## JavaScript wrapper
 
-The ES module `wasm/js/cheb.js` exports `STATUS`, `ChebError`, and `load`. `wasm/js/cheb.d.ts` declares those exports and the type-only exports `Eigenvalues`, `Functions`, and `Cheb`. `wasm/js/package.json` is the private package `@ricemath/cheb`. It has no dependencies and no scripts. The `.wasm` file is not in the package. The wrapper computes no number. Every number comes from the module.
+The ES module `wasm/js/cheb.js` exports `STATUS`, `ChebError`, and `load`. `wasm/js/cheb.d.ts` declares those exports and the type-only exports `Eigenvalues`, `Functions`, and `Cheb`. `wasm/js/package.json` is the npm package `@ricemath/cheb`. It has no dependencies and no scripts. `wasm/build-npm.sh` builds the module and copies it as `wasm/js/cheb.wasm` (git-ignored), with the licence files, into the package. `load()` with no argument loads that packaged `cheb.wasm`; `load(bytes)` loads a module that you give. The wrapper computes no number. Every number comes from the module.
 
 `load(source)` instantiates `source` with the import object `{ env: { rm_cheb_host } }`. `source` is an `ArrayBuffer`, a typed array, or a `WebAssembly.Module`. The loaded object has exactly `version`, `exports`, `functionNames`, `testFunctionNames`, `testFunction`, `f64`, and `f32`. `version` is the text from `rm_cheb_wasm_version`. `exports` is `instance.exports`. `functionNames` is the frozen list of 21 names from `rm_cheb_wasm_function_count` and `rm_cheb_wasm_function_name`. The wrapper finds a function number by that name. It holds no table of numbers. `testFunctionNames` is the frozen list `const3`, `line`, `poly5`, `exp`, `runge`, `nearpole`, `abs`, `osc`, `nan`. `testFunction(name, type)` returns `(t) => rm_cheb_wasm_test_function(index, t)` when `type` is `"f64"`, or the `_f32` export when `type` is `"f32"`. `f64` and `f32` each have exactly `call` and the 21 members in the table.
 
@@ -141,7 +141,7 @@ The callback is a plain JavaScript function. The series of `2 t - 1` on
 - The core limits are `MAX_LEN = 4097` for series and transforms and
   `MAX_ORDER = 256` for the eigenvalue solver and root degree.
 - A Rust panic is a `WebAssembly.RuntimeError`.
-- `@ricemath/cheb` in `wasm/js/package.json` is private and not published.
+- `@ricemath/cheb` in `wasm/js/package.json` is published only by `.github/workflows/npm.yml` (tag `npm-v*`, npm trusted publishing, no token secret). `node --test wasm/tests/package.mjs` checks the `npm pack` tarball after `wasm/build-npm.sh`.
 - A browser example page is not made yet.
 
 ## Tests and proof of equal bits

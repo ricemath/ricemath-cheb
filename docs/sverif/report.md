@@ -185,4 +185,6 @@ D5.18 stays open. Only `chebyshev_points_first`, `chebyshev_points_second`, `eva
 Validation: the focused C suites pass 17 tests; Node passes 5,077 result rows plus direct O and fresh checks; the full Python suite passes 130 tests in 13.72 s. Go pure and cgo pass. The focused Rust SVERIF suite passes 11 tests, with its existing F2 test ignored. The full gate with writable cache paths passed Rust, C, wasm, Go (including race and cross builds), Perl, MATLAB, Excel and XLL build/lint. It exited 1 at the final Wine harness: `wineserver: mkdir /run/user/1000/wine/server-802-15c2109: Read-only file system`. A direct harness retry with a private, mode-700 `XDG_RUNTIME_DIR` under `/tmp` failed with the same path. There is no `GATE GREEN`. This confirms the existing F4 execution blocker. No gate check was removed or weakened.
 
 
+R2-4 post-check: Python smoke and thread tests now reuse the full replay dispatcher. Both Go bindings use `go/internal/fixture/fresh.go` for the same rounded stream. Node oracle checks replace duplicate extension spot checks. Pyright reports no errors; Ruff and Vulture pass for the Python tests. All 130 Python tests and both Go suites pass. D5.17 and D5.18 keep the exact open checks above.
+
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

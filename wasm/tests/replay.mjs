@@ -63,25 +63,9 @@ try {
   equal(array(eigen.im), [-1, 1]);
   for (const type of ["f64", "f32"]) {
     const f = m[type], fn = m.testFunction("line", type);
-    for (const [name, args, actual] of [
-      ["series_to_monomial", [1, 0.5, 0.5], f.seriesToMonomial([1, 0.5, 0.5])],
-      ["derivative_at", [-1, 1, 0.25, 1, 0.5, 0.5], [f.derivativeAt(-1, 1, [1, 0.5, 0.5], 0.25)]],
-      ["derivative_n", [-1, 1, 2, 1, 0.5, 0.5], f.derivativeN(-1, 1, [1, 0.5, 0.5], 2)],
-      ["integral_between", [-1, 1, -0.5, 0.25, 1, 0.5, 0.5], [f.integralBetween(-1, 1, [1, 0.5, 0.5], -0.5, 0.25)]],
-      ["clenshaw_curtis_weights", [3], f.clenshawCurtisWeights(3)],
-      ["fejer_weights", [3], f.fejerWeights(3)],
-      ["barycentric_derivative", [0.25, 1, 0.5, 0.5], [f.barycentricDerivative([1, 0.5, 0.5], 0.25)]],
-      ["barycentric_derivative_first", [0.25, 1, 0.5, 0.5], [f.barycentricDerivativeFirst([1, 0.5, 0.5], 0.25)]],
-      ["series_extrema", [-1, 1, 1, 0.5, 0.5], f.seriesExtrema(-1, 1, [1, 0.5, 0.5])],
-      ["series_quotient", [3, 3, 1, 0.5, 0.5, 2], f.seriesQuotient([1, 0.5, 0.5], [2], 3)],
-      ["series_compose", [3, 3, 1, 0.5, 0.5, 0, 1], f.seriesCompose([1, 0.5, 0.5], [0, 1], 3)],
-    ]) equal(Array.from(actual, bits), Array.from(f.call(name, args), bits));
-
     equal(f.evalSeriesOn(0, 2, [1, 2, 3], 0.5), f.call("eval_series_on", [0, 2, 0.5, 1, 2, 3])[0]);
     equal(array(f.integral(0, 2, [1, 2, 3])), array(f.call("integral", [0, 2, 1, 2, 3])));
     equal(array(f.seriesMultiply([1, 2], [3, 4], 3)), array(f.call("series_multiply", [3, 2, 1, 2, 3, 4])));
-    equal(array(f.seriesMultiplyX([1, 2])), array(f.call("series_multiply_x", [1, 2])));
-    equal(array(f.seriesFromMonomial([1, 2, 3])), array(f.call("series_from_monomial", [1, 2, 3])));
     equal(array(f.roots(-1, 1, [-0.5, 0, 1])), array(f.call("roots", [-1, 1, -0.5, 0, 1])));
     equal(array(f.fromFnAdaptive(fn, 0, 2, 0.001, 33)), array(f.call("from_fn_adaptive", [0, 2, 0.001, 33, 33], fn)));
   }

@@ -7,3 +7,4 @@ The focused SVERIF suite passed: 23 tests passed, with the existing F2 test igno
 The workspace tests and Rust doc tests passed. The gate is now checking the generated validation report and the remaining builds and bindings. No further report edit is needed.
 The no_std tests, Rust documentation build, embedded build, C checks and WebAssembly replay passed. The gate has reached the Go checks. I will wait for its result without changing other files.
 The gate stopped at staticcheck because its default cache is read-only. I will rerun with XDG_CACHE_HOME under target/ so the check can write its cache. This needs no source change.
+The gate rerun has passed its initial checks and is running the Rust suites with the writable cache. The resolved report remains unchanged.

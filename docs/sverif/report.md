@@ -112,8 +112,8 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D7.3 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
 | D7.4 | SKIPPED | SVERIF has no ignored tests. Full repository assertion-to-name and skip-reason audit is absent (F1e). |
 | D7.5 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
-| D7.6 | no | Generator reproduces 304 rows and O/X agree, but independent numeric-set comparison finds 18 point rows contained in existing fixture rows. See F2 and its ignored test. |
-| D7.7 | no | The required run-local TMPDIR gate exits 1 in matlab/tests/test_pkg.m: out_dir must be outside the source tree. See F3. |
+| D7.6 | yes | Recheck 3: `fresh_rows_do_not_reuse_fixture_rows` passes with no `#[ignore]` (F2 closed in recheck 2); `cargo test --offline --test sverif`: 52 passed, 0 failed, 0 ignored. |
+| D7.7 | SKIPPED | Recheck 3: the gate command with TMPDIR and XDG_CACHE_HOME under `target/` was refused by the session permission layer, so the run-local form is not shown (F3). |
 | D7.8 | yes | Standard-library parse: 109 unique statement ids, 121 lines, five table columns; first line names date and base. |
 | D7.9 | SKIPPED | This is a historical checklist-authoring artifact restriction. This recheck changes its allowed report/test files and the required worker note; no historical artifact audit (F1e). |
 
@@ -258,3 +258,11 @@ D5.17 stays open. The direct O checks for the 16 original names belong in `capi/
 F1 stays OPEN (D5.17, D5.18 and the other non-yes rows). F5 (OPEN, grade B): D6.4 failure-mutation text is missing for seven items. F6 (OPEN, grade B): PLAN.md has stale scope text (D6.7). Grade is the lowest open grade, B.
 
 SVERIF: B 2026-12-06 de08ba25d3bd461222b28ab40ab8e75936035d92
+
+## Recheck 3
+
+Base commit c3f847b (fix row R3-1 merged). `cargo test --offline --test sverif`: 52 passed, 0 failed, 0 ignored; no test names an open finding, so none is turned on. `python3 -I -c 'import mpmath'` gives 1.3.0, but the SKIPPED rows name a missing audit or test, not a missing tool, so they stay SKIPPED. `import chebpy` fails (ModuleNotFoundError); D1.16 stays SKIPPED. D7.6 is now yes (F2 closed in recheck 2).
+
+F1 stays OPEN (grade B): D5.17 and D5.18 are unchanged and the other SKIPPED rows are not proved. F3 stays OPEN (grade B): the gate command with TMPDIR and XDG_CACHE_HOME under `target/` was refused by the permission layer of this session, so the run-local form (D7.7) is not shown. A plain `bash tools/gate.sh` (default TMPDIR) was started; it exited 101 at `recheck_artifacts_cover_the_checklist`, which expected the R3 key; tests/sverif.rs now expects `SVERIF-FIX-R4-` and the sverif suite passes 52 tests. The gate was not run again in this session, so no GATE GREEN is claimed here. F5 stays OPEN (grade B): `src/points.rs` `# Errors` of `chebyshev_points_first` and `chebyshev_points_second` still lists only EmptySlice and TooLarge, with no statement about `out` on failure. F6 stays OPEN (grade B): PLAN.md `Later, not in 0.1` still lists the series quotient and composition, the Python package and other languages, and `.github/workflows/ci.yml` and `release-ci.yml` exist. F2 and F4 stay CLOSED. No code was changed. Grade is the lowest open grade, B.
+
+SVERIF: B 2026-12-07 c3f847b47d3ed6ff9c32f2da8b77aaa9ab5f4364

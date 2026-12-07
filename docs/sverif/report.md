@@ -1,7 +1,7 @@
 # SVERIF recheck 1: release 0.1 against docs/sverif/dod.md
 
 Recheck date: 2026-12-07 (UTC). Base: 438d185126c1a31cd39bbf0e2618a1936ede33bd.
-The two fix rows are present. F1, F2 and F3 remain open at grade B. No numeric defect was found.
+The two fix rows are present. F1, F2, F3 and F4 remain open at grade B. No numeric defect was found.
 A yes applies to the whole statement. Partial proof is SKIPPED with the missing check named.
 This corrects the earlier yes entries that covered only part of a statement.
 
@@ -130,6 +130,9 @@ This corrects the earlier yes entries that covered only part of a statement.
 - Independent numeric-set comparison found 18 point rows contained in existing fixture rows. The generator main path does not filter point_rows against fixtures. Fixture MANIFEST verification passed.
 - The original doc inventory below is retained as evidence of open gaps, not as a claim that every doc sentence was read in this recheck. Source checks confirm that the named algebra and calculus gaps remain.
 
+- Gate with the requested local temporary and cache folders: exit 1 at the MATLAB package test. No GATE GREEN.
+- Diagnostic gate with the system temporary directory and local cache: MATLAB and Excel pass, then the last XLL Wine harness exits 1. Wine cannot create its server directory on the inherited read-only runtime filesystem. A direct harness retry, including a local XDG_RUNTIME_DIR, has the same error. No GATE GREEN was observed. No gate or protected binding file was changed.
+
 ## Findings
 
 The core Rust crate, C library and wasm wrapper remain at B for incomplete proof. Go pure, Go cgo and Python also remain at B for the binding and doc gaps. A green gate does not close these coverage findings. Other gate bindings have no separate SVERIF surface inventory here.
@@ -141,6 +144,8 @@ Closed parts of F1: mpmath and NumPy availability, generator reproducibility, co
 F2 (OPEN, grade B): 18 generated point rows reuse numbers from existing fixture rows. `fresh_rows_do_not_reuse_fixture_rows` fails with left 18, right 0 and is ignored with this finding id. Numeric oracle agreement still holds. This row records the defect and does not change the generator or generated rows. The validation follow-up must remove reused rows through the generator and turn on this test.
 
 F3 (OPEN, grade B): the required local TMPDIR conflicts with matlab/tests/test_pkg.m. The gate exits 1 at the Octave package test, without GATE GREEN. Direct test_pkg() with the same environment also exits 1: out_dir must be outside the source tree (build_pkg line 12; test_pkg line 25). This is outside the allowed edit paths. A second gate run uses the system temporary directory to check the remaining stages; its result is recorded below.
+
+F4 (OPEN, grade B): the final XLL harness cannot start Wine in this restricted environment. Its server directory is on a read-only filesystem. A local XDG_RUNTIME_DIR does not resolve it. This is an execution blocker, not evidence of a numeric defect. The XLL cross build and lint passed. Complete a gate run in a supported writable Wine environment before claiming D7.7.
 
 ## F1 follow-up 2: bindings (D5) and docs (D6) read
 

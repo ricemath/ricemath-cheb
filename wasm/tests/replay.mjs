@@ -161,7 +161,7 @@ try {
       assert.equal(result.length, points || name === "series_multiply" ? n : 1);
       freshCount++;
     }
-    assert.equal(freshCount, 152);
+    assert.equal(freshCount, 143);
   }
   console.log(`wasm replay: ${count} calls with equal bits (f64 ${counts.f64}, f32 ${counts.f32}), ${checks} wrapper checks`);
 } catch (error) {

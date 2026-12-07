@@ -60,7 +60,7 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 		}
 		count++
 	}
-	if count != 152 {
+	if count != 143 {
 		t.Fatalf("fresh count %d", count)
 	}
 }

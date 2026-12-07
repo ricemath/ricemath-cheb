@@ -39,4 +39,13 @@ F1 (grade B): SKIPPED statements. All statements marked SKIPPED above; reasons: 
 
 - mpmath (not in the repository; installed into target/sverif-venv from one download), numpy, upstream source, cargo public-api.
 
+
+## SVERIF-FIX-1 addendum
+
+mpmath, sympy and numpy are not installed on this machine, and there was no network. The generator `tools/sverif/fresh_points.py` could not run. No fresh row was added, and no fixture value was typed. D2.2, D2.4 to D2.6, D2.9 to D2.16, D3.1 to D3.4 and D3.6 to D3.25 stay SKIPPED (F1 stays open).
+
+| Id | Result | Evidence |
+|---|---|---|
+| D3.26 | yes | tests/sverif.rs error_variants_c3: InvalidInput, TooLarge, EmptySlice, LengthMismatch, SliceTooShort and NoConvergence are each triggered by a public call; name and fields match C3. |
+
 SVERIF: B 2026-12-06 bb863078ea324c23553cd21b2481feeaea3cd4b7

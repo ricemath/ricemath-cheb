@@ -174,6 +174,59 @@ fn points_properties_f32() {
     points_properties::<f32>();
 }
 
+/// D3.26: each C3 error variant is reachable from a public call, with the C3 name and fields.
+#[test]
+fn error_variants_c3() {
+    let iv = Interval::new(-1.0f64, 1.0).unwrap();
+    let mut o3 = [0.0f64; 3];
+    assert_eq!(
+        eval_series_on(iv, &[f64::NAN], 0.0),
+        Err(Error::InvalidInput {
+            name: "coeffs",
+            reason: "every value must be finite"
+        })
+    );
+    assert_eq!(
+        chebyshev_points_first(&mut vec![0.0f64; ricemath_cheb::MAX_LEN + 1]),
+        Err(Error::TooLarge {
+            name: "out",
+            value: ricemath_cheb::MAX_LEN + 1,
+            max: ricemath_cheb::MAX_LEN
+        })
+    );
+    assert_eq!(
+        series_multiply(&[1.0f64], &[], &mut o3),
+        Err(Error::EmptySlice { name: "b" })
+    );
+    assert_eq!(
+        ricemath_cheb::derivative(iv, &[1.0f64, 2.0], &mut [0.0f64; 5]),
+        Err(Error::LengthMismatch {
+            name: "out",
+            expected: 2,
+            found: 5
+        })
+    );
+    // from_fn_adaptive: coeffs below 33 gives SliceTooShort with needed 33.
+    let r = ricemath_cheb::from_fn_adaptive(|x: f64| x, iv, 1e-8, &mut [0.0; 32], &mut [0.0; 400]);
+    assert!(matches!(
+        r,
+        Err(Error::SliceTooShort {
+            name: "coeffs",
+            needed: 33,
+            found: 32
+        })
+    ));
+    // A nonsmooth function does not resolve within the largest size.
+    let r = ricemath_cheb::from_fn_adaptive(
+        |x: f64| x.abs().sqrt() * (1.0 / (x + 1.0001)).sin(),
+        iv,
+        1e-15,
+        &mut [0.0; 33],
+        &mut [0.0; 400],
+    );
+    assert!(matches!(r, Err(Error::NoConvergence { .. })), "{r:?}");
+}
+
 #[test]
 fn shared_helpers_replay_the_core() {
     // Given the shared fixtures, when all helpers replay the core, then every row passes.

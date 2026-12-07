@@ -44,11 +44,21 @@ pub(crate) fn run_value<T: Scalar>(
 }
 
 fn points_first<T: Scalar>(py: Python<'_>, out: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    run_out(py, out, &["out"], ricemath_cheb::chebyshev_points_first::<T>)
+    run_out(
+        py,
+        out,
+        &["out"],
+        ricemath_cheb::chebyshev_points_first::<T>,
+    )
 }
 
 fn points_second<T: Scalar>(py: Python<'_>, out: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    run_out(py, out, &["out"], ricemath_cheb::chebyshev_points_second::<T>)
+    run_out(
+        py,
+        out,
+        &["out"],
+        ricemath_cheb::chebyshev_points_second::<T>,
+    )
 }
 
 fn eval_series_t<T: Scalar>(

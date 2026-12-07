@@ -68,11 +68,21 @@ fn coeffs_to_values_first_t<T: Scalar>(
 }
 
 fn weights_first_t<T: Scalar>(py: Python<'_>, out: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    run_out(py, out, &["out"], barycentric::barycentric_weights_first::<T>)
+    run_out(
+        py,
+        out,
+        &["out"],
+        barycentric::barycentric_weights_first::<T>,
+    )
 }
 
 fn weights_second_t<T: Scalar>(py: Python<'_>, out: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    run_out(py, out, &["out"], barycentric::barycentric_weights_second::<T>)
+    run_out(
+        py,
+        out,
+        &["out"],
+        barycentric::barycentric_weights_second::<T>,
+    )
 }
 
 fn bary_eval_t<T: Scalar>(
@@ -137,7 +147,13 @@ fn from_monomial_t<T: Scalar>(
     a: &Bound<'_, PyAny>,
     out: &Bound<'_, PyAny>,
 ) -> PyResult<Py<PyAny>> {
-    run_in_out(py, a, out, &["a", "out"], algebra::series_from_monomial::<T>)
+    run_in_out(
+        py,
+        a,
+        out,
+        &["a", "out"],
+        algebra::series_from_monomial::<T>,
+    )
 }
 
 fn to_monomial_t<T: Scalar>(

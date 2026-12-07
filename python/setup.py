@@ -12,6 +12,11 @@ from pathlib import Path
 from setuptools import Distribution, setup
 from setuptools.command.build_py import build_py
 
+try:
+    from setuptools.command.bdist_wheel import bdist_wheel
+except ImportError:  # setuptools before 70.1 keeps the command in the wheel package
+    from wheel.bdist_wheel import bdist_wheel
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 BUILD = ROOT / "target" / "python-build"
@@ -47,6 +52,15 @@ class BuildWithLibrary(build_py):
         shutil.copy2(source, folder / library_name())
 
 
+class PlatformWheel(bdist_wheel):
+    """Tag the wheel `py3-none-<platform>`: ctypes needs no Python ABI."""
+
+    def get_tag(self) -> tuple[str, str, str]:
+        """Keep the platform tag; use `py3` and `none` for the Python and ABI tags."""
+        _, _, platform = super().get_tag()
+        return "py3", "none", platform
+
+
 class PlatformDistribution(Distribution):
     """Mark the wheel as platform specific: `py3-none-<platform>`, never `-any`."""
 
@@ -56,7 +70,7 @@ class PlatformDistribution(Distribution):
 
 
 setup(
-    cmdclass={"build_py": BuildWithLibrary},
+    cmdclass={"build_py": BuildWithLibrary, "bdist_wheel": PlatformWheel},
     distclass=PlatformDistribution,
     options={
         "build": {"build_base": str(BUILD)},

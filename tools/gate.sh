@@ -305,6 +305,32 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+  cmp python/LICENSE-MIT LICENSE-MIT
+  cmp python/LICENSE-APACHE LICENSE-APACHE
+  rm -rf target/wheels target/wheel-run
+  mkdir -p target/wheels target/wheel-run target/python-build
+  python3 -m pip wheel --no-deps --no-build-isolation --no-index -w target/wheels ./python
+  WHEELS=$(find target/wheels -name '*.whl' | sort)
+  if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
+  case "$(basename "$WHEELS")" in
+    *-any.whl) echo "wheel is not platform specific: $WHEELS"; exit 1 ;;
+    pyrmcheb-0.1.0-py3-none-*.whl) ;;
+    *) echo "unexpected wheel name: $WHEELS"; exit 1 ;;
+  esac
+  python3 -m zipfile -l "$WHEELS" | grep -q 'pyrmcheb/_lib/libricemath_cheb_capi\.so' || { echo "no C library in pyrmcheb/_lib/"; exit 1; }
+  python3 -m venv --clear --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --no-deps --no-index --force-reinstall "$WHEELS"
+  cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
+  # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own library.
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
+    ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
+  grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
+else
+  echo "SKIPPED: setuptools or wheel is not installed"
+fi
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 

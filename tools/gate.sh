@@ -306,7 +306,8 @@ cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
 step "Python: wheel build, install and replay"
-if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+python3 -c 'import setuptools, wheel' 2>/dev/null || fail "required Python packages setuptools and wheel are not installed"
+{
   cmp python/LICENSE-MIT LICENSE-MIT
   cmp python/LICENSE-APACHE LICENSE-APACHE
   rm -rf target/wheels target/wheel-run
@@ -327,9 +328,7 @@ if python3 -c 'import setuptools, wheel' 2>/dev/null; then
   (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
     ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
   grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
-else
-  echo "SKIPPED: setuptools or wheel is not installed"
-fi
+}
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

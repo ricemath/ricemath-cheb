@@ -502,3 +502,53 @@ extension_replay!(
         rm_cheb_series_compose_f32
     ),
 );
+
+// Given the same rounded stream, each C twin must meet the independent O bound.
+macro_rules! fresh_binding {
+    ($test:ident, $t:ty, $eval:ident, $int:ident, $p1:ident, $p2:ident, $mul:ident) => {
+        #[test]
+        fn $test() {
+            let mut calls = 0;
+            for line in include_str!("../../tests/sverif/generated/fresh_points.tsv").lines()
+                .filter(|l| !l.starts_with('#') && !l.starts_with("fn\t")) {
+                let r: Vec<_> = line.split('\t').collect();
+                if r[1] != stringify!($t) { continue; }
+                let n = r[2].parse::<usize>().unwrap();
+                let number = |j: usize| r[j].parse::<$t>().unwrap();
+                let list = |s: &str| if s.is_empty() { Vec::new() } else { parse_list::<$t>(s).unwrap() };
+                let (c, c2) = (list(r[6]), list(r[7]));
+                let mut out = vec![0.0; n];
+                let mut scalar = 0.0;
+                let mut detail = filled_detail(0xA5);
+                let iv = RmChebInterval { a: number(3), b: number(4) };
+                // SAFETY: vectors and scalar storage are live, aligned and disjoint.
+                let status = unsafe { match r[0] {
+                    "eval_series_on" => $eval(iv, input(&c), number(5), &mut scalar, &mut detail),
+                    "definite_integral" => $int(iv, input(&c), &mut scalar, &mut detail),
+                    "chebyshev_points_first" => $p1(output(&mut out), &mut detail),
+                    "chebyshev_points_second" => $p2(output(&mut out), &mut detail),
+                    "series_multiply" => $mul(input(&c), input(&c2), output(&mut out), &mut detail),
+                    other => panic!("unknown fresh routine {other}"),
+                }};
+                assert_eq!(status, 0, "{line}");
+                assert_eq!(detail, filled_detail(0));
+                let points = r[0].starts_with("chebyshev_points");
+                let actual = if points || r[0] == "series_multiply" { out[number(5) as usize] } else { scalar };
+                let eps = <$t>::EPSILON as f64;
+                let bound = if points { 4.0 * eps } else { 16.0 * eps * r[9].parse::<f64>().unwrap() };
+                assert!((actual as f64 - r[8].parse::<f64>().unwrap()).abs() <= bound, "{line}");
+                calls += 1;
+            }
+            assert_eq!(calls, 152);
+        }
+    };
+}
+fresh_binding!(fresh_c_f64, f64, rm_cheb_eval_series_on, rm_cheb_definite_integral, rm_cheb_chebyshev_points_first, rm_cheb_chebyshev_points_second, rm_cheb_series_multiply);
+fresh_binding!(fresh_c_f32, f32, rm_cheb_eval_series_on_f32, rm_cheb_definite_integral_f32, rm_cheb_chebyshev_points_first_f32, rm_cheb_chebyshev_points_second_f32, rm_cheb_series_multiply_f32);
+
+#[test]
+fn version_matches_package() {
+    // SAFETY: the API returns a pointer to a static NUL-terminated string.
+    let version = unsafe { std::ffi::CStr::from_ptr(rm_cheb_version()) };
+    assert_eq!(version.to_str().unwrap(), env!("CARGO_PKG_VERSION"));
+}

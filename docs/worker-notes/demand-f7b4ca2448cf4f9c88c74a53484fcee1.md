@@ -11,3 +11,4 @@ No library code change; keep O assertions of the 16 names.
 - 2026-12-07T06:24:30Z launcher: no commit for 60 s; 423 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.
 - 2026-12-07T06:25:30Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.
 - 2026-12-07T06:26:31Z launcher: no commit for 60 s; 544 s elapsed. Files changed so far: capi/tests/replay.rs, docs/worker-notes/demand-f7b4ca2448cf4f9c88c74a53484fcee1.md.
+- tools/gate.sh exit 0, last line GATE GREEN (session TMPDIR; explicit run-local TMPDIR override needed approval, not run). Done.

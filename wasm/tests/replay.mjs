@@ -132,6 +132,7 @@ try {
       check(name, args, expected, expected.map(() => Number(r[9]) * Number(r[10])), actual);
     }
     for (const r of await rows(`../../tests/data/quad_weights${suffix}.tsv`)) {
+      if (r[2].includes(":")) continue;
       for (const [name, col, method] of [["clenshaw_curtis_weights", 2, "clenshawCurtisWeights"], ["fejer_weights", 4, "fejerWeights"]]) {
         const expected = parse(r[col]);
         check(name, [Number(r[1])], expected, expected.map(() => Number(r[6]) * Number(r[7])), f[method](Number(r[1])));

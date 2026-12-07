@@ -72,6 +72,11 @@ impl<T: Float> Interval<T> {
     /// Use [`Self::new`] for other finite ends. These coordinates are dimensionless;
     /// map them with [`Self::from_unit`] before use on a physical interval.
     ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+    ///
     /// # Examples
     ///
     /// ```
@@ -100,6 +105,11 @@ impl<T: Float> Interval<T> {
     /// Use [`Self::b`] for the right end. This takes no coordinate input;
     /// it does not return the unit coordinate `-1` unless the left end is `-1`.
     ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+    ///
     /// # Examples
     ///
     /// ```
@@ -123,6 +133,11 @@ impl<T: Float> Interval<T> {
     /// Use this to read the right end in the interval's coordinate units.
     /// Use [`Self::a`] for the left end. This takes no coordinate input;
     /// it does not return the unit coordinate `1` unless the right end is `1`.
+    ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
     ///
     /// # Examples
     ///
@@ -148,6 +163,11 @@ impl<T: Float> Interval<T> {
     /// Use [`Self::half_width`] for a distance instead. This takes no coordinate
     /// input. The middle is not generally `0` on a shifted interval.
     ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
+    ///
     /// # Examples
     ///
     /// ```
@@ -171,6 +191,11 @@ impl<T: Float> Interval<T> {
     /// Use this to scale a unit-coordinate distance to the interval's units.
     /// Use [`Self::mid`] for a position instead. This takes no coordinate input.
     /// The result is positive and is half the full width, not the full width.
+    ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
     ///
     /// # Examples
     ///
@@ -196,6 +221,11 @@ impl<T: Float> Interval<T> {
     /// Use this to map a dimensionless `x` in `[-1, 1]` to the interval's units.
     /// Use [`Self::to_unit`] for the reverse map. Outside inputs are accepted,
     /// but have no accuracy promise. Do not pass an interval coordinate as `x`.
+    ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
     ///
     /// # Examples
     ///
@@ -229,6 +259,11 @@ impl<T: Float> Interval<T> {
     /// to dimensionless `[-1, 1]`. Use [`Self::from_unit`] for the reverse map.
     /// Outside inputs are accepted, but have no accuracy promise.
     /// Do not pass a unit coordinate as `t` on a shifted interval.
+    ///
+    /// # Units and precision
+    ///
+    /// Units: see the module doc and the arguments above; this item adds no unit of its own.
+    /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
     ///
     /// # Examples
     ///

@@ -31,16 +31,16 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D2.4 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
 | D2.5 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
 | D2.6 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
-| D2.7 | SKIPPED | Fresh definite_integral passes; derivative and integral have existing fixture replay but no fresh oracle rows (F1a). |
-| D2.8 | SKIPPED | Fresh product prefixes pass; fresh addition and product padding beyond full length are absent (F1a). |
+| D2.7 | yes | T: calculus_fresh_f64 and _f32: fresh integer series on four intervals against exact power-basis derivative and primitive, bound 16 unit (F1a) |
+| D2.8 | yes | T: algebra_fresh_f64 and _f32: unequal lengths, exact power-basis product prefixes, zero padding beyond the full length, bound 16 unit (F1a) |
 | D2.9 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
 | D2.10 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
 | D2.11 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
-| D2.12 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
-| D2.13 | SKIPPED | tests/quad_weights.rs replays both types; the statement also requires an independent bound audit and fresh Lagrange integration (F1a). |
-| D2.14 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.12 | yes | T: calculus_fresh_f64 and _f32: derivative_at, derivative_n and integral_between against exact power-basis calculus (F1a) |
+| D2.13 | yes | T: quadrature_fresh_f64 and _f32: moments of x^j at cosine nodes; the spec gives no bound, so the test derives 16 eps n sum abs(w) (F1a) |
+| D2.14 | yes | T: conversion_fresh_f64 and _f32: exact integer matrices and the binomial formula, bound 16 eps abs(M) abs(c) (F1a) |
 | D2.15 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
-| D2.16 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.16 | yes | T: quotient_compose_fresh_f64 and _f32: cosine-form samples on the second-kind grid; the spec gives no bound, so the test uses the from_fn bound 16 eps (vscale + dscale) sqrt(n) (F1a) |
 | D3.1 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.2 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.3 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
@@ -52,9 +52,9 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D3.9 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.10 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.11 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
-| D3.12 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
-| D3.13 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
-| D3.14 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.12 | yes | T: calculus_fresh_* and calculus_errors_*: constants, orders 0 to N+1, out lengths N and N+1, finite-input fields (F1b) |
+| D3.13 | yes | T: calculus_fresh_*: equal, reversed, split and exterior limits (F1b) |
+| D3.14 | yes | T: algebra_fresh_*: unequal lengths and output lengths 1, shorter, full, longer (F1b) |
 | D3.15 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
 | D3.16 | SKIPPED | No verification instrumentation proves both exceptional shifts and the exact 30n limit. No core change is allowed here (F1b). |
 | D3.17 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
@@ -73,12 +73,12 @@ This corrects the earlier yes entries that covered only part of a statement.
 | D4.4 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
 | D4.5 | SKIPPED | bary_derivative.rs polynomial_symmetry_and_constants checks constants and x squared; full independent even-sample symmetry audit remains (F1b). |
 | D4.6 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
-| D4.7 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
-| D4.8 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
-| D4.9 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.7 | yes | T: calculus_fresh_*: derivative of the primitive, primitive zero at a, value at b equals the definite integral (F1b) |
+| D4.8 | yes | T: calculus_fresh_*: point derivative, composed orders, reversal and split of oriented integrals (F1b) |
+| D4.9 | yes | T: algebra_fresh_*: commutativity, zero and unit identity, evaluation of the product (F1b) |
 | D4.10 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
 | D4.11 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
-| D4.12 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.12 | yes | T: quadrature_fresh_*: moments through degree n-1, sum 2, mirror symmetry with the derived bound (F1b) |
 | D4.13 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
 | D4.14 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
 | D4.15 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
@@ -167,6 +167,32 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 
 
 
+## Algebra and calculus gate repair
+
+The retained review found 26 Clippy errors in `tests/sverif.rs`.
+The repair splits the conversion, calculus and finite-input helpers.
+It adds function-pointer type aliases and fixes literals, documentation and loops.
+Identity checks compare bits. All numeric bounds stay the same.
+The reference maps still use the input endpoints and independent formulas.
+The focused test run passes: 25 passed, 0 failed and 1 existing F2 ignore.
+Both float types pass the signature, algebra, conversion, calculus, quadrature,
+quotient and composition checks. The F2 ignore stays open.
+
+The gate passes Clippy, workspace and no_std tests, cross builds, C, WebAssembly,
+Go, Perl, MATLAB and Excel checks, and the XLL build and lint checks.
+The run uses a writable `XDG_CACHE_HOME` because the default Staticcheck cache
+is read-only here. The final Wine harness remains blocked under F4:
+Wine cannot create its server directory under `/run/user/1000/wine`.
+A writable `XDG_RUNTIME_DIR` gives the same error. The gate exits 1 at that step.
+No gate check is removed or skipped by this repair.
+
 Interpolation and construction checks (SVERIF-FIX-R2-1): tests/sverif.rs now checks the signatures, both transform kinds, barycentric weights, values and derivatives, `from_fn` and `from_fn_adaptive` against independent f64 formulas. The rows above stay SKIPPED: the full per-slot matrices (D3.1, D3.3, D3.4), n=1 point cases, the independent sine route and the upstream inventory (D1.16) are still unproved.
+
+Merge verification retains both follow-up test groups and report sections.
+The combined suite passes 37 tests with the existing F2 ignore in both std and no_std modes.
+Workspace Clippy passes with warnings denied.
+The gate passes through XLL build and lint, then exits 1 at the Wine harness:
+its server directory under `/run/user/1000/wine` is on a read-only filesystem (F4).
+The gate does not reach `GATE GREEN`.
 
 SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

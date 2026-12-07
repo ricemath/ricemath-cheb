@@ -266,7 +266,10 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_cheb_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/matlab/fixture_results.tsv
-RICEMATH_CHEB_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+# test_pkg rejects a package folder in the source tree; give Octave a temporary folder outside it.
+OCT_TMP="${TMPDIR:-/tmp}"
+case "$(realpath -m "$OCT_TMP")/" in "$PWD"/*) OCT_TMP="$(mktemp -d /tmp/ricemath-octave.XXXXXX)" ;; esac
+TMPDIR="$OCT_TMP" RICEMATH_CHEB_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
 
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then

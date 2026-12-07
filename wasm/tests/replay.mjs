@@ -73,6 +73,81 @@ try {
   checks += 1;
   const cargo = await readFile(new URL("../../Cargo.toml", import.meta.url), "utf8");
   equal(m.version, cargo.match(/^version\s*=\s*"([^"]+)"/m)[1]);
+  // Given the fixture tables, the named wrappers of the 16 original names meet the stored O
+  // column with the stored bound of each file header (route O, not a core bit comparison).
+  const originals = new Set();
+  for (const type of ["f64", "f32"]) {
+    const f = m[type], suffix = type === "f32" ? "_f32" : "", eps = type === "f32" ? 2 ** -23 : 2 ** -52;
+    const table = async base => {
+      const lines = (await readFile(new URL(`../../tests/fixtures/${base}${suffix}.tsv`, import.meta.url), "utf8")).split("\n").filter(l => l && !l.startsWith("#"));
+      const head = lines[0].split("\t");
+      return lines.slice(1).map(l => { const v = l.split("\t"); return Object.fromEntries(head.map((h, i) => [h, v[i]])); });
+    };
+    const list = s => s === "" || s === "-" ? [] : s.split(",").map(Number);
+    const near = (name, got, want, bound, at) => {
+      assert.equal(got.length, want.length, `${type} ${name} ${at}: count`);
+      for (let j = 0; j < got.length; j++) assert(Math.abs(got[j] - want[j]) <= bound, `${type} ${name} ${at}: index ${j}, ${got[j]} vs ${want[j]}, bound ${bound}`);
+      originals.add(name);
+    };
+    const sets = new Map();
+    for (const r of await table("points")) { const key = `${r.kind} ${r.n}`; if (!sets.has(key)) sets.set(key, []); sets.get(key).push(r); }
+    for (const [key, rs] of sets) {
+      const [kind, n] = key.split(" "), k = Number(rs[0].k) * eps, first = kind === "first";
+      near(`chebyshev_points_${kind}`, Array.from(first ? f.chebyshevPointsFirst(Number(n)) : f.chebyshevPointsSecond(Number(n))), rs.map(r => Number(r.x)), k, key);
+      near(`barycentric_weights_${kind}`, Array.from(first ? f.barycentricWeightsFirst(Number(n)) : f.barycentricWeightsSecond(Number(n))), rs.map(r => Number(r.w)), k, key);
+    }
+    for (const r of await table("coeffs")) {
+      const first = r.kind === "first", s = Math.sqrt(Number(r.n)), at = `${r.function} ${r.n}`;
+      const values = list(r.values), coeffs = list(r.coeffs);
+      near(first ? "values_first_to_coeffs" : "values_to_coeffs", Array.from(first ? f.valuesFirstToCoeffs(values) : f.valuesToCoeffs(values)), coeffs, Number(r.k_vc) * eps * Number(r.vscale) * s, at);
+      near(first ? "coeffs_to_values_first" : "coeffs_to_values", Array.from(first ? f.coeffsToValuesFirst(coeffs) : f.coeffsToValues(coeffs)), values, Number(r.k_cv) * eps * Number(r.csum) * s, at);
+      if (!first) near("from_fn", Array.from(f.fromFn(m.testFunction(r.function, type), Number(r.a), Number(r.b), Number(r.n))), coeffs, Number(r.k_f) * eps * (Number(r.vscale) + Number(r.dscale)) * s, at);
+    }
+    for (const r of await table("eval")) {
+      const a = Number(r.a), b = Number(r.b), t = Number(r.t), c = list(r.coeffs), bound = Number(r.k) * eps * (Number(r.csum) + Number(r.dterm));
+      near("eval_series", [f.evalSeries(c, (t - (a + b) / 2) / ((b - a) / 2))], [Number(r.o)], bound, `${r.set} ${t}`);
+    }
+    for (const r of await table("interp")) {
+      const first = r.kind === "first", v = list(r.values), x = Number(r.x);
+      near(first ? "barycentric_eval_first" : "barycentric_eval", [first ? f.barycentricEvalFirst(v, x) : f.barycentricEval(v, x)], [Number(r.o)], Number(r.k) * eps * Number(r.lam), `${r.function} ${r.n} ${x}`);
+    }
+    for (const r of await table("calculus")) {
+      if (r.op === "definite_integral") continue;
+      near(r.op, Array.from(f[r.op](Number(r.a), Number(r.b), list(r.coeffs))), list(r.o), Number(r.k) * Number(r.unit), r.set);
+    }
+    for (const r of await table("algebra")) {
+      if (r.op !== "add") continue;
+      const [x, y] = [list(r.a), list(r.b)];
+      near("series_add", Array.from(f.seriesAdd(x, y)), list(r.o), Number(r.k) * Number(r.unit), r.set);
+    }
+    for (const r of await table("eigen")) {
+      const got = f.hessenbergEigenvalues(list(r.h), Number(r.n)), re = list(r.re), im = list(r.im), units = list(r.units), used = re.map(() => false);
+      assert.equal(got.re.length, re.length, `${type} eigen ${r.matrix}: count`);
+      for (let i = 0; i < re.length; i++) {
+        const d = j => Math.hypot(got.re[i] - re[j], got.im[i] - im[j]);
+        let best = -1;
+        for (let j = 0; j < re.length; j++) if (!used[j] && (best < 0 || d(j) < d(best))) best = j;
+        used[best] = true;
+        assert(d(best) <= Number(r.k) * units[best], `${type} eigen ${r.matrix} ${i}: distance ${d(best)}`);
+      }
+      originals.add("hessenberg_eigenvalues");
+    }
+    for (const r of await table("roots")) {
+      if (r.error !== "-") continue;
+      const units = list(r.units);
+      const got = Array.from(f.roots(Number(r.a), Number(r.b), list(r.coeffs))), want = list(r.roots);
+      assert.equal(got.length, Number(r.count), `${type} roots ${r.set}: count`);
+      for (let i = 0; i < got.length; i++) assert(Math.abs(got[i] - want[i]) <= Number(r.k) * units[i], `${type} roots ${r.set} ${i}`);
+      originals.add("roots");
+    }
+    for (const r of await table("adaptive")) {
+      if (r.error !== "-") continue;
+      const a = Number(r.a), b = Number(r.b), c = f.fromFnAdaptive(m.testFunction(r.function, type), a, b, Number(r.tol), Number(r.cap));
+      assert(c.length >= Number(r.l_lo) && c.length <= Number(r.l_hi), `${type} adaptive ${r.function}: length ${c.length}`);
+      near("from_fn_adaptive", list(r.ts).map(t => f.evalSeriesOn(a, b, c, t)), list(r.fts), Number(r.bound), `${r.function} ${r.tol}`);
+    }
+  }
+  assert.equal(originals.size, 18, `route O originals (the 16 names and both point kinds): ${[...originals].join(",")}`);
   // Given the common rounded stream, dispatch and named wrappers meet O independently.
   const parse = s => s === "" || s === "-" ? [] : s.split(",").map(Number);
   const close = (got, expected, bounds, at) => {

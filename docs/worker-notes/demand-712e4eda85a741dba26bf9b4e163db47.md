@@ -11,3 +11,4 @@ The gate rerun has passed its initial checks and is running the Rust suites with
 The writable cache fixed the staticcheck error. The rerun passed Go lint and reached Go race tests and benchmarks. I will continue to check the gate result.
 Go race tests and benchmarks passed. The gate is running the cross builds. The report resolution is complete; the remaining work is validation.
 Go cross builds passed. Perl syntax, POD and critic checks passed. The gate is checking Perl formatting before its remaining language checks.
+All 500 Perl tests passed. MATLAB generated-file and lint checks passed. Octave emitted package warnings; the gate is still running, so I will check its exit status.

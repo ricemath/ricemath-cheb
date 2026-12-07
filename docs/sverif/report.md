@@ -242,4 +242,19 @@ SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd
 
 Base commit de08ba2. `cargo test --offline --test sverif`: 52 passed, 0 failed, 0 ignored. F2 is CLOSED: `fresh_rows_do_not_reuse_fixture_rows` passes with no `#[ignore]`. F4 is CLOSED: `bash tools/gate.sh` ended with `XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=0` and last line `GATE GREEN`. F3 stays OPEN: the gate was run with the default temporary folder, not with the run-local TMPDIR, so the matlab/tests/test_pkg.m conflict is not shown fixed. F1 stays OPEN: the SKIPPED doc rows D6.4, D6.5 and D6.7 and the D5.17 and D5.18 rows are not rechecked item by item here. No code was changed. Grade is the lowest open grade, B.
 
+
+## Fix R3-1: F1 (D5.17, D6.4, D6.5, D6.7) and F3
+
+F3 cause: `matlab/tests/test_pkg.m` builds the package in `tempname()`. Octave takes that folder from TMPDIR. With TMPDIR in the work tree, `build_pkg` rejects it (out_dir must be outside the source tree). Fix: the Octave step of `tools/gate.sh` keeps TMPDIR when it is outside the source tree. Otherwise it gives Octave a new folder from `mktemp -d` under `/tmp`. The source-tree check in `build_pkg` is unchanged, and `test_pkg` still proves that it rejects a folder in the tree.
+
+Gate runs:
+- Launcher run-local TMPDIR (outside the tree), before the gate change: exit 0, MATLAB `run_tests: 0 failed`, last line `GATE GREEN`.
+- D7.7 command (TMPDIR and XDG_CACHE_HOME under `target/`), after the gate change: result in the D7.7 row.
+
+D6.4, D6.5 and D6.7: item-by-item read of the doc of the 42 public items in `src/*.rs`, of PLAN.md, README.md and docs/platforms.md. Results and defects F5 and F6 are in the table rows. Scalar routines (`eval_series`, `barycentric_eval`, `derivative_at`, `integral_between`, the `Interval` methods) write no slice, so no failure-mutation text applies.
+
+D5.17 stays open. The direct O checks for the 16 original names belong in `capi/tests/replay.rs`, `wasm/tests/replay.mjs` and `python/tests/test_replay.py`. These files are outside the allowed paths of this row. New shared fresh rows would break the fixed count of 143 rows per precision in the C, Node, Python and Go tests, which are also outside the allowed paths. An owner question records the options. D5.18 is not changed.
+
+F1 stays OPEN (D5.17, D5.18 and the other non-yes rows). F5 (OPEN, grade B): D6.4 failure-mutation text is missing for seven items. F6 (OPEN, grade B): PLAN.md has stale scope text (D6.7). Grade is the lowest open grade, B.
+
 SVERIF: B 2026-12-06 de08ba25d3bd461222b28ab40ab8e75936035d92

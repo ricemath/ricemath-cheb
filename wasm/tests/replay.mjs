@@ -112,10 +112,22 @@ try {
     for (const r of await rows(`../../tests/data/calculus2${suffix}.tsv`)) {
       if (r[0] === "integral") continue;
       const [name, a, b, c, u, v, order] = r, coeffs = parse(c), iv = [Number(a), Number(b)];
+      if (r[7].includes(":")) {
+        const [kind, input] = r[7].split(":");
+        const args = name === "derivative_at" ? [...iv, Number(u), ...coeffs] : name === "integral_between" ? [...iv, Number(u), Number(v), ...coeffs] : [...iv, Number(order), ...coeffs];
+        assert.throws(() => f.call(name, args), e => e instanceof ChebError && e.status === ({ EmptySlice: 5, InvalidInput: 1 })[kind] && e.input === input);
+        continue;
+      }
       let args, actual;
       if (name === "derivative_at") { args = [...iv, Number(u), ...coeffs]; actual = [f.derivativeAt(...iv, coeffs, Number(u))]; }
       else if (name === "integral_between") { args = [...iv, Number(u), Number(v), ...coeffs]; actual = [f.integralBetween(...iv, coeffs, Number(u), Number(v))]; }
       else { args = [...iv, Number(order), ...coeffs]; actual = f.derivativeN(...iv, coeffs, Number(order)); }
+      if (r[7].includes(":")) {
+        const [kind, input] = r[7].split(":");
+        const statuses = { EmptySlice: 5, InvalidInput: 1 };
+        assert.throws(() => f.call(name, args), e => e instanceof ChebError && e.status === statuses[kind] && e.input === input);
+        continue;
+      }
       const expected = parse(r[7]);
       check(name, args, expected, expected.map(() => Number(r[9]) * Number(r[10])), actual);
     }

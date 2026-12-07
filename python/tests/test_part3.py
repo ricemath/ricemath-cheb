@@ -61,6 +61,8 @@ def test_extension_oracles(suffix: str) -> None:
     for r in _rows("calculus2", suffix):
         if r[0] == "integral":
             continue
+        if ":" in r[7]:
+            continue
         f = getattr(rc, r[0] + suffix)
         args = [(float(r[1]), float(r[2])), _numbers(r[3])]
         if r[0] == "derivative_n":

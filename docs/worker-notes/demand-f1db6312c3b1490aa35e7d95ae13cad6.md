@@ -3,3 +3,4 @@ Task: fix gate failure (exit 1, a node test fails: "# fail 1") on pyrmcheb wheel
 Plan: run tools/gate.sh, find failing step, fix within file set, rerun gate, commit.
 - gate test 40 fails: wheel step SKIPPED line; changed to fail on missing setuptools/wheel; rerunning gate
 - 2026-12-07T19:09:30Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.
+- 2026-12-07T19:10:31Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-f1db6312c3b1490aa35e7d95ae13cad6.md, tools/gate.sh.

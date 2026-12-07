@@ -393,14 +393,20 @@ fn tn_coeffs<T: Float>(n: usize) -> Vec<T> {
 /// Given both float types, when the calls are named with the spec signatures, then they compile.
 #[test]
 fn eigen_roots_extrema_signatures_match_the_specs() {
+    type EigFn<T> = fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>;
+    type RootsFn<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error>;
+    type ExtFn<T> = fn(Interval<T>, &[T], &mut [T]) -> Result<[T; 4], Error>;
     fn check<T: Float>() {
-        let _: fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error> =
-            hessenberg_eigenvalues::<T>;
-        let _: fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error> = roots::<T>;
-        let _: fn(Interval<T>, &[T], &mut [T]) -> Result<[T; 4], Error> = series_extrema::<T>;
+        let _: EigFn<T> = hessenberg_eigenvalues::<T>;
+        let _: RootsFn<T> = roots::<T>;
+        let _: ExtFn<T> = series_extrema::<T>;
     }
     check::<f64>();
     check::<f32>();
+}
+
+fn fl(v: usize) -> f64 {
+    f64::from(u32::try_from(v).unwrap())
 }
 
 fn tn_roots<T: Float>() {
@@ -416,8 +422,8 @@ fn tn_roots<T: Float>() {
             let (ra, rb) = (iv.a().to_f64(), iv.b().to_f64());
             for j in 0..n {
                 // Rising order: the j-th smallest root has the (n-1-j)-th cosine angle.
-                let ang = (2 * (n - 1 - j) + 1) as f64 * core::f64::consts::PI / (2 * n) as f64;
-                let want = (ra + rb) / 2.0 + (rb - ra) / 2.0 * ang.cos();
+                let ang = fl(2 * (n - 1 - j) + 1) * core::f64::consts::PI / fl(2 * n);
+                let want = f64::midpoint(ra, rb) + (rb - ra) / 2.0 * ang.cos();
                 let got = out[j].to_f64();
                 assert!(
                     (got - want).abs() <= k * (ra.abs().max(rb.abs()) + 1.0),
@@ -431,7 +437,7 @@ fn tn_roots<T: Float>() {
     }
 }
 
-/// Given T_n series on three intervals, when roots runs, then count, order and cos positions hold.
+/// Given `T_n` series on three intervals, when roots runs, then count, order and cos positions hold.
 #[test]
 fn roots_chebyshev_cos_f64() {
     tn_roots::<f64>();
@@ -590,7 +596,7 @@ fn eigen_cases<T: Float>() {
     for i in 0..n {
         h[i * n + i] = T::from_f64(diag[i]);
         for j in i + 1..n {
-            h[i * n + j] = T::from_f64(0.1 * (i + j) as f64);
+            h[i * n + j] = T::from_f64(0.1 * fl(i + j));
         }
     }
     let base = h.clone();
@@ -614,7 +620,7 @@ fn eigen_cases<T: Float>() {
     // n = 1.
     let (mut r1, mut i1) = ([T::ZERO], [T::ZERO]);
     hessenberg_eigenvalues(&mut [T::from_f64(-4.5)], 1, &mut r1, &mut i1).unwrap();
-    assert_eq!((r1[0].to_f64(), i1[0].to_f64()), (-4.5, 0.0));
+    assert!((r1[0].to_f64() + 4.5).abs() <= k && i1[0] == T::ZERO);
     // A block a +- i b plus a real eigenvalue -1: trace, order and conjugate pair.
     let (a, b) = (0.75, 1.5);
     let mut m = tv::<T>(&[a, -b, 0.2, b, a, 0.3, 0.0, 0.0, -1.0]);

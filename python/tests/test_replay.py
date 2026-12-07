@@ -44,14 +44,30 @@ FUNCTIONS = {
     "from_fn": (rc.from_fn, (2,)),
     "from_fn_adaptive": (rc.from_fn_adaptive, (3, 4)),
 }
-FUNCTIONS.update({name: (getattr(rc, name), ()) for name in (
-    "series_multiply_x", "series_from_monomial", "series_to_monomial", "derivative_at",
-    "integral_between", "clenshaw_curtis_weights", "fejer_weights",
-)})
+FUNCTIONS.update(
+    {
+        name: (getattr(rc, name), ())
+        for name in (
+            "series_multiply_x",
+            "series_from_monomial",
+            "series_to_monomial",
+            "derivative_at",
+            "integral_between",
+            "clenshaw_curtis_weights",
+            "fejer_weights",
+        )
+    }
+)
 FUNCTIONS["derivative_n"] = (rc.derivative_n, (2,))
 FUNCTIONS["clenshaw_curtis_weights"] = (rc.clenshaw_curtis_weights, (0,))
 FUNCTIONS["fejer_weights"] = (rc.fejer_weights, (0,))
-UNBOUND = {"barycentric_derivative", "barycentric_derivative_first", "series_extrema", "series_quotient", "series_compose"}
+UNBOUND = {
+    "barycentric_derivative",
+    "barycentric_derivative_first",
+    "series_extrema",
+    "series_quotient",
+    "series_compose",
+}
 TEST_FUNCTIONS = (
     "const3",
     "line",

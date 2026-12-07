@@ -4,8 +4,12 @@
 Bits against the Rust core are proved by capi/tests/more_series.rs.
 """
 
+from pathlib import Path
+
 import pytest
 import ricemath_cheb as rc
+from ricemath_cheb._errors import check
+from ricemath_cheb._native import Detail
 
 NAMES = ("series_multiply_x", "series_from_monomial", "series_to_monomial", "derivative_at")
 NAMES += ("derivative_n", "integral_between", "clenshaw_curtis_weights", "fejer_weights")
@@ -26,10 +30,7 @@ def test_multiply_x_of_one_is_x(suffix: str) -> None:
     assert out == [0.0, 1.0]
 
 
-
 def _rows(base: str, suffix: str) -> list[list[str]]:
-    from pathlib import Path
-
     path = Path(__file__).resolve().parents[2] / "tests" / "data" / f"{base}{suffix}.tsv"
     return [line.split("\t") for line in path.read_text().splitlines() if not line.startswith("#")]
 
@@ -59,9 +60,7 @@ def test_extension_oracles(suffix: str) -> None:
         _close(out, _numbers(r[2]), [float(r[4]) * u for u in _numbers(r[3])])
         counts[r[0]] += 1
     for r in _rows("calculus2", suffix):
-        if r[0] == "integral":
-            continue
-        if ":" in r[7]:
+        if r[0] == "integral" or ":" in r[7]:
             continue
         f = getattr(rc, r[0] + suffix)
         args = [(float(r[1]), float(r[2])), _numbers(r[3])]
@@ -86,8 +85,6 @@ def test_extension_oracles(suffix: str) -> None:
 @pytest.mark.parametrize("suffix", ["", "_f32"])
 def test_shared_fresh_oracle(suffix: str) -> None:
     """Given the Rust fresh stream, Python preserves its indices and independent bounds."""
-    from pathlib import Path
-
     path = Path(__file__).resolve().parents[2] / "tests/sverif/generated/fresh_points.tsv"
     count = 0
     for line in path.read_text().splitlines():
@@ -123,7 +120,12 @@ def test_six_reachable_error_categories(suffix: str) -> None:
         ("values_to_coeffs", ([1.0, 2.0], [0.0]), rc.LengthMismatchError, "coeffs"),
         ("from_fn", (lambda x: x, (-1.0, 1.0), [0.0] * 2, [0.0]), rc.SliceTooShortError, "work"),
         ("eval_series", ([], 0.0), rc.EmptySliceError, "coeffs"),
-        ("from_fn_adaptive", (abs, (-1.0, 1.0), 2.0**-40, [0.0] * 33, [0.0] * 33), rc.NoConvergenceError, ""),
+        (
+            "from_fn_adaptive",
+            (abs, (-1.0, 1.0), 2.0**-40, [0.0] * 33, [0.0] * 33),
+            rc.NoConvergenceError,
+            "",
+        ),
     )
     for kind, (name, args, category, field) in enumerate(cases, 1):
         with pytest.raises(category) as found:
@@ -134,9 +136,6 @@ def test_six_reachable_error_categories(suffix: str) -> None:
 
 def test_boundary_error_decoding() -> None:
     """Given synthetic boundary details, decoding preserves the category and all marked fields."""
-    from ricemath_cheb._errors import check
-    from ricemath_cheb._native import Detail
-
     for kind, category in ((7, rc.NullPointerError), (8, rc.PanicError), (9, rc.UnknownError)):
         detail = Detail()
         detail.code, detail.set = kind, 31
@@ -146,5 +145,16 @@ def test_boundary_error_decoding() -> None:
         with pytest.raises(category) as found:
             check(kind, detail)
         error = found.value
-        assert (error.status, error.kind, error.name, error.reason) == (kind, kind, "out", "synthetic boundary detail")
-        assert (error.expected, error.found, error.index, error.expected_value, error.found_value) == (7, 3, 2, 1.25, -0.5)
+        assert (error.status, error.kind, error.name, error.reason) == (
+            kind,
+            kind,
+            "out",
+            "synthetic boundary detail",
+        )
+        assert (
+            error.expected,
+            error.found,
+            error.index,
+            error.expected_value,
+            error.found_value,
+        ) == (7, 3, 2, 1.25, -0.5)

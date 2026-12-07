@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import array
 import ast
+import importlib
 import inspect
 import math
 import struct
@@ -24,7 +25,8 @@ import pyrmcheb
 from pyrmcheb._functions import FUNCTIONS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_pyo3_errors import NATIVE, assert_same  # noqa: E402
+_errors_test = importlib.import_module("test_pyo3_errors")
+NATIVE, assert_same = _errors_test.NATIVE, _errors_test.assert_same
 
 ROOT = Path(__file__).resolve().parents[2]
 SUFFIXES = ("", "_f32")
@@ -111,7 +113,7 @@ def raised(call, args):
     """The exception of `call(*args)`."""
     try:
         call(*args)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         return e
     raise AssertionError(f"{call.__name__} raised nothing for {args}")
 

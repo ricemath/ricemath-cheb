@@ -45,10 +45,16 @@ mod native;
 
 /// A scalar type of the module: `f64` for the plain names, `f32` for the names with `_f32`.
 pub trait Scalar: Element + ricemath_cheb::Float + Copy + Send + Sync + 'static {
-    /// Round a Python float to this type, as a ctypes scalar does.
-    fn from_py(value: f64) -> Self;
-    /// The value as a Python float.
-    fn to_py(self) -> f64;
+    /// Round a Python float to this type (the nearest value), as a ctypes scalar does.
+    #[must_use]
+    fn from_py(value: f64) -> Self {
+        <Self as ricemath_cheb::Float>::from_f64(value)
+    }
+    /// The value as a Python float (exact).
+    #[must_use]
+    fn to_py(self) -> f64 {
+        <Self as ricemath_cheb::Float>::to_f64(self)
+    }
     /// Not a number: the value that a failed callback returns.
     #[must_use]
     fn not_a_number() -> Self {
@@ -56,27 +62,9 @@ pub trait Scalar: Element + ricemath_cheb::Float + Copy + Send + Sync + 'static 
     }
 }
 
-impl Scalar for f64 {
-    fn from_py(value: f64) -> Self {
-        value
-    }
-    fn to_py(self) -> f64 {
-        self
-    }
-}
+impl Scalar for f64 {}
 
-impl Scalar for f32 {
-    #[expect(
-        clippy::cast_possible_truncation,
-        reason = "ctypes c_float rounds a Python float the same way"
-    )]
-    fn from_py(value: f64) -> Self {
-        value as f32
-    }
-    fn to_py(self) -> f64 {
-        f64::from(self)
-    }
-}
+impl Scalar for f32 {}
 
 /// Read a slice argument.
 ///

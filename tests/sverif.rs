@@ -366,107 +366,6 @@ fn fresh_rows_do_not_reuse_fixture_rows() {
     );
 }
 
-<<<<<<< HEAD
-// ---- F1a and F1b: eigenvalues, roots and extrema (D1.8, D1.14, D2.9, D2.10, D2.15, D3.15 to D3.21,
-// D3.24, D4.10, D4.11, D4.14). Expected values come from the definitions (cos formula, triangular
-// diagonals, closed forms), never from the crate. No fixture value is typed.
-
-use ricemath_cheb::{MAX_ORDER, hessenberg_eigenvalues, roots, roots::series_extrema};
-
-fn ep<T: Float>() -> f64 {
-    T::EPSILON.to_f64()
-}
-
-fn tv<T: Float>(v: &[f64]) -> Vec<T> {
-    v.iter().map(|x| T::from_f64(*x)).collect()
-}
-
-fn unit<T: Float>() -> Interval<T> {
-    Interval::new(-T::ONE, T::ONE).unwrap()
-}
-
-fn tn_coeffs<T: Float>(n: usize) -> Vec<T> {
-    let mut c = vec![T::ZERO; n + 1];
-    c[n] = T::ONE;
-    c
-}
-
-/// Given both float types, when the calls are named with the spec signatures, then they compile.
-#[test]
-fn eigen_roots_extrema_signatures_match_the_specs() {
-    type EigFn<T> = fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>;
-    type RootsFn<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error>;
-    type ExtFn<T> = fn(Interval<T>, &[T], &mut [T]) -> Result<[T; 4], Error>;
-    fn check<T: Float>() {
-        let _: EigFn<T> = hessenberg_eigenvalues::<T>;
-        let _: RootsFn<T> = roots::<T>;
-        let _: ExtFn<T> = series_extrema::<T>;
-    }
-    check::<f64>();
-    check::<f32>();
-}
-
-fn fl(v: usize) -> f64 {
-    f64::from(u32::try_from(v).unwrap())
-}
-
-fn tn_roots<T: Float>() {
-    let k = 64.0 * ep::<T>();
-    for (a, b) in [(-1.0, 1.0), (2.0, 5.0), (-30.0, -29.0)] {
-        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
-        for n in 2..=14usize {
-            let c = tn_coeffs::<T>(n);
-            let mut out = vec![T::ZERO; n];
-            let mut work = vec![T::ZERO; n * n + 2 * n];
-            let cnt = roots(iv, &c, &mut out, &mut work).unwrap();
-            assert_eq!(cnt, n, "count n={n}");
-            let (ra, rb) = (iv.a().to_f64(), iv.b().to_f64());
-            for j in 0..n {
-                // Rising order: the j-th smallest root has the (n-1-j)-th cosine angle.
-                let ang = fl(2 * (n - 1 - j) + 1) * core::f64::consts::PI / fl(2 * n);
-                let want = f64::midpoint(ra, rb) + (rb - ra) / 2.0 * ang.cos();
-                let got = out[j].to_f64();
-                assert!(
-                    (got - want).abs() <= k * (ra.abs().max(rb.abs()) + 1.0),
-                    "n={n} j={j}"
-                );
-                if j > 0 {
-                    assert!(out[j - 1] <= out[j], "rising n={n}");
-                }
-            }
-        }
-    }
-}
-
-/// Given `T_n` series on three intervals, when roots runs, then count, order and cos positions hold.
-#[test]
-fn roots_chebyshev_cos_f64() {
-    tn_roots::<f64>();
-}
-
-#[test]
-fn roots_chebyshev_cos_f32() {
-    tn_roots::<f32>();
-}
-
-fn constructed_roots<T: Float>() {
-    // (x - p)(x - q)(x - r) in the T basis: x = T1, x^2 = (T0 + T2)/2, x^3 = (3 T1 + T3)/4.
-    let k = 1000.0 * ep::<T>();
-    for set in [[-0.7, 0.1, 0.55], [-0.9, -0.2, 0.8], [0.3, 0.4, 0.95]] {
-        let [p, q, r] = set;
-        let s1 = p + q + r;
-        let s2 = p * q + p * r + q * r;
-        let s3 = p * q * r;
-        let c = tv::<T>(&[-s1 / 2.0 - s3, 0.75 + s2, -s1 / 2.0, 0.25]);
-        let mut out = [T::ZERO; 3];
-        let mut work = [T::ZERO; 15];
-        let cnt = roots(unit(), &c, &mut out, &mut work).unwrap();
-        assert_eq!(cnt, 3);
-        let mut want = set;
-        want.sort_by(f64::total_cmp);
-        for j in 0..3 {
-            assert!((out[j].to_f64() - want[j]).abs() <= k, "set {set:?} j={j}");
-=======
 // ---- F1a / F1b: fresh independent checks of algebra, conversion, calculus, quadrature, quotient, composition.
 // References use exact small-integer arithmetic (power basis) or the cosine form T_k(cos t) = cos(k t);
 // no reference calls the crate. Intervals have power-of-two half widths, so the maps are exact.
@@ -1382,13 +1281,262 @@ fn bary<T: Float>() {
                     "eval n={n} second={second} x={q}"
                 );
             }
->>>>>>> origin/dev-001
         }
     }
 }
 
 #[test]
-<<<<<<< HEAD
+fn barycentric_values_f64() {
+    bary::<f64>();
+}
+
+#[test]
+fn barycentric_values_f32() {
+    bary::<f32>();
+}
+
+/// D2.11, D3.7: derivative of a cubic known in closed form; one sample gives 0.
+fn bary_derivative<T: Float>() {
+    let e = eps::<T>();
+    let f = |x: f64| 2.0 * x * x * x - 0.5 * x * x + 0.25 * x - 1.0;
+    let df = |x: f64| 6.0 * x * x - x + 0.25;
+    for second in [true, false] {
+        let n = 8;
+        let mut pt = vec![T::ZERO; n];
+        if second {
+            chebyshev_points_second(&mut pt).unwrap();
+        } else {
+            chebyshev_points_first(&mut pt).unwrap();
+        }
+        let vals: Vec<T> = pt.iter().map(|p| T::from_f64(f(p.to_f64()))).collect();
+        for q in [-0.83f64, -0.2, 0.31, 0.77] {
+            let x = T::from_f64(q);
+            let got = if second {
+                barycentric_derivative(&vals, x)
+            } else {
+                barycentric_derivative_first(&vals, x)
+            }
+            .unwrap()
+            .to_f64();
+            let want = df(x.to_f64());
+            assert!(
+                (got - want).abs() <= 4096.0 * e,
+                "deriv second={second} x={q}: {got} vs {want}"
+            );
+        }
+    }
+    assert_eq!(
+        barycentric_derivative(&[T::from_f64(3.0)], T::HALF)
+            .unwrap()
+            .to_f64()
+            .to_bits(),
+        0.0f64.to_bits()
+    );
+}
+
+#[test]
+fn barycentric_derivative_f64() {
+    bary_derivative::<f64>();
+}
+
+#[test]
+fn barycentric_derivative_f32() {
+    bary_derivative::<f32>();
+}
+
+/// D2.5, D3.6: `from_fn` gives the interpolant coefficients; `f` is called `n` times in rising order;
+/// a polynomial of degree d < n has zero coefficients above d; exterior points evaluate finitely.
+fn construct<T: Float>() {
+    let e = eps::<T>();
+    let (a, b) = (T::from_f64(-0.75), T::from_f64(2.5));
+    let iv = Interval::new(a, b).unwrap();
+    let n = 12;
+    let mut coeffs = vec![T::ZERO; n];
+    let mut work = vec![T::ZERO; n];
+    let mut calls = Vec::new();
+    from_fn(
+        |x: T| {
+            calls.push(x.to_f64());
+            let t = (2.0 * x.to_f64() - (a.to_f64() + b.to_f64())) / (b.to_f64() - a.to_f64());
+            T::from_f64(3.0 * t * t * t - t + 0.5)
+        },
+        iv,
+        &mut coeffs,
+        &mut work,
+    )
+    .unwrap();
+    assert_eq!(calls.len(), n);
+    assert!(calls.windows(2).all(|w| w[0] < w[1]), "rising call order");
+    // t^3 = (T_3 + 3 T_1) / 4, so the series is 0.75 T_3 + 1.25 T_1 + 0.5 T_0.
+    let want = [0.5, 1.25, 0.0, 0.75];
+    for k in 0..n {
+        let w = if k < 4 { want[k] } else { 0.0 };
+        let bound = 16.0 * e * 8.0 * fl(n).sqrt();
+        assert!((coeffs[k].to_f64() - w).abs() <= bound, "coeff {k}");
+    }
+    let m = a.to_f64() + (b.to_f64() - a.to_f64()) / 2.0;
+    let got = eval_series_on(iv, &coeffs, T::from_f64(m))
+        .unwrap()
+        .to_f64();
+    assert!((got - 0.5).abs() <= 64.0 * e, "center: one term at t=0");
+    let far = eval_series_on(iv, &coeffs, T::from_f64(10.0))
+        .unwrap()
+        .to_f64();
+    assert!(far.is_finite());
+}
+
+#[test]
+fn from_fn_construction_f64() {
+    construct::<f64>();
+}
+
+#[test]
+fn from_fn_construction_f32() {
+    construct::<f32>();
+}
+
+/// D2.6: adaptive construction returns a length in range; the chopped series meets the tolerance;
+/// a degree-2 polynomial chops short; a bad tol is rejected with its field name.
+fn adaptive<T: Float>() {
+    let iv = Interval::new(-T::ONE, T::from_f64(3.0)).unwrap();
+    let mut coeffs = [T::ZERO; 129];
+    let mut work = [T::ZERO; 129];
+    let tol = T::from_f64(1e-3);
+    let l = from_fn_adaptive(
+        |x: T| T::from_f64(x.to_f64().exp().sin()),
+        iv,
+        tol,
+        &mut coeffs,
+        &mut work,
+    )
+    .unwrap();
+    assert!((1..=129).contains(&l));
+    for q in [-0.9f64, 0.1, 1.7, 2.9] {
+        let got = eval_series_on(iv, &coeffs[..l], T::from_f64(q))
+            .unwrap()
+            .to_f64();
+        assert!((got - q.exp().sin()).abs() <= 20.0 * tol.to_f64(), "x={q}");
+    }
+    let mut c2 = [T::ZERO; 33];
+    let mut w2 = [T::ZERO; 33];
+    let l2 = from_fn_adaptive(|x: T| x * x, iv, tol, &mut c2, &mut w2).unwrap();
+    assert!(l2 <= 8, "degree 2 length {l2}");
+    assert!(matches!(
+        from_fn_adaptive(|x: T| x, iv, T::ONE, &mut c2, &mut w2),
+        Err(Error::InvalidInput { name: "tol", .. })
+    ));
+}
+
+#[test]
+fn adaptive_construction_f64() {
+    adaptive::<f64>();
+}
+
+#[test]
+fn adaptive_construction_f32() {
+    adaptive::<f32>();
+}
+
+// ---- F1a and F1b: eigenvalues, roots and extrema (D1.8, D1.14, D2.9, D2.10, D2.15, D3.15 to D3.21,
+// D3.24, D4.10, D4.11, D4.14). Expected values come from the definitions (cos formula, triangular
+// diagonals, closed forms), never from the crate. No fixture value is typed.
+
+use ricemath_cheb::{MAX_ORDER, hessenberg_eigenvalues, roots, roots::series_extrema};
+
+fn ep<T: Float>() -> f64 {
+    T::EPSILON.to_f64()
+}
+
+fn tv<T: Float>(v: &[f64]) -> Vec<T> {
+    v.iter().map(|x| T::from_f64(*x)).collect()
+}
+
+fn unit<T: Float>() -> Interval<T> {
+    Interval::new(-T::ONE, T::ONE).unwrap()
+}
+
+fn tn_coeffs<T: Float>(n: usize) -> Vec<T> {
+    let mut c = vec![T::ZERO; n + 1];
+    c[n] = T::ONE;
+    c
+}
+
+/// Given both float types, when the calls are named with the spec signatures, then they compile.
+#[test]
+fn eigen_roots_extrema_signatures_match_the_specs() {
+    type EigFn<T> = fn(&mut [T], usize, &mut [T], &mut [T]) -> Result<(), Error>;
+    type RootsFn<T> = fn(Interval<T>, &[T], &mut [T], &mut [T]) -> Result<usize, Error>;
+    type ExtFn<T> = fn(Interval<T>, &[T], &mut [T]) -> Result<[T; 4], Error>;
+    fn check<T: Float>() {
+        let _: EigFn<T> = hessenberg_eigenvalues::<T>;
+        let _: RootsFn<T> = roots::<T>;
+        let _: ExtFn<T> = series_extrema::<T>;
+    }
+    check::<f64>();
+    check::<f32>();
+}
+
+fn tn_roots<T: Float>() {
+    let k = 64.0 * ep::<T>();
+    for (a, b) in [(-1.0, 1.0), (2.0, 5.0), (-30.0, -29.0)] {
+        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
+        for n in 2..=14usize {
+            let c = tn_coeffs::<T>(n);
+            let mut out = vec![T::ZERO; n];
+            let mut work = vec![T::ZERO; n * n + 2 * n];
+            let cnt = roots(iv, &c, &mut out, &mut work).unwrap();
+            assert_eq!(cnt, n, "count n={n}");
+            let (ra, rb) = (iv.a().to_f64(), iv.b().to_f64());
+            for j in 0..n {
+                // Rising order: the j-th smallest root has the (n-1-j)-th cosine angle.
+                let ang = fl(2 * (n - 1 - j) + 1) * core::f64::consts::PI / fl(2 * n);
+                let want = f64::midpoint(ra, rb) + (rb - ra) / 2.0 * ang.cos();
+                let got = out[j].to_f64();
+                assert!(
+                    (got - want).abs() <= k * (ra.abs().max(rb.abs()) + 1.0),
+                    "n={n} j={j}"
+                );
+                if j > 0 {
+                    assert!(out[j - 1] <= out[j], "rising n={n}");
+                }
+            }
+        }
+    }
+}
+
+/// Given `T_n` series on three intervals, when roots runs, then count, order and cos positions hold.
+#[test]
+fn roots_chebyshev_cos_f64() {
+    tn_roots::<f64>();
+}
+
+#[test]
+fn roots_chebyshev_cos_f32() {
+    tn_roots::<f32>();
+}
+
+fn constructed_roots<T: Float>() {
+    // (x - p)(x - q)(x - r) in the T basis: x = T1, x^2 = (T0 + T2)/2, x^3 = (3 T1 + T3)/4.
+    let k = 1000.0 * ep::<T>();
+    for set in [[-0.7, 0.1, 0.55], [-0.9, -0.2, 0.8], [0.3, 0.4, 0.95]] {
+        let [p, q, r] = set;
+        let s1 = p + q + r;
+        let s2 = p * q + p * r + q * r;
+        let s3 = p * q * r;
+        let c = tv::<T>(&[-s1 / 2.0 - s3, 0.75 + s2, -s1 / 2.0, 0.25]);
+        let mut out = [T::ZERO; 3];
+        let mut work = [T::ZERO; 15];
+        let cnt = roots(unit(), &c, &mut out, &mut work).unwrap();
+        assert_eq!(cnt, 3);
+        let mut want = set;
+        want.sort_by(f64::total_cmp);
+        for j in 0..3 {
+            assert!((out[j].to_f64() - want[j]).abs() <= k, "set {set:?} j={j}");
+        }
+    }
+}
+
+#[test]
 fn roots_constructed_simple_f64() {
     constructed_roots::<f64>();
 }
@@ -1667,155 +1815,4 @@ fn extrema_fresh_f64() {
 #[test]
 fn extrema_fresh_f32() {
     extrema_cases::<f32>();
-=======
-fn barycentric_values_f64() {
-    bary::<f64>();
-}
-
-#[test]
-fn barycentric_values_f32() {
-    bary::<f32>();
-}
-
-/// D2.11, D3.7: derivative of a cubic known in closed form; one sample gives 0.
-fn bary_derivative<T: Float>() {
-    let e = eps::<T>();
-    let f = |x: f64| 2.0 * x * x * x - 0.5 * x * x + 0.25 * x - 1.0;
-    let df = |x: f64| 6.0 * x * x - x + 0.25;
-    for second in [true, false] {
-        let n = 8;
-        let mut pt = vec![T::ZERO; n];
-        if second {
-            chebyshev_points_second(&mut pt).unwrap();
-        } else {
-            chebyshev_points_first(&mut pt).unwrap();
-        }
-        let vals: Vec<T> = pt.iter().map(|p| T::from_f64(f(p.to_f64()))).collect();
-        for q in [-0.83f64, -0.2, 0.31, 0.77] {
-            let x = T::from_f64(q);
-            let got = if second {
-                barycentric_derivative(&vals, x)
-            } else {
-                barycentric_derivative_first(&vals, x)
-            }
-            .unwrap()
-            .to_f64();
-            let want = df(x.to_f64());
-            assert!(
-                (got - want).abs() <= 4096.0 * e,
-                "deriv second={second} x={q}: {got} vs {want}"
-            );
-        }
-    }
-    assert_eq!(
-        barycentric_derivative(&[T::from_f64(3.0)], T::HALF)
-            .unwrap()
-            .to_f64()
-            .to_bits(),
-        0.0f64.to_bits()
-    );
-}
-
-#[test]
-fn barycentric_derivative_f64() {
-    bary_derivative::<f64>();
-}
-
-#[test]
-fn barycentric_derivative_f32() {
-    bary_derivative::<f32>();
-}
-
-/// D2.5, D3.6: `from_fn` gives the interpolant coefficients; `f` is called `n` times in rising order;
-/// a polynomial of degree d < n has zero coefficients above d; exterior points evaluate finitely.
-fn construct<T: Float>() {
-    let e = eps::<T>();
-    let (a, b) = (T::from_f64(-0.75), T::from_f64(2.5));
-    let iv = Interval::new(a, b).unwrap();
-    let n = 12;
-    let mut coeffs = vec![T::ZERO; n];
-    let mut work = vec![T::ZERO; n];
-    let mut calls = Vec::new();
-    from_fn(
-        |x: T| {
-            calls.push(x.to_f64());
-            let t = (2.0 * x.to_f64() - (a.to_f64() + b.to_f64())) / (b.to_f64() - a.to_f64());
-            T::from_f64(3.0 * t * t * t - t + 0.5)
-        },
-        iv,
-        &mut coeffs,
-        &mut work,
-    )
-    .unwrap();
-    assert_eq!(calls.len(), n);
-    assert!(calls.windows(2).all(|w| w[0] < w[1]), "rising call order");
-    // t^3 = (T_3 + 3 T_1) / 4, so the series is 0.75 T_3 + 1.25 T_1 + 0.5 T_0.
-    let want = [0.5, 1.25, 0.0, 0.75];
-    for k in 0..n {
-        let w = if k < 4 { want[k] } else { 0.0 };
-        let bound = 16.0 * e * 8.0 * fl(n).sqrt();
-        assert!((coeffs[k].to_f64() - w).abs() <= bound, "coeff {k}");
-    }
-    let m = a.to_f64() + (b.to_f64() - a.to_f64()) / 2.0;
-    let got = eval_series_on(iv, &coeffs, T::from_f64(m))
-        .unwrap()
-        .to_f64();
-    assert!((got - 0.5).abs() <= 64.0 * e, "center: one term at t=0");
-    let far = eval_series_on(iv, &coeffs, T::from_f64(10.0))
-        .unwrap()
-        .to_f64();
-    assert!(far.is_finite());
-}
-
-#[test]
-fn from_fn_construction_f64() {
-    construct::<f64>();
-}
-
-#[test]
-fn from_fn_construction_f32() {
-    construct::<f32>();
-}
-
-/// D2.6: adaptive construction returns a length in range; the chopped series meets the tolerance;
-/// a degree-2 polynomial chops short; a bad tol is rejected with its field name.
-fn adaptive<T: Float>() {
-    let iv = Interval::new(-T::ONE, T::from_f64(3.0)).unwrap();
-    let mut coeffs = [T::ZERO; 129];
-    let mut work = [T::ZERO; 129];
-    let tol = T::from_f64(1e-3);
-    let l = from_fn_adaptive(
-        |x: T| T::from_f64(x.to_f64().exp().sin()),
-        iv,
-        tol,
-        &mut coeffs,
-        &mut work,
-    )
-    .unwrap();
-    assert!((1..=129).contains(&l));
-    for q in [-0.9f64, 0.1, 1.7, 2.9] {
-        let got = eval_series_on(iv, &coeffs[..l], T::from_f64(q))
-            .unwrap()
-            .to_f64();
-        assert!((got - q.exp().sin()).abs() <= 20.0 * tol.to_f64(), "x={q}");
-    }
-    let mut c2 = [T::ZERO; 33];
-    let mut w2 = [T::ZERO; 33];
-    let l2 = from_fn_adaptive(|x: T| x * x, iv, tol, &mut c2, &mut w2).unwrap();
-    assert!(l2 <= 8, "degree 2 length {l2}");
-    assert!(matches!(
-        from_fn_adaptive(|x: T| x, iv, T::ONE, &mut c2, &mut w2),
-        Err(Error::InvalidInput { name: "tol", .. })
-    ));
-}
-
-#[test]
-fn adaptive_construction_f64() {
-    adaptive::<f64>();
-}
-
-#[test]
-fn adaptive_construction_f32() {
-    adaptive::<f32>();
->>>>>>> origin/dev-001
 }

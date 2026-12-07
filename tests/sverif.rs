@@ -258,3 +258,110 @@ fn report_names_uncovered_bindings_and_docs() {
         assert!(report.contains(rule), "report has no line {rule}");
     }
 }
+
+/// Given the recheck artifacts, when read, then each statement and follow-up has a result.
+#[test]
+fn recheck_artifacts_cover_the_checklist() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let report = std::fs::read_to_string(root.join("docs/sverif/report.md")).unwrap();
+    let dod = std::fs::read_to_string(root.join("docs/sverif/dod.md")).unwrap();
+    let followups = std::fs::read_to_string(root.join("docs/sverif/followups.md")).unwrap();
+    for line in dod.lines().filter(|line| line.starts_with("| D")) {
+        let id = line.split('|').nth(1).unwrap().trim();
+        let prefix = format!("| {id} |");
+        let rows: Vec<_> = report
+            .lines()
+            .filter(|row| row.starts_with(&prefix))
+            .collect();
+        assert_eq!(rows.len(), 1, "one recheck result for {id}");
+        let fields: Vec<_> = rows[0].split('|').collect();
+        assert!(matches!(fields[2].trim(), "yes" | "no" | "SKIPPED"));
+        assert!(!fields[3].trim().is_empty(), "evidence or reason for {id}");
+    }
+    let last = report.lines().last().unwrap();
+    let fields: Vec<_> = last.split_whitespace().collect();
+    assert_eq!(fields.len(), 4);
+    assert_eq!(fields[0], "SVERIF:");
+    assert!(matches!(fields[1], "A" | "B" | "C" | "D" | "F"));
+    let date = fields[2].as_bytes();
+    assert_eq!(date.len(), 10);
+    assert_eq!(date[4], b'-');
+    assert_eq!(date[7], b'-');
+    assert!(
+        date.iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+    );
+    assert_eq!(fields[3].len(), 40);
+    assert!(fields[3].bytes().all(|c| c.is_ascii_hexdigit()));
+    check_followups(fields[1], &followups);
+}
+
+fn check_followups(grade: &str, followups: &str) {
+    if grade == "A" {
+        assert_eq!(followups.trim(), "No follow-up rows: grade A.");
+    } else {
+        let blocks: Vec<_> = followups.split("KEY_TAIL: ").skip(1).collect();
+        assert!((1..=6).contains(&blocks.len()));
+        for (index, block) in blocks.iter().enumerate() {
+            assert!(block.starts_with(&format!("SVERIF-FIX-R2-{}-", index + 1)));
+            assert!(block.contains("\nTITLE: "));
+            assert!(block.contains("\nSIZE: m\nDEPENDS_ON: none\nTEXT: "));
+            assert!(block.contains("\nFiles it may change: "));
+            let (text, criteria) = block.split_once("\nCRITERIA:\n").unwrap();
+            assert_eq!(
+                text.lines().last(),
+                Some("Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.")
+            );
+            let criteria: Vec<_> = criteria.lines().filter(|line| !line.is_empty()).collect();
+            assert!((2..=6).contains(&criteria.len()));
+            for criterion in criteria {
+                assert!(
+                    criterion.contains("Given ")
+                        && criterion.contains(", when ")
+                        && criterion.contains(", then ")
+                );
+            }
+        }
+    }
+}
+
+/// Given fresh rows, when compared with fixtures, then no row reuses all its numbers.
+#[test]
+#[ignore = "F2: 18 fresh point rows reuse numbers from existing fixture rows"]
+fn fresh_rows_do_not_reuse_fixture_rows() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let numbers = |line: &str| -> Vec<f64> {
+        line.split(['\t', ','])
+            .filter_map(|part| part.parse().ok())
+            .collect()
+    };
+    let mut fixtures = Vec::new();
+    for entry in std::fs::read_dir(root.join("tests/fixtures")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "tsv") {
+            let text = std::fs::read_to_string(path).unwrap();
+            fixtures.extend(
+                text.lines()
+                    .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                    .map(&numbers),
+            );
+        }
+    }
+    let text =
+        std::fs::read_to_string(root.join("tests/sverif/generated/fresh_points.tsv")).unwrap();
+    let reused = text
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.starts_with("fn\t"))
+        .map(numbers)
+        .filter(|row| {
+            fixtures
+                .iter()
+                .any(|fixture| row.iter().all(|v| fixture.contains(v)))
+        })
+        .count();
+    assert_eq!(
+        reused, 0,
+        "F2: fresh rows contained in existing fixture rows"
+    );
+}

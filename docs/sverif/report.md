@@ -1,39 +1,151 @@
-# SVERIF-2 report: release 0.1 against docs/sverif/dod.md
+# SVERIF recheck 1: release 0.1 against docs/sverif/dod.md
 
-Base: bb863078ea324c23553cd21b2481feeaea3cd4b7. Oracle: mpmath 1.4.1 in target/sverif-venv (the pinned 1.3.0 was not available; one download only). Route X (upstream): SKIPPED, no upstream source or numpy available offline; the upstream column of fresh_points.tsv is `-`.
-
-Scope of this run: the session had 30 turns. Only the statements marked yes were checked. Every other statement is SKIPPED (finding F1). No statement was found wrong.
+Recheck date: 2026-12-07 (UTC). Base: 438d185126c1a31cd39bbf0e2618a1936ede33bd.
+The two fix rows are present. F1, F2, F3 and F4 remain open at grade B. No numeric defect was found.
+A yes applies to the whole statement. Partial proof is SKIPPED with the missing check named.
+This corrects the earlier yes entries that covered only part of a statement.
 
 | Id | Result | Evidence |
 |---|---|---|
-| D1.1, D1.2, D1.3, D1.4, D1.5, D1.6, D1.7, D1.8, D1.9, D1.10, D1.11, D1.12, D1.13, D1.14, D1.15, D1.16, D1.17, D1.18 | SKIPPED | not checked in this session (see F1) |
-| D2.1 | yes | fresh_points.tsv rows chebyshev_points_first/second, f64 and f32, within 4 eps (tests/sverif.rs fresh_points_*) |
-| D2.2 | SKIPPED | not checked in this session (see F1) |
-| D2.3 | yes | fresh eval_series_on rows on [-1,1], [0,4], [1000,1001] within 16 eps (csum+dterm) |
-| D2.4, D2.5, D2.6 | SKIPPED | not checked in this session (see F1) |
-| D2.7 | yes | fresh definite_integral rows only (derivative and integral not checked) |
-| D2.8 | yes | fresh series_multiply prefixes, lengths 3..13, within 16 eps csum |
-| D2.9, D2.10, D2.11, D2.12, D2.13, D2.14, D2.15, D2.16, D3.1, D3.2, D3.3, D3.4 | SKIPPED | not checked in this session (see F1) |
-| D3.5 | yes | tests/sverif.rs dod_edges_*: equal, reversed, NaN, infinite endpoints are errors |
-| D3.6, D3.7, D3.8, D3.9, D3.10, D3.11, D3.12, D3.13, D3.14, D3.15, D3.16, D3.17, D3.18, D3.19, D3.20, D3.21, D3.22, D3.23, D3.24, D3.25, D3.26 | SKIPPED | not checked in this session (see F1) |
-| D4.1 | yes | tests/sverif.rs points_properties_*: rising and antisymmetric for n=2,3,16,33,100 |
-| D4.2, D4.3, D4.4, D4.5, D4.6, D4.7, D4.8, D4.9, D4.10, D4.11, D4.12, D4.13, D4.14, D4.15, D5.1, D5.2, D5.3, D5.4, D5.5, D5.6, D5.7, D5.8, D5.9, D5.10, D5.11, D5.12, D5.13, D5.14, D5.15, D5.16, D5.17, D5.18, D6.1, D6.2, D6.3, D6.4, D6.5, D6.6, D6.7, D7.1, D7.2, D7.3, D7.4, D7.5 | SKIPPED | not checked in this session (see F1) |
-| D7.6 | yes | fresh_points.tsv drops any row whose numbers all lie in one fixture row |
-| D7.7 | yes | tools/gate.sh run with run-local folders, see below |
-| D7.8, D7.9 | SKIPPED | not checked in this session (see F1) |
+| D1.1 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.2 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.3 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.4 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.5 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.6 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.7 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.8 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.9 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.10 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.11 | yes | src/lib.rs declares ten routine modules and the original root exports; check_specs: 16 specs, 34 routines, all implemented. Stub scan has no hit. |
+| D1.12 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.13 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.14 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.15 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.16 | SKIPPED | No upstream inventory is supplied. chebpy import is unavailable; no upstream download or source read (F1a). |
+| D1.17 | yes | PLAN.md Scope and Later lists the exclusions. Present bindings are checked by the gate, not treated as future defects. |
+| D1.18 | SKIPPED | Gate checks std, no_std and the embedded target. A complete allocation and transcendental-call audit is still absent (F1a). |
+| D2.1 | SKIPPED | fresh_points_* passes 30 point rows per type at 4 eps and NumPy agrees; n=1 and the independent sine route are absent (F1a). |
+| D2.2 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.3 | SKIPPED | fresh_points_* passes eval_series_on on three intervals at 16 eps (csum+dterm); fresh direct eval_series and basis cases are absent (F1a). |
+| D2.4 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.5 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.6 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.7 | SKIPPED | Fresh definite_integral passes; derivative and integral have existing fixture replay but no fresh oracle rows (F1a). |
+| D2.8 | SKIPPED | Fresh product prefixes pass; fresh addition and product padding beyond full length are absent (F1a). |
+| D2.9 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.10 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.11 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.12 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.13 | SKIPPED | tests/quad_weights.rs replays both types; the statement also requires an independent bound audit and fresh Lagrange integration (F1a). |
+| D2.14 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.15 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D2.16 | SKIPPED | Existing fixture replay runs, but fresh_points.py has no rows for this complete statement (F1a). |
+| D3.1 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.2 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.3 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.4 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.5 | SKIPPED | dod_edges_* passes equal, reversed, NaN and infinite cases; all endpoint fields, collapsed widths and exact maps are not proved (F1b). |
+| D3.6 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.7 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.8 | SKIPPED | construct.rs checks count, length checks before sampling, and one rising grid in f64; the f32 verification is absent (F1b). |
+| D3.9 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.10 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.11 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.12 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.13 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.14 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.15 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.16 | SKIPPED | No verification instrumentation proves both exceptional shifts and the exact 30n limit. No core change is allowed here (F1b). |
+| D3.17 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.18 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.19 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.20 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.21 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.22 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.23 | yes | tests/quad_weights.rs generated_rows_and_polynomial_identities checks both types, named length errors, no writes and one-node weights. |
+| D3.24 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.25 | SKIPPED | Existing edge tests run; the complete per-slot or threshold matrix required here is absent (F1b). |
+| D3.26 | SKIPPED | error_variants_c3 passes all six variants; NoConvergence fields and all simultaneous-invalid argument orders are not asserted (F1b). |
+| D4.1 | SKIPPED | points_properties_* proves rising and antisymmetry; points.rs checks nesting only in f64. Full two-type center, endpoint and nesting proof remains (F1b). |
+| D4.2 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.3 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.4 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.5 | SKIPPED | bary_derivative.rs polynomial_symmetry_and_constants checks constants and x squared; full independent even-sample symmetry audit remains (F1b). |
+| D4.6 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.7 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.8 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.9 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.10 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.11 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.12 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.13 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.14 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D4.15 | SKIPPED | Existing property tests run; independent fresh checks of the complete statement remain absent (F1b). |
+| D5.1 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.2 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.3 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.4 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.5 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.6 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.7 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.8 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.9 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.10 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.11 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.12 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.13 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.14 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.15 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.16 | SKIPPED | Binding tests run in the gate; the complete per-function and per-error audit remains absent (F1c). |
+| D5.17 | no | Replay inventory still lacks later-function fixture replay in several bindings; spot rows do not meet every-applicable-fixture coverage (F1c). |
+| D5.18 | no | There is no common fresh stream replayed through Rust and every present binding. Pairwise core comparisons are insufficient (F1c). |
+| D6.1 | no | Units and source gaps remain in algebra, calculus and other public docs; see retained item inventory below (F1d). |
+| D6.2 | no | Explicit f32 rules remain absent from the public items in the retained inventory (F1d). |
+| D6.3 | SKIPPED | Gate runs doctests and binding examples; a complete per-item example inventory remains absent (F1d). |
+| D6.4 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
+| D6.5 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
+| D6.6 | SKIPPED | PROVENANCE.md and spec read:none fields are available. Every citation and locator has not been read and checked (F1d). |
+| D6.7 | SKIPPED | The prior doc gap inventory remains open; a complete item-by-item read is absent (F1d). |
+| D7.1 | SKIPPED | check_fixtures: 20 files match MANIFEST. Full independence audit of every generated reference is not complete (F1e). |
+| D7.2 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
+| D7.3 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
+| D7.4 | SKIPPED | SVERIF has no ignored tests. Full repository assertion-to-name and skip-reason audit is absent (F1e). |
+| D7.5 | SKIPPED | The complete route, bound, or assertion audit remains absent (F1e). |
+| D7.6 | no | Generator reproduces 304 rows and O/X agree, but independent numeric-set comparison finds 18 point rows contained in existing fixture rows. See F2 and its ignored test. |
+| D7.7 | no | The required run-local TMPDIR gate exits 1 in matlab/tests/test_pkg.m: out_dir must be outside the source tree. See F3. |
+| D7.8 | yes | Standard-library parse: 109 unique statement ids, 121 lines, five table columns; first line names date and base. |
+| D7.9 | SKIPPED | This is a historical checklist-authoring artifact restriction. This recheck changes its allowed report/test files and the required worker note; no historical artifact audit (F1e). |
 
-## Other checks
+## Recheck evidence
 
-- Stubs: `grep -rnE 'todo!|unimplemented!|panic!' src/` printed nothing.
-- Docs: `python3 -I tools/lint/check_fn_docs.py` printed `function docs: ok`. A read of each doc: SKIPPED.
-- API list: `cargo public-api` is not installed: SKIPPED. Coverage: `cargo llvm-cov` is installed but was not run: SKIPPED (not correctness evidence).
-- Bindings (D5): replay tests were not read: SKIPPED.
-- Gate: `XDG_CACHE_HOME=<run-local> bash tools/gate.sh` exits 0, last line GATE GREEN. With a TMPDIR inside the source tree, matlab/tests/test_pkg.m fails (`out_dir must be outside the source tree`), so the run-local TMPDIR advice of the row cannot be used.
-- `cargo test --offline --test sverif`: 8 passed, 0 ignored. `-- --ignored` runs no test: no finding of grade C, D or F.
+- Scope check: comparison with the base changes only tests/sverif.rs, this report, followups.md and the required worker note. No protected code, fixture, dependency or generated row changed.
+- Before edits: `cargo test --offline --locked -j 2 --test sverif`: 10 passed, 0 failed, 0 ignored, 0.85 s. No ignored failing test existed to turn on. F1 is a coverage finding.
+- Final focused suite: 11 passed, 0 failed, 1 ignored; clippy with warnings as errors passes. The F2 ignored test was run explicitly: it fails with 18 reused rows in 2.24 s.
+- The new `recheck_artifacts_cover_the_checklist` test first failed for missing D1.1. It requires one result per statement, evidence or a reason, a valid last line, and the follow-up format.
+- `python3 -I` cannot import mpmath. The supplied isolated interpreter has mpmath 1.4.1 and NumPy 2.5.5. SymPy and chebpy are absent. No package was downloaded.
+- Running `tools/sverif/fresh_points.py` with that interpreter reproduced all 304 stored data rows. Only the header date changed. The generated file was not changed.
+- Route X: NumPy chebpts1/chebpts2, chebval, chebint and chebmul independently checked all 304 stored rows against O (largest error/bound: 0.532332). The bound was 4 double eps for points and 16 double eps times the stored scale for other rows. This coarse oracle check does not prove Rust f32 behavior or upstream scope completeness. The TSV upstream column remains `-`.
+- The default interpreter can import `tools/oracle/funcs.py` by file location. These definitions do not add the missing SVERIF rows. The full fixture generator still needs SymPy. It was not used to change fixtures.
+- Independent numeric-set comparison found 18 point rows contained in existing fixture rows. The generator main path does not filter point_rows against fixtures. Fixture MANIFEST verification passed.
+- The original doc inventory below is retained as evidence of open gaps, not as a claim that every doc sentence was read in this recheck. Source checks confirm that the named algebra and calculus gaps remain.
+
+- Gate with the requested local temporary and cache folders: exit 1 at the MATLAB package test. No GATE GREEN.
+- Diagnostic gate with the system temporary directory and local cache: MATLAB and Excel pass, then the last XLL Wine harness exits 1. Wine cannot create its server directory on the inherited read-only runtime filesystem. A direct harness retry, including a local XDG_RUNTIME_DIR, has the same error. No GATE GREEN was observed. No gate or protected binding file was changed.
 
 ## Findings
 
-F1 (grade B): SKIPPED statements. All statements marked SKIPPED above; reasons: turn budget (D1.x, D2.2, D2.4-D2.6, D2.9-D2.16, D3.x except D3.5, D4.x except D4.1, D5.x, D6.x, D7.x except D7.6 and D7.7), route X upstream missing, mpmath 1.4.1 instead of 1.3.0, public-api and coverage tools not run.
+The core Rust crate, C library and wasm wrapper remain at B for incomplete proof. Go pure, Go cgo and Python also remain at B for the binding and doc gaps. A green gate does not close these coverage findings. Other gate bindings have no separate SVERIF surface inventory here.
+
+F1 (OPEN, grade B): incomplete statement proof and documentation. Both fix rows added useful checks but did not close this finding. The subparts are F1a (API and fresh formula checks), F1b (edge and property checks), F1c (bindings), F1d (docs), and F1e (validation audit). Each non-yes table row names its missing proof or defect. There is no known numeric failure and no ignored failing test for F1. F2 has a separate ignored failing test.
+
+Closed parts of F1: mpmath and NumPy availability, generator reproducibility, coarse route X for the existing fresh rows, and checklist structure. The fresh-input uniqueness claim is withdrawn under F2. Evidence is above. These close the old tool blockers for those rows only. SymPy, upstream inventory, missing fresh function rows and the named doc gaps remain open. A passing error-variant test does not prove every clause of D3.26.
+
+F2 (OPEN, grade B): 18 generated point rows reuse numbers from existing fixture rows. `fresh_rows_do_not_reuse_fixture_rows` fails with left 18, right 0 and is ignored with this finding id. Numeric oracle agreement still holds. This row records the defect and does not change the generator or generated rows. The validation follow-up must remove reused rows through the generator and turn on this test.
+
+F3 (OPEN, grade B): the required local TMPDIR conflicts with matlab/tests/test_pkg.m. The gate exits 1 at the Octave package test, without GATE GREEN. Direct test_pkg() with the same environment also exits 1: out_dir must be outside the source tree (build_pkg line 12; test_pkg line 25). This is outside the allowed edit paths. A second gate run uses the system temporary directory to check the remaining stages; its result is recorded below.
+
+F4 (OPEN, grade B): the final XLL harness cannot start Wine in this restricted environment. Its server directory is on a read-only filesystem. A local XDG_RUNTIME_DIR does not resolve it. This is an execution blocker, not evidence of a numeric defect. The XLL cross build and lint passed. Complete a gate run in a supported writable Wine environment before claiming D7.7.
 
 ## F1 follow-up 2: bindings (D5) and docs (D6) read
 
@@ -53,17 +165,5 @@ Read of the public docs in `src/*.rs` (42 public functions, by a text scan of th
 - Binding helper docs (C header, `cheb.d.ts`, Go, Python) were not scanned: SKIPPED.
 - The scan is a text match, not a read of each sentence. It can miss a rule worded in other terms.
 
-## Tools that were missing
 
-- mpmath (not in the repository; installed into target/sverif-venv from one download), numpy, upstream source, cargo public-api.
-
-
-## SVERIF-FIX-1 addendum
-
-mpmath, sympy and numpy are not installed on this machine, and there was no network. The generator `tools/sverif/fresh_points.py` could not run. No fresh row was added, and no fixture value was typed. D2.2, D2.4 to D2.6, D2.9 to D2.16, D3.1 to D3.4 and D3.6 to D3.25 stay SKIPPED (F1 stays open).
-
-| Id | Result | Evidence |
-|---|---|---|
-| D3.26 | yes | tests/sverif.rs error_variants_c3: InvalidInput, TooLarge, EmptySlice, LengthMismatch, SliceTooShort and NoConvergence are each triggered by a public call; name and fields match C3. |
-
-SVERIF: B 2026-12-06 bb863078ea324c23553cd21b2481feeaea3cd4b7
+SVERIF: B 2026-12-07 438d185126c1a31cd39bbf0e2618a1936ede33bd

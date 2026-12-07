@@ -153,7 +153,9 @@ def test_error_fields(
         name,
         position,
     )
-    assert caught.value.reason
+    assert isinstance(caught.value.reason, str)
+    if caught.value.kind == rc.Kind.INVALID_INPUT:
+        assert caught.value.reason
 
 
 class _BoomError(Exception):

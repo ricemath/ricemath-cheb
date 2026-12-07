@@ -14,13 +14,6 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 	if err != nil {
 		t.Fatal(err)
 	}
-	number := func(s string) float64 {
-		v, ok, e := Float(s)
-		if e != nil || !ok {
-			t.Fatalf("bad number %q: %v", s, e)
-		}
-		return v
-	}
 
 	kind, eps, count := "f64", 0x1p-52, 0
 	if T(1)+T(0x1p-24) == T(1) {
@@ -30,8 +23,8 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 		if r[1] != kind {
 			continue
 		}
-		out := make([]T, int(number(r[2])))
-		c, c2, x := freshList[T](t, r[6]), freshList[T](t, r[7]), T(number(r[5]))
+		out := make([]T, int(freshNumber(t, r[2])))
+		c, c2, x := freshList[T](t, r[6]), freshList[T](t, r[7]), T(freshNumber(t, r[5]))
 		var got T
 		var callErr error
 		switch r[0] {
@@ -46,7 +39,7 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 			}
 			got = out[int(x)]
 		case "eval_series_on", "definite_integral":
-			iv, e := interval(T(number(r[3])), T(number(r[4])))
+			iv, e := interval(T(freshNumber(t, r[3])), T(freshNumber(t, r[4])))
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -58,11 +51,11 @@ func CheckFresh[T interface{ ~float32 | ~float64 }, I any](t *testing.T, path st
 		default:
 			t.Fatalf("unknown fresh routine %s", r[0])
 		}
-		bound := 16 * eps * number(r[9])
+		bound := 16 * eps * freshNumber(t, r[9])
 		if strings.HasPrefix(r[0], "chebyshev_points") {
 			bound = 4 * eps
 		}
-		if callErr != nil || !(math.Abs(float64(got)-number(r[8])) <= bound) {
+		if callErr != nil || !(math.Abs(float64(got)-freshNumber(t, r[8])) <= bound) {
 			t.Fatalf("%v: %g, %v", r, got, callErr)
 		}
 		count++
@@ -87,4 +80,13 @@ func freshList[T interface{ ~float32 | ~float64 }](t *testing.T, s string) []T {
 		out[i] = T(v[i])
 	}
 	return out
+}
+
+func freshNumber(t *testing.T, s string) float64 {
+	t.Helper()
+	v, ok, err := Float(s)
+	if err != nil || !ok {
+		t.Fatalf("bad number %q: %v", s, err)
+	}
+	return v
 }

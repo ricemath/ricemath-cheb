@@ -208,3 +208,16 @@ points: -1 -0.707106769 0 0.707106769 1
 error: 261 empty_slice 0 (kind 5)
 field: coeffs
 ```
+
+## Compiled module and ctypes layer
+
+The wheel is built with maturin. It holds the compiled module `pyrmcheb._native_pyo3` (pyo3, abi3,
+Python 3.11 and later) and the ctypes layer with the C library in `pyrmcheb/_lib/`.
+`import pyrmcheb` uses `pyrmcheb._native_pyo3` when it is present. Else it uses the ctypes layer.
+The public names, signatures, error classes and messages are the same in the two layers, and the
+fixture replay gives equal bits for f64 and f32 through each layer.
+
+Call overhead: a ctypes call converts each Python list to a C array in Python code and then crosses
+the C boundary. The pyo3 module does the conversion in Rust. Thus the pyo3 call overhead is smaller,
+most for short series. The gate step "Python: maturin wheel build" prints the time of one
+`eval_series` call through each layer (lines `overhead: ...`).

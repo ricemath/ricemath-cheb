@@ -1,15 +1,15 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
 
 [project]
 name = "pyrmcheb"
 version = "0.1.0"
-description = "Chebyshev series routines of the ricemath-cheb Rust crate, through ctypes."
+description = "Chebyshev series routines of the ricemath-cheb Rust crate: a pyo3 module and a ctypes layer."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = []
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -27,9 +27,14 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/ricemath/ricemath-cheb-rust"
 
-[tool.setuptools]
-packages = ["pyrmcheb"]
-include-package-data = false
-
-[tool.setuptools.package-data]
-pyrmcheb = ["py.typed", "*.pyi", "_lib/*"]
+# The wheel holds the pyo3 module pyrmcheb._native_pyo3 (abi3, Python 3.11 and later) and the ctypes
+# layer: the Python files of pyrmcheb/ and the C library that the build copies to pyrmcheb/_lib/.
+[tool.maturin]
+bindings = "pyo3"
+manifest-path = "pyo3/Cargo.toml"
+module-name = "pyrmcheb._native_pyo3"
+python-source = "."
+python-packages = ["pyrmcheb"]
+features = ["pyo3/abi3-py311", "pyo3/extension-module"]
+include = [{ path = "pyrmcheb/_lib/*", format = "wheel" }]
+exclude = ["tests/**", "examples/**", "pyo3/**"]

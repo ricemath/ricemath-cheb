@@ -186,6 +186,178 @@ fn perturb<T: Copy>(probe: usize, base: &str, nan: T, n: &mut usize, bufs: Bufs<
         }
     }
 }
+/// Route O for the C output of one successful fixture call: the stored O column with the
+/// stored bound of the fixture header. A missing or unreadable fixture field gives a NaN
+/// bound, so the check fails instead of passing.
+struct RouteO<'a> {
+    base: &'a str,
+    routine: &'a str,
+    rows: &'a [(usize, &'a str)],
+    columns: &'a [&'a str],
+    fields: &'a [&'a str],
+    y: &'a [f64],
+    z: &'a [f64],
+    count: usize,
+    eps: f64,
+}
+impl RouteO<'_> {
+    fn get(&self, c: &str) -> &str {
+        self.columns
+            .iter()
+            .position(|&h| h == c)
+            .and_then(|p| self.fields.get(p).copied())
+            .unwrap_or("")
+    }
+    fn num(&self, c: &str) -> f64 {
+        self.get(c).parse().unwrap_or(f64::NAN)
+    }
+    fn list(&self, c: &str, bad: &mut Vec<String>) -> Vec<f64> {
+        parse_list(self.get(c)).unwrap_or_else(|_| {
+            bad.push(format!("{} O: unreadable fixture column {c}", self.routine));
+            Vec::new()
+        })
+    }
+    fn near(
+        &self,
+        bad: &mut Vec<String>,
+        at: (&str, usize),
+        got: Option<f64>,
+        want: f64,
+        bound: f64,
+    ) {
+        let (routine, (what, i)) = (self.routine, at);
+        let Some(got) = got else {
+            bad.push(format!("{routine} O {what}[{i}]: no output value"));
+            return;
+        };
+        let pass = matches!(
+            (got - want).abs().partial_cmp(&bound),
+            Some(core::cmp::Ordering::Less | core::cmp::Ordering::Equal)
+        );
+        if !pass {
+            bad.push(format!(
+                "{routine} O {what}[{i}]: {got:e} vs {want:e}, bound {bound:e}"
+            ));
+        }
+    }
+    fn all_near(&self, bad: &mut Vec<String>, want: &[f64], bound: &dyn Fn(usize) -> f64) {
+        for (j, w) in want.iter().enumerate() {
+            self.near(bad, ("y", j), self.y.get(j).copied(), *w, bound(j));
+        }
+    }
+    /// The `(x, w, k)` rows of the point set of this row: same kind and same n.
+    fn point_set(&self) -> Vec<[f64; 3]> {
+        let (kind, n) = (self.get("kind"), self.get("n"));
+        let num = |f: &[&str], i: usize| f.get(i).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN);
+        self.rows
+            .iter()
+            .map(|(_, r)| r.split('\t').collect::<Vec<_>>())
+            .filter(|f| f.first() == Some(&kind) && f.get(1) == Some(&n))
+            .map(|f| [num(&f, 3), num(&f, 4), num(&f, 5)])
+            .collect()
+    }
+    fn eigen(&self, bad: &mut Vec<String>) {
+        let (re, im, units) = (
+            self.list("re", bad),
+            self.list("im", bad),
+            self.list("units", bad),
+        );
+        let mut used = vec![false; re.len()];
+        for (i, (&yr, &zi)) in self.y.iter().zip(self.z).enumerate() {
+            let d = |m: usize| Some((yr - *re.get(m)?).hypot(zi - *im.get(m)?));
+            let best = used
+                .iter()
+                .enumerate()
+                .filter(|&(_, &u)| !u)
+                .filter_map(|(m, _)| Some((m, d(m)?)))
+                .min_by(|p, q| p.1.total_cmp(&q.1));
+            let Some((m, dist)) = best else {
+                bad.push(format!(
+                    "{} O lambda[{i}]: no fixture eigenvalue left",
+                    self.routine
+                ));
+                continue;
+            };
+            if let Some(u) = used.get_mut(m) {
+                *u = true;
+            }
+            let unit = units.get(m).copied().unwrap_or(f64::NAN);
+            self.near(bad, ("lambda", i), Some(dist), 0.0, self.num("k") * unit);
+        }
+    }
+    fn roots(&self, bad: &mut Vec<String>) {
+        let (want, units) = (self.list("roots", bad), self.list("units", bad));
+        let count = self.count;
+        if self.get("count").parse::<usize>().ok() != Some(count) || count != want.len() {
+            bad.push(format!(
+                "{} O count {count}, fixture {}",
+                self.routine,
+                self.get("count")
+            ));
+            return;
+        }
+        let k = self.num("k");
+        self.all_near(bad, &want, &|i| {
+            k * units.get(i).copied().unwrap_or(f64::NAN)
+        });
+    }
+    fn points(&self, bad: &mut Vec<String>, short: &str) {
+        let set = self.point_set();
+        let col = usize::from(short.starts_with("barycentric"));
+        assert_eq!(self.y.len(), set.len(), "{}", self.routine);
+        let pick = |j: usize, c: usize| {
+            set.get(j)
+                .and_then(|row| row.get(c))
+                .copied()
+                .unwrap_or(f64::NAN)
+        };
+        let want: Vec<f64> = (0..set.len()).map(|j| pick(j, col)).collect();
+        self.all_near(bad, &want, &|j| pick(j, 2) * self.eps);
+    }
+    /// Returns the failed checks; an empty list is a pass.
+    fn check(&self) -> Vec<String> {
+        let mut bad = Vec::new();
+        let (eps, routine) = (self.eps, self.routine);
+        let short = routine.rsplit(':').next().unwrap_or(routine).trim();
+        match (self.base, short) {
+            ("points", r) => self.points(&mut bad, r),
+            ("coeffs", r) => {
+                let s = self.num("n").sqrt();
+                let (want, bound) = if r.starts_with("values") {
+                    (
+                        self.list("coeffs", &mut bad),
+                        self.num("k_vc") * eps * self.num("vscale") * s,
+                    )
+                } else {
+                    (
+                        self.list("values", &mut bad),
+                        self.num("k_cv") * eps * self.num("csum") * s,
+                    )
+                };
+                assert_eq!(self.y.len(), want.len(), "{routine}");
+                self.all_near(&mut bad, &want, &|_| bound);
+            }
+            ("eval", _) => {
+                let bound = self.num("k") * eps * (self.num("csum") + self.num("dterm"));
+                self.all_near(&mut bad, &[self.num("o")], &|_| bound);
+            }
+            ("interp", _) => {
+                let bound = self.num("k") * eps * self.num("lam");
+                self.all_near(&mut bad, &[self.num("o")], &|_| bound);
+            }
+            ("calculus" | "algebra", _) => {
+                let want = self.list("o", &mut bad);
+                assert_eq!(self.y.len().max(1), want.len(), "{routine}");
+                let bound = self.num("k") * self.num("unit");
+                self.all_near(&mut bad, &want, &|_| bound);
+            }
+            ("eigen", _) => self.eigen(&mut bad),
+            ("roots", _) => self.roots(&mut bad),
+            (base, _) => bad.push(format!("{routine} O: no route O check for {base}")),
+        }
+        bad
+    }
+}
 fn finish(
     started: std::time::Instant,
     failures: &[String],
@@ -283,6 +455,7 @@ macro_rules! replay {
             let mut failures = Vec::new();
             let mut coverage = BTreeMap::new();
             let mut probes = BTreeSet::new();
+            let mut oracle: BTreeMap<&str, i32> = BTreeMap::new();
             for (base, text) in tables!($suffix: "points", "coeffs", "eval", "interp", "calculus", "algebra", "eigen", "roots") {
                 let file = format!("{base}{}.tsv", $suffix);
                 let (columns, rows) = parse_table(text).unwrap();
@@ -303,8 +476,7 @@ macro_rules! replay {
                     let mut n: usize = if columns.contains(&"n") { get("n").parse().unwrap() } else { u.len() };
                     let deg: usize = if base == "roots" { get("deg").parse().unwrap() } else { 0 };
                     let iv = if matches!(base, "eval" | "calculus" | "roots") { Interval::new(number("a"), number("b")).unwrap() } else { Interval::unit() };
-                    let x = match base { "eval" => number("t"), "interp" => number("x"), _ => 0.0 };
-                    let unit_x = iv.to_unit(x);
+                    let x = match base { "eval" => number("t"), "interp" => number("x"), _ => 0.0 }; let unit_x = iv.to_unit(x);
                     let len = match base { "points" | "eigen" => n, "coeffs" => u.len(), "calculus" if get("op") == "integral" => u.len() + 1, "calculus" if get("op") == "derivative" => u.len(), "algebra" => get("out_len").parse().unwrap(), "roots" => deg.max(1), _ => 1 };
                     let [mut y, mut z, mut w] = buffers::<$t>(0.0, len, n, deg);
                     perturb(probe, base, <$t>::NAN, &mut n, (&mut u, &mut v, &mut y, &mut z));
@@ -336,6 +508,8 @@ macro_rules! replay {
                                 if expected.is_err() { if probe == 0 { errors += 1; } else { probe_errors += 1; } }
                                 let pairs = [(&y[..], &wanted.1[..]), (&z[..], &wanted.2[..]), (&w[..], &wanted.3[..]), (&u[..], &wanted.0[..])];
                                 if !result_matches(&expected, (status, count), stringify!($d ret) == "roots", routine, pairs) { failures.push(format!("{at}: status {status}, count {count}, expected {expected:?}; value bits checked")); }
+                                // Route O: the C output against the stored O column and bound.
+                                if probe == 0 && status == 0 && expected.is_ok() { let (yo, zo): (Vec<f64>, Vec<f64>) = (y.iter().map(|v| v.to_f64()).collect(), z.iter().map(|v| v.to_f64()).collect()); let got = if stringify!($d ret) == "roots" { yo.get(..count.min(yo.len())).unwrap_or(&[]) } else { &yo[..] }; failures.extend(RouteO { base, routine, rows: &rows, columns: &columns, fields: &fields, y: got, z: &zo, count, eps: f64::from(<$t>::EPSILON) }.check().into_iter().map(|m| format!("{file} row {}: {m}", line + 1))); *oracle.entry(routine).or_insert(0) += 1; }
                                 if probe == 0 { calls += 1; *coverage.entry(routine).or_insert(0) += 1; } else { probe_calls += 1; }
                             }
                         }};
@@ -362,6 +536,8 @@ macro_rules! replay {
             }
             }
             println!("{}: {:.3} seconds", stringify!($test), started.elapsed().as_secs_f64());
+            // Every one of the 19 routines has at least one direct route O check.
+            assert_eq!(oracle.len(), 19, "route O coverage: {oracle:?}");
             finish(started, &failures, &coverage, probes.len());
         }
     };

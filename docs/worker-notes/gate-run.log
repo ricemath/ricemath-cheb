@@ -1782,3 +1782,46 @@ ok test_workflow_uses_maturin
     Checking ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
     Checking pyo3-ffi v0.30.1
     Checking pyo3 v0.30.1
+    Checking pyrmathcheb-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.77s
+    Finished `release` profile [optimized] target(s) in 0.01s
+ok test_classes_match
+ok test_status_mapping
+ok test_unknown_status
+pyo3 errors: 3 tests passed
+ok test_names
+ok test_signatures
+ok test_forms
+ok test_failing_inputs
+ok test_callback_error
+ok test_same_results
+ok test_buffers
+ok test_no_unsafe_no_numpy
+ok test_stubs
+pyo3 parity: 9 tests passed in 0.02 s
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine, 2 justified message(s); 35 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 35 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 35 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4456 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.01s
+warning: doc_cache_create: unusable help text found in file 'ricemath_cheb_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg>install_package at line 49 column 5
+    test_pkg at line 6 column 9
+

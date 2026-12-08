@@ -1840,3 +1840,106 @@ All matched files use Prettier code style!
 
 == Excel: custom functions under Node over the wasm module
 TAP version 13
+# Subtest: Given JSDoc, when checked, then 32 scalar and matrix functions match
+ok 1 - Given JSDoc, when checked, then 32 scalar and matrix functions match
+  ---
+  duration_ms: 74.913707
+  type: 'test'
+  ...
+# Subtest: Given changed param text, when checked, then drift names the function without writing
+ok 2 - Given changed param text, when checked, then drift names the function without writing
+  ---
+  duration_ms: 129.462866
+  type: 'test'
+  ...
+# Subtest: Given missing descriptions, when generated, then the function is named
+ok 3 - Given missing descriptions, when generated, then the function is named
+  ---
+  duration_ms: 171.955126
+  type: 'test'
+  ...
+# Subtest: Given manifest errors, when checked, then namespace, resources and XML fail
+ok 4 - Given manifest errors, when checked, then namespace, resources and XML fail
+  ---
+  duration_ms: 420.060658
+  type: 'test'
+  ...
+# Subtest: Given runtime map, when loaded, then every metadata id has one function
+ok 5 - Given runtime map, when loaded, then every metadata id has one function
+  ---
+  duration_ms: 25.636109
+  type: 'test'
+  ...
+# Subtest: engine requires setEngine
+ok 6 - engine requires setEngine
+  ---
+  duration_ms: 1.97085
+  type: 'test'
+  ...
+# Subtest: algebra columns equal wrapper bits, including short and long products
+ok 7 - algebra columns equal wrapper bits, including short and long products
+  ---
+  duration_ms: 4.109188
+  type: 'test'
+  ...
+# Subtest: invalid inputs name the input and lengths are checked
+ok 8 - invalid inputs name the input and lengths are checked
+  ---
+  duration_ms: 1.597604
+  type: 'test'
+  ...
+# Subtest: constant and maximum length results equal wrapper bits
+ok 9 - constant and maximum length results equal wrapper bits
+  ---
+  duration_ms: 103.295587
+  type: 'test'
+  ...
+# Subtest: error mapping and custom factory preserve other exceptions
+ok 10 - error mapping and custom factory preserve other exceptions
+  ---
+  duration_ms: 1.169268
+  type: 'test'
+  ...
+# Subtest: Given an unbound wrapper member, coverage fails and names it
+ok 11 - Given an unbound wrapper member, coverage fails and names it
+  ---
+  duration_ms: 4.779692
+  type: 'test'
+  ...
+# Subtest: Given absent fields and signed zero bits, decoding preserves their meaning
+ok 12 - Given absent fields and signed zero bits, decoding preserves their meaning
+  ---
+  duration_ms: 2.682044
+  type: 'test'
+  ...
+# Excel replay: 2486 f64 R lines; 54 callback lines unbound
+# Subtest: Given native results, every f64 member has a binding and every bound R line has equal bits or an Excel error
+ok 13 - Given native results, every f64 member has a binding and every bound R line has equal bits or an Excel error
+  ---
+  duration_ms: 1470.355904
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1746.666644
+
+== Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+   Compiling ricemath-cheb-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/capi)
+    Finished `release` profile [optimized] target(s) in 5.39s
+
+== XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/excel-xll/src/xll.c.
+78499 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/excel-xll/tests/harness.c.

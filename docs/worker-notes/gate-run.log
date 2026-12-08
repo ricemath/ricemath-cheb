@@ -1735,3 +1735,50 @@ Result: PASS
 📡 Using build options features, bindings from pyproject.toml
 📦 Including files matching "pyrmathcheb/_lib/*"
 📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathcheb-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-run/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-run/../wheel-venv
+ok test_backend_is_pyo3_when_required
+ok test_c_status_keeps_argument_position
+ok test_every_function_covered
+ok test_fixture_rows_replay
+ok test_reference_environment_is_required
+package: /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-venv/lib/python3.14/site-packages/pyrmathcheb/__init__.py
+backend: pyrmathcheb._native_pyo3
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-run/../wheel-venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-venv, got /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/wheel-run/../wheel-venv
+overhead: pyo3 eval_series 4 coefficients: 2.03 us
+overhead: ctypes eval_series 4 coefficients: 11.43 us
+overhead: pyo3 eval_series 1000 coefficients: 38.82 us
+overhead: ctypes eval_series 1000 coefficients: 194.51 us
+ok test_call_overhead
+ok test_docs_describe_compiled_module
+ok test_fallback_to_ctypes
+ok test_installed_wheel_uses_pyo3
+ok test_same_signatures_and_errors
+ok test_wheel_holds_both_layers
+ok test_workflow_uses_maturin
+
+== Python: pyo3 package (python/pyo3): outside the root workspace, fmt, build, clippy, error class tests
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-build-config v0.30.1
+   Compiling libc v0.2.191
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling libm v0.2.16
+   Compiling pyo3 v0.30.1
+   Compiling once_cell v1.21.4
+   Compiling ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+   Compiling pyo3-macros v0.30.1
+   Compiling pyrmathcheb-pyo3 v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 18.16s
+    Checking libc v0.2.191
+    Checking libm v0.2.16
+    Checking once_cell v1.21.4
+    Checking ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+    Checking pyo3-ffi v0.30.1
+    Checking pyo3 v0.30.1

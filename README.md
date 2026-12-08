@@ -1,10 +1,51 @@
-# ricemath-cheb: Chebyshev series and interpolation for f32 and f64
+# ricemath-cheb
 
-Compute Chebyshev points, Chebyshev coefficients from function values, Clenshaw evaluation, barycentric
-interpolation, adaptive function approximation, derivatives, integrals, series sum and product, and real roots
-(colleague matrix, Good 1961) of a Chebyshev series, in Rust. It is `no_std`, allocates nothing and gives the same bits on every platform (all transcendental math goes through `libm`).
+This crate calculates with Chebyshev series and Chebyshev interpolation in Rust. It is for engineers and
+scientists who approximate a smooth function on an interval. It gives Chebyshev points, coefficients from
+function values, Clenshaw evaluation, barycentric interpolation, adaptive approximation, derivatives,
+integrals, series sum and product, and real roots. The roots come from the colleague matrix (Good 1961).
 
-## What you can compute
+- `no_std` (turn off the default `std` feature).
+- No allocation.
+- No `unsafe` code.
+- Every function takes `f32` or `f64`.
+- The same bits on every platform: all transcendental math goes through `libm`.
+
+## Install
+
+```sh
+cargo add ricemath-cheb
+```
+
+Or add this line to `Cargo.toml`:
+
+```toml
+[dependencies]
+ricemath-cheb = "0.1"
+```
+
+For `no_std`, use `ricemath-cheb = { version = "0.1", default-features = false }`.
+The library name is `ricemath_cheb`.
+
+## Example
+
+Approximate a function, evaluate it and integrate it:
+
+```rust
+use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
+// Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
+let iv = Interval::new(0.0_f64, 2.0)?;
+let mut coeffs = [0.0_f64; 33];
+let mut work = [0.0_f64; 33];
+let len = from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work)?;
+let series = coeffs.get(..len).ok_or("length")?;
+let y = eval_series_on(iv, series, 1.5)?; // 2.25
+let area = definite_integral(iv, series)?; // 8/3
+assert!((y - 2.25).abs() < 1e-12);
+assert!((area - 8.0 / 3.0).abs() < 1e-12);
+```
+
+## What you can calculate
 
 - [Chebyshev points of the first and second kind](docs/guide/chebyshev-points.md)
 - [Chebyshev coefficients from function values, and back](docs/guide/chebyshev-coefficients-from-values.md)
@@ -14,41 +55,6 @@ interpolation, adaptive function approximation, derivatives, integrals, series s
 - [Derivative and integral of a series](docs/guide/derivative-and-integral-of-series.md)
 - [Add and multiply series](docs/guide/add-and-multiply-series.md)
 - [Find real roots of a series](docs/guide/real-roots-of-series.md)
-
-## Install
-
-```toml
-[dependencies]
-ricemath-cheb = "0.1"
-```
-
-The crate is not on crates.io yet (`publish = false` in `Cargo.toml`). Until then use a path or git dependency.
-The library name is `ricemath_cheb`.
-
-### Approximate a function, evaluate it and integrate it
-
-```rust
-use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
-// Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
-let iv = Interval::new(0.0_f64, 2.0).unwrap();
-let mut coeffs = [0.0_f64; 33];
-let mut work = [0.0_f64; 33];
-let len = from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work).unwrap();
-let y = eval_series_on(iv, &coeffs[..len], 1.5).unwrap(); // 2.25
-let area = definite_integral(iv, &coeffs[..len]).unwrap(); // 8/3
-assert!((y - 2.25).abs() < 1e-12);
-assert!((area - 8.0 / 3.0).abs() < 1e-12);
-```
-
-### Find the real roots of a series
-
-```rust
-use ricemath_cheb::{Interval, roots};
-// The series 0.25 T_0 + 1.0 T_1 on [-1, 1] is 0.25 + x. Its root is -0.25.
-let mut out = [0.0_f64; 1];
-let mut work = [0.0_f64; 3];
-let count = roots(Interval::unit(), &[0.25, 1.0], &mut out, &mut work).unwrap();
-```
 
 ## Function index
 
@@ -80,41 +86,68 @@ A series is a slice of Chebyshev coefficients `c_0..c_{N-1}`. On `[a, b]` it is
 | `hessenberg_eigenvalues` | writes n real and n imaginary parts (unit of h) | `h` (n*n entries, matrix unit, destroyed), `n`, `re`, `im` | Eigenvalues of an upper Hessenberg matrix (Francis QR). |
 | `roots` | count of real roots found; roots in interval coordinates | `interval`, `coeffs`, `out` (>= degree), `work` (>= d*d + 2*d) | Real roots in the interval by the colleague matrix. No promise for a double root. |
 
-## Errors and input rules
+## Errors and number types
 
 Every function returns `Result<_, Error>`. The `Error` enum is `#[non_exhaustive]`:
 
-- `InvalidInput { name, reason }`: NaN, infinite, or out of domain (for example `tol` not in (0, 1)), or `f` returned a value that is not finite.
-- `TooLarge { name, value, max }`: a length is above `MAX_LEN` (4097) or an order above `MAX_ORDER` (256).
-- `LengthMismatch { name, expected, found }`: a slice length does not match the others.
+- `InvalidInput { name, reason }`: an input is NaN, infinite or out of domain (for example `tol` not in (0, 1)), or `f` returned a value that is not finite.
+- `TooLarge { name, value, max }`: a length is above `MAX_LEN` (4097), or an order is above `MAX_ORDER` (256).
+- `LengthMismatch { name, expected, found }`: a slice length does not match the other lengths.
 - `SliceTooShort { name, needed, found }`: an output or work slice is too short.
 - `EmptySlice { name }`: a slice has length 0.
 - `NoConvergence { reason }`: an iteration did not stop within its limit.
 
-Use `f32` or `f64` for every function; the type comes from the arguments. The crate is `no_std` when you
-turn off the default feature: `ricemath-cheb = { version = "0.1", default-features = false }`. It allocates nothing in either mode.
+Use `f32` or `f64` for every function. The type comes from the arguments.
+The crate allocates nothing, with or without the `std` feature.
 
 ## Accuracy and validation
 
 `docs/validation-report.json` holds 42 entries (21 routines, each in `f64` and `f32`) and 3047 fixture rows.
-Each row compares the result with an mpmath value at 60 digits (route O). The report gives the largest error
-divided by its fixture bound. A value of at most 1 passes; the largest value is 0.6723. Other routes are a second
-exact calculation (sympy) and numpy in `float64`. These are measured fixture results, not error guarantees for all inputs.
-Ranges per routine are in `spec/*.yaml`.
+Each row compares the result with an mpmath value at 60 digits (route O).
+The report gives the largest error divided by its fixture bound. A value of at most 1 passes.
+The largest value is 0.6723. Other routes are a second exact calculation (sympy) and numpy in `float64`.
+These are measured fixture results. They are not error guarantees for all inputs.
+The ranges for each routine are in `spec/*.yaml`.
 
 ## Other languages
 
-- [Excel XLL](docs/excel-xll.md)
-- `matlab/`: MATLAB and Octave functions through the C library; see [docs/matlab.md](docs/matlab.md). Not published.
-- `capi/`: C library with every routine in `f64` and `f32`; see [docs/c-api.md](docs/c-api.md). Not published.
-- `wasm/`: WebAssembly module with JavaScript glue; see [docs/wasm.md](docs/wasm.md). Not published.
-- `perl/`: Perl binding with FFI::Platypus; see [docs/perl.md](docs/perl.md). Not on CPAN.
+### Python
 
-A pure Go port of every function is in `go/` (package `cheb`, standard library only, `float32` and `float64`); see [docs/go.md](docs/go.md).
+The repository of this crate also contains a binding over the C library for Python. The package `pyrmcheb` calls the C library with ctypes, and its platform wheels hold that library. Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
-## Citations
+### C
 
-The specs in `spec/` cite these sources. The read state is as the specs record it: `none` means the authors did not read the source.
+The repository of this crate also contains a C library over the Rust crate, with every routine in `f64` and `f32`. Status: complete, not yet published. See [docs/c-api.md](docs/c-api.md).
+
+### WebAssembly and JavaScript
+
+The repository of this crate also contains a WebAssembly module with a JavaScript wrapper. Each result has the bits of the Rust result, and callbacks are plain JavaScript functions. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+
+### Go
+
+The repository of this crate also contains a complete port for Go (package `cheb`, standard library only, `float32` and `float64`). Status: complete, not yet published. See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a binding over the C library for Perl (`Math::RiceMath::Cheb`, with FFI::Platypus). Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains an Office add-in for Excel. Status: complete, not yet published. See the folder [excel/][excel-folder].
+
+[excel-folder]: excel/
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for Excel as an XLL add-in (64-bit Excel for Windows only). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave (`ricemath.cheb`, one MEX gateway). Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
+
+## Citations and licence
+
+The specs in `spec/` cite these sources. The read state is as the specs record it. `none` means that the authors did not read the source.
 
 - Clenshaw 1955, A note on the summation of Chebyshev series (read: none).
 - Good 1961, The colleague matrix (read: none).
@@ -139,4 +172,4 @@ See [docs/python.md](docs/python.md) for setup, the API, threads, and a checked 
 
 ## Licence
 
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check the crate.
+The licence is MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check the crate.

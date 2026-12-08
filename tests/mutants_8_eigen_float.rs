@@ -143,7 +143,8 @@ fn f32_rounding_matches_the_ieee_cast_on_a_seeded_sweep() {
         let r = next(&mut s);
         // Exponent fields 860 to 1163 cover zero, subnormal, normal and overflow results.
         let exponent = 860 + (r >> 52) % 304;
-        let bits = (r & 0x8000_0000_0000_0000) | (exponent << 52) | (next(&mut s) & 0x000f_ffff_ffff_ffff);
+        let bits =
+            (r & 0x8000_0000_0000_0000) | (exponent << 52) | (next(&mut s) & 0x000f_ffff_ffff_ffff);
         let v = f64::from_bits(bits);
         assert_eq!(to_f32(v).to_bits(), (v as f32).to_bits(), "{bits:#x}");
     }
@@ -218,7 +219,13 @@ fn non_finite_matrix_is_rejected() {
 fn linear_roots(c0: f64, c1: f64) -> (usize, f64) {
     let mut out = [f64::NAN; 1];
     let mut work = [0.0; 3];
-    let count = roots(Interval::new(-1.0, 1.0).unwrap(), &[c0, c1], &mut out, &mut work).unwrap();
+    let count = roots(
+        Interval::new(-1.0, 1.0).unwrap(),
+        &[c0, c1],
+        &mut out,
+        &mut work,
+    )
+    .unwrap();
     (count, out[0])
 }
 

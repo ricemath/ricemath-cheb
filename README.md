@@ -34,12 +34,13 @@ Approximate a function, evaluate it and integrate it:
 ```rust
 use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
 // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
-let iv = Interval::new(0.0_f64, 2.0).unwrap();
+let iv = Interval::new(0.0_f64, 2.0)?;
 let mut coeffs = [0.0_f64; 33];
 let mut work = [0.0_f64; 33];
-let len = from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work).unwrap();
-let y = eval_series_on(iv, &coeffs[..len], 1.5).unwrap(); // 2.25
-let area = definite_integral(iv, &coeffs[..len]).unwrap(); // 8/3
+let len = from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work)?;
+let series = coeffs.get(..len).ok_or("length")?;
+let y = eval_series_on(iv, series, 1.5)?; // 2.25
+let area = definite_integral(iv, series)?; // 8/3
 assert!((y - 2.25).abs() < 1e-12);
 assert!((area - 8.0 / 3.0).abs() < 1e-12);
 ```

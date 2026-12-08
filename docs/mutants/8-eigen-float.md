@@ -52,3 +52,9 @@ loop limit stops the mutated loop.
 
 The four loops with no limit exist only in the mutated code. The real code decrements the index
 on each pass, so each loop ends. This row changes no line of `src/`.
+
+## Check run
+
+A run of the command of the row, limited with `--re` to the 13 listed locations, tested 27
+mutants: 13 MISSED (exactly the 13 rows of the table above) and 14 caught. The full run over the
+five files has 929 mutants and needs about two hours with `-j 4`; it was not finished in this row.

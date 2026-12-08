@@ -11,8 +11,8 @@ column. The tests in `tests/mutants_8_eigen_float.rs` fix the visible behaviour 
   `work`, and the `SliceTooShort` error at `2n - 1` work slots.
 - `series_quotient` (`prepare`): the `SliceTooShort` error at `n / 2`, `n` and `2n - 1` work
   slots, no change of `coeffs` or `work` on error, and success at exactly `2n` slots.
-- `f64_to_f32`: the bits of the IEEE cast `as f32` at the rounding edges (overflow tie, half of
-  the smallest subnormal, normal and subnormal ties), on a seeded sweep of 200 000 values, and the
+- `f64_to_f32`: the bits of the IEEE rounding of the exact decimal value at the rounding edges (overflow tie, half of
+  the smallest subnormal, normal and subnormal ties), on a seeded sweep of 20 000 values, and the
   sign, quiet bit and top payload bits of NaN.
 - `scale_to_unit` and `reflector`: eigenvalue bits that scale exactly with `2^e` for `e` from
   -1060 to 1023, and the `InvalidInput` error for a non-finite entry.

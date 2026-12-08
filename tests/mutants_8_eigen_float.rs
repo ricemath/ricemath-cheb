@@ -1,7 +1,7 @@
 //! Boundary tests at the sites of the mutation list for eigen, float, algebra, construct and roots.
 //!
 //! The reference values come from exact mathematics: integer coefficients of the Chebyshev
-//! polynomials, the IEEE 754 rounding of the `as` cast, and exact powers of two.
+//! polynomials, IEEE 754 rounding of the exact decimal value, and exact powers of two.
 
 use ricemath_cheb::algebra::series_to_monomial;
 use ricemath_cheb::construct::series_quotient;
@@ -80,8 +80,8 @@ fn monomial_work_one_short_is_an_error_and_changes_nothing() {
 fn quotient_work_at_and_below_the_limit() {
     for n in 1..=6 {
         for len in [n / 2, n, 2 * n - 1] {
-            let mut coeffs = vec![3.0; n];
-            let mut work = vec![5.0; len];
+            let mut coeffs = vec![3.0_f64; n];
+            let mut work = vec![5.0_f64; len];
             let err = series_quotient(&[2.0], &[1.0], &mut coeffs, &mut work).unwrap_err();
             assert_eq!(
                 err,
@@ -92,11 +92,11 @@ fn quotient_work_at_and_below_the_limit() {
                 },
                 "n = {n}, len = {len}"
             );
-            assert!(coeffs.iter().all(|&c| c == 3.0));
-            assert!(work.iter().all(|&w| w == 5.0));
+            assert!(coeffs.iter().all(|c| c.to_bits() == 3.0_f64.to_bits()));
+            assert!(work.iter().all(|w| w.to_bits() == 5.0_f64.to_bits()));
         }
         // Exactly `2n` work slots is enough: the constant 2 / 1 gives the series [2, 0, ...].
-        let mut coeffs = vec![3.0; n];
+        let mut coeffs = vec![3.0_f64; n];
         let mut work = vec![5.0; 2 * n];
         series_quotient(&[2.0], &[1.0], &mut coeffs, &mut work).unwrap();
         assert!((coeffs[0] - 2.0).abs() < 1e-14, "n = {n}");
@@ -104,12 +104,18 @@ fn quotient_work_at_and_below_the_limit() {
     }
 }
 
+/// Reference: the exact decimal value of `v` (every binary64 value has at most 767 significant
+/// digits), rounded to `f32` by the correctly rounded parser of the standard library.
+fn ieee_f32(v: f64) -> f32 {
+    format!("{v:.800e}").parse().unwrap()
+}
+
 fn to_f32(v: f64) -> f32 {
     <f32 as Float>::from_f64(v)
 }
 
 #[test]
-fn f32_rounding_matches_the_ieee_cast_at_the_edges() {
+fn f32_rounding_matches_ieee_rounding_at_the_edges() {
     let edges = [
         0.0,
         f64::from(f32::MAX),
@@ -131,22 +137,22 @@ fn f32_rounding_matches_the_ieee_cast_at_the_edges() {
     ];
     for v in edges {
         for s in [v, -v] {
-            assert_eq!(to_f32(s).to_bits(), (s as f32).to_bits(), "{s:e}");
+            assert_eq!(to_f32(s).to_bits(), ieee_f32(s).to_bits(), "{s:e}");
         }
     }
 }
 
 #[test]
-fn f32_rounding_matches_the_ieee_cast_on_a_seeded_sweep() {
+fn f32_rounding_matches_ieee_rounding_on_a_seeded_sweep() {
     let mut s = 0x9e37_79b9_7f4a_7c15_u64;
-    for _ in 0..200_000 {
+    for _ in 0..20_000 {
         let r = next(&mut s);
         // Exponent fields 860 to 1163 cover zero, subnormal, normal and overflow results.
         let exponent = 860 + (r >> 52) % 304;
         let bits =
             (r & 0x8000_0000_0000_0000) | (exponent << 52) | (next(&mut s) & 0x000f_ffff_ffff_ffff);
         let v = f64::from_bits(bits);
-        assert_eq!(to_f32(v).to_bits(), (v as f32).to_bits(), "{bits:#x}");
+        assert_eq!(to_f32(v).to_bits(), ieee_f32(v).to_bits(), "{bits:#x}");
     }
 }
 

@@ -1,11 +1,13 @@
 name: wheels
 
+# It builds the pyrmathcheb wheels and publishes them to PyPI on a py-v* tag.
 # Builds the pyrmathcheb platform wheels with maturin: the pyo3 module pyrmathcheb._native_pyo3 (abi3,
 # Python 3.11 and later) and the ctypes layer with the C library of capi/ in pyrmathcheb/_lib/.
-# It only uploads the wheels as a workflow artifact. There is no publish step and no secret.
+# The build jobs upload the wheels as workflow artifacts. The publish job uses PyPI trusted publishing
+# (OIDC, id-token: write only in that job): no token and no secret.
 on:
   push:
-    tags: ["v*"]
+    tags: ["py-v*"]
   workflow_dispatch:
 
 permissions:

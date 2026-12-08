@@ -397,13 +397,13 @@ def test_c_status_keeps_argument_position() -> None:
 
 
 def test_backend_is_pyo3_when_required() -> None:
-    """Given PYRMCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module does the calls.
+    """Given PYRMATHCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module does the calls.
 
     Scenario 'pyo3 replay has equal bits' of python/tests/features/pyo3_replay.feature: with this
     variable, test_fixture_rows_replay compares the pyo3 results, f64 and f32, bit for bit.
     """
     backend = vars(rc)["_BACKEND_NAME"]
-    if os.environ.get("PYRMCHEB_REQUIRE_PYO3") == "1":
+    if os.environ.get("PYRMATHCHEB_REQUIRE_PYO3") == "1":
         assert backend == "pyrmathcheb._native_pyo3", f"backend in use: {backend}"
         native = vars(rc)["_BACKEND"]
         for name in FUNCTIONS:

@@ -4,7 +4,7 @@
 Scenarios of python/tests/features/pyo3_parity.feature and the scenario 'no unsafe and no numpy
 crate' of python/tests/features/pyo3_package.feature. Run with the standard library only:
 
-    PYRMCHEB_PYO3_MODULE=target/pyo3/debug/lib_native_pyo3.so \
+    PYRMATHCHEB_PYO3_MODULE=target/pyo3/debug/lib_native_pyo3.so \
     RICEMATH_CHEB_LIB=target/release/libricemath_cheb_capi.so \
     PYTHONPATH=python python3 python/tests/test_pyo3_parity.py
 """

@@ -3,7 +3,7 @@
 
 Scenarios of python/tests/features/pyo3_errors.feature. Run with the standard library only:
 
-    PYRMCHEB_PYO3_MODULE=target/pyo3/debug/lib_native_pyo3.so \
+    PYRMATHCHEB_PYO3_MODULE=target/pyo3/debug/lib_native_pyo3.so \
     RICEMATH_CHEB_LIB=target/release/libricemath_cheb_capi.so \
     PYTHONPATH=python python3 python/tests/test_pyo3_errors.py
 """
@@ -38,7 +38,7 @@ FIELDS = (
 
 def load_native():
     """Load the built extension under its package name."""
-    path = os.environ["PYRMCHEB_PYO3_MODULE"]
+    path = os.environ["PYRMATHCHEB_PYO3_MODULE"]
     name = "pyrmathcheb._native_pyo3"
     loader = importlib.machinery.ExtensionFileLoader(name, path)
     spec = importlib.util.spec_from_file_location(name, path, loader=loader)

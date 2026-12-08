@@ -1,0 +1,3 @@
+CHEB-REFACTORY-14: worker notes, gate green verification
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

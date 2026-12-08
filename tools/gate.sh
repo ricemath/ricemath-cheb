@@ -44,6 +44,9 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflows
 
+step "PyPI publish job in wheels.yml"
+node .github/workflows/gate-prerequisites.mjs --check-wheels .github/workflows/wheels.yml
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY'
 import json

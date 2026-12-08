@@ -110,7 +110,7 @@ def test_wheel_holds_both_layers() -> None:
 
 
 def test_workflow_uses_maturin() -> None:
-    """Scenario 'workflow builds with maturin and does not publish'."""
+    """Scenario 'workflow builds with maturin and publishes only by trusted publishing'."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text()
     assert "PyO3/maturin-action@" in text
     assert "cibuildwheel" not in text
@@ -123,8 +123,11 @@ def test_workflow_uses_maturin() -> None:
     ):
         assert f"{{ os: {os_name}, arch: {arch}" in text, (os_name, arch)
     lowered = text.lower()
-    for word in ("secrets.", "publish:", "upload --", "twine", "pypi_token", "maturin publish"):
+    for word in ("secrets.", "upload --", "twine", "pypi_token", "maturin publish"):
         assert word not in lowered, word
+    # The publish job is the only publisher: PyPI trusted publishing, no token.
+    assert "  publish:\n" in text
+    assert "pypa/gh-action-pypi-publish@" in text
     assert "command: build" in text
 
 

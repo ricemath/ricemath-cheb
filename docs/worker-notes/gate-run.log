@@ -1123,3 +1123,361 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 == cargo test --no-default-features (no_std mode on the host)
    Compiling ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.99s
+     Running unittests src/lib.rs (target/debug/build/ricemath-cheb/0c4f6a5340bda3af/out/ricemath_cheb-0c4f6a5340bda3af)
+
+running 23 tests
+test eigen::tests::band_norm_and_unreduced_boundary ... ok
+test clenshaw::tests::values_and_errors ... ok
+test eigen::tests::deflation_at_epsilon_and_cached_norm ... ok
+test eigen::tests::exceptional_shifts_use_both_subdiagonals ... ok
+test eigen::tests::pair_sort_and_checked_access ... ok
+test eigen::tests::qr_step_on_a_block_after_a_split ... ok
+test eigen::tests::qr_budget_allows_deflation_after_the_last_step ... ok
+test eigen::tests::qr_step_preserves_similarity_and_clears_bulges ... ok
+test eigen::tests::repeated_shift_reverses_a_jordan_chain ... ok
+test eigen::tests::stable_quadratic_selects_the_large_root ... ok
+test eigen::tests::unreduced_split_below_the_first_row ... ok
+test error::tests::checked_access ... ok
+test error::tests::checks ... ok
+test float::tests::conversions_flags_and_order ... ok
+test float::tests::libm_functions_are_used ... ok
+test interval::tests::maps_and_checks ... ok
+test points::tests::small_sets_and_errors ... ok
+test roots::tests::insertion_shifts_suffix_and_preserves_equal_bits ... ok
+test roots::tests::newton_keeps_only_in_range_improvements ... ok
+test eigen::tests::scale_powers_and_boundaries ... ok
+test roots::tests::value_and_derivative_match_expanded_polynomial ... ok
+test tests::version_is_set ... ok
+test transform::tests::one_point_and_errors ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/adaptive.rs (target/debug/build/ricemath-cheb/62fd0e56e81126c2/out/adaptive-62fd0e56e81126c2)
+
+running 7 tests
+test input_checks_precede_sampling_and_writes ... ok
+test nonfinite_samples_name_f ... ok
+test no_convergence_keeps_last_transform_and_unused_tail ... ok
+test zero_function_stops_after_two_sizes_and_clears_whole_tail ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/algebra.rs (target/debug/build/ricemath-cheb/2f9dc3fd45ebe305/out/algebra-2f9dc3fd45ebe305)
+
+running 4 tests
+test product_matches_the_product_of_the_values ... ok
+test series_add_replays_the_fixtures ... ok
+test series_multiply_replays_the_fixtures ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+     Running tests/bary_derivative.rs (target/debug/build/ricemath-cheb/816492b22d5066eb/out/bary_derivative-816492b22d5066eb)
+
+running 3 tests
+test oracle_and_numpy_f64 ... ok
+test oracle_and_numpy_f32 ... ok
+test polynomial_symmetry_and_constants ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/barycentric.rs (target/debug/build/ricemath-cheb/14dd8e698be09ae0/out/barycentric-14dd8e698be09ae0)
+
+running 4 tests
+test input_checks_precede_evaluation ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+     Running tests/calculus.rs (target/debug/build/ricemath-cheb/5478509f94011b53/out/calculus-5478509f94011b53)
+
+running 6 tests
+test integral_identities ... ok
+test input_boundaries_f64 ... ok
+test input_boundaries_f32 ... ok
+test replay_f32 ... ok
+test replay_f64 ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+     Running tests/calculus2.rs (target/debug/build/ricemath-cheb/bae88c956bcfd717/out/calculus2-bae88c956bcfd717)
+
+running 1 test
+test generated_and_input_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/clenshaw.rs (target/debug/build/ricemath-cheb/16155757450e57a1/out/clenshaw-16155757450e57a1)
+
+running 4 tests
+test unit_series_is_the_cosine_of_n_times_the_angle ... ok
+test eval_series_replays_the_fixtures_on_the_unit_interval ... ok
+test eval_series_on_replays_the_fixtures ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/construct.rs (target/debug/build/ricemath-cheb/ffb05bb1e50d3684/out/construct-ffb05bb1e50d3684)
+
+running 7 tests
+test length_checks_precede_sampling ... ok
+test nonfinite_sample_stops_before_transform ... ok
+test mapped_points_and_extra_work ... ok
+test polynomial_tail_and_call_count ... ok
+test replay_f64 ... ok
+test replay_f32 ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-cheb/f4482fab1e83f536/out/doc_examples-f4482fab1e83f536)
+
+running 10 tests
+second-kind p(0.5) = 0.49999999999999994; first-kind p(0.5) = 0.49999999999999994
+coeffs = [0.5, -0.0, 0.5]; values = [1.0, 0.0, 1.0]
+first x = [-0.8660254037844386, 0.0, 0.8660254037844386]; second x = [-1.0, 0.0, 1.0]; t = [0.0, 2.0, 4.0]
+test add_and_multiply_series_block_1 ... ok
+p(3) = 0.5
+test barycentric_interpolation_block_1 ... ok
+test chebyshev_coefficients_from_values_block_1 ... ok
+test chebyshev_points_block_1 ... ok
+test approximate_function_adaptive_block_1 ... ok
+test derivative_and_integral_of_series_block_1 ... ok
+test evaluate_chebyshev_series_clenshaw_block_1 ... ok
+test real_roots_of_series_block_1 ... ok
+test guide_blocks_match_test_bodies ... ok
+test links_resolve_and_index_maps_every_page ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/eigen.rs (target/debug/build/ricemath-cheb/1ab815729e8b8f1f/out/eigen-1ab815729e8b8f1f)
+
+running 2 tests
+test hessenberg_eigenvalues_replays_the_fixtures ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/extrema.rs (target/debug/build/ricemath-cheb/d596ab581e978491/out/extrema-d596ab581e978491)
+
+running 2 tests
+test constant_and_ties ... ok
+test oracle_and_properties ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/fixtures.rs (target/debug/build/ricemath-cheb/b2832e9e9921e706/out/fixtures-b2832e9e9921e706)
+
+running 4 tests
+test every_adaptive_file_has_a_polynomial_a_slow_case_and_errors ... ok
+test tolerance_factors_have_their_floors ... ok
+test both_files_of_each_pair_hold_the_plan ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+     Running tests/fn_docs.rs (target/debug/build/ricemath-cheb/790e20b1f2a6021c/out/fn_docs-790e20b1f2a6021c)
+
+running 2 tests
+function docs: ok
+test public_function_docs_reject_missing_sections ... ok
+test public_function_docs_pass_on_crate ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/monomial.rs (target/debug/build/ricemath-cheb/d5e942f51a040737/out/monomial-d5e942f51a040737)
+
+running 1 test
+test rational_numpy_properties_and_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_1_eigen.rs (target/debug/build/ricemath-cheb/40e316f729fec8d1/out/mutants_1_eigen-40e316f729fec8d1)
+
+running 6 tests
+test finite_band_checks_every_row_and_ignores_strict_lower ... ok
+test cyclic_permutation_requires_exceptional_shifts ... ok
+test separated_complex_blocks_clear_the_correct_subdiagonal ... ok
+test tiny_splits_are_cleared_after_single_and_pair_deflation ... ok
+test qr_iteration_limit_reports_stagnation_in_a_tiny_block ... ok
+test maximum_order_is_accepted ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/mutants_2_roots.rs (target/debug/build/ricemath-cheb/228f068d143b3e05/out/mutants_2_roots-228f068d143b3e05)
+
+running 3 tests
+test linear_roots_at_tolerance_and_beyond ... ok
+test maximum_degree_reaches_output_check ... ok
+test cubic_roots_are_polished_before_mapping ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_3_roots_eigen.rs (target/debug/build/ricemath-cheb/0252cd2bbefa0576/out/mutants_3_roots_eigen-0252cd2bbefa0576)
+
+running 7 tests
+test extrema_degree_and_scale_boundaries ... ok
+test linear_extrema_leave_work_unchanged ... ok
+test extrema_keep_the_first_signed_zero_coordinate ... ok
+test monomial_workspace_is_checked_before_writes ... ok
+test odd_node_centres_have_positive_zero_bits ... ok
+test quotient_checks_workspace_and_overflow ... ok
+test transforms_keep_exact_zero_modes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_calculus.rs (target/debug/build/ricemath-cheb/59ec82fa6982e3d0/out/mutants_4_calculus-59ec82fa6982e3d0)
+
+running 1 test
+test four_point_weights_keep_the_rounded_cubic_rule ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_5_eigen_float.rs (target/debug/build/ricemath-cheb/0651aa2a787d92cd/out/mutants_5_eigen_float-0651aa2a787d92cd)
+
+running 2 tests
+test maximum_on_tie_takes_stationary_point_below_a ... ok
+test minimum_on_tie_takes_stationary_point_below_a ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_float_algebra.rs (target/debug/build/ricemath-cheb/25c12e1687e4ed98/out/mutants_6_float_algebra-25c12e1687e4ed98)
+
+running 4 tests
+test monomial_of_short_series ... ok
+test sign_bit_with_largest_magnitudes ... ok
+test nan_with_full_payload_keeps_sign_and_quiet_bit ... ok
+test significand_with_all_fraction_bits_set ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_eigen_float.rs (target/debug/build/ricemath-cheb/406c10ef5b4c63a3/out/mutants_7_eigen_float-406c10ef5b4c63a3)
+
+running 3 tests
+test linear_root_f32_and_signed_zero ... ok
+test scaling_by_powers_of_two_is_exact_at_the_ends_of_the_range ... ok
+test linear_root_is_the_correctly_rounded_quotient ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/mutants_8_eigen_float.rs (target/debug/build/ricemath-cheb/65508b70ddd6cf3b/out/mutants_8_eigen_float-65508b70ddd6cf3b)
+
+running 10 tests
+test f32_nan_keeps_sign_top_payload_and_is_quiet ... ok
+test linear_root_at_the_ends_and_just_outside ... ok
+test monomial_work_one_short_is_an_error_and_changes_nothing ... ok
+test non_finite_matrix_is_rejected ... ok
+test f32_rounding_matches_ieee_rounding_at_the_edges ... ok
+test each_chebyshev_basis_vector_gives_exact_integer_powers ... ok
+test quotient_work_at_and_below_the_limit ... ok
+test rotation_block_has_exact_imaginary_pair ... ok
+test power_of_two_scaling_gives_scaled_eigenvalue_bits ... ok
+test f32_rounding_matches_ieee_rounding_on_a_seeded_sweep ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/oracle_density.rs (target/debug/build/ricemath-cheb/9e9265b95390c269/out/oracle_density-9e9265b95390c269)
+
+running 1 test
+test density_grids_and_output_guard ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/points.rs (target/debug/build/ricemath-cheb/bd841d2849e69f8e/out/points-bd841d2849e69f8e)
+
+running 4 tests
+test second_kind_sets_are_nested ... ok
+test second_kind_replays_the_fixtures ... ok
+test first_kind_replays_the_fixtures ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+
+     Running tests/quad_weights.rs (target/debug/build/ricemath-cheb/8022d52109a4e427/out/quad_weights-8022d52109a4e427)
+
+running 1 test
+test generated_rows_and_polynomial_identities ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/quotient_compose.rs (target/debug/build/ricemath-cheb/160de559146440aa/out/quotient_compose-160de559146440aa)
+
+running 2 tests
+test properties ... ok
+test rows_in_both_formats ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-cheb/14d5af591f9e2f43/out/readme_for_users-14d5af591f9e2f43)
+
+running 7 tests
+test first_line_is_the_crate_name ... ok
+test introduction_describes_the_calculation ... ok
+test each_language_has_a_header_status_and_link ... ok
+test readme_blocks_match_test_bodies ... ok
+test sections_come_in_order ... ok
+test no_repository_work_text ... ok
+test readme_example_block_1 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/refactory6.rs (target/debug/build/ricemath-cheb/da3f6d46879f1464/out/refactory6-da3f6d46879f1464)
+
+running 3 tests
+test fixture_checks_report_digest_header_and_rows ... ok
+test spec_checks_report_missing_keys_and_bad_routes ... ok
+test lint_command_keeps_paths_as_arguments_and_reports_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/refactory7.rs (target/debug/build/ricemath-cheb/b915f40c8f355170/out/refactory7-b915f40c8f355170)
+
+running 4 tests
+test f64_conversion_keeps_special_bits ... ok
+test float_conversion_exceptions_are_removed ... ok
+test usize_conversions_keep_nearest_even_bits ... ok
+test f64_conversion_keeps_boundary_and_sample_bits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/refactory8.rs (target/debug/build/ricemath-cheb/1ee06ec3644e07a7/out/refactory8-1ee06ec3644e07a7)
+
+running 1 test
+test boundary_lint_exceptions_are_removed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_guard.rs (target/debug/build/ricemath-cheb/0e5d46dd9ccb1a73/out/replay_guard-0e5d46dd9ccb1a73)
+
+running 26 tests
+test algebra_rejects_a_product_without_the_difference_term - should panic ... ok
+test calculus_rejects_a_derivative_without_the_scale - should panic ... ok
+test algebra_accepts_the_reference ... ok
+test barycentric_rejects_the_first_kind_weights_on_second_kind_points - should panic ... ok
+test eigen_rejects_unsorted_output - should panic ... ok
+test calculus_accepts_the_reference ... ok
+test eval_rejects_a_value_off_by_a_small_factor - should panic ... ok
+test eigen_accepts_the_oracle ... ok
+test refactory_nine_removes_the_listed_lint_exceptions ... ok
+test barycentric_accepts_the_reference ... ok
+test replay_row_count_rejects_an_empty_selection - should panic ... ok
+test replay_row_count_tracks_added_oracle_rows ... ok
+test roots_accept_the_oracle ... ok
+test roots_reject_a_lost_root - should panic ... ok
+test points_reject_a_missing_length_check - should panic ... ok
+test from_fn_rejects_a_missing_check_of_f - should panic ... ok
+test points_reject_a_shift_of_one_ulp_too_many - should panic ... ok
+test transform_back_rejects_a_dropped_last_coefficient - should panic ... ok
+test replay_row_count_counts_point_sets_instead_of_point_entries ... ok
+test weights_reject_a_wrong_sign - should panic ... ok
+test adaptive_rejects_a_series_that_is_not_chopped - should panic ... ok
+test transform_rejects_a_wrong_end_weight - should panic ... ok
+test adaptive_accepts_the_reference ... ok
+test from_fn_accepts_the_reference ... ok

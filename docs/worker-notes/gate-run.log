@@ -1481,3 +1481,177 @@ test adaptive_rejects_a_series_that_is_not_chopped - should panic ... ok
 test transform_rejects_a_wrong_end_weight - should panic ... ok
 test adaptive_accepts_the_reference ... ok
 test from_fn_accepts_the_reference ... ok
+test weights_accept_the_reference ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+
+     Running tests/roots.rs (target/debug/build/ricemath-cheb/e2a0d33c9234be84/out/roots-e2a0d33c9234be84)
+
+running 5 tests
+test roots_check_errors_in_contract_order ... ok
+test roots_trim_and_scale_edges ... ok
+test roots_replay_f32 ... ok
+test roots_replay_f64 ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-cheb/0efdcc36a59f7a29/out/sverif-0efdcc36a59f7a29)
+
+running 52 tests
+test algebra_calculus_signatures_f32 ... ok
+test algebra_calculus_signatures_f64 ... ok
+test barycentric_derivative_f32 ... ok
+test barycentric_derivative_f64 ... ok
+test algebra_fresh_f64 ... ok
+test algebra_fresh_f32 ... ok
+test barycentric_values_f32 ... ok
+test calculus_errors_f32 ... ok
+test barycentric_values_f64 ... ok
+test calculus_errors_f64 ... ok
+test dod_edges_f32 ... ok
+test dod_edges_f64 ... ok
+test eigen_fresh_spectra_f32 ... ok
+test eigen_fresh_spectra_f64 ... ok
+test eigen_roots_extrema_signatures_match_the_specs ... ok
+test error_variants_c3 ... ok
+test extrema_fresh_f32 ... ok
+test extrema_fresh_f64 ... ok
+test adaptive_construction_f32 ... ok
+test conversion_fresh_f32 ... ok
+test fresh_points_header_names_generator ... ok
+test from_fn_construction_f32 ... ok
+test from_fn_construction_f64 ... ok
+test points_properties_f32 ... ok
+test points_properties_f64 ... ok
+test conversion_fresh_f64 ... ok
+test calculus_fresh_f64 ... ok
+test calculus_fresh_f32 ... ok
+test quadrature_fresh_f32 ... ok
+test quadrature_fresh_f64 ... ok
+test quotient_compose_fresh_f32 ... ok
+test adaptive_construction_f64 ... ok
+test quotient_compose_fresh_f64 ... ok
+test roots_constructed_simple_f32 ... ok
+test roots_constructed_simple_f64 ... ok
+test report_names_uncovered_bindings_and_docs ... ok
+test fresh_points_f32 ... ok
+test roots_filter_thresholds_f32 ... ok
+test roots_filter_thresholds_f64 ... ok
+test roots_trimming_and_arguments_f32 ... ok
+test roots_trimming_and_arguments_f64 ... ok
+test signatures_match_specs_f32 ... ok
+test signatures_match_specs_f64 ... ok
+test fresh_points_f64 ... ok
+test transforms_f32 ... ok
+test transforms_f64 ... ok
+test recheck_artifacts_cover_the_checklist ... ok
+test roots_chebyshev_cos_f64 ... ok
+test roots_chebyshev_cos_f32 ... ok
+test shared_helpers_replay_the_core ... ok
+test fresh_rows_do_not_reuse_fixture_rows ... ok
+test roots_degree_limit ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.51s
+
+     Running tests/transform.rs (target/debug/build/ricemath-cheb/c6b1fced2ccc23ff/out/transform-c6b1fced2ccc23ff)
+
+running 6 tests
+test round_trip_gives_the_values_back ... ok
+test coeffs_to_values_replays_the_fixtures ... ok
+test coeffs_to_values_first_replays_the_fixtures ... ok
+test values_to_coeffs_replays_the_fixtures ... ok
+test values_first_to_coeffs_replays_the_fixtures ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+   Doc-tests ricemath_cheb
+
+running 44 tests
+test src/algebra.rs - algebra::series_add (line 42) ... ok
+test src/algebra.rs - algebra::series_to_monomial (line 219) ... ok
+test src/algebra.rs - algebra::series_from_monomial (line 185) ... ok
+test src/algebra.rs - algebra::series_multiply (line 97) ... ok
+test src/algebra.rs - algebra::series_multiply_x (line 145) ... ok
+test src/adaptive.rs - adaptive::from_fn_adaptive (line 44) ... ok
+test src/barycentric.rs - barycentric::barycentric_derivative_first (line 300) ... ok
+test src/barycentric.rs - barycentric::barycentric_derivative (line 282) ... ok
+test src/barycentric.rs - barycentric::barycentric_weights_second (line 54) ... ok
+test src/barycentric.rs - barycentric::barycentric_eval (line 175) ... ok
+test src/calculus.rs - calculus::derivative_at (line 213) ... ok
+test src/barycentric.rs - barycentric::barycentric_eval_first (line 215) ... ok
+test src/calculus.rs - calculus::clenshaw_curtis_weights (line 323) ... ok
+test src/calculus.rs - calculus::definite_integral (line 183) ... ok
+test src/barycentric.rs - barycentric::barycentric_weights_first (line 96) ... ok
+test src/calculus.rs - calculus::derivative (line 43) ... ok
+test src/calculus.rs - calculus::derivative_n (line 240) ... ok
+test src/calculus.rs - calculus::integral (line 113) ... ok
+test src/calculus.rs - calculus::fejer_weights (line 337) ... ok
+test src/clenshaw.rs - clenshaw::eval_series_on (line 87) ... ok
+test src/calculus.rs - calculus::integral_between (line 284) ... ok
+test src/clenshaw.rs - clenshaw::eval_series (line 49) ... ok
+test src/construct.rs - construct::from_fn (line 50) ... ok
+test src/construct.rs - construct::series_quotient (line 122) ... ok
+test src/construct.rs - construct::series_compose (line 175) ... ok
+test src/eigen.rs - eigen::hessenberg_eigenvalues (line 60) ... ok
+test src/interval.rs - interval::Interval<T>::half_width (line 202) ... ok
+test src/interval.rs - interval::Interval<T>::a (line 115) ... ok
+test src/interval.rs - interval::Interval<T>::b (line 144) ... ok
+test src/interval.rs - interval::Interval<T>::from_unit (line 232) ... ok
+test src/interval.rs - interval::Interval<T>::unit (line 82) ... ok
+test src/interval.rs - interval::Interval<T>::mid (line 173) ... ok
+test src/interval.rs - interval::Interval<T>::new (line 37) ... ok
+test src/lib.rs - (line 33) ... ok
+test src/interval.rs - interval::Interval<T>::to_unit (line 270) ... ok
+test src/points.rs - points::chebyshev_points_second (line 115) ... ok
+test src/lib.rs - (line 19) ... ok
+test src/points.rs - points::chebyshev_points_first (line 71) ... ok
+test src/roots.rs - roots::series_extrema (line 219) ... ok
+test src/transform.rs - transform::values_first_to_coeffs (line 162) ... ok
+test src/transform.rs - transform::coeffs_to_values (line 111) ... ok
+test src/roots.rs - roots::roots (line 52) ... ok
+test src/transform.rs - transform::coeffs_to_values_first (line 222) ... ok
+test src/transform.rs - transform::values_to_coeffs (line 47) ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.70s; merged doctests compilation took 0.68s
+
+== cargo doc, warnings are errors
+    Checking ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+ Documenting ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+    Checking ricemath-cheb-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/capi)
+ Documenting ricemath-cheb-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/capi)
+ Documenting ricemath-cheb-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.03s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/doc/ricemath_cheb/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.82s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.01s
+
+== C library: C99 smoke test
+593 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)
+   Compiling libm v0.2.16
+   Compiling ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+   Compiling ricemath-cheb-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/capi)
+   Compiling ricemath-cheb-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/wasm)
+    Finished `release` profile [optimized] target(s) in 7.22s
+types check: 3 exports, 6 declarations, 42 members match
+wasm replay: 5077 calls with equal bits (f64 2540, f32 2537), 17 wrapper checks
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Go: build, vet, standard library only (go/)

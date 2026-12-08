@@ -1,4 +1,4 @@
-//! The functions of the ctypes source module `pyrmcheb/_functions.py` (the tables `_PART2` and
+//! The functions of the ctypes source module `pyrmathcheb/_functions.py` (the tables `_PART2` and
 //! `_CALLBACKS`).
 //!
 //! Each function has the name, the parameter names and the f64 and f32 forms of the ctypes

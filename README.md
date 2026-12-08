@@ -134,7 +134,7 @@ Callbacks are plain JavaScript functions. The wrapper is not published; see [doc
 
 ## Python
 
-The PyPI package `pyrmcheb` uses ctypes to call the C library, which its platform wheels hold.
+The PyPI package `pyrmathcheb` uses ctypes to call the C library, which its platform wheels hold.
 See [docs/python.md](docs/python.md) for setup, the API, threads, and a checked example.
 
 ## Licence

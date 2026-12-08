@@ -1,7 +1,7 @@
-//! Python extension module `pyrmcheb._native_pyo3` over the `ricemath-cheb` crate.
+//! Python extension module `pyrmathcheb._native_pyo3` over the `ricemath-cheb` crate.
 //!
 //! This file holds the error classes, the error mapping and the argument conversion. The classes
-//! have the names, the bases and the fields of `python/pyrmcheb/_errors.py`. [`status_error`] and
+//! have the names, the bases and the fields of `python/pyrmathcheb/_errors.py`. [`status_error`] and
 //! [`core_error`] give the class that the ctypes layer raises for the same C status.
 //!
 //! The functions are in one file for each source module of the ctypes package: `native.rs` for
@@ -187,7 +187,7 @@ class UnknownError(ChebError):
 
 for _cls in (ChebError, InvalidInputError, TooLargeError, LengthMismatchError, SliceTooShortError,
              EmptySliceError, NoConvergenceError, NullPointerError, PanicError, UnknownError):
-    _cls.__module__ = "pyrmcheb._native_pyo3"
+    _cls.__module__ = "pyrmathcheb._native_pyo3"
 del _cls
 "#;
 
@@ -214,8 +214,8 @@ fn classes(py: Python<'_>) -> PyResult<&Bound<'_, PyModule>> {
             PyModule::from_code(
                 py,
                 CLASSES_SOURCE,
-                c"pyrmcheb/_native_pyo3_errors.py",
-                c"pyrmcheb._native_pyo3_errors",
+                c"pyrmathcheb/_native_pyo3_errors.py",
+                c"pyrmathcheb._native_pyo3_errors",
             )
             .map(Bound::unbind)
         })
@@ -414,7 +414,7 @@ fn raise_core(py: Python<'_>, kind: i32, inputs: &Bound<'_, PyList>) -> PyResult
     Err(core_error(py, &e, &names))
 }
 
-/// The module `pyrmcheb._native_pyo3`.
+/// The module `pyrmathcheb._native_pyo3`.
 #[pymodule(name = "_native_pyo3")]
 fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let source = classes(m.py())?;

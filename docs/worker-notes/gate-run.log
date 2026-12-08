@@ -1720,3 +1720,18 @@ perl/t/lib/Replay.pm source OK
 perl/t/00-dist.t .... ok
 perl/t/02-part2.t ... ok
 perl/t/03-part3.t ... ok
+perl/t/10-replay.t .. ok
+perl/t/20-docs.t .... ok
+perl/t/21-dist.t .... ok
+All tests successful.
+Files=6, Tests=500,  3 wallclock secs ( 0.09 usr  0.02 sys +  2.47 cusr  0.35 csys =  2.93 CPU)
+Result: PASS
+
+== Python: maturin wheel build, install and replay through the pyo3 module
+    Finished `release` profile [optimized] target(s) in 0.01s
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.14 at /usr/bin/python3
+🔗 Found pyo3 bindings with abi3-py3.11 support
+📡 Using build options features, bindings from pyproject.toml
+📦 Including files matching "pyrmathcheb/_lib/*"
+📦 Built wheel for abi3 Python ≥ 3.11 to ../target/wheels/pyrmathcheb-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl

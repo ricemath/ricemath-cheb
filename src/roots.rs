@@ -111,7 +111,7 @@ pub fn roots<T: Float>(
         let (ri, ii) = (at("work", re, i)?, at("work", im, i)?);
         if ii.abs() <= tau && ri >= -T::ONE - tau && ri <= T::ONE + tau {
             let mut x = ri.max(-T::ONE).min(T::ONE);
-            if d >= 1 {
+            if d > 1 {
                 x = polish(poly, scale, x);
             }
             insert_sorted(out, count, x)?;

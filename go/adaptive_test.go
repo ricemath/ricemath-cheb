@@ -44,7 +44,7 @@ func adaptiveSizes(capacity int) []int {
 	return out
 }
 
-func adaptiveCapacity(capacity string) (int, int) {
+func adaptiveCapacity(capacity string) (coeffLen, workLen int) {
 	nc, nw := 0, 0
 	if c, w, ok := strings.Cut(capacity, "/"); ok {
 		nc = mustValue(strconv.Atoi(c))

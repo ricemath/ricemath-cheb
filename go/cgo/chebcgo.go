@@ -53,7 +53,7 @@ type arguments[T cheb.Float] struct {
 }
 
 func buffer[T cheb.Float](v []T) unsafe.Pointer { return unsafe.Pointer(unsafe.SliceData(v)) }
-func run[T cheb.Float](op int, a arguments[T]) (T, int, error) {
+func run[T cheb.Float](op int, a arguments[T]) (value T, n int, err error) {
 	var d C.rm_cheb_error_detail
 	var count C.size_t
 	var ctx unsafe.Pointer
@@ -64,7 +64,6 @@ func run[T cheb.Float](op int, a arguments[T]) (T, int, error) {
 		ctx = unsafe.Pointer(&h)
 	}
 	var code C.int32_t
-	var value T
 	if T(1)+T(0x1p-24) == T(1) {
 		var v C.float
 		code = C.call32(C.int(op), C.rm_cheb_interval_f32{a: C.float(a.iv.A()), b: C.float(a.iv.B())}, C.float(a.x), C.size_t(a.n), C.rm_cheb_slice_f32{ptr: (*C.float)(buffer(a.a)), len: C.size_t(len(a.a))}, C.rm_cheb_slice_f32{ptr: (*C.float)(buffer(a.b)), len: C.size_t(len(a.b))}, C.rm_cheb_slice_mut_f32{ptr: (*C.float)(buffer(a.out)), len: C.size_t(len(a.out))}, C.rm_cheb_slice_mut_f32{ptr: (*C.float)(buffer(a.work)), len: C.size_t(len(a.work))}, ctx, &v, &count, &d)

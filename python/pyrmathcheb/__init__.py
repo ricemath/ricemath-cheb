@@ -24,7 +24,9 @@ _CLASS_NAMES = (
 )
 
 try:
-    from pyrmathcheb import _native_pyo3 as _BACKEND
+    from pyrmathcheb import _native_pyo3
+
+    _BACKEND = _native_pyo3
 except ImportError:
     _BACKEND = None
 
@@ -38,6 +40,7 @@ else:
     globals().update({name: getattr(_BACKEND, name) for name in FUNCTIONS})
 
 __version__ = LIB.rm_cheb_version().decode()
-__all__ = [*_CLASS_NAMES, "Kind", "LibraryNotFoundError"]
+__all__ = list(_CLASS_NAMES)
+__all__ += ["Kind", "LibraryNotFoundError"]
 __all__.sort()
 __all__ += list(FUNCTIONS)

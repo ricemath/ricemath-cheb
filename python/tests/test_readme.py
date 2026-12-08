@@ -81,6 +81,10 @@ def test_metadata() -> None:
         "Documentation": f"{repository}/blob/main/docs/python.md",
         "Repository": repository,
         "Issues": f"{repository}/issues",
+        "Install": f"{repository}/blob/main/docs/python-install.md",
+        "Wheels": f"{repository}/blob/main/docs/python-wheels.md",
+        "Python notes": f"{repository}/blob/main/docs/python-notes.md",
+        "Changelog": f"{repository}/blob/main/CHANGELOG.md",
     }
 
 

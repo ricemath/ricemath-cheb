@@ -14,7 +14,7 @@ type docBlock struct {
 }
 
 func goDocBlocks(text string) []docBlock {
-	fences := regexp.MustCompile("(?m)^```([^\\n]*)\\n([\\s\\S]*?)^```$")
+	fences := regexp.MustCompile("(?m)^```([^\\n]*)\\n((?:[\\s\\S]*?\\n)??)```$")
 	matches := fences.FindAllStringSubmatchIndex(text, -1)
 	blocks := make([]docBlock, 0, len(matches))
 	for _, match := range matches {
@@ -60,7 +60,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := string(sourceBytes)
-	marked := regexp.MustCompile(`(?ms)^\t// docs:start\n(.*?)^\t// docs:end\n\s*// Output:\n((?:\t//[^\n]*\n)+)`)
+	marked := regexp.MustCompile(`(?ms)^\t// docs:start\n((?:.*?\n)??)\t// docs:end\n\s*// Output:\n((?:\t//[^\n]*\n)+)`)
 	examples := marked.FindAllStringSubmatch(source, -1)
 	if len(examples) != 2 {
 		t.Fatalf("want two marked examples, got %d", len(examples))

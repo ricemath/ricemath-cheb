@@ -141,7 +141,7 @@ func eigenBlockFrobenius[T Float](h []T, n, high int) T {
 	return sqrt(sum)
 }
 
-func eigenShiftPair[T Float](h []T, n, high, since int) (T, T) {
+func eigenShiftPair[T Float](h []T, n, high, since int) (sum, product T) {
 	if since == 10 || since == 20 {
 		ex := abs(h[high*n+high-1]) + abs(h[(high-1)*n+high-2])
 		shift := h[high*n+high] + ex
@@ -229,7 +229,7 @@ func eigenApply[T Float](h []T, base, count, stride, component int, r eigenRefle
 	}
 }
 
-func eigenQuadratic[T Float](a, b, c, d T) (T, T, T, T) {
+func eigenQuadratic[T Float](a, b, c, d T) (re1, im1, re2, im2 T) {
 	scale := fmax(fmax(fmax(fmax(abs(a), abs(b)), abs(c)), abs(d)), 1)
 	a, b, c, d = a/scale, b/scale, c/scale, d/scale
 	trace, det := a+d, T(a*d)-T(b*c)

@@ -49,13 +49,13 @@ func replayRoots[T Float](t *testing.T) int {
 		c, d := listT[T](row[col("coeffs")]), int(num(row[col("deg")]))
 		out, work := make([]T, d), make([]T, rootsWorkLen(d))
 		at := fmt.Sprintf("roots %s [%s, %s]", row[col("set")], row[col("a")], row[col("b")])
-		n, err := Roots(iv, c, out, work)
+		n, errRoots := Roots(iv, c, out, work)
 		if name := row[col("error")]; name != "-" {
-			report.expectError(at, err, name)
+			report.expectError(at, errRoots, name)
 			continue
 		}
-		if want := int(num(row[col("count")])); err != nil || n != want {
-			report.Failures = append(report.Failures, fmt.Sprintf("%s: %d roots, %v, want %d", at, n, err, want))
+		if want := int(num(row[col("count")])); errRoots != nil || n != want {
+			report.Failures = append(report.Failures, fmt.Sprintf("%s: %d roots, %v, want %d", at, n, errRoots, want))
 			continue
 		}
 		want, units := listT[float64](row[col("roots")]), listT[float64](row[col("units")])
@@ -213,7 +213,11 @@ func extremaRow[T Float](t *testing.T, r *replayReport, line string) {
 func extremaProperties[T Float](r *replayReport, line string, iv Interval[T], c, work []T, got [4]T, vb float64) {
 	for i := 0; i <= 1000; i++ {
 		tt := iv.A() + T(T(iv.B()-iv.A())*fromUsize[T](i))/1000
-		y, _ := EvalSeriesOn(iv, c, tt)
+		y, err := EvalSeriesOn(iv, c, tt)
+		if err != nil {
+			r.Failures = append(r.Failures, line+": "+err.Error())
+			break
+		}
 		if float64(got[1])-vb > float64(y) || float64(y) > float64(got[3])+vb {
 			r.Failures = append(r.Failures, fmt.Sprintf("%s: %g outside %v", line, y, got))
 			break
@@ -223,7 +227,11 @@ func extremaProperties[T Float](r *replayReport, line string, iv Interval[T], c,
 	for i, x := range c {
 		negative[i] = -x
 	}
-	neg, _ := SeriesExtrema(iv, negative, work)
+	neg, err := SeriesExtrema(iv, negative, work)
+	if err != nil {
+		r.Failures = append(r.Failures, line+" neg: "+err.Error())
+		return
+	}
 	r.compare(line+" neg min", float64(neg[1]), -float64(got[3]), vb)
 	r.compare(line+" neg max", float64(neg[3]), -float64(got[1]), vb)
 	if iv == IntervalUnit[T]() && len(c) > 1 && !slices.ContainsFunc(c[:len(c)-1], func(x T) bool { return x != 0 }) {

@@ -98,9 +98,9 @@ func replayDefinite[T Float](t *testing.T) replayReport {
 		}
 		report.Rows++
 		at := fmt.Sprintf("calculus definite_integral %s [%s, %s]", field("set"), field("a"), field("b"))
-		y, err := DefiniteIntegral(mustInterval[T](num(field("a")), num(field("b"))), listT[T](field("coeffs")))
-		if err != nil {
-			report.Failures = append(report.Failures, at+": "+err.Error())
+		y, errRow := DefiniteIntegral(mustInterval[T](num(field("a")), num(field("b"))), listT[T](field("coeffs")))
+		if errRow != nil {
+			report.Failures = append(report.Failures, at+": "+errRow.Error())
 			continue
 		}
 		report.compare(at, float64(y), listT[float64](field("o"))[0], num(field("k"))*num(field("unit")))

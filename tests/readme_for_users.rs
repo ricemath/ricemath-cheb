@@ -36,9 +36,15 @@ fn sections_come_in_order() -> Result<(), Box<dyn core::error::Error>> {
     let example = heading_at("## Example").ok_or("no Example")?;
     let citations = heading_at("## Citations and licence").ok_or("no Citations and licence")?;
     assert!(install < example, "Install must come before Example");
-    assert!(example < citations, "Example must come before Citations and licence");
+    assert!(
+        example < citations,
+        "Example must come before Citations and licence"
+    );
     if let Some(languages) = heading_at("## Other languages") {
-        assert!(example < languages, "Other languages must come after Example");
+        assert!(
+            example < languages,
+            "Other languages must come after Example"
+        );
     }
     let install_text = README.get(install..example).ok_or("slice")?;
     assert!(install_text.contains("cargo add ricemath-cheb"));
@@ -80,9 +86,7 @@ fn each_language_has_a_header_status_and_link() -> Result<(), Box<dyn core::erro
     ];
     let mut last = 0;
     for (header, link) in expected {
-        let (_, rest) = section
-            .split_once(&format!("\n{header}\n"))
-            .ok_or(header)?;
+        let (_, rest) = section.split_once(&format!("\n{header}\n")).ok_or(header)?;
         let at = section.len() - rest.len();
         assert!(last < at, "{header} is out of order");
         last = at;
@@ -116,7 +120,11 @@ fn readme_example_block_1() -> Result<(), Box<dyn core::error::Error>> {
 #[test]
 fn readme_blocks_match_test_bodies() -> Result<(), Box<dyn core::error::Error>> {
     let blocks = README.split("```rust\n").skip(1).collect::<Vec<_>>();
-    assert_eq!(blocks.len(), 1, "each README Rust block needs a runnable copy here");
+    assert_eq!(
+        blocks.len(),
+        1,
+        "each README Rust block needs a runnable copy here"
+    );
     let block = blocks
         .first()
         .ok_or("Rust block missing")?

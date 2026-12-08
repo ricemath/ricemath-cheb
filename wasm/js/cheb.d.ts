@@ -83,4 +83,8 @@ export interface Cheb {
   f32: Functions;
 }
 
-export function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Cheb>;
+/**
+ * With no `source`, loads the module file `cheb.wasm` packaged next to `cheb.js`
+ * (Node: read from the file system; browser: fetch).
+ */
+export function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Cheb>;

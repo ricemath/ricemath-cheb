@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import patch
 
-import ricemath_cheb as rc
+import pyrmcheb as rc
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -396,6 +396,24 @@ def test_c_status_keeps_argument_position() -> None:
             assert actual == (status, field, position, status & 255)
 
 
+def test_backend_is_pyo3_when_required() -> None:
+    """Given PYRMCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module does the calls.
+
+    Scenario 'pyo3 replay has equal bits' of python/tests/features/pyo3_replay.feature: with this
+    variable, test_fixture_rows_replay compares the pyo3 results, f64 and f32, bit for bit.
+    """
+    backend = vars(rc)["_BACKEND_NAME"]
+    if os.environ.get("PYRMCHEB_REQUIRE_PYO3") == "1":
+        assert backend == "pyrmcheb._native_pyo3", f"backend in use: {backend}"
+        native = vars(rc)["_BACKEND"]
+        for name in FUNCTIONS:
+            for suffix in ("", "_f32"):
+                assert getattr(rc, name + suffix) is getattr(native, name + suffix), name + suffix
+        assert rc.ChebError is native.ChebError
+    else:
+        assert backend in {"pyrmcheb._native_pyo3", "pyrmcheb._native"}, backend
+
+
 def test_reference_environment_is_required() -> None:
     """Given no reference variable, when rows load, then the failure names the variable."""
     with patch.dict(os.environ):
@@ -408,3 +426,24 @@ def test_reference_environment_is_required() -> None:
             message = "read_rows accepted a missing reference variable"
             raise AssertionError(message)
     assert "RICEMATH_CHEB_RESULTS" in message
+
+
+def main() -> int:
+    """Run every test of this file without pytest; return 0 when all pass."""
+    failed = 0
+    for name, test in sorted(globals().items()):
+        if name.startswith("test_") and callable(test):
+            try:
+                test()
+            except AssertionError as error:
+                failed += 1
+                print(f"FAIL {name}: {error}")
+            else:
+                print(f"ok {name}")
+    print(f"package: {rc.__file__}")
+    print(f"backend: {vars(rc)['_BACKEND_NAME']}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

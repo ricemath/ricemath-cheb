@@ -1,9 +1,13 @@
 {
   "name": "@ricemath/cheb",
   "version": "0.1.0",
-  "private": true,
-  "description": "JavaScript wrapper of the ricemath-cheb WebAssembly module. Not published.",
+  "description": "JavaScript wrapper of the ricemath-cheb WebAssembly module: Chebyshev series routines.",
   "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-cheb-rust.git",
+    "directory": "wasm/js"
+  },
   "type": "module",
   "main": "./cheb.js",
   "types": "./cheb.d.ts",
@@ -12,5 +16,20 @@
       "types": "./cheb.d.ts",
       "default": "./cheb.js"
     }
+  },
+  "files": [
+    "cheb.js",
+    "cheb.d.ts",
+    "cheb.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

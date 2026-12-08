@@ -2,9 +2,22 @@
 
 ## Status
 
-The package `ricemath_cheb` is in `python/ricemath_cheb/`. It is not published.
-There is no wheel. It uses the Python standard library only.
-Build the shared C library before import.
+The package `pyrmcheb` is in `python/pyrmcheb/`. It uses the Python standard library only.
+Its platform wheels hold the C library in `pyrmcheb/_lib/`.
+`.github/workflows/wheels.yml` builds the wheels; nothing publishes them from this repository.
+
+## Install
+
+```sh
+pip install pyrmcheb
+```
+
+```python
+import pyrmcheb
+```
+
+The installed package loads the C library from `pyrmcheb/_lib/`.
+A source checkout must build the shared C library before import.
 
 ## Why ctypes
 
@@ -21,7 +34,9 @@ cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 PYTHONPATH=python python3 python/examples/example.py
 ```
 
-The default library is in `target/release/`: `libricemath_cheb_capi.so` on Linux,
+The package looks for the library in this order: the full path in `RICEMATH_CHEB_LIB`,
+`_lib/` next to `_native.py` (an installed wheel), then `target/release/`.
+The checkout library is in `target/release/`: `libricemath_cheb_capi.so` on Linux,
 `libricemath_cheb_capi.dylib` on macOS, or `ricemath_cheb_capi.dll` on Windows.
 To select another shared library, set `RICEMATH_CHEB_LIB` to its full path before import.
 `PYTHONPATH=python` makes the source package available. Set it even when
@@ -30,7 +45,7 @@ On Windows, use the environment variable syntax of your shell.
 
 ## API
 
-Import with `import ricemath_cheb as rc`. Unqualified functions use f64.
+Import with `import pyrmcheb as rc`. Unqualified functions use f64.
 Each `_f32` function rounds inputs to f32 and returns Python floats with those f32 values.
 An interval is a tuple `(a, b)`, with finite ends and `a < b`.
 Input arrays accept float sequences. Output and work arrays must be mutable sequences,
@@ -193,3 +208,16 @@ points: -1 -0.707106769 0 0.707106769 1
 error: 261 empty_slice 0 (kind 5)
 field: coeffs
 ```
+
+## Compiled module and ctypes layer
+
+The wheel is built with maturin. It holds the compiled module `pyrmcheb._native_pyo3` (pyo3, abi3,
+Python 3.11 and later) and the ctypes layer with the C library in `pyrmcheb/_lib/`.
+`import pyrmcheb` uses `pyrmcheb._native_pyo3` when it is present. Else it uses the ctypes layer.
+The public names, signatures, error classes and messages are the same in the two layers, and the
+fixture replay gives equal bits for f64 and f32 through each layer.
+
+Call overhead: a ctypes call converts each Python list to a C array in Python code and then crosses
+the C boundary. The pyo3 module does the conversion in Rust. Thus the pyo3 call overhead is smaller,
+most for short series. The gate step "Python: maturin wheel build" prints the time of one
+`eval_series` call through each layer (lines `overhead: ...`).

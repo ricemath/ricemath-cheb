@@ -1,0 +1,43 @@
+# Copyright (c) 2026 Kevin J. Rice
+"""Python binding of the ricemath_cheb library.
+
+The package uses the compiled module `pyrmcheb._native_pyo3` when it is present. Else it uses
+the ctypes layer over the C library. The public names, error classes and messages are the same.
+"""
+
+from pyrmcheb import _errors
+from pyrmcheb._errors import Kind
+from pyrmcheb._functions import FUNCTIONS
+from pyrmcheb._native import LIB, LibraryNotFoundError
+
+_CLASS_NAMES = (
+    "ChebError",
+    "EmptySliceError",
+    "InvalidInputError",
+    "LengthMismatchError",
+    "NoConvergenceError",
+    "NullPointerError",
+    "PanicError",
+    "SliceTooShortError",
+    "TooLargeError",
+    "UnknownError",
+)
+
+try:
+    from pyrmcheb import _native_pyo3 as _BACKEND
+except ImportError:
+    _BACKEND = None
+
+if _BACKEND is None:
+    _BACKEND_NAME = "pyrmcheb._native"
+    globals().update({name: getattr(_errors, name) for name in _CLASS_NAMES})
+    globals().update(FUNCTIONS)
+else:
+    _BACKEND_NAME = _BACKEND.__name__
+    globals().update({name: getattr(_BACKEND, name) for name in _CLASS_NAMES})
+    globals().update({name: getattr(_BACKEND, name) for name in FUNCTIONS})
+
+__version__ = LIB.rm_cheb_version().decode()
+__all__ = [*_CLASS_NAMES, "Kind", "LibraryNotFoundError"]
+__all__.sort()
+__all__ += list(FUNCTIONS)

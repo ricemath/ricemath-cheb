@@ -90,6 +90,68 @@ for creator in creators:
     require(isinstance(creator, dict) and creator.get("orcid") == "", "creator orcid must be empty")
 PY
 
+step "crates.io package: file list and size"
+python3 -I - <<'PY'
+import os
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+# Files outside src/, tests/ and examples/ that a test under tests/ reads (Cargo.toml `include`).
+EXTRA = (
+    "docs/guide/add-and-multiply-series.md", "docs/guide/approximate-function-adaptive.md",
+    "docs/guide/barycentric-interpolation.md", "docs/guide/chebyshev-coefficients-from-values.md",
+    "docs/guide/chebyshev-points.md", "docs/guide/derivative-and-integral-of-series.md",
+    "docs/guide/evaluate-chebyshev-series-clenshaw.md", "docs/guide/index.md",
+    "docs/guide/real-roots-of-series.md", "docs/c-api.md", "docs/excel-xll.md", "docs/go.md",
+    "docs/matlab.md", "docs/perl.md", "docs/python.md", "docs/wasm.md", "docs/sverif/report.md",
+    "docs/sverif/dod.md", "docs/sverif/followups.md", "docs/mutants/5-eigen-float.md",
+    "docs/mutants/6-float-algebra.md", "docs/validation-report.json", "tools/lint/baseline.txt",
+    "tools/lint/check_fn_docs.py", "tools/lint/check_lints.py", "tools/lint/ruff.toml",
+    "tools/lint/ruff-baseline.toml", "tools/oracle/gen_fixtures.py", "tools/oracle/funcs.py",
+    "tools/oracle/README.md", "tools/check_fixtures.py", "tools/check_specs.py", "PLAN.md",
+    "spec/algebra.yaml", "spec/barycentric.yaml", "spec/calculus.yaml",
+    "spec/chebyshev_points.yaml", "spec/eval_series.yaml", "spec/from_fn_adaptive.yaml",
+    "spec/from_fn.yaml", "spec/hessenberg_eigenvalues.yaml", "spec/roots.yaml",
+    "spec/transform.yaml",
+)
+ALLOWED = {
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+    "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+    *EXTRA,
+}
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+result = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False,
+)
+if result.returncode != 0:
+    raise SystemExit("crates.io package: cargo package --list failed:\n" + result.stderr)
+paths = [line for line in result.stdout.splitlines() if line]
+for path in paths:
+    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+        raise SystemExit("crates.io package: path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit("crates.io package: required path missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
@@ -242,6 +304,56 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Python: maturin wheel build, install and replay through the pyo3 module"
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
+{
+  cmp python/LICENSE-MIT LICENSE-MIT
+  cmp python/LICENSE-APACHE LICENSE-APACHE
+  rm -rf target/wheels target/wheel-run python/pyrmcheb/_lib
+  mkdir -p target/wheels target/wheel-run python/pyrmcheb/_lib
+  # The ctypes layer of the wheel loads the C library from pyrmcheb/_lib/: copy it there for the build only.
+  cargo build --offline --locked $J --release -p ricemath-cheb-capi
+  cp target/release/libricemath_cheb_capi.so python/pyrmcheb/_lib/
+  (cd python && CARGO_TARGET_DIR=../target/pyo3 nice -n 10 maturin build --quiet --release --offline --locked $J --out ../target/wheels) \
+    || { rm -rf python/pyrmcheb/_lib; exit 1; }
+  rm -rf python/pyrmcheb/_lib
+  WHEELS=$(find target/wheels -name '*.whl' | sort)
+  if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
+  case "$(basename "$WHEELS")" in
+    pyrmcheb-0.1.0-cp311-abi3-*.whl) ;;
+    *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
+  esac
+  python3 -m venv --clear --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
+  cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
+  # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own modules.
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
+    PYRMCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
+  grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
+  grep -q '^backend: pyrmcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH PYRMCHEB_WHEEL="../../$WHEELS" PYRMCHEB_ROOT=../.. \
+    timeout 60 ../wheel-venv/bin/python ../../python/tests/test_pyo3_wheel.py)
+}
+
+step "Python: pyo3 package (python/pyo3): outside the root workspace, fmt, build, clippy, error class tests"
+PYO3_TOML=python/pyo3/Cargo.toml
+cargo metadata --offline --locked --no-deps --format-version 1 | python3 -I -c '
+import json, sys
+names = [p["name"] for p in json.load(sys.stdin)["packages"]]
+if "pyrmcheb-pyo3" in names:
+    raise SystemExit("the root workspace includes python/pyo3: " + " ".join(names))
+'
+cargo fmt --manifest-path "$PYO3_TOML" --check
+cargo build --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3
+cargo clippy --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3 --all-targets -- -D warnings
+cargo build --offline --locked $J --release -p ricemath-cheb-capi
+env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+  RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
+  timeout 60 python3 python/tests/test_pyo3_errors.py
+env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+  RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
+  timeout 60 python3 python/tests/test_pyo3_parity.py
 
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check

@@ -45,9 +45,43 @@ function checkWorkflowPins(folder) {
   }
 }
 
+// Checks wheels.yml for the PyPI publish job. Text parse only; throws on the first failure.
+function checkWheels(text) {
+  const need = (ok, message) => {
+    if (!ok) throw new Error(`wheels.yml: ${message}`);
+  };
+  const on = text.match(/^on:\n([\s\S]*?)^permissions:/m);
+  need(on, "missing on: block");
+  need(/tags: \["py-v\*"\]/.test(on[1]), "trigger must be tags py-v*");
+  need(!/"v\*"/.test(on[1]), "a v* tag trigger must not start the wheels");
+  need(/^ {2}workflow_dispatch:$/m.test(on[1]), "workflow_dispatch trigger is required");
+  const jobs = text.split(/^(?=  [\w-]+:$)/m);
+  const publish = jobs.find((job) => /^ {2}publish:$/m.test(job));
+  need(publish, "missing job publish");
+  need(/^ {4}needs: wheels$/m.test(publish), "publish must need the build job wheels");
+  need(/if: startsWith\(github\.ref, 'refs\/tags\/py-v'\)/.test(publish), "publish must run only on a py-v tag");
+  need(/^ {6}name: pypi$/m.test(publish), "publish environment must be pypi");
+  need(/^ {6}url: https:\/\/pypi\.org\/p\/pyrmathcheb$/m.test(publish), "publish environment url must be https://pypi.org/p/pyrmathcheb");
+  need(/^ {6}id-token: write$/m.test(publish), "publish must have id-token: write");
+  const others = jobs.filter((job) => job !== publish).join("");
+  need(!/id-token/.test(others), "only the publish job may have id-token");
+  need(/python\/pyproject\.toml/.test(publish) && /does not match/.test(publish), "publish needs the version check against the tag");
+  need(/^ {6}packages-dir: dist$/m.test(publish) || /packages-dir: dist/.test(publish), "publish must pass packages-dir: dist");
+  need(/uses: pypa\/gh-action-pypi-publish@/.test(publish), "publish must use pypa/gh-action-pypi-publish");
+  for (const line of text.split("\n").filter((line) => /^\s*(?:-\s*)?uses:/.test(line)))
+    need(/uses: [\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[a-fA-F0-9]{40} # \S/.test(line), `action must be pinned to a full commit hash with a version comment: ${line.trim()}`);
+}
+
 if (process.argv[2] === "--check-workflows") {
   try {
     checkWorkflowPins(process.argv[3]);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+} else if (process.argv[2] === "--check-wheels") {
+  try {
+    checkWheels(readFileSync(process.argv[3], "utf8"));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
@@ -435,5 +469,36 @@ exit 73`,
     assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
     for (const line of text.split("\n").filter((line) => /^\s*(?:-\s*)?uses:/.test(line)))
       assert.match(line, /@[a-f0-9]{40} # \S/);
+  });
+  test("Given the head, when wheels.yml is read, then it passes the PyPI publish check", () => {
+    checkWheels(
+      readFileSync(new URL("./wheels.yml", import.meta.url), "utf8"),
+    );
+  });
+  test("Given a wheels.yml without the publish job, when the check runs, then it fails", () => {
+    const text = readFileSync(new URL("./wheels.yml", import.meta.url), "utf8");
+    const cut = text.split(/^  publish:$/m)[0];
+    assert.throws(() => checkWheels(cut), /missing job publish/);
+  });
+  test("Given a wheels.yml with an unpinned action, when the check runs, then it fails", () => {
+    const text = readFileSync(new URL("./wheels.yml", import.meta.url), "utf8");
+    const bad = text.replace(
+      "pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3",
+      "pypa/gh-action-pypi-publish@v1.14.3",
+    );
+    assert.throws(() => checkWheels(bad), /full commit hash/);
+  });
+  test("Given id-token in a build job, when the check runs, then it fails", () => {
+    const text = readFileSync(new URL("./wheels.yml", import.meta.url), "utf8");
+    const bad = text.replace(
+      "  wheels:\n    name:",
+      "  wheels:\n    permissions:\n      id-token: write\n    name:",
+    );
+    assert.throws(() => checkWheels(bad), /only the publish job may have id-token/);
+  });
+  test("Given a v* tag trigger, when the check runs, then it fails", () => {
+    const text = readFileSync(new URL("./wheels.yml", import.meta.url), "utf8");
+    const bad = text.replace('tags: ["py-v*"]', 'tags: ["py-v*", "v*"]');
+    assert.throws(() => checkWheels(bad), /v\* tag trigger/);
   });
 }

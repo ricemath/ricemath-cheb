@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Build the C library with cargo and put it in the platform wheel of pyrmcheb."""
+"""Build the C library with cargo and put it in the platform wheel of pyrmathcheb."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def library_name() -> str:
 
 
 class BuildWithLibrary(build_py):
-    """Run cargo, then copy the C library into the build copy of `pyrmcheb/_lib/`."""
+    """Run cargo, then copy the C library into the build copy of `pyrmathcheb/_lib/`."""
 
     def run(self) -> None:
         """Build the Python files and the C library."""
@@ -47,7 +47,7 @@ class BuildWithLibrary(build_py):
         if not source.is_file():
             message = f"cargo did not make {source}"
             raise FileNotFoundError(message)
-        folder = Path(self.build_lib) / "pyrmcheb" / "_lib"
+        folder = Path(self.build_lib) / "pyrmathcheb" / "_lib"
         folder.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, folder / library_name())
 

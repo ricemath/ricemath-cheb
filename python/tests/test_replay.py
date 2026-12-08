@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import patch
 
-import pyrmcheb as rc
+import pyrmathcheb as rc
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -404,14 +404,14 @@ def test_backend_is_pyo3_when_required() -> None:
     """
     backend = vars(rc)["_BACKEND_NAME"]
     if os.environ.get("PYRMCHEB_REQUIRE_PYO3") == "1":
-        assert backend == "pyrmcheb._native_pyo3", f"backend in use: {backend}"
+        assert backend == "pyrmathcheb._native_pyo3", f"backend in use: {backend}"
         native = vars(rc)["_BACKEND"]
         for name in FUNCTIONS:
             for suffix in ("", "_f32"):
                 assert getattr(rc, name + suffix) is getattr(native, name + suffix), name + suffix
         assert rc.ChebError is native.ChebError
     else:
-        assert backend in {"pyrmcheb._native_pyo3", "pyrmcheb._native"}, backend
+        assert backend in {"pyrmathcheb._native_pyo3", "pyrmathcheb._native"}, backend
 
 
 def test_reference_environment_is_required() -> None:

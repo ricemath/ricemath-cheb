@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import pytest
-import pyrmcheb as rc
+import pyrmathcheb as rc
 from test_replay import Row, compare_row, sample_rows
 
 PLAIN = {

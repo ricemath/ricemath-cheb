@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pyrmcheb as rc
+import pyrmathcheb as rc
 
 ROOT = Path(__file__).resolve().parents[2]
 

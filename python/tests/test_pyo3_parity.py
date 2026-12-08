@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Compare the functions of pyrmcheb._native_pyo3 with those of the ctypes layer.
+"""Compare the functions of pyrmathcheb._native_pyo3 with those of the ctypes layer.
 
 Scenarios of python/tests/features/pyo3_parity.feature and the scenario 'no unsafe and no numpy
 crate' of python/tests/features/pyo3_package.feature. Run with the standard library only:
@@ -21,8 +21,8 @@ import sys
 import time
 from pathlib import Path
 
-import pyrmcheb
-from pyrmcheb._functions import FUNCTIONS
+import pyrmathcheb
+from pyrmathcheb._functions import FUNCTIONS
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _errors_test = importlib.import_module("test_pyo3_errors")
@@ -51,7 +51,7 @@ def shape(signature):
 
 def test_names():
     """Scenario: every ctypes public name exists in pyo3."""
-    for name in pyrmcheb.__all__:
+    for name in pyrmathcheb.__all__:
         if name in ("LibraryNotFoundError", "Kind"):
             continue
         assert hasattr(NATIVE, name), name
@@ -125,7 +125,7 @@ def test_failing_inputs():
             full = f"{name}{suffix}"
             theirs = raised(FUNCTIONS[full], make())
             ours = raised(getattr(NATIVE, full), make())
-            assert isinstance(theirs, pyrmcheb.ChebError), (full, theirs)
+            assert isinstance(theirs, pyrmathcheb.ChebError), (full, theirs)
             assert_same(ours, theirs)
 
 
@@ -193,7 +193,7 @@ def test_no_unsafe_no_numpy():
 
 def test_stubs():
     """Scenario: stubs match the pyo3 module."""
-    tree = ast.parse((ROOT / "python" / "pyrmcheb" / "_native_pyo3.pyi").read_text())
+    tree = ast.parse((ROOT / "python" / "pyrmathcheb" / "_native_pyo3.pyi").read_text())
     stubs = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     assert set(stubs) == public_functions(NATIVE), set(stubs) ^ public_functions(NATIVE)
     for name, node in stubs.items():

@@ -310,18 +310,18 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
 {
   cmp python/LICENSE-MIT LICENSE-MIT
   cmp python/LICENSE-APACHE LICENSE-APACHE
-  rm -rf target/wheels target/wheel-run python/pyrmcheb/_lib
-  mkdir -p target/wheels target/wheel-run python/pyrmcheb/_lib
-  # The ctypes layer of the wheel loads the C library from pyrmcheb/_lib/: copy it there for the build only.
+  rm -rf target/wheels target/wheel-run python/pyrmathcheb/_lib
+  mkdir -p target/wheels target/wheel-run python/pyrmathcheb/_lib
+  # The ctypes layer of the wheel loads the C library from pyrmathcheb/_lib/: copy it there for the build only.
   cargo build --offline --locked $J --release -p ricemath-cheb-capi
-  cp target/release/libricemath_cheb_capi.so python/pyrmcheb/_lib/
+  cp target/release/libricemath_cheb_capi.so python/pyrmathcheb/_lib/
   (cd python && CARGO_TARGET_DIR=../target/pyo3 nice -n 10 maturin build --quiet --release --offline --locked $J --out ../target/wheels) \
-    || { rm -rf python/pyrmcheb/_lib; exit 1; }
-  rm -rf python/pyrmcheb/_lib
+    || { rm -rf python/pyrmathcheb/_lib; exit 1; }
+  rm -rf python/pyrmathcheb/_lib
   WHEELS=$(find target/wheels -name '*.whl' | sort)
   if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
   case "$(basename "$WHEELS")" in
-    pyrmcheb-0.1.0-cp311-abi3-*.whl) ;;
+    pyrmathcheb-0.1.0-cp311-abi3-*.whl) ;;
     *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv
@@ -329,10 +329,10 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
   cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
   # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own modules.
   (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
-    PYRMCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
-  grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
-  grep -q '^backend: pyrmcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }
-  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH PYRMCHEB_WHEEL="../../$WHEELS" PYRMCHEB_ROOT=../.. \
+    PYRMATHCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
+  grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmathcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
+  grep -q '^backend: pyrmathcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH PYRMATHCHEB_WHEEL="../../$WHEELS" PYRMATHCHEB_ROOT=../.. \
     timeout 60 ../wheel-venv/bin/python ../../python/tests/test_pyo3_wheel.py)
 }
 
@@ -341,17 +341,17 @@ PYO3_TOML=python/pyo3/Cargo.toml
 cargo metadata --offline --locked --no-deps --format-version 1 | python3 -I -c '
 import json, sys
 names = [p["name"] for p in json.load(sys.stdin)["packages"]]
-if "pyrmcheb-pyo3" in names:
+if "pyrmathcheb-pyo3" in names:
     raise SystemExit("the root workspace includes python/pyo3: " + " ".join(names))
 '
 cargo fmt --manifest-path "$PYO3_TOML" --check
 cargo build --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3
 cargo clippy --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3 --all-targets -- -D warnings
 cargo build --offline --locked $J --release -p ricemath-cheb-capi
-env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+env -u PYTHONPATH PYRMATHCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
   RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
   timeout 60 python3 python/tests/test_pyo3_errors.py
-env -u PYTHONPATH PYRMCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+env -u PYTHONPATH PYRMATHCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
   RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
   timeout 60 python3 python/tests/test_pyo3_parity.py
 

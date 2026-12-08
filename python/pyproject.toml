@@ -3,7 +3,7 @@ requires = ["maturin>=1.7,<2"]
 build-backend = "maturin"
 
 [project]
-name = "pyrmcheb"
+name = "pyrmathcheb"
 version = "0.1.0"
 description = "Chebyshev series routines of the ricemath-cheb Rust crate: a pyo3 module and a ctypes layer."
 readme = "README.md"
@@ -27,14 +27,14 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/ricemath/ricemath-cheb-rust"
 
-# The wheel holds the pyo3 module pyrmcheb._native_pyo3 (abi3, Python 3.11 and later) and the ctypes
-# layer: the Python files of pyrmcheb/ and the C library that the build copies to pyrmcheb/_lib/.
+# The wheel holds the pyo3 module pyrmathcheb._native_pyo3 (abi3, Python 3.11 and later) and the ctypes
+# layer: the Python files of pyrmathcheb/ and the C library that the build copies to pyrmathcheb/_lib/.
 [tool.maturin]
 bindings = "pyo3"
 manifest-path = "pyo3/Cargo.toml"
-module-name = "pyrmcheb._native_pyo3"
+module-name = "pyrmathcheb._native_pyo3"
 python-source = "."
-python-packages = ["pyrmcheb"]
+python-packages = ["pyrmathcheb"]
 features = ["pyo3/abi3-py311", "pyo3/extension-module"]
-include = [{ path = "pyrmcheb/_lib/*", format = "wheel" }]
+include = [{ path = "pyrmathcheb/_lib/*", format = "wheel" }]
 exclude = ["tests/**", "examples/**", "pyo3/**"]

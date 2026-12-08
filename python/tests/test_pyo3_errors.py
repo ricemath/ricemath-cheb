@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Compare the error classes of pyrmcheb._native_pyo3 with those of pyrmcheb._errors.
+"""Compare the error classes of pyrmathcheb._native_pyo3 with those of pyrmathcheb._errors.
 
 Scenarios of python/tests/features/pyo3_errors.feature. Run with the standard library only:
 
@@ -15,8 +15,8 @@ import importlib.util
 import os
 import sys
 
-from pyrmcheb import _errors
-from pyrmcheb._native import Detail
+from pyrmathcheb import _errors
+from pyrmathcheb._native import Detail
 
 CLASS_NAMES = (
     "ChebError",
@@ -39,7 +39,7 @@ FIELDS = (
 def load_native():
     """Load the built extension under its package name."""
     path = os.environ["PYRMCHEB_PYO3_MODULE"]
-    name = "pyrmcheb._native_pyo3"
+    name = "pyrmathcheb._native_pyo3"
     loader = importlib.machinery.ExtensionFileLoader(name, path)
     spec = importlib.util.spec_from_file_location(name, path, loader=loader)
     module = importlib.util.module_from_spec(spec)
@@ -96,7 +96,7 @@ def test_classes_match():
         assert isinstance(ours, type) and issubclass(ours, BaseException), name
         chain = [c.__name__ for c in ours.__mro__]
         assert chain == [c.__name__ for c in theirs.__mro__], (name, chain)
-        assert ours.__module__ == "pyrmcheb._native_pyo3", ours.__module__
+        assert ours.__module__ == "pyrmathcheb._native_pyo3", ours.__module__
     for kind in range(1, 10):
         ours = pyo3_error(NATIVE._raise_status, kind, "x", "r", 3, 2)
         assert_same(ours, ctypes_error(kind, "x", "r", 3, 2))

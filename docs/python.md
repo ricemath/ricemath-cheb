@@ -4,7 +4,7 @@
 
 The package `pyrmathcheb` is in `python/pyrmathcheb/`. It uses the Python standard library only.
 Its platform wheels hold the C library in `pyrmathcheb/_lib/`.
-`.github/workflows/wheels.yml` builds the wheels; nothing publishes them from this repository.
+`.github/workflows/wheels.yml` builds the wheels.
 
 ## Install
 
@@ -16,8 +16,33 @@ pip install pyrmathcheb
 import pyrmathcheb
 ```
 
+The package needs Python 3.11 or later. A wheel has no runtime dependency and needs no compiler.
+`.github/workflows/wheels.yml` builds wheels for these platforms:
+
+| System | Processor |
+|---|---|
+| Linux (manylinux_2_28) | x86_64, aarch64 |
+| macOS | x86_64, arm64 |
+| Windows | AMD64 |
+
 The installed package loads the C library from `pyrmathcheb/_lib/`.
 A source checkout must build the shared C library before import.
+
+### Build from source
+
+You need Python 3.11 or later, a Rust toolchain and maturin 1.7 or later (below 2).
+These commands are for Linux. Run them from the repository root:
+
+```sh
+cargo build --release --locked -p ricemath-cheb-capi
+mkdir -p python/pyrmathcheb/_lib
+cp target/release/libricemath_cheb_capi.so python/pyrmathcheb/_lib/
+cd python
+maturin build --release --locked --out ../wheelhouse
+pip install ../wheelhouse/pyrmathcheb-*.whl
+```
+
+On macOS, copy `libricemath_cheb_capi.dylib`. On Windows, copy `ricemath_cheb_capi.dll`.
 
 ## Why ctypes
 

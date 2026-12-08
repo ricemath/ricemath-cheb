@@ -1943,3 +1943,15 @@ ok 13 - Given native results, every f64 member has a binding and every bound R l
 [1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/excel-xll/src/xll.c.
 78499 warnings generated.
 [2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/excel-xll/tests/harness.c.
+160337 warnings generated.
+
+== XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/target/xll/wine'
+CHEB.EVAL_SERIES({1.5,2,0.5},0.5) = 2.25
+CHEB.DEFINITE_INTEGRAL(0,2,{1.5,2,0.5}) = 2.66666666667
+CHEB.SERIES_FROM_MONOMIAL({1,2,3},3) = 2.5 2 1.5
+CHEB.CHEBYSHEV_POINTS_FIRST(0) = #NUM!
+XLL replay: 2219 checked f64 lines, 321 unregistered, 5077 total, 0 differences
+XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=0
+
+GATE GREEN

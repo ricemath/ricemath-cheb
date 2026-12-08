@@ -42,7 +42,8 @@ print(f"integral: {rc.definite_integral(interval, series):.6f}")
 The example prints this output:
 
 ```text
-@OUTPUT@
+value at 1.5: 2.250000
+integral: 2.666667
 ```
 
 ## What you can calculate

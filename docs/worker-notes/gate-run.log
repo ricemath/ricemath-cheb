@@ -478,3 +478,16 @@ lint standard v1: self-test ok (3 mutations rejected)
 7987 warnings generated.
 
 == JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== cargo test
+   Compiling libm v0.2.16
+   Compiling ricemath-cheb v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work)
+   Compiling ricemath-cheb-capi v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/capi)
+   Compiling ricemath-cheb-wasm v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-109843-8b5c087dfb18488491b74f2f5b582e40/demand-3852399ac2e5461eb16f32bd0bb1733d-20261208-143103/work/wasm)

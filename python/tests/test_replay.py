@@ -427,7 +427,7 @@ def test_backend_is_pyo3_when_required() -> None:
 
 
 def test_cargo_build_command_runs_on_windows() -> None:
-    """Given the Windows platform, when the from_fn library build command is made, then no POSIX path starts it.
+    """Given Windows, when the from_fn library build command is made, then no POSIX path starts it.
 
     The Windows wheel replay failed with WinError 2 on every from_fn row: the command began
     with /usr/bin/nice, which does not exist on Windows.

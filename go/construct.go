@@ -25,17 +25,21 @@ func FromFn[T Float](f func(T) T, interval Interval[T], coeffs, work []T) error 
 }
 
 func prepare[T Float](a, b, coeffs, work []T) (samples, points []T, err error) {
-	if err = checkValues("a", a); err != nil {
+	err = checkValues("a", a)
+	if err != nil {
 		return nil, nil, err
 	}
-	if err = checkValues("b", b); err != nil {
+	err = checkValues("b", b)
+	if err != nil {
 		return nil, nil, err
 	}
-	if err = checkSlice("coeffs", len(coeffs)); err != nil {
+	err = checkSlice("coeffs", len(coeffs))
+	if err != nil {
 		return nil, nil, err
 	}
 	n := len(coeffs)
-	if err = checkMinLen("work", len(work), 2*n); err != nil {
+	err = checkMinLen("work", len(work), 2*n)
+	if err != nil {
 		return nil, nil, err
 	}
 	samples, points = work[:n], work[n:2*n]

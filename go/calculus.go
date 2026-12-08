@@ -9,7 +9,7 @@ const errCoeffs = "coeffs"
 // all terms are divided by the half width. The last output term is 0.
 // The unit is the unit of p per unit of t.
 // Errors, in order: EmptySliceError, TooLargeError, InvalidInputError (coeffs); LengthMismatchError (out). Errors leave out unchanged.
-func Derivative[T Float](interval Interval[T], coeffs []T, out []T) error {
+func Derivative[T Float](interval Interval[T], coeffs, out []T) error {
 	if err := checkValues(errCoeffs, coeffs); err != nil {
 		return err
 	}
@@ -37,7 +37,7 @@ func Derivative[T Float](interval Interval[T], coeffs []T, out []T) error {
 // For k = 1..N: out_k = (c_(k-1) - c_(k+1)) / (2*k), with 2*c_0 for k = 1; out_0 makes F(-1) = 0;
 // all terms are multiplied by the half width. The unit is the unit of p times the unit of t.
 // Errors, in order: EmptySliceError, TooLargeError, InvalidInputError (coeffs); LengthMismatchError (out). Errors leave out unchanged.
-func Integral[T Float](interval Interval[T], coeffs []T, out []T) error {
+func Integral[T Float](interval Interval[T], coeffs, out []T) error {
 	if err := checkValues(errCoeffs, coeffs); err != nil {
 		return err
 	}
@@ -145,7 +145,7 @@ func DerivativeN[T Float](interval Interval[T], coeffs []T, m int, out []T) erro
 // IntegralBetween returns the integral of p from u to v: half * (P(x_v) - P(x_u)) with a Clenshaw-type
 // primitive P. The unit is the unit of p times the unit of t.
 // Errors, in order: EmptySliceError, TooLargeError, InvalidInputError (coeffs); InvalidInputError (u); InvalidInputError (v).
-func IntegralBetween[T Float](interval Interval[T], coeffs []T, u T, v T) (T, error) {
+func IntegralBetween[T Float](interval Interval[T], coeffs []T, u, v T) (T, error) {
 	if err := checkValues(errCoeffs, coeffs); err != nil {
 		return 0, err
 	}

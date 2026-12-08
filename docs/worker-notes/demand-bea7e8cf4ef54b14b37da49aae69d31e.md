@@ -6,3 +6,8 @@ document equivalent and timeout mutants in docs/mutants/7-eigen-float.md, then r
 Why: the mutation run shows these lines are not covered by any test.
 
 - Started: reading code sites.
+- Read all 13 sites: each is equivalent (disjoint bit masks, unreachable guards, take() that saturates, error repeated by prefix_mut, reflector conditions always false).
+- roots d>1 -> d>=1: made the change by hand, a 200k-case search found no difference, change undone.
+- The background cargo-mutants run was refused (permission). Did not retry; the doc is based on reading the code and the hand mutation.
+- Wrote tests/mutants_7_eigen_float.rs (3 boundary tests, pass) and docs/mutants/7-eigen-float.md (13 equivalent, 5 timeouts analysed).
+- Next: tools/gate.sh.

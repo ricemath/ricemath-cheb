@@ -4,9 +4,9 @@
 //! `docs/mutants/7-eigen-float.md`). These tests keep the visible behaviour at those
 //! sites fixed: the bits of a linear root, and exact eigenvalues after power-of-two scaling.
 
-use ricemath_cheb::{hessenberg_eigenvalues, roots, Interval};
+use ricemath_cheb::{Interval, hessenberg_eigenvalues, roots};
 
-/// Next value of a fixed 64-bit linear congruential sequence (Knuth MMIX constants).
+/// Next value of a fixed 64-bit linear congruential sequence.
 fn next(s: &mut u64) -> u64 {
     *s = s
         .wrapping_mul(6_364_136_223_846_793_005)

@@ -113,7 +113,7 @@ The ranges for each routine are in `spec/*.yaml`.
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python. The package `pyrmcheb` calls the C library with ctypes, and its platform wheels hold that library. Status: complete, not yet published. See [docs/python.md](docs/python.md).
+The repository of this crate also contains a binding over the C library for Python. The package `pyrmathcheb` calls the C library with ctypes, and its platform wheels hold that library. Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
 

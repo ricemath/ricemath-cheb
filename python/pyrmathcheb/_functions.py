@@ -7,8 +7,8 @@ import ctypes
 import inspect
 from typing import TYPE_CHECKING, Any
 
-from pyrmcheb._errors import check
-from pyrmcheb._native import LIB, PRECISIONS, PROTOTYPES, Detail
+from pyrmathcheb._errors import check
+from pyrmathcheb._native import LIB, PRECISIONS, PROTOTYPES, Detail
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping

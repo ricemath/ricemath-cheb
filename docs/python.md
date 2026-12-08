@@ -2,22 +2,47 @@
 
 ## Status
 
-The package `pyrmcheb` is in `python/pyrmcheb/`. It uses the Python standard library only.
-Its platform wheels hold the C library in `pyrmcheb/_lib/`.
-`.github/workflows/wheels.yml` builds the wheels; nothing publishes them from this repository.
+The package `pyrmathcheb` is in `python/pyrmathcheb/`. It uses the Python standard library only.
+Its platform wheels hold the C library in `pyrmathcheb/_lib/`.
+`.github/workflows/wheels.yml` builds the wheels.
 
 ## Install
 
 ```sh
-pip install pyrmcheb
+pip install pyrmathcheb
 ```
 
 ```python
-import pyrmcheb
+import pyrmathcheb
 ```
 
-The installed package loads the C library from `pyrmcheb/_lib/`.
+The package needs Python 3.11 or later. A wheel has no runtime dependency and needs no compiler.
+`.github/workflows/wheels.yml` builds wheels for these platforms:
+
+| System | Processor |
+|---|---|
+| Linux (manylinux_2_28) | x86_64, aarch64 |
+| macOS | x86_64, arm64 |
+| Windows | AMD64 |
+
+The installed package loads the C library from `pyrmathcheb/_lib/`.
 A source checkout must build the shared C library before import.
+
+### Build from source
+
+You need Python 3.11 or later, a Rust toolchain and maturin 1.7 or later (below 2).
+These commands are for Linux. Run them from the repository root:
+
+```sh
+cargo build --release --locked -p ricemath-cheb-capi
+mkdir -p python/pyrmathcheb/_lib
+cp target/release/libricemath_cheb_capi.so python/pyrmathcheb/_lib/
+cd python
+maturin build --release --locked --out ../wheelhouse
+pip install ../wheelhouse/pyrmathcheb-*.whl
+```
+
+On macOS, copy `libricemath_cheb_capi.dylib`. On Windows, copy `ricemath_cheb_capi.dll`.
 
 ## Why ctypes
 
@@ -45,7 +70,7 @@ On Windows, use the environment variable syntax of your shell.
 
 ## API
 
-Import with `import pyrmcheb as rc`. Unqualified functions use f64.
+Import with `import pyrmathcheb as rc`. Unqualified functions use f64.
 Each `_f32` function rounds inputs to f32 and returns Python floats with those f32 values.
 An interval is a tuple `(a, b)`, with finite ends and `a < b`.
 Input arrays accept float sequences. Output and work arrays must be mutable sequences,
@@ -211,9 +236,9 @@ field: coeffs
 
 ## Compiled module and ctypes layer
 
-The wheel is built with maturin. It holds the compiled module `pyrmcheb._native_pyo3` (pyo3, abi3,
-Python 3.11 and later) and the ctypes layer with the C library in `pyrmcheb/_lib/`.
-`import pyrmcheb` uses `pyrmcheb._native_pyo3` when it is present. Else it uses the ctypes layer.
+The wheel is built with maturin. It holds the compiled module `pyrmathcheb._native_pyo3` (pyo3, abi3,
+Python 3.11 and later) and the ctypes layer with the C library in `pyrmathcheb/_lib/`.
+`import pyrmathcheb` uses `pyrmathcheb._native_pyo3` when it is present. Else it uses the ctypes layer.
 The public names, signatures, error classes and messages are the same in the two layers, and the
 fixture replay gives equal bits for f64 and f32 through each layer.
 

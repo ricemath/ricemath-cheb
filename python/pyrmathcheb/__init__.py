@@ -1,14 +1,14 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Python binding of the ricemath_cheb library.
 
-The package uses the compiled module `pyrmcheb._native_pyo3` when it is present. Else it uses
+The package uses the compiled module `pyrmathcheb._native_pyo3` when it is present. Else it uses
 the ctypes layer over the C library. The public names, error classes and messages are the same.
 """
 
-from pyrmcheb import _errors
-from pyrmcheb._errors import Kind
-from pyrmcheb._functions import FUNCTIONS
-from pyrmcheb._native import LIB, LibraryNotFoundError
+from pyrmathcheb import _errors
+from pyrmathcheb._errors import Kind
+from pyrmathcheb._functions import FUNCTIONS
+from pyrmathcheb._native import LIB, LibraryNotFoundError
 
 _CLASS_NAMES = (
     "ChebError",
@@ -24,12 +24,12 @@ _CLASS_NAMES = (
 )
 
 try:
-    from pyrmcheb import _native_pyo3 as _BACKEND
+    from pyrmathcheb import _native_pyo3 as _BACKEND
 except ImportError:
     _BACKEND = None
 
 if _BACKEND is None:
-    _BACKEND_NAME = "pyrmcheb._native"
+    _BACKEND_NAME = "pyrmathcheb._native"
     globals().update({name: getattr(_errors, name) for name in _CLASS_NAMES})
     globals().update(FUNCTIONS)
 else:

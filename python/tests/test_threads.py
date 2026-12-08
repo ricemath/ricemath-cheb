@@ -5,7 +5,7 @@ import struct
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
 
-import pyrmcheb as rc
+import pyrmathcheb as rc
 from test_replay import FUNCTIONS, Row, call_row, read_rows
 
 

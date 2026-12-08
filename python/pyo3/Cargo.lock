@@ -99,7 +99,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "pyrmcheb-pyo3"
+name = "pyrmathcheb-pyo3"
 version = "0.1.0"
 dependencies = [
  "pyo3",

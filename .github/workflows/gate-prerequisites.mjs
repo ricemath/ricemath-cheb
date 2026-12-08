@@ -52,8 +52,8 @@ function checkWheels(text) {
   };
   const on = text.match(/^on:\n([\s\S]*?)^permissions:/m);
   need(on, "missing on: block");
-  need(/tags: \["py-v\*"\]/.test(on[1]), "trigger must be tags py-v*");
   need(!/"v\*"/.test(on[1]), "a v* tag trigger must not start the wheels");
+  need(/tags: \["py-v\*"\]/.test(on[1]), "trigger must be tags py-v*");
   need(/^ {2}workflow_dispatch:$/m.test(on[1]), "workflow_dispatch trigger is required");
   const jobs = text.split(/^(?=  [\w-]+:$)/m);
   const publish = jobs.find((job) => /^ {2}publish:$/m.test(job));

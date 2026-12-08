@@ -6,6 +6,7 @@ from __future__ import annotations
 import ctypes
 import os
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -175,6 +176,30 @@ def sample_rows(names: set[str]) -> list[Row]:
     return selected
 
 
+def cargo_build_command(platform: str = sys.platform) -> list[str]:
+    """Return the argument list that builds the reference callback library.
+
+    The list runs with shell=False. On Windows there is no /usr/bin/nice, so the
+    command starts cargo (cargo.exe, found on PATH) directly. Elsewhere it lowers
+    the build priority with nice when nice exists.
+    """
+    build = [
+        "cargo",
+        "build",
+        "--offline",
+        "--locked",
+        "-j",
+        "2",
+        "--release",
+        "-p",
+        "ricemath-cheb-wasm",
+    ]
+    if platform == "win32":
+        return build
+    nice = shutil.which("nice")
+    return [nice, "-n", "10", *build] if nice else build
+
+
 @cache
 def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     """Use the Rust callback formulas, as the JavaScript replay does.
@@ -193,20 +218,7 @@ def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     path = ROOT / "target" / "release" / filename
     if not path.is_file():
         subprocess.run(
-            [
-                "/usr/bin/nice",
-                "-n",
-                "10",
-                "cargo",
-                "build",
-                "--offline",
-                "--locked",
-                "-j",
-                "2",
-                "--release",
-                "-p",
-                "ricemath-cheb-wasm",
-            ],
+            cargo_build_command(),
             cwd=ROOT,
             check=True,
             capture_output=True,
@@ -412,6 +424,22 @@ def test_backend_is_pyo3_when_required() -> None:
         assert rc.ChebError is native.ChebError
     else:
         assert backend in {"pyrmathcheb._native_pyo3", "pyrmathcheb._native"}, backend
+
+
+def test_cargo_build_command_runs_on_windows() -> None:
+    """Given the Windows platform, when the from_fn library build command is made, then no POSIX path starts it.
+
+    The Windows wheel replay failed with WinError 2 on every from_fn row: the command began
+    with /usr/bin/nice, which does not exist on Windows.
+    """
+    command = cargo_build_command("win32")
+    assert command[0] == "cargo", command
+    assert not any(part.startswith("/") for part in command), command
+    assert "nice" not in command, command
+    for platform in ("linux", "darwin"):
+        posix = cargo_build_command(platform)
+        assert posix[-9:] == command, posix
+        assert posix[0] == "cargo" or Path(posix[0]).name == "nice", posix
 
 
 def test_reference_environment_is_required() -> None:

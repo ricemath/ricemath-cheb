@@ -31,6 +31,11 @@ function checkWorkflowPins(folder) {
     if (!name.isFile() || !name.name.endsWith(".yml")) continue;
     const lines = readFileSync(join(folder, name.name), "utf8").split("\n");
     for (const [index, line] of lines.entries()) {
+      // macos-13 and macos-14 are retired GitHub runners: a job on them never starts.
+      if (/\bmacos-1[34]\b/.test(line))
+        throw new Error(
+          `${name.name}:${index + 1}: retired runner macos-13 or macos-14; use macos-15-intel or macos-15`,
+        );
       if (!/^\s*(?:-\s*)?uses:/.test(line)) continue;
       if (
         !/^\s*(?:-\s*)?uses: [\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[a-fA-F0-9]{40} # \S.*$/.test(
@@ -495,6 +500,17 @@ exit 73`,
       "  wheels:\n    permissions:\n      id-token: write\n    name:",
     );
     assert.throws(() => checkWheels(bad), /only the publish job may have id-token/);
+  });
+  test("Given a workflow file that names macos-13 or macos-14, when the gate runs, then it fails", () => {
+    const dir = mkdtempSync(join(tmpdir(), "wf-runner-"));
+    try {
+      writeFileSync(join(dir, "bad.yml"), "jobs:\n  b:\n    runs-on: macos-14\n");
+      const result = spawnSync(process.execPath, [new URL(import.meta.url).pathname, "--check-workflows", dir], { encoding: "utf8" });
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /retired runner macos-13 or macos-14/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   test("Given a v* tag trigger, when the check runs, then it fails", () => {
     const text = readFileSync(new URL("./wheels.yml", import.meta.url), "utf8");

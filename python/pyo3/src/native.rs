@@ -1,4 +1,4 @@
-//! The functions of the ctypes source module `pyrmcheb/_native.py` (the table `_SPEC`).
+//! The functions of the ctypes source module `pyrmathcheb/_native.py` (the table `_SPEC`).
 //!
 //! Each function has the name, the parameter names and the f64 and f32 forms of the ctypes
 //! layer. Output arrays are filled in place. The math runs with the GIL released.

@@ -2,21 +2,21 @@
 
 ## Status
 
-The package `pyrmcheb` is in `python/pyrmcheb/`. It uses the Python standard library only.
-Its platform wheels hold the C library in `pyrmcheb/_lib/`.
+The package `pyrmathcheb` is in `python/pyrmathcheb/`. It uses the Python standard library only.
+Its platform wheels hold the C library in `pyrmathcheb/_lib/`.
 `.github/workflows/wheels.yml` builds the wheels; nothing publishes them from this repository.
 
 ## Install
 
 ```sh
-pip install pyrmcheb
+pip install pyrmathcheb
 ```
 
 ```python
-import pyrmcheb
+import pyrmathcheb
 ```
 
-The installed package loads the C library from `pyrmcheb/_lib/`.
+The installed package loads the C library from `pyrmathcheb/_lib/`.
 A source checkout must build the shared C library before import.
 
 ## Why ctypes
@@ -45,7 +45,7 @@ On Windows, use the environment variable syntax of your shell.
 
 ## API
 
-Import with `import pyrmcheb as rc`. Unqualified functions use f64.
+Import with `import pyrmathcheb as rc`. Unqualified functions use f64.
 Each `_f32` function rounds inputs to f32 and returns Python floats with those f32 values.
 An interval is a tuple `(a, b)`, with finite ends and `a < b`.
 Input arrays accept float sequences. Output and work arrays must be mutable sequences,
@@ -211,9 +211,9 @@ field: coeffs
 
 ## Compiled module and ctypes layer
 
-The wheel is built with maturin. It holds the compiled module `pyrmcheb._native_pyo3` (pyo3, abi3,
-Python 3.11 and later) and the ctypes layer with the C library in `pyrmcheb/_lib/`.
-`import pyrmcheb` uses `pyrmcheb._native_pyo3` when it is present. Else it uses the ctypes layer.
+The wheel is built with maturin. It holds the compiled module `pyrmathcheb._native_pyo3` (pyo3, abi3,
+Python 3.11 and later) and the ctypes layer with the C library in `pyrmathcheb/_lib/`.
+`import pyrmathcheb` uses `pyrmathcheb._native_pyo3` when it is present. Else it uses the ctypes layer.
 The public names, signatures, error classes and messages are the same in the two layers, and the
 fixture replay gives equal bits for f64 and f32 through each layer.
 

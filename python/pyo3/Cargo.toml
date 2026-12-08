@@ -1,9 +1,9 @@
 [package]
-name = "pyrmcheb-pyo3"
+name = "pyrmathcheb-pyo3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Python extension module pyrmcheb._native_pyo3 over the ricemath-cheb crate (pyo3, abi3)."
+description = "Python extension module pyrmathcheb._native_pyo3 over the ricemath-cheb crate (pyo3, abi3)."
 license = "MIT OR Apache-2.0"
 publish = false
 

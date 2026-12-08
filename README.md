@@ -113,7 +113,7 @@ The ranges for each routine are in `spec/*.yaml`.
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python. The package `pyrmcheb` calls the C library with ctypes, and its platform wheels hold that library. Status: complete, not yet published. See [docs/python.md](docs/python.md).
+The repository of this crate also contains a binding over the C library for Python. The package `pyrmathcheb` calls the C library with ctypes, and its platform wheels hold that library. Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
 
@@ -159,5 +159,17 @@ The specs in `spec/` cite these sources. The read state is as the specs record i
 - Mason and Handscomb 2003, Chebyshev Polynomials (read: none).
 - Golub and Van Loan, Matrix Computations, 4th ed. (read: none).
 - numpy 2.3.5 `numpy.polynomial.chebyshev` and `numpy.linalg.eigvals`, chebfun and chebpy: reference values or behaviour only; source not read.
+
+## JavaScript and WebAssembly
+
+The WebAssembly module gives every routine to JavaScript with the bits of the Rust result.
+Callbacks are plain JavaScript functions. The wrapper is not published; see [docs/wasm.md](docs/wasm.md).
+
+## Python
+
+The PyPI package `pyrmathcheb` uses ctypes to call the C library, which its platform wheels hold.
+See [docs/python.md](docs/python.md) for setup, the API, threads, and a checked example.
+
+## Licence
 
 The licence is MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check the crate.

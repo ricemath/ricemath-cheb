@@ -3,7 +3,7 @@
 
 import sys
 
-import pyrmcheb as rc
+import pyrmathcheb as rc
 
 
 def exponential(t: float) -> float:

@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Check the installed pyrmcheb wheel: pyo3 module in use, ctypes fallback, file list, workflow, docs.
+"""Check the installed pyrmathcheb wheel: pyo3 module in use, ctypes fallback, file list, workflow, docs.
 
 Scenarios of python/tests/features/pyo3_wheel.feature. The gate step "Python: maturin wheel build,
 install and replay through the pyo3 module" runs this file with the Python of the wheel venv:
 
-    PYRMCHEB_WHEEL=target/wheels/pyrmcheb-0.1.0-cp311-abi3-<platform>.whl PYRMCHEB_ROOT=. \
+    PYRMATHCHEB_WHEEL=target/wheels/pyrmathcheb-0.1.0-cp311-abi3-<platform>.whl PYRMATHCHEB_ROOT=. \
     target/wheel-venv/bin/python python/tests/test_pyo3_wheel.py
 """
 
@@ -19,30 +19,30 @@ import timeit
 import zipfile
 from pathlib import Path
 
-import pyrmcheb
-from pyrmcheb import _errors, _native_pyo3
-from pyrmcheb._functions import FUNCTIONS
+import pyrmathcheb
+from pyrmathcheb import _errors, _native_pyo3
+from pyrmathcheb._functions import FUNCTIONS
 
-ROOT = Path(os.environ.get("PYRMCHEB_ROOT", Path(__file__).resolve().parents[2])).resolve()
-SITE = "/site-packages/pyrmcheb/"
+ROOT = Path(os.environ.get("PYRMATHCHEB_ROOT", Path(__file__).resolve().parents[2])).resolve()
+SITE = "/site-packages/pyrmathcheb/"
 
 # The fallback check runs in a child interpreter: it blocks the pyo3 module, then imports the package.
 FALLBACK = """
 import sys
-sys.modules["pyrmcheb._native_pyo3"] = None
-import pyrmcheb
-from pyrmcheb import _errors
-from pyrmcheb._functions import FUNCTIONS
-assert pyrmcheb._BACKEND_NAME == "pyrmcheb._native", pyrmcheb._BACKEND_NAME
-assert pyrmcheb.ChebError is _errors.ChebError
-assert all(getattr(pyrmcheb, name) is FUNCTIONS[name] for name in FUNCTIONS)
-print(" ".join(pyrmcheb.__all__))
+sys.modules["pyrmathcheb._native_pyo3"] = None
+import pyrmathcheb
+from pyrmathcheb import _errors
+from pyrmathcheb._functions import FUNCTIONS
+assert pyrmathcheb._BACKEND_NAME == "pyrmathcheb._native", pyrmathcheb._BACKEND_NAME
+assert pyrmathcheb.ChebError is _errors.ChebError
+assert all(getattr(pyrmathcheb, name) is FUNCTIONS[name] for name in FUNCTIONS)
+print(" ".join(pyrmathcheb.__all__))
 """
 
 
 def public_names() -> list[str]:
     """The `__all__` of the package with the pyo3 module."""
-    return list(pyrmcheb.__all__)
+    return list(pyrmathcheb.__all__)
 
 
 def shape(signature: inspect.Signature) -> list[tuple[str, object, object]]:
@@ -53,11 +53,11 @@ def shape(signature: inspect.Signature) -> list[tuple[str, object, object]]:
 def test_installed_wheel_uses_pyo3() -> None:
     """Scenario 'installed wheel uses the pyo3 module'."""
 
-    assert SITE in Path(pyrmcheb.__file__).as_posix(), pyrmcheb.__file__
+    assert SITE in Path(pyrmathcheb.__file__).as_posix(), pyrmathcheb.__file__
     assert SITE in Path(_native_pyo3.__file__).as_posix(), _native_pyo3.__file__
-    assert pyrmcheb._BACKEND_NAME == "pyrmcheb._native_pyo3", pyrmcheb._BACKEND_NAME
-    assert pyrmcheb.series_add is _native_pyo3.series_add
-    assert pyrmcheb.ChebError is _native_pyo3.ChebError
+    assert pyrmathcheb._BACKEND_NAME == "pyrmathcheb._native_pyo3", pyrmathcheb._BACKEND_NAME
+    assert pyrmathcheb.series_add is _native_pyo3.series_add
+    assert pyrmathcheb.ChebError is _native_pyo3.ChebError
 
 
 def test_fallback_to_ctypes() -> None:
@@ -76,15 +76,15 @@ def test_same_signatures_and_errors() -> None:
     """Each public function has the same signature in both layers, and errors have the same classes."""
 
     for name, theirs in FUNCTIONS.items():
-        ours = getattr(pyrmcheb, name)
+        ours = getattr(pyrmathcheb, name)
         assert shape(inspect.signature(ours)) == shape(inspect.signature(theirs)), name
-    for name in pyrmcheb.__all__:
+    for name in pyrmathcheb.__all__:
         if name.endswith("Error") and name != "LibraryNotFoundError":
-            ours, theirs = getattr(pyrmcheb, name), getattr(_errors, name)
+            ours, theirs = getattr(pyrmathcheb, name), getattr(_errors, name)
             assert ours.__name__ == theirs.__name__, name
             bases = [base.__name__ for base in ours.__mro__]
             assert bases == [base.__name__ for base in theirs.__mro__], name
-    for module, errors in ((pyrmcheb, pyrmcheb), (FUNCTIONS, _errors)):
+    for module, errors in ((pyrmathcheb, pyrmathcheb), (FUNCTIONS, _errors)):
         call = module["series_add"] if isinstance(module, dict) else module.series_add
         try:
             call([], [1.0], [0.0])
@@ -93,20 +93,20 @@ def test_same_signatures_and_errors() -> None:
         else:
             message = "series_add accepted an empty slice"
             raise AssertionError(message)
-        if module is pyrmcheb:
+        if module is pyrmathcheb:
             first = text
     assert first == text, (first, text)
 
 
 def test_wheel_holds_both_layers() -> None:
     """Scenario 'wheel holds both layers'."""
-    wheel = os.environ.get("PYRMCHEB_WHEEL")
-    assert wheel, "PYRMCHEB_WHEEL must name the built wheel"
+    wheel = os.environ.get("PYRMATHCHEB_WHEEL")
+    assert wheel, "PYRMATHCHEB_WHEEL must name the built wheel"
     names = zipfile.ZipFile(wheel).namelist()
-    assert any(re.fullmatch(r"pyrmcheb/_native_pyo3\.(abi3\.so|pyd|so)", n) for n in names), names
+    assert any(re.fullmatch(r"pyrmathcheb/_native_pyo3\.(abi3\.so|pyd|so)", n) for n in names), names
     for part in ("__init__.py", "_native.py", "_functions.py", "_errors.py", "py.typed"):
-        assert f"pyrmcheb/{part}" in names, part
-    assert any(n.startswith("pyrmcheb/_lib/") for n in names), names
+        assert f"pyrmathcheb/{part}" in names, part
+    assert any(n.startswith("pyrmathcheb/_lib/") for n in names), names
 
 
 def test_workflow_uses_maturin() -> None:
@@ -131,7 +131,7 @@ def test_workflow_uses_maturin() -> None:
 def test_docs_describe_compiled_module() -> None:
     """Scenario 'docs describe the compiled module'."""
     text = (ROOT / "docs/python.md").read_text()
-    assert "pyrmcheb._native_pyo3" in text
+    assert "pyrmathcheb._native_pyo3" in text
     assert "call overhead" in text.lower()
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import enum
 
-from pyrmcheb._native import LIB, Detail
+from pyrmathcheb._native import LIB, Detail
 
 _HAS_POSITION = 256
 _NUMBER_FIELDS = (

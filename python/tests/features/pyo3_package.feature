@@ -6,7 +6,7 @@ Feature: pyo3 package python/pyo3
     Given the head
     When cargo build --manifest-path python/pyo3/Cargo.toml runs
     Then it exits 0
-    And cargo metadata of the root workspace does not list the package pyrmcheb-pyo3
+    And cargo metadata of the root workspace does not list the package pyrmathcheb-pyo3
 
   Scenario: pyo3 package passes the root lints
     Given the pyo3 package with the lint tables copied from the root Cargo.toml

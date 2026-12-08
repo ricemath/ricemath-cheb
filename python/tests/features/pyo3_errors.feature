@@ -4,8 +4,8 @@ Feature: pyo3 error classes and error mapping
 
   # test_classes_match
   Scenario: pyo3 error classes match the ctypes error classes
-    Given the built module pyrmcheb._native_pyo3
-    When each exception class of python/pyrmcheb/_errors.py is looked up in it
+    Given the built module pyrmathcheb._native_pyo3
+    When each exception class of python/pyrmathcheb/_errors.py is looked up in it
     Then a class with the same name, the same base chain, the same fields and the same status number exists
 
   # test_status_mapping

@@ -142,7 +142,10 @@ func TestEvalSeriesValuesAndErrors(t *testing.T) {
 	if errorName(err) != "x" {
 		t.Errorf("inf x: %v", err)
 	}
-	iv, _ := NewInterval(-3.0, -2.5)
+	iv, err := NewInterval(-3.0, -2.5)
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, err = EvalSeriesOn(iv, []float64{1}, math.NaN())
 	if errorName(err) != "t" {
 		t.Errorf("nan t: %v", err)

@@ -25,7 +25,7 @@ func replayEigen[T Float](t *testing.T) replayReport {
 		re, im := make([]T, n), make([]T, n)
 		at := fmt.Sprintf("eigen %s n=%d", field("matrix"), n)
 		r.Rows++
-		if err := HessenbergEigenvalues(h, n, re, im); err != nil {
+		if err = HessenbergEigenvalues(h, n, re, im); err != nil {
 			r.Failures = append(r.Failures, at+": "+err.Error())
 			continue
 		}

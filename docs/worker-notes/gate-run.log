@@ -1662,3 +1662,21 @@ wasm replay: 5077 calls with equal bits (f64 2540, f32 2537), 17 wrapper checks
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-cheb-rust/go	5.414s
+ok  	github.com/ricemath/ricemath-cheb-rust/go/cgo	1.060s
+?   	github.com/ricemath/ricemath-cheb-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-cheb-rust/go	0.006s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-cheb-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkValuesToCoeffsGo-88     	       1	      1261 ns/op
+BenchmarkValuesToCoeffsCgo-88    	       1	     25324 ns/op
+BenchmarkSeriesAddGo-88          	       1	      1045 ns/op
+BenchmarkSeriesAddCgo-88         	       1	      5526 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-cheb-rust/go/cgo	0.012s
+?   	github.com/ricemath/ricemath-cheb-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x

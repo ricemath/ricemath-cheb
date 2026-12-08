@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
-import pytest
 import pyrmathcheb as rc
+import pytest
 from test_replay import Row, compare_row, sample_rows
 
 PLAIN = {

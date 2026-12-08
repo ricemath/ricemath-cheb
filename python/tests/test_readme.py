@@ -55,7 +55,8 @@ def test_readme_links_are_absolute_and_text_is_clean() -> None:
     assert links
     assert [link for link in links if not link.startswith("https://")] == []
     for word in ("factory-progress", "dev-0", "owner", "path/to/"):
-        assert word not in README.lower(), word
+        # Case matters: the class name UnknownError holds these letters with a capital E.
+        assert word not in README, word
 
 
 def test_readme_names_each_public_function() -> None:
@@ -89,5 +90,6 @@ def test_install_document() -> None:
     install = document.split("## Install\n", 1)[1].split("\n## ", 1)[0]
     assert "pip install pyrmathcheb" in install
     assert "maturin build --release --locked" in install
-    for phrase in ("nothing publishes", "not published", "not yet published", "owner"):
+    for phrase in ("nothing publishes", "not published", "not yet published"):
         assert phrase not in document.lower(), phrase
+    assert re.search(r"\bowner\b", document, re.IGNORECASE) is None

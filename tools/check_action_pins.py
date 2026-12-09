@@ -1,7 +1,11 @@
-"""Fail when a workflow pins a known-bad action commit or a non-SHA action ref (standard library only).
+"""Fail when a workflow pins a known-bad action commit or a non-SHA action ref.
 
-Usage: check_action_pins.py [DIR]     check every *.yml file under DIR (default .github/workflows)
-       check_action_pins.py --self-test  prove that the bad pin, a short sha and a correct file are handled
+Standard library only.
+
+Usage: check_action_pins.py [DIR]       check every *.yml file under DIR
+                                        (default .github/workflows)
+       check_action_pins.py --self-test  prove that the bad pin, a short sha
+                                        and a correct file are handled
 
 No network: the commit is checked for its form only, never against GitHub.
 """
@@ -22,17 +26,22 @@ def problems(path: Path) -> list[str]:
     found = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if BAD_PYPI_PIN in line:
-            found.append(f"{path}:{number}: pins {BAD_PYPI_PIN}, which does not exist; use 7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3")
+            found.append(
+                f"{path}:{number}: pins {BAD_PYPI_PIN}, which does not exist; "
+                "use 7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3"
+            )
             continue
         match = USES.match(line)
         if not match:
             continue
         target = match.group(1)
-        if target.startswith("./") or target.startswith("docker://") or "@" not in target:
+        if target.startswith(("./", "docker://")) or "@" not in target:
             continue
         ref = target.rsplit("@", 1)[1]
         if not FULL_SHA.fullmatch(ref):
-            found.append(f"{path}:{number}: action ref {ref!r} is not a 40 lowercase hex commit sha")
+            found.append(
+                f"{path}:{number}: action ref {ref!r} is not a 40 lowercase hex commit sha"
+            )
     return found
 
 
@@ -60,9 +69,11 @@ def self_test() -> None:
             (root / name).write_text(text, encoding="utf-8")
         assert problems(root / "good.yml") == [], "a correct file must pass"
         bad_found = problems(root / "bad_pin.yml")
-        assert len(bad_found) == 1 and "bad_pin.yml:2" in bad_found[0], "the bad pin must fail with file and line"
+        assert len(bad_found) == 1, "the bad pin must fail once"
+        assert "bad_pin.yml:2" in bad_found[0], "the bad pin must name file and line"
         short_found = problems(root / "short_sha.yml")
-        assert len(short_found) == 1 and "short_sha.yml:2" in short_found[0], "a short sha must fail with file and line"
+        assert len(short_found) == 1, "a short sha must fail once"
+        assert "short_sha.yml:2" in short_found[0], "a short sha must name file and line"
     print("check_action_pins: self-test passed")
 
 

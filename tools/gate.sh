@@ -44,6 +44,13 @@ node --test .github/workflows/gate-prerequisites.mjs
 step "workflow actions are pinned by full commit hash"
 node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflows
 
+step "PyPI publish job in wheels.yml"
+node .github/workflows/gate-prerequisites.mjs --check-wheels .github/workflows/wheels.yml
+
+step "Python package version equals the crate version"
+python3 -I tools/check_versions.py
+python3 -I tools/check_versions.py --self-test
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY'
 import json
@@ -326,7 +333,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
   WHEELS=$(find target/wheels -name '*.whl' | sort)
   if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
   case "$(basename "$WHEELS")" in
-    pyrmathcheb-0.1.0-cp311-abi3-*.whl) ;;
+    pyrmathcheb-0.1.1-cp311-abi3-*.whl) ;;
     *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv

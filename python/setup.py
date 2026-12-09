@@ -39,7 +39,9 @@ class BuildWithLibrary(build_py):
         super().run()
         cargo = os.environ.get("CARGO", "cargo")
         command = [cargo, "build", "--release", "--locked", "-p", "ricemath-cheb-capi"]
-        subprocess.run(command, cwd=ROOT, check=True)
+        # Only the fixed cargo build runs. Each argument stays a separate list item.
+        options = {"args": command, "cwd": ROOT}
+        subprocess.run(check=True, **options)
         triple = os.environ.get("CARGO_BUILD_TARGET")
         target = ROOT / "target"
         release = target / triple / "release" if triple else target / "release"

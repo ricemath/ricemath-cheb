@@ -11,8 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 import pyrmathcheb as rc
+import pytest
 from test_replay import Row, compare_row, sample_rows
 
 ROOT = Path(__file__).resolve().parents[2]

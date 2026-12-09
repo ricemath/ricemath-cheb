@@ -26,6 +26,9 @@ include = [
     "/spec/from_fn.yaml", "/spec/hessenberg_eigenvalues.yaml", "/spec/roots.yaml",
     "/spec/transform.yaml",
 ]
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
 [lib]
 name = "ricemath_cheb"
 

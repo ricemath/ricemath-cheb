@@ -6,8 +6,8 @@ Bits against the Rust core are proved by capi/tests/more_series.rs.
 
 from pathlib import Path
 
-import pytest
 import pyrmathcheb as rc
+import pytest
 from pyrmathcheb._errors import check
 from pyrmathcheb._native import Detail
 

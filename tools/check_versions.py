@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when the Python package version differs from the crate version (standard library only).
 
 Usage: check_versions.py              check this repository

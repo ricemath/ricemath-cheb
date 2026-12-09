@@ -14,6 +14,8 @@ Rules:
   5. npm is installed at a fixed version (not a floating `npm@11`).
 """
 
+from __future__ import annotations
+
 import re
 import sys
 import tempfile
@@ -28,75 +30,99 @@ TAG_PATTERN = re.compile(r"^\s*tags:\s*\[?\s*['\"]?npm-v\*['\"]?\s*\]?\s*$")
 TAGS_LINE = re.compile(r"^\s*tags:")
 FLOATING_NPM = re.compile(r"npm@11(?![.\d])")
 JOB_HEADER = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
+ENVIRONMENT = re.compile(r"^    environment:\s*npm\s*$")
+TAG_IF = "github.ref_type == 'tag'"
 
 
-def jobs(lines: list[str]) -> dict[str, tuple[int, int]]:
-    """Map each job name to the (first, last) 0-based line range of its block."""
-    found = {}
-    in_jobs = False
-    current = None
+def job_ranges(lines: list[str]) -> dict[str, tuple[int, int]]:
+    """Map each job name to the first and last 0-based line of its block."""
+    found: dict[str, tuple[int, int]] = {}
+    current = ""
     start = 0
+    in_jobs = False
     for index, line in enumerate(lines):
-        if re.match(r"^jobs:\s*$", line):
+        if line.rstrip() == "jobs:":
             in_jobs = True
-            continue
-        if not in_jobs:
-            continue
-        if re.match(r"^\S", line):
+        elif in_jobs and re.match(r"^\S", line):
             break
-        header = JOB_HEADER.match(line)
-        if header:
-            if current is not None:
+        elif in_jobs and (header := JOB_HEADER.match(line)):
+            if current:
                 found[current] = (start, index - 1)
-            current, start = header.group(1), index
-    if current is not None:
+            current = header.group(1)
+            start = index
+    if current:
         found[current] = (start, len(lines) - 1)
+    return found
+
+
+def job_of(ranges: dict[str, tuple[int, int]], index: int) -> str | None:
+    """Return the job that holds the 0-based line index, or None."""
+    for job, (first, last) in ranges.items():
+        if first <= index <= last:
+            return job
+    return None
+
+
+def publish_problems(
+    lines: list[str], index: int, ranges: dict[str, tuple[int, int]], name: str
+) -> list[str]:
+    """Return the rule breaks of one npm publish line that has no --dry-run."""
+    number = index + 1
+    job = job_of(ranges, index)
+    if job is None:
+        return [f"{name}:{number}: npm publish is outside any job"]
+    first, last = ranges[job]
+    body = lines[first:last + 1]
+    found = []
+    if not any(ENVIRONMENT.match(item) for item in body):
+        found.append(f"{name}:{number}: publish in job {job} has no `environment: npm`")
+    job_if = [item for item in body if item.startswith("    if:")]
+    if not any(TAG_IF in item for item in job_if):
+        found.append(
+            f"{name}:{number}: publish in job {job} can run on workflow_dispatch "
+            f"(its job if: does not require {TAG_IF})"
+        )
+    return found
+
+
+def line_problems(line: str, name: str, number: int) -> list[str]:
+    """Return the rule breaks of one line: unpinned actions and floating npm."""
+    found = []
+    match = USES.match(line)
+    if match and not FULL_SHA.search(match.group(1)):
+        found.append(
+            f"{name}:{number}: action {match.group(1)} is not pinned by a 40-character commit sha"
+        )
+    if FLOATING_NPM.search(line):
+        found.append(f"{name}:{number}: npm is installed at a floating version; pin an exact 11.x")
+    return found
+
+
+def tag_problems(lines: list[str], name: str) -> list[str]:
+    """Return the rule breaks of the tag trigger and of the tag/version check."""
+    found = []
+    tag_lines = [(index + 1, item) for index, item in enumerate(lines) if TAGS_LINE.match(item)]
+    if not tag_lines or not all(TAG_PATTERN.match(item) for _, item in tag_lines):
+        number = tag_lines[0][0] if tag_lines else 1
+        found.append(f"{name}:{number}: tag pattern is not npm-v*")
+    text = "\n".join(lines)
+    if "npm-v$version" not in text or "package.json" not in text:
+        found.append(
+            f"{name}:1: tag/version check missing (tag must be npm-v + package.json version)"
+        )
     return found
 
 
 def problems(text: str, name: str) -> list[str]:
     """Return one message per broken rule, each naming the file and line."""
     lines = text.splitlines()
-    found = []
-    job_ranges = jobs(lines)
-
-    def job_of(index: int) -> str | None:
-        for job, (first, last) in job_ranges.items():
-            if first <= index <= last:
-                return job
-        return None
-
+    ranges = job_ranges(lines)
+    found: list[str] = []
     for index, line in enumerate(lines):
-        number = index + 1
         if PUBLISH.search(line) and not DRY_RUN.search(line):
-            job = job_of(index)
-            if job is None:
-                found.append(f"{name}:{number}: npm publish is outside any job")
-                continue
-            first, last = job_ranges[job]
-            body = lines[first:last + 1]
-            if not any(re.match(r"^    environment:\s*npm\s*$", item) for item in body):
-                found.append(f"{name}:{number}: publish in job {job} has no `environment: npm`")
-            job_if = [item for item in body if re.match(r"^    if:", item)]
-            if not job_if or not any("github.ref_type == 'tag'" in item for item in job_if):
-                found.append(
-                    f"{name}:{number}: publish in job {job} can run on workflow_dispatch "
-                    "(its job if: does not require github.ref_type == 'tag')"
-                )
-        if USES.match(line):
-            ref = USES.match(line).group(1)
-            if not FULL_SHA.search(ref):
-                found.append(f"{name}:{number}: action {ref} is not pinned by a 40-character commit sha")
-        if FLOATING_NPM.search(line):
-            found.append(f"{name}:{number}: npm is installed at a floating version; pin an exact 11.x")
-
-    tag_lines = [(index + 1, item) for index, item in enumerate(lines) if TAGS_LINE.match(item)]
-    if not tag_lines or not all(TAG_PATTERN.match(item) for _, item in tag_lines):
-        number = tag_lines[0][0] if tag_lines else 1
-        found.append(f"{name}:{number}: tag pattern is not npm-v*")
-
-    if not any("npm-v$version" in line for line in lines) or not any("package.json" in line for line in lines):
-        found.append(f"{name}:1: tag/version check missing (tag must be npm-v + package.json version)")
+            found.extend(publish_problems(lines, index, ranges, name))
+        found.extend(line_problems(line, name, index + 1))
+    found.extend(tag_problems(lines, name))
     return found
 
 
@@ -135,44 +161,58 @@ jobs:
 """
 
 
-def self_test() -> None:
-    """Prove that the good file passes and that each bad variant names its rule."""
-    cases = {
+def cases() -> dict[str, tuple[str, str]]:
+    """Return the bad workflow variants, each with the rule text it must report."""
+    return {
         "dispatch-can-publish": (
-            GOOD.replace("    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", ""),
+            GOOD.replace(
+                "    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", ""
+            ),
             "can run on workflow_dispatch",
         ),
         "no-environment": (GOOD.replace("    environment: npm\n", ""), "no `environment: npm`"),
         "tag-pattern": (GOOD.replace("'npm-v*'", "'v*'"), "tag pattern is not npm-v*"),
-        "no-tag-check": (GOOD.replace("npm-v$version", "x-$version").replace("package.json", "pkg.json"),
-                         "tag/version check missing"),
-        "unpinned-action": (GOOD.replace("@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2", "@v4"),
-                            "not pinned by a 40-character"),
+        "no-tag-check": (
+            GOOD.replace("npm-v$version", "x-$version").replace("package.json", "pkg.json"),
+            "tag/version check missing",
+        ),
+        "unpinned-action": (
+            GOOD.replace("@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2", "@v4"),
+            "not pinned by a 40-character",
+        ),
         "floating-npm": (GOOD.replace("npm@11.5.1", "npm@11"), "floating version"),
     }
-    if problems(GOOD, "good"):
-        raise SystemExit("npm workflow self-test: the good file failed: " + "; ".join(problems(GOOD, "good")))
-    for case, (text, rule) in cases.items():
+
+
+def self_test() -> list[str]:
+    """Return the self-test failures; an empty list means every case passed."""
+    failures = []
+    good = problems(GOOD, "good")
+    if good:
+        failures.append(f"the good file failed: {'; '.join(good)}")
+    for case, (text, rule) in cases().items():
         found = problems(text, case)
         if not any(rule in item for item in found):
-            raise SystemExit(f"npm workflow self-test: case {case} did not report '{rule}': {found}")
+            failures.append(f"case {case} did not report '{rule}': {found}")
         if not all(re.match(rf"^{re.escape(case)}:\d+:", item) for item in found):
-            raise SystemExit(f"npm workflow self-test: case {case} does not name a line: {found}")
-    # the dispatch case must name the publish line, not only the job
-    dispatch = problems(cases["dispatch-can-publish"][0], "dispatch-can-publish")
-    if not any(":" in item and "npm publish" not in item and "workflow_dispatch" in item for item in dispatch):
-        raise SystemExit("npm workflow self-test: dispatch case does not name the file and line")
+            failures.append(f"case {case} does not name a line: {found}")
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "bad.yml"
-        path.write_text(cases["no-environment"][0], encoding="utf-8")
+        path.write_text(cases()["no-environment"][0], encoding="utf-8")
         if not problems(path.read_text(encoding="utf-8"), str(path)):
-            raise SystemExit("npm workflow self-test: a file on disk was not checked")
-    print("npm workflow self-test: OK")
+            failures.append("a file on disk was not checked")
+    return failures
 
 
 def main(argv: list[str]) -> int:
+    """Run the self-test or check one workflow file; return the exit status."""
     if argv and argv[0] == "--self-test":
-        self_test()
+        failures = self_test()
+        for item in failures:
+            print(item, file=sys.stderr)
+        if failures:
+            return 1
+        print("npm workflow self-test: OK")
         return 0
     path = Path(argv[0] if argv else DEFAULT)
     found = problems(path.read_text(encoding="utf-8"), str(path))

@@ -14,6 +14,8 @@ pip install pyrmathcheb
 The package needs Python 3.11 or later. A wheel has no runtime dependency and needs no compiler.
 Each wheel holds a compiled module, a `ctypes` layer and the C library.
 
+Read the [install guide](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python-notes.md).
+
 We build wheels for these platforms:
 
 - Linux (manylinux_2_28): x86_64 and aarch64.

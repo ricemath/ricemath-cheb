@@ -57,7 +57,7 @@ await test("Given manifest errors, when checked, then namespace, resources and X
     ["CHEB", "WRONG"],
     ["excel/src/register.js", "missing.js"],
     ["</OfficeApp>", "</Broken>"],
-    ["0.1.0.0", "0.2.0.0"],
+    ["0.1.1.0", "0.2.0.0"],
     ["</OfficeApp>", "</OfficeApp><"],
     ["ProviderName>", "1ProviderName>"],
   ]) {

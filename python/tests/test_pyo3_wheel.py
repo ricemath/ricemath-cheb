@@ -4,7 +4,7 @@
 Scenarios of python/tests/features/pyo3_wheel.feature. The gate step "Python: maturin wheel build,
 install and replay through the pyo3 module" runs this file with the Python of the wheel venv:
 
-    PYRMATHCHEB_WHEEL=target/wheels/pyrmathcheb-0.1.0-cp311-abi3-<platform>.whl PYRMATHCHEB_ROOT=. \
+    PYRMATHCHEB_WHEEL=target/wheels/pyrmathcheb-0.1.1-cp311-abi3-<platform>.whl PYRMATHCHEB_ROOT=. \
     target/wheel-venv/bin/python python/tests/test_pyo3_wheel.py
 """
 
@@ -123,21 +123,24 @@ def test_wheel_holds_both_layers() -> None:
 
 
 def test_workflow_uses_maturin() -> None:
-    """Scenario 'workflow builds with maturin and does not publish'."""
+    """Scenario 'workflow builds with maturin and publishes only by trusted publishing'."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text()
     assert "PyO3/maturin-action@" in text
     assert "cibuildwheel" not in text
     for os_name, arch in (
         ("ubuntu-24.04", "x86_64"),
         ("ubuntu-24.04-arm", "aarch64"),
-        ("macos-13", "x86_64"),
-        ("macos-14", "arm64"),
+        ("macos-15-intel", "x86_64"),
+        ("macos-15", "arm64"),
         ("windows-2022", "AMD64"),
     ):
         assert f"{{ os: {os_name}, arch: {arch}" in text, (os_name, arch)
     lowered = text.lower()
-    for word in ("secrets.", "publish:", "upload --", "twine", "pypi_token", "maturin publish"):
+    for word in ("secrets.", "upload --", "twine", "pypi_token", "maturin publish"):
         assert word not in lowered, word
+    # The publish job is the only publisher: PyPI trusted publishing, no token.
+    assert "  publish:\n" in text
+    assert "pypa/gh-action-pypi-publish@" in text
     assert "command: build" in text
 
 

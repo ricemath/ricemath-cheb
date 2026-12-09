@@ -1,6 +1,6 @@
 # WebAssembly module and JavaScript wrapper
 
-The module is a thin layer over the Rust crate. It is not published.
+The module is a thin layer over the Rust crate.
 
 ## Status
 
@@ -11,6 +11,15 @@ The module is a thin layer over the Rust crate. It is not published.
 | 3 | JavaScript wrapper wasm/js/ with types | done |
 | 4 | Gate step: build, types check, fixture replay under Node with equal bits | done |
 | 5 | Document, Node example, README | done |
+
+## Install from npm
+
+```sh
+npm install @ricemath/cheb
+```
+
+Use Node 22 or later. The package is an ES module only.
+The npm page is https://www.npmjs.com/package/@ricemath/cheb.
 
 ## Build
 

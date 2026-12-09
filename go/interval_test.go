@@ -88,9 +88,9 @@ func replayInterval[T Float](t *testing.T, name string) {
 	worst := 0.0
 	for i, row := range table.Rows {
 		read := func(name string) T {
-			v, ok, err := fixture.Float(row[table.Col(name)])
-			if err != nil || !ok {
-				t.Fatalf("row %d column %s: %v", i, name, err)
+			v, ok, readErr := fixture.Float(row[table.Col(name)])
+			if readErr != nil || !ok {
+				t.Fatalf("row %d column %s: %v", i, name, readErr)
 			}
 			return T(v)
 		}

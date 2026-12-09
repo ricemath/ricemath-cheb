@@ -1,11 +1,24 @@
 {
   "name": "@ricemath/cheb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript wrapper of the ricemath-cheb WebAssembly module: Chebyshev series routines.",
+  "keywords": [
+    "chebyshev",
+    "interpolation",
+    "approximation",
+    "clenshaw",
+    "no-std",
+    "webassembly",
+    "wasm"
+  ],
+  "homepage": "https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-cheb/issues"
+  },
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-cheb-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-cheb.git",
     "directory": "wasm/js"
   },
   "type": "module",

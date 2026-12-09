@@ -14,7 +14,8 @@ README = (ROOT / "python/README.md").read_text(encoding="utf-8")
 
 def test_example_prints_the_documented_output() -> None:
     """Given the first python block, when run, then it prints the text block after it."""
-    match = re.search(r"```python\n(.*?)```\s*(?:[^\n`]+\n\s*)?```text\n(.*?)```", README, re.DOTALL)
+    pattern = r"```python\n(.*?)```\s*(?:[^\n`]+\n\s*)?```text\n(.*?)```"
+    match = re.search(pattern, README, re.DOTALL)
     assert match is not None
     assert match.start() == README.index("```python\n")
     code, expected = match.groups()
@@ -81,6 +82,10 @@ def test_metadata() -> None:
         "Documentation": f"{repository}/blob/main/docs/python.md",
         "Repository": repository,
         "Issues": f"{repository}/issues",
+        "Install": f"{repository}/blob/main/docs/python-install.md",
+        "Wheels": f"{repository}/blob/main/docs/python-wheels.md",
+        "Python notes": f"{repository}/blob/main/docs/python-notes.md",
+        "Changelog": f"{repository}/blob/main/CHANGELOG.md",
     }
 
 

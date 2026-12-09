@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Check the installed pyrmathcheb wheel: pyo3 module in use, ctypes fallback, file list, workflow, docs.
+"""Check the installed pyrmathcheb wheel: pyo3 module, ctypes fallback, file list, workflow, docs.
 
 Scenarios of python/tests/features/pyo3_wheel.feature. The gate step "Python: maturin wheel build,
 install and replay through the pyo3 module" runs this file with the Python of the wheel venv:
@@ -10,10 +10,10 @@ install and replay through the pyo3 module" runs this file with the Python of th
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import os
 import re
-import subprocess
 import sys
 import timeit
 import zipfile
@@ -25,56 +25,68 @@ from pyrmathcheb._functions import FUNCTIONS
 
 ROOT = Path(os.environ.get("PYRMATHCHEB_ROOT", Path(__file__).resolve().parents[2])).resolve()
 SITE = "/site-packages/pyrmathcheb/"
+PACKAGE = "pyrmathcheb"
 
-# The fallback check runs in a child interpreter: it blocks the pyo3 module, then imports the package.
-FALLBACK = """
-import sys
-sys.modules["pyrmathcheb._native_pyo3"] = None
-import pyrmathcheb
-from pyrmathcheb import _errors
-from pyrmathcheb._functions import FUNCTIONS
-assert pyrmathcheb._BACKEND_NAME == "pyrmathcheb._native", pyrmathcheb._BACKEND_NAME
-assert pyrmathcheb.ChebError is _errors.ChebError
-assert all(getattr(pyrmathcheb, name) is FUNCTIONS[name] for name in FUNCTIONS)
-print(" ".join(pyrmathcheb.__all__))
-"""
+
+def backend_name(package: object) -> str:
+    """Return the name of the backend module that the package uses."""
+    return vars(package)["_BACKEND_NAME"]
 
 
 def public_names() -> list[str]:
-    """The `__all__` of the package with the pyo3 module."""
+    """Return the `__all__` of the package with the pyo3 module."""
     return list(pyrmathcheb.__all__)
 
 
 def shape(signature: inspect.Signature) -> list[tuple[str, object, object]]:
-    """The parameter names, kinds and defaults. A compiled function has no annotations."""
+    """Return the parameter names, kinds and defaults. A compiled function has no annotations."""
     return [(p.name, p.kind, p.default) for p in signature.parameters.values()]
 
 
 def test_installed_wheel_uses_pyo3() -> None:
     """Scenario 'installed wheel uses the pyo3 module'."""
-
     assert SITE in Path(pyrmathcheb.__file__).as_posix(), pyrmathcheb.__file__
     assert SITE in Path(_native_pyo3.__file__).as_posix(), _native_pyo3.__file__
-    assert pyrmathcheb._BACKEND_NAME == "pyrmathcheb._native_pyo3", pyrmathcheb._BACKEND_NAME
+    assert backend_name(pyrmathcheb) == "pyrmathcheb._native_pyo3", backend_name(pyrmathcheb)
     assert pyrmathcheb.series_add is _native_pyo3.series_add
     assert pyrmathcheb.ChebError is _native_pyo3.ChebError
 
 
+def import_without_pyo3() -> list[str]:
+    """Import the package again with the pyo3 module blocked; return its `__all__`.
+
+    The modules of the package are taken out of `sys.modules` for the import and put back after it.
+    """
+    saved = {
+        name: module
+        for name, module in sys.modules.items()
+        if name == PACKAGE or name.startswith(f"{PACKAGE}.")
+    }
+    for name in saved:
+        del sys.modules[name]
+    sys.modules[f"{PACKAGE}._native_pyo3"] = None
+    try:
+        package = importlib.import_module(PACKAGE)
+        errors = importlib.import_module(f"{PACKAGE}._errors")
+        functions = importlib.import_module(f"{PACKAGE}._functions").FUNCTIONS
+        assert backend_name(package) == "pyrmathcheb._native", backend_name(package)
+        assert package.ChebError is errors.ChebError
+        assert all(getattr(package, name) is functions[name] for name in functions)
+        return list(package.__all__)
+    finally:
+        for name in [n for n in sys.modules if n == PACKAGE or n.startswith(f"{PACKAGE}.")]:
+            del sys.modules[name]
+        sys.modules.update(saved)
+
+
 def test_fallback_to_ctypes() -> None:
     """Scenario 'fallback to the ctypes layer': same public names, ctypes calls."""
-    result = subprocess.run(
-        [sys.executable, "-c", FALLBACK],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert result.stdout.split() == public_names()
+    assert import_without_pyo3() == public_names()
+    assert sys.modules[PACKAGE] is pyrmathcheb
 
 
 def test_same_signatures_and_errors() -> None:
-    """Each public function has the same signature in both layers, and errors have the same classes."""
-
+    """Check signatures of public functions and the classes of errors in both layers."""
     for name, theirs in FUNCTIONS.items():
         ours = getattr(pyrmathcheb, name)
         assert shape(inspect.signature(ours)) == shape(inspect.signature(theirs)), name
@@ -103,7 +115,8 @@ def test_wheel_holds_both_layers() -> None:
     wheel = os.environ.get("PYRMATHCHEB_WHEEL")
     assert wheel, "PYRMATHCHEB_WHEEL must name the built wheel"
     names = zipfile.ZipFile(wheel).namelist()
-    assert any(re.fullmatch(r"pyrmathcheb/_native_pyo3\.(abi3\.so|pyd|so)", n) for n in names), names
+    module_file = r"pyrmathcheb/_native_pyo3\.(abi3\.so|pyd|so)"
+    assert any(re.fullmatch(module_file, n) for n in names), names
     for part in ("__init__.py", "_native.py", "_functions.py", "_errors.py", "py.typed"):
         assert f"pyrmathcheb/{part}" in names, part
     assert any(n.startswith("pyrmathcheb/_lib/") for n in names), names
@@ -142,9 +155,11 @@ def test_call_overhead() -> None:
     """Print the time of one eval_series call through each layer (the numbers of docs/python.md)."""
     for size, number in ((4, 20000), (1000, 2000)):
         coeffs = [0.001 * i for i in range(size)]
-        for name, function in (("pyo3", _native_pyo3.eval_series), ("ctypes", FUNCTIONS["eval_series"])):
+        layers = (("pyo3", _native_pyo3.eval_series), ("ctypes", FUNCTIONS["eval_series"]))
+        for name, function in layers:
             calls = timeit.repeat(lambda f=function, c=coeffs: f(c, 0.3), number=number, repeat=3)
-            print(f"overhead: {name} eval_series {size} coefficients: {min(calls) / number * 1e6:.2f} us")
+            per_call = min(calls) / number * 1e6
+            print(f"overhead: {name} eval_series {size} coefficients: {per_call:.2f} us")
 
 
 def main() -> int:

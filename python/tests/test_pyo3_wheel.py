@@ -4,7 +4,7 @@
 Scenarios of python/tests/features/pyo3_wheel.feature. The gate step "Python: maturin wheel build,
 install and replay through the pyo3 module" runs this file with the Python of the wheel venv:
 
-    PYRMATHCHEB_WHEEL=target/wheels/pyrmathcheb-0.1.0-cp311-abi3-<platform>.whl PYRMATHCHEB_ROOT=. \
+    PYRMATHCHEB_WHEEL=target/wheels/pyrmathcheb-0.1.1-cp311-abi3-<platform>.whl PYRMATHCHEB_ROOT=. \
     target/wheel-venv/bin/python python/tests/test_pyo3_wheel.py
 """
 

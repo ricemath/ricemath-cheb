@@ -5,7 +5,7 @@ use warnings;
 
 use Exporter 'import';
 
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 our @EXPORT_OK;
 use Symbol qw(qualify_to_ref);
 use Math::RiceMath::Cheb::FFI;

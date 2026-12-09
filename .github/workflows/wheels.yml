@@ -58,6 +58,8 @@ jobs:
         shell: bash
         run: |
           cargo run --release --locked --quiet -p ricemath-cheb-wasm --example fixture_results > target/fixture_results.tsv
+          # The from_fn rows load the reference callbacks from this library (ricemath_cheb_wasm.dll on Windows).
+          cargo build --release --locked --quiet -p ricemath-cheb-wasm
           python -m venv wheel-venv
           if [ "$RUNNER_OS" = "Windows" ]; then PY=wheel-venv/Scripts/python; else PY=wheel-venv/bin/python; fi
           WHEEL=$(ls wheelhouse/*.whl)

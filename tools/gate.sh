@@ -260,6 +260,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm target/wasm/ric
 node wasm/tests/check-types.mjs target/wasm/ricemath_cheb_wasm.wasm
 cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm < target/wasm/fixture_results.tsv
+RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_cheb_wasm.wasm > target/wasm/example.actual

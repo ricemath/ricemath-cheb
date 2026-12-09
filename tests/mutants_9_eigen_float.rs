@@ -71,7 +71,13 @@ fn zero_matrix_gives_zero_eigenvalues() {
 fn linear(c0: f64, c1: f64) -> (usize, f64) {
     let mut out = [f64::NAN; 1];
     let mut work = [0.0; 3];
-    let n = roots(Interval::new(-1.0, 1.0).unwrap(), &[c0, c1], &mut out, &mut work).unwrap();
+    let n = roots(
+        Interval::new(-1.0, 1.0).unwrap(),
+        &[c0, c1],
+        &mut out,
+        &mut work,
+    )
+    .unwrap();
     (n, out[0])
 }
 

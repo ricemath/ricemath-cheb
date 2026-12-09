@@ -47,6 +47,10 @@ node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflow
 step "PyPI publish job in wheels.yml"
 node .github/workflows/gate-prerequisites.mjs --check-wheels .github/workflows/wheels.yml
 
+step "workflow action pins: no known-bad pypi pin, every uses: ref is a full commit sha"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "Python package version equals the crate version"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test

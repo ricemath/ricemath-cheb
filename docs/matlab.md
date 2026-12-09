@@ -27,7 +27,7 @@ pkg('install', '-local', archive);
 ```
 
 In a fresh session, use `pkg load ricemath-cheb`; remove with `pkg uninstall -local ricemath-cheb`.
-`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-cheb-0.1.0.tar.gz`.
+`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-cheb-0.1.1.tar.gz`.
 Use an output folder outside the checkout. The temporary stage holds `matlab/src`, generated `+ricemath`,
 the MEX binary, DESCRIPTION, both licences, and an INDEX from `--list`. The stage is removed on return.
 Installation needs no Rust build. The package test checks both precisions in a temporary prefix, then removes it.

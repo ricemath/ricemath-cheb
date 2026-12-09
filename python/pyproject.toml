@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathcheb"
-version = "0.1.0"
+version = "0.1.1"
 description = "Approximate a smooth function with a Chebyshev series, then evaluate, integrate and find its roots."
 readme = "README.md"
 license = "MIT OR Apache-2.0"

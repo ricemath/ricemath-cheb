@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-cheb"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Chebyshev series and interpolation for f32 and f64: Chebyshev points, Clenshaw evaluation, barycentric interpolation, adaptive fit, derivative, integral, real roots. no_std."

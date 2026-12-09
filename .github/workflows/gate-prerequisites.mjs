@@ -488,7 +488,7 @@ exit 73`,
   test("Given a wheels.yml with an unpinned action, when the check runs, then it fails", () => {
     const text = readFileSync(new URL("./wheels.yml", import.meta.url), "utf8");
     const bad = text.replace(
-      "pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3",
+      "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3",
       "pypa/gh-action-pypi-publish@v1.14.3",
     );
     assert.throws(() => checkWheels(bad), /full commit hash/);

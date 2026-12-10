@@ -242,11 +242,11 @@ func derivRow[T Float](r *replayReport, line, function string, first bool, value
 }
 
 func TestBarycentricDerivativeOracleAndNumpyF64(t *testing.T) {
-	replayDerivative[float64](t, "../tests/data/bary_derivative.tsv")
+	replayDerivative[float64](t, repoPath(t, "tests/data/bary_derivative.tsv"))
 }
 
 func TestBarycentricDerivativeFirstOracleAndNumpyF32(t *testing.T) {
-	replayDerivative[float32](t, "../tests/data/bary_derivative_f32.tsv")
+	replayDerivative[float32](t, repoPath(t, "tests/data/bary_derivative_f32.tsv"))
 }
 
 func derivProperties[T Float](t *testing.T) {

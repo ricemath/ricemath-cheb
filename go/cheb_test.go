@@ -14,14 +14,11 @@ import (
 )
 
 func TestVersionAndModule(t *testing.T) {
-	data, err := os.ReadFile("../Cargo.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, "Cargo.toml")
 	if !strings.Contains(string(data), `version = "`+Version+`"`) {
 		t.Fatal("version differs from Cargo.toml")
 	}
-	data, err = os.ReadFile("go.mod")
+	data, err := os.ReadFile("go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +77,7 @@ func TestFixtureTables(t *testing.T) {
 	for _, tc := range cases {
 		for _, suffix := range []string{"", "_f32"} {
 			t.Run(tc.name+suffix, func(t *testing.T) {
-				table, err := fixture.Read("../tests/fixtures/" + tc.name + suffix + ".tsv")
+				table, err := fixture.Read("testdata/fixtures/" + tc.name + suffix + ".tsv")
 				if err != nil {
 					t.Fatal(err)
 				}

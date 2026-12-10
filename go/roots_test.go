@@ -261,6 +261,6 @@ func replayExtrema[T Float](t *testing.T, path string) {
 }
 
 func TestSeriesExtremaOracleAndProperties(t *testing.T) {
-	replayExtrema[float64](t, "../tests/data/extrema.tsv")
-	replayExtrema[float32](t, "../tests/data/extrema_f32.tsv")
+	replayExtrema[float64](t, repoPath(t, "tests/data/extrema.tsv"))
+	replayExtrema[float32](t, repoPath(t, "tests/data/extrema_f32.tsv"))
 }

@@ -430,9 +430,9 @@ func TestQuadratureWeightsReplay(t *testing.T) {
 	// Given oracle rows, when both types run, then every value and error meets its bound.
 	for _, f32 := range []bool{false, true} {
 		report := replayReport{}
-		path := "../tests/data/quad_weights.tsv"
+		path := repoPath(t, "tests/data/quad_weights.tsv")
 		if f32 {
-			path = "../tests/data/quad_weights_f32.tsv"
+			path = repoPath(t, "tests/data/quad_weights_f32.tsv")
 			for _, f := range readRows(t, path) {
 				quadRow[float32](t, &report, f)
 			}

@@ -81,7 +81,7 @@ func TestIntervalFixtureReplay(t *testing.T) {
 
 func replayInterval[T Float](t *testing.T, name string) {
 	t.Helper()
-	table, err := fixture.Read("../tests/fixtures/" + name)
+	table, err := fixture.Read("testdata/fixtures/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

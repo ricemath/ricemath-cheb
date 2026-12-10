@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"reflect"
 	"sync"
 	"testing"
@@ -13,6 +15,20 @@ import (
 	cheb "ricemath.com/cheb"
 	"ricemath.com/cheb/internal/fixture"
 )
+
+// repoPath returns the path of a repository file (two levels above this folder).
+// A missing file fails when RICEMATH_REPO_TESTS is 1, else the test is skipped.
+func repoPath(t testing.TB, rel string) string {
+	t.Helper()
+	path := filepath.Join("..", "..", filepath.FromSlash(rel))
+	if _, err := os.Stat(path); err != nil {
+		if os.Getenv("RICEMATH_REPO_TESTS") == "1" {
+			t.Fatalf("%s: missing (%s)", rel, path)
+		}
+		t.Skipf("%s: not in a clone of the repository", rel)
+	}
+	return path
+}
 
 func number(s string) float64 {
 	v, ok, err := fixture.Float(s)
@@ -39,7 +55,7 @@ func table(t testing.TB, name string, single bool) *fixture.Table {
 	if single {
 		name += "_f32"
 	}
-	v, err := fixture.Read("../../tests/fixtures/" + name + ".tsv")
+	v, err := fixture.Read("../testdata/fixtures/" + name + ".tsv")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,6 +392,6 @@ func BenchmarkSeriesAddCgo(b *testing.B) { benchmark(b, SeriesAdd) }
 
 // Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
 func TestSharedFreshStream(t *testing.T) {
-	fixture.CheckFresh(t, "../../tests/sverif/generated/fresh_points.tsv", cheb.NewInterval[float64], EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
-	fixture.CheckFresh(t, "../../tests/sverif/generated/fresh_points.tsv", cheb.NewInterval[float32], EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)
+	fixture.CheckFresh(t, repoPath(t, "tests/sverif/generated/fresh_points.tsv"), cheb.NewInterval[float64], EvalSeriesOn, DefiniteIntegral, ChebyshevPointsFirst, ChebyshevPointsSecond, SeriesMultiply)
+	fixture.CheckFresh(t, repoPath(t, "tests/sverif/generated/fresh_points.tsv"), cheb.NewInterval[float32], EvalSeriesOnF32, DefiniteIntegralF32, ChebyshevPointsFirstF32, ChebyshevPointsSecondF32, SeriesMultiplyF32)
 }

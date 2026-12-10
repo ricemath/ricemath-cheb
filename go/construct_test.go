@@ -277,7 +277,7 @@ func rustPublicFunctions(t *testing.T) []string {
 	pub := regexp.MustCompile(`(?m)^pub fn (\w+)`)
 	var names []string
 	for _, file := range []string{"adaptive", "algebra", "barycentric", "calculus", "clenshaw", "construct", "eigen", "points", "roots", "transform"} {
-		text, err := fs.ReadFile(os.DirFS("../src"), file+".rs")
+		text, err := fs.ReadFile(repoDir(t, "src"), file+".rs")
 		if err != nil {
 			t.Fatal(err)
 		}

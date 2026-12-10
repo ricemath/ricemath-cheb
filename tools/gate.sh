@@ -304,9 +304,9 @@ done
 step "Go: the module alone (a copy of go/ outside the repository)"
 go_alone=$(mktemp -d)
 git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
-(cd "$go_alone/go" && unset RICEMATH_REPO_TESTS && test "$(go list -m)" = ricemath.com/cheb \
-  && CGO_ENABLED=0 go build ./... && CGO_ENABLED=0 go vet ./... \
-  && CGO_ENABLED=0 go test -count=1 ./... && go mod tidy -diff)
+(cd "$go_alone/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 \
+  && test "$(go list -m)" = ricemath.com/cheb \
+  && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$go_alone"
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }

@@ -439,7 +439,7 @@ def test_cargo_build_command_runs_on_windows() -> None:
     for platform in ("linux", "darwin"):
         posix = cargo_build_command(platform)
         assert posix[-9:] == command, posix
-        assert posix[0] == "cargo" or Path(posix[0]).name == "nice", posix
+        assert posix[0] == "cargo" or Path(posix[0]).stem.lower() == "nice", posix
 
 
 def test_reference_environment_is_required() -> None:

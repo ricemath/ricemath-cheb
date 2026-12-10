@@ -125,7 +125,7 @@ The repository of this crate also contains a WebAssembly module with a JavaScrip
 
 ### Go
 
-The repository of this crate also contains a complete port for Go (package `cheb`, standard library only, `float32` and `float64`). Install it with `go get ricemath.com/cheb@latest`. Package page: https://pkg.go.dev/ricemath.com/cheb. See [docs/go.md](docs/go.md).
+The repository of this crate also contains a complete port for Go (package `cheb`, standard library only, `float32` and `float64`). Status: complete, not yet published. Install it with `go get ricemath.com/cheb@latest`. Package page: https://pkg.go.dev/ricemath.com/cheb. See [docs/go.md](docs/go.md).
 
 ### Perl
 

@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-cheb-rust/go
+module ricemath.com/cheb
 
 go 1.24

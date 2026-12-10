@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 func num(field string) float64 {
@@ -82,17 +82,20 @@ func (r *replayReport) requireRows(op string) {
 	}
 }
 
-func replayPath[T Float](base string) string {
+func replayPath[T Float](t *testing.T, base string) string {
 	if is32[T]() {
 		base += "_f32"
 	}
-	return "../tests/" + base + ".tsv"
+	if strings.HasPrefix(base, "data/") {
+		return repoPath(t, "tests/"+base+".tsv")
+	}
+	return "testdata/" + base + ".tsv"
 }
 
 // replayAlgebra uses |y_i-o_i| <= k*unit and the Rust replay error probes.
 func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error) replayReport {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/algebra"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/algebra"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +137,7 @@ func replayAlgebra[T Float](t *testing.T, op string, f func([]T, []T, []T) error
 // 1e-8*(1+abs(numpy)). Work beyond 2*n must keep its original value.
 func replayMonomial[T Float](t *testing.T, op string, f func([]T, []T, []T) error) replayReport {
 	t.Helper()
-	text, err := os.ReadFile(replayPath[T]("data/monomial"))
+	text, err := os.ReadFile(replayPath[T](t, "data/monomial"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,6 +198,6 @@ func monomialError[T Float](r *replayReport, at string, row []string, f func([]T
 
 // Given the rounded fresh stream, both precisions meet O with the Rust route bounds.
 func TestSharedFreshStream(t *testing.T) {
-	fixture.CheckFresh(t, "../tests/sverif/generated/fresh_points.tsv", NewInterval[float64], EvalSeriesOn[float64], DefiniteIntegral[float64], ChebyshevPointsFirst[float64], ChebyshevPointsSecond[float64], SeriesMultiply[float64])
-	fixture.CheckFresh(t, "../tests/sverif/generated/fresh_points.tsv", NewInterval[float32], EvalSeriesOn[float32], DefiniteIntegral[float32], ChebyshevPointsFirst[float32], ChebyshevPointsSecond[float32], SeriesMultiply[float32])
+	fixture.CheckFresh(t, repoPath(t, "tests/sverif/generated/fresh_points.tsv"), NewInterval[float64], EvalSeriesOn[float64], DefiniteIntegral[float64], ChebyshevPointsFirst[float64], ChebyshevPointsSecond[float64], SeriesMultiply[float64])
+	fixture.CheckFresh(t, repoPath(t, "tests/sverif/generated/fresh_points.tsv"), NewInterval[float32], EvalSeriesOn[float32], DefiniteIntegral[float32], ChebyshevPointsFirst[float32], ChebyshevPointsSecond[float32], SeriesMultiply[float32])
 }

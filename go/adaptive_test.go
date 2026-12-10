@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 // namedFunc gives the closures of the generator (tools/oracle funcs) by name.
@@ -110,7 +110,7 @@ func replayAdaptiveRow[T Float](report *replayReport, table *fixture.Table, row 
 
 func replayAdaptive[T Float](t *testing.T) int {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/adaptive"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/adaptive"))
 	if err != nil {
 		t.Fatal(err)
 	}

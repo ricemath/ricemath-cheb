@@ -10,4 +10,10 @@
 // SeriesMultiplyX, SeriesFromMonomial, SeriesToMonomial, SeriesExtrema, SeriesQuotient,
 // or SeriesCompose. Those routines remain in cheb only.
 // Slices in one call must not overlap. Callbacks may call this package again.
+//
+// This package is for tests in a clone of the repository. Its files have the
+// build tag ricemath_capi, so a build without the tag compiles an empty package.
+// First build the C library: run cargo build --release for the capi crate, as
+// tools/gate.sh does. Then run go test -tags ricemath_capi ./cgo/... in go/.
+// It does not work from the module cache.
 package chebcgo

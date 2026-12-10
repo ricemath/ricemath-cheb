@@ -5,14 +5,14 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 // replayCoeffs replays the rows of one kind of coeffs.tsv. direction "vc" maps
 // values to coeffs, anything else maps coeffs to values; kfn is the column of k.
 func replayCoeffs[T Float](t *testing.T, kind string, toCoeffs bool, f func([]T, []T) error) int {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/coeffs"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/coeffs"))
 	if err != nil {
 		t.Fatal(err)
 	}

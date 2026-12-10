@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 func errorIs(err, sentinel error) bool { return errors.Is(err, sentinel) }
@@ -49,7 +49,7 @@ func replayWeights[T Float](t *testing.T, kind string, f func([]T) error) int {
 // replayInterp replays the rows of one kind of interp.tsv, and the exact value at each point.
 func replayInterp[T Float](t *testing.T, kind string, f func([]T, T) (T, error), points func([]T) error) int {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/interp"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/interp"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,11 +242,11 @@ func derivRow[T Float](r *replayReport, line, function string, first bool, value
 }
 
 func TestBarycentricDerivativeOracleAndNumpyF64(t *testing.T) {
-	replayDerivative[float64](t, "../tests/data/bary_derivative.tsv")
+	replayDerivative[float64](t, repoPath(t, "tests/data/bary_derivative.tsv"))
 }
 
 func TestBarycentricDerivativeFirstOracleAndNumpyF32(t *testing.T) {
-	replayDerivative[float32](t, "../tests/data/bary_derivative_f32.tsv")
+	replayDerivative[float32](t, repoPath(t, "tests/data/bary_derivative_f32.tsv"))
 }
 
 func derivProperties[T Float](t *testing.T) {

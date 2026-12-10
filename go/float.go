@@ -1,8 +1,9 @@
-// Package cheb uses exact Abs and Copysign, as in libm. Sqrt is correctly rounded for
+package cheb
+
+// The float helpers use exact Abs and Copysign, as in libm. Sqrt is correctly rounded for
 // float64 and float32. Exp, Sin, Cos, and Acos use Go math algorithms;
 // float32 inputs are computed in float64 and rounded back. These functions
 // need fixture tolerances for comparison with Rust libm, not equal bits.
-package cheb
 
 import "math"
 

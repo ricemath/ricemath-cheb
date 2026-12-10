@@ -20,9 +20,14 @@ import struct
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pyrmathcheb
 from pyrmathcheb._functions import FUNCTIONS
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from types import ModuleType
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _errors_test = importlib.import_module("test_pyo3_errors")
@@ -33,8 +38,8 @@ SUFFIXES = ("", "_f32")
 NAN = float("nan")
 
 
-def public_functions(module):
-    """The public callables of a module that are not classes."""
+def public_functions(module: ModuleType) -> set[str]:
+    """Return the public callables of a module that are not classes."""
     return {
         name
         for name in dir(module)
@@ -44,12 +49,12 @@ def public_functions(module):
     }
 
 
-def shape(signature):
-    """Names, kinds and defaults of the parameters."""
+def shape(signature: inspect.Signature) -> list[tuple[str, object, object]]:
+    """Return the names, kinds and defaults of the parameters."""
     return [(p.name, p.kind, p.default) for p in signature.parameters.values()]
 
 
-def test_names():
+def test_names() -> None:
     """Scenario: every ctypes public name exists in pyo3."""
     for name in pyrmathcheb.__all__:
         if name in ("LibraryNotFoundError", "Kind"):
@@ -57,14 +62,14 @@ def test_names():
         assert hasattr(NATIVE, name), name
 
 
-def test_signatures():
+def test_signatures() -> None:
     """Scenario: signatures and defaults are equal."""
     for name, theirs in FUNCTIONS.items():
         ours = getattr(NATIVE, name)
         assert shape(inspect.signature(ours)) == shape(inspect.signature(theirs)), name
 
 
-def test_forms():
+def test_forms() -> None:
     """Scenario: f64 and f32 forms are equal, and no other forms."""
     assert public_functions(NATIVE) == set(FUNCTIONS), public_functions(NATIVE) ^ set(FUNCTIONS)
     bases = {name.removesuffix("_f32") for name in FUNCTIONS}
@@ -74,8 +79,8 @@ def test_forms():
             assert hasattr(NATIVE, f"{base}{suffix}"), base
 
 
-def failing_cases():
-    """Calls that fail in the ctypes layer: (name, argument maker)."""
+def failing_cases() -> list[tuple[str, Callable[[], tuple[object, ...]]]]:
+    """Return the calls that fail in the ctypes layer: (name, argument maker)."""
     return [
         ("eval_series", lambda: ([], 0.5)),
         ("eval_series", lambda: ([1.0, NAN], 0.5)),
@@ -109,16 +114,22 @@ def failing_cases():
     ]
 
 
-def raised(call, args):
-    """The exception of `call(*args)`."""
+# The exceptions that the tested calls raise: the error classes of both layers, a wrong item
+# type (TypeError) and the exception of the callback of test_callback_error (KeyError).
+EXPECTED_ERRORS = (pyrmathcheb.ChebError, NATIVE.ChebError, TypeError, KeyError)
+
+
+def raised(call: Callable[..., object], args: Sequence[object]) -> BaseException:
+    """Return the exception of `call(*args)`."""
     try:
         call(*args)
-    except Exception as e:
+    except EXPECTED_ERRORS as e:
         return e
-    raise AssertionError(f"{call.__name__} raised nothing for {args}")
+    message = f"{call.__name__} raised nothing for {args}"
+    raise AssertionError(message)
 
 
-def test_failing_inputs():
+def test_failing_inputs() -> None:
     """Scenario: failing inputs raise the same error class with the same fields."""
     for name, make in failing_cases():
         for suffix in SUFFIXES:
@@ -129,11 +140,12 @@ def test_failing_inputs():
             assert_same(ours, theirs)
 
 
-def test_callback_error():
+def test_callback_error() -> None:
     """An exception in the callable is raised again, as in the ctypes layer."""
 
-    def bad(_t):
-        raise KeyError("callback")
+    def bad(_t: float) -> float:
+        message = "callback"
+        raise KeyError(message)
 
     for suffix in SUFFIXES:
         theirs = raised(FUNCTIONS[f"from_fn{suffix}"], (bad, (-1.0, 1.0), [0.0] * 4, [0.0] * 4))
@@ -141,7 +153,7 @@ def test_callback_error():
         assert type(ours) is type(theirs) is KeyError
 
 
-def test_same_results():
+def test_same_results() -> None:
     """Valid calls give the same values and the same outputs in both layers."""
     calls = [
         ("eval_series", lambda: ([1.0, 0.5, 0.25], 0.3)),
@@ -161,7 +173,7 @@ def test_same_results():
             assert ours_args == theirs_args, (name, suffix, ours_args, theirs_args)
 
 
-def test_buffers():
+def test_buffers() -> None:
     """Scenario: slice inputs come through the buffer protocol."""
     want = FUNCTIONS["eval_series"]([1.0, 0.5], 0.3)
     packed = struct.pack("2d", 1.0, 0.5)
@@ -183,7 +195,7 @@ def test_buffers():
     assert type(raised(NATIVE.eval_series_f32, (array.array("d", [1.0]), 0.3))) is TypeError
 
 
-def test_no_unsafe_no_numpy():
+def test_no_unsafe_no_numpy() -> None:
     """Scenario: no unsafe and no numpy crate."""
     for path in sorted((ROOT / "python" / "pyo3" / "src").rglob("*.rs")):
         assert "unsafe" not in path.read_text(), path
@@ -191,7 +203,7 @@ def test_no_unsafe_no_numpy():
     assert "numpy" not in toml
 
 
-def test_stubs():
+def test_stubs() -> None:
     """Scenario: stubs match the pyo3 module."""
     tree = ast.parse((ROOT / "python" / "pyrmathcheb" / "_native_pyo3.pyi").read_text())
     stubs = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
@@ -199,10 +211,11 @@ def test_stubs():
     for name, node in stubs.items():
         params = inspect.signature(getattr(NATIVE, name)).parameters
         assert [a.arg for a in node.args.args] == list(params), name
-        assert not node.args.defaults and not node.args.kwonlyargs, name
+        assert not node.args.defaults, name
+        assert not node.args.kwonlyargs, name
 
 
-def main():
+def main() -> None:
     """Run each test and print one line per test."""
     start = time.monotonic()
     tests = [test_names, test_signatures, test_forms, test_failing_inputs, test_callback_error,

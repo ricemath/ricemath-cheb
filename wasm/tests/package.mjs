@@ -51,6 +51,28 @@ test("package.json: public, version of Cargo.toml, files list", () => {
   }
 });
 
+test("package.json: repository, homepage and bugs name the repository of Cargo.toml", () => {
+  const cargoText = readFileSync(join(root, "Cargo.toml"), "utf8");
+  const cargoRepo = cargoText.match(/^repository = "([^"]+)"/m);
+  assert(cargoRepo, "Cargo.toml has no repository field");
+  const repo = cargoRepo[1];
+  assert.equal(pkg.repository?.url, `git+${repo}.git`, "field repository.url must be git+ the Cargo.toml repository + .git");
+  assert.equal(pkg.repository.directory, "wasm/js", "field repository.directory must be wasm/js");
+  assert(pkg.homepage?.startsWith(repo), `field homepage must start with ${repo}`);
+  assert(pkg.bugs?.url?.startsWith(repo), `field bugs.url must start with ${repo}`);
+  assert(Array.isArray(pkg.keywords) && pkg.keywords.includes("webassembly") && pkg.keywords.includes("wasm"), "field keywords must list webassembly and wasm");
+  const cargoVersion = cargoText.match(/^version = "([^"]+)"/m);
+  assert(cargoVersion, "Cargo.toml has no version field");
+  assert.equal(pkg.version, cargoVersion[1], "field version must equal the Cargo.toml version");
+});
+
+test("tarball: no file of the packed tarball contains ricemath-cheb-rust", () => {
+  for (const { path } of packed.files) {
+    const text = readFileSync(join(js, path));
+    assert(!text.includes("ricemath-cheb-rust"), `file ${path} of the tarball contains ricemath-cheb-rust`);
+  }
+});
+
 test("tarball: holds the .wasm file and no file outside the files list", () => {
   const paths = packed.files.map((f) => f.path).sort();
   assert(paths.includes("cheb.wasm"));

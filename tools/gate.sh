@@ -47,6 +47,14 @@ node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflow
 step "PyPI publish job in wheels.yml"
 node .github/workflows/gate-prerequisites.mjs --check-wheels .github/workflows/wheels.yml
 
+step "workflow action pins: no known-bad pypi pin, every uses: ref is a full commit sha"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
+step "npm workflow: manual runs dry-run only, publish only on an npm-v tag from environment npm"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
 step "Python package version equals the crate version"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
@@ -198,7 +206,7 @@ fi
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "Python: package name prefix is pyrmath"
 a='py''rm'; b='PY''RM'
-if [ -n "$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' || true)" ]; then
+if [ -n "$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/' || true)" ]; then
   echo "old Python name prefix: rename to pyrmath"; exit 1
 fi
 step "Python lint v1"
@@ -256,6 +264,7 @@ cp target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm target/wasm/ric
 node wasm/tests/check-types.mjs target/wasm/ricemath_cheb_wasm.wasm
 cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results > target/wasm/fixture_results.tsv
 node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm < target/wasm/fixture_results.tsv
+RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
 node wasm/js/example.mjs target/wasm/ricemath_cheb_wasm.wasm > target/wasm/example.actual

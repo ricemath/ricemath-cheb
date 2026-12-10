@@ -121,7 +121,7 @@ The repository of this crate also contains a C library over the Rust crate, with
 
 ### WebAssembly and JavaScript
 
-The repository of this crate also contains a WebAssembly module with a JavaScript wrapper. Each result has the bits of the Rust result, and callbacks are plain JavaScript functions. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+The repository of this crate also contains a WebAssembly module with a JavaScript wrapper. Each result has the bits of the Rust result, and callbacks are plain JavaScript functions. Status: complete, not yet published. Install the JavaScript package from npm with `npm install @ricemath/cheb`. See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 
@@ -163,7 +163,7 @@ The specs in `spec/` cite these sources. The read state is as the specs record i
 ## JavaScript and WebAssembly
 
 The WebAssembly module gives every routine to JavaScript with the bits of the Rust result.
-Callbacks are plain JavaScript functions. The wrapper is not published; see [docs/wasm.md](docs/wasm.md).
+Callbacks are plain JavaScript functions. Install it with `npm install @ricemath/cheb`; see [docs/wasm.md](docs/wasm.md).
 
 ## Python
 

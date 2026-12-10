@@ -2,6 +2,7 @@ package cheb
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -116,7 +117,7 @@ var readmeSections = []string{
 
 func readModuleFile(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := fs.ReadFile(os.DirFS("."), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,11 +219,12 @@ func TestNoReplaceLine(t *testing.T) {
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() || !(strings.HasSuffix(name, ".md") || strings.HasSuffix(name, ".go") || name == "go.mod") {
+		text := strings.HasSuffix(name, ".md") || strings.HasSuffix(name, ".go") || name == "go.mod"
+		if entry.IsDir() || !text {
 			continue
 		}
-		text := readModuleFile(t, name)
-		if replace.MatchString(text) || strings.Contains(text, old) {
+		content := readModuleFile(t, name)
+		if replace.MatchString(content) || strings.Contains(content, old) {
 			t.Errorf("%s names a replace line or the old module path", name)
 		}
 	}

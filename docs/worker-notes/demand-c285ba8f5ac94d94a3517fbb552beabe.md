@@ -9,3 +9,4 @@ Copy 3 licence files to go/, add go/licence_test.go, run gate.
 - 2026-12-10T06:50:30Z launcher: no commit for 60 s; 636 s elapsed. Files changed so far: docs/worker-notes/demand-c285ba8f5ac94d94a3517fbb552beabe.md, go/LICENSE-APACHE, go/LICENSE-MIT, go/NOTICE, go/licence_test.go.
 - 2026-12-10T06:51:31Z launcher: no commit for 60 s; 697 s elapsed. Files changed so far: docs/worker-notes/demand-c285ba8f5ac94d94a3517fbb552beabe.md, go/LICENSE-APACHE, go/LICENSE-MIT, go/NOTICE, go/licence_test.go.
 - 2026-12-10T06:52:32Z launcher: no commit for 60 s; 758 s elapsed. Files changed so far: docs/worker-notes/demand-c285ba8f5ac94d94a3517fbb552beabe.md, go/LICENSE-APACHE, go/LICENSE-MIT, go/NOTICE, go/licence_test.go.
+- 2026-12-10T06:53:33Z launcher: no commit for 60 s; 819 s elapsed. Files changed so far: docs/worker-notes/demand-c285ba8f5ac94d94a3517fbb552beabe.md, go/LICENSE-APACHE, go/LICENSE-MIT, go/NOTICE, go/licence_test.go.

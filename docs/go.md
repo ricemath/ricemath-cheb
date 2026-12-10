@@ -18,7 +18,7 @@ The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go st
 
 ## Use
 
-Use Go 1.24 or newer. The module path is `github.com/ricemath/ricemath-cheb-rust/go`; the package name is `cheb`. No third-party Go module is needed.
+Use Go 1.24 or newer. The module path is `ricemath.com/cheb`; the package name is `cheb`. No third-party Go module is needed.
 
 Until publication, clone this repository. In your application's `go.mod`, set a local path to the clone's `go/` directory:
 
@@ -27,12 +27,12 @@ module example.com/myapp
 
 go 1.24
 
-require github.com/ricemath/ricemath-cheb-rust/go v0.0.0
+require ricemath.com/cheb v0.0.0
 
-replace github.com/ricemath/ricemath-cheb-rust/go => /path/to/clone/go
+replace ricemath.com/cheb => /path/to/clone/go
 ```
 
-Import `github.com/ricemath/ricemath-cheb-rust/go` as `cheb` in your Go source.
+Import `ricemath.com/cheb` as `cheb` in your Go source.
 
 ## API
 
@@ -195,7 +195,7 @@ error: slice coeffs is empty
 
 ## cgo package
 
-Import `github.com/ricemath/ricemath-cheb-rust/go/cgo` as `chebcgo`.
+Import `ricemath.com/cheb/cgo` as `chebcgo`.
 Build the static library from the repository root first:
 
 ```sh

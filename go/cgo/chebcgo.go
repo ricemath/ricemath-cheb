@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package chebcgo
 
@@ -41,7 +41,7 @@ import (
 	"runtime/cgo"
 	"unsafe"
 
-	cheb "github.com/ricemath/ricemath-cheb-rust/go"
+	cheb "ricemath.com/cheb"
 )
 
 type arguments[T cheb.Float] struct {

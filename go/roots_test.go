@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 // errorKind names the kind of err as in the Rust error variants.
@@ -38,7 +38,7 @@ func rootsWorkLen(d int) int { return d*d + 2*d }
 // replayRoots replays roots.tsv: exact count, rising order, |y-r| <= k*unit, error rows.
 func replayRoots[T Float](t *testing.T) int {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/roots"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/roots"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,6 +261,6 @@ func replayExtrema[T Float](t *testing.T, path string) {
 }
 
 func TestSeriesExtremaOracleAndProperties(t *testing.T) {
-	replayExtrema[float64](t, "../tests/data/extrema.tsv")
-	replayExtrema[float32](t, "../tests/data/extrema_f32.tsv")
+	replayExtrema[float64](t, repoPath(t, "tests/data/extrema.tsv"))
+	replayExtrema[float32](t, repoPath(t, "tests/data/extrema_f32.tsv"))
 }

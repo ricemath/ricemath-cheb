@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 // mustValue stops a test helper when a required operation fails.
@@ -53,7 +53,7 @@ func listOrNil[T Float](field string) []T {
 // replayCalc replays the rows of calculus.tsv for op through f with out of length outLen(n).
 func replayCalc[T Float](t *testing.T, op string, outLen func(int) int, f func(Interval[T], []T, []T) error) replayReport {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/calculus"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/calculus"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func replayCalc[T Float](t *testing.T, op string, outLen func(int) int, f func(I
 
 func replayDefinite[T Float](t *testing.T) replayReport {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/calculus"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/calculus"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func calculus2Identities[T Float](r *replayReport, at string, iv Interval[T], c 
 func calculus2Replay[T Float](t *testing.T) replayReport {
 	t.Helper()
 	report := replayReport{}
-	for i, f := range readRows(t, replayPath[T]("data/calculus2")) {
+	for i, f := range readRows(t, replayPath[T](t, "data/calculus2")) {
 		calculus2Case[T](&report, fmt.Sprintf("calculus2 %s row %d", f[0], i), f)
 	}
 	return report
@@ -430,9 +430,9 @@ func TestQuadratureWeightsReplay(t *testing.T) {
 	// Given oracle rows, when both types run, then every value and error meets its bound.
 	for _, f32 := range []bool{false, true} {
 		report := replayReport{}
-		path := "../tests/data/quad_weights.tsv"
+		path := repoPath(t, "tests/data/quad_weights.tsv")
 		if f32 {
-			path = "../tests/data/quad_weights_f32.tsv"
+			path = repoPath(t, "tests/data/quad_weights_f32.tsv")
 			for _, f := range readRows(t, path) {
 				quadRow[float32](t, &report, f)
 			}

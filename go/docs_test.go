@@ -46,10 +46,7 @@ func compareDocOutput(block docBlock, want string) error {
 
 func readGoDoc(t *testing.T) string {
 	t.Helper()
-	data, err := os.ReadFile("../docs/go.md")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := repoFile(t, "docs/go.md")
 	return string(data)
 }
 

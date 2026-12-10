@@ -7,13 +7,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 // Given each generated matrix, QR must return sorted eigenvalues within its bounds.
 func replayEigen[T Float](t *testing.T) replayReport {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/eigen"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/eigen"))
 	if err != nil {
 		t.Fatal(err)
 	}

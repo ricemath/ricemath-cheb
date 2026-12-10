@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	cheb "github.com/ricemath/ricemath-cheb-rust/go"
+	cheb "ricemath.com/cheb"
 )
 
 func ExampleSeriesAdd() {

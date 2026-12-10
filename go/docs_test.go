@@ -2,6 +2,7 @@ package cheb
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -105,6 +106,126 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 		}
 		if !strings.Contains(text, "`"+goName.String()+"`") {
 			t.Errorf("docs/go.md lacks %s (Rust %s)", goName.String(), name)
+		}
+	}
+}
+
+var readmeSections = []string{
+	"# cheb", "## Install", "## Example", "## Functions", "## Errors",
+	"## Accuracy", "## Versions", "## Documentation", "## Licence",
+}
+
+func readModuleFile(t *testing.T, name string) string {
+	t.Helper()
+	data, err := fs.ReadFile(os.DirFS("."), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestReadmeSectionsInOrder(t *testing.T) {
+	text := "\n" + readModuleFile(t, "README.md")
+	pos := 0
+	for _, heading := range readmeSections {
+		i := strings.Index(text[pos:], "\n"+heading+"\n")
+		if i < 0 {
+			t.Fatalf("README.md lacks %q after offset %d", heading, pos)
+		}
+		pos += i + 1 + len(heading)
+	}
+	if !strings.Contains(text, "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/cheb.svg)](https://pkg.go.dev/ricemath.com/cheb)") {
+		t.Error("README.md lacks the Go Reference badge")
+	}
+}
+
+// readmeBody drops the lines up to and including func main, and its closing brace.
+func readmeBody(program string) string {
+	_, body, _ := strings.Cut(program, "func main() {\n")
+	body = strings.TrimSuffix(strings.TrimRight(body, "\n"), "}")
+	return strings.ReplaceAll(strings.TrimPrefix(body, "\t"), "\n\t", "\n")
+}
+
+func TestReadmeHoldsTheFirstExample(t *testing.T) {
+	text := readModuleFile(t, "README.md")
+	source := readModuleFile(t, "example_test.go")
+	marked := regexp.MustCompile(`(?ms)^\t// docs:start\n((?:.*?\n)??)\t// docs:end\n\s*// Output:\n((?:\t//[^\n]*\n)+)`)
+	first := marked.FindStringSubmatch(source)
+	if first == nil {
+		t.Fatal("example_test.go has no marked example")
+	}
+	_, example, ok := strings.Cut(text, "\n## Example\n")
+	if !ok {
+		t.Fatal("README.md lacks the Example section")
+	}
+	blocks := goDocBlocks(example)
+	if len(blocks) < 2 || blocks[0].language != "go" || blocks[1].language != "text" {
+		t.Fatal("README.md Example needs a go block and a text block")
+	}
+	want := strings.TrimPrefix(strings.ReplaceAll(first[1], "\n\t", "\n"), "\t")
+	if got := readmeBody(blocks[0].text); strings.TrimSpace(got) != strings.TrimSpace(want) {
+		t.Errorf("README.md Go block differs from the example:\n%s\nwant:\n%s", got, want)
+	}
+	var output strings.Builder
+	for _, line := range strings.Split(strings.TrimSuffix(first[2], "\n"), "\n") {
+		output.WriteString(strings.TrimPrefix(line, "\t// ") + "\n")
+	}
+	blocks[1].line += strings.Count(text[:len(text)-len(example)], "\n")
+	if err := compareDocOutput(blocks[1], output.String()); err != nil {
+		t.Error(strings.Replace(err.Error(), "docs/go.md", "go/README.md", 1))
+	}
+}
+
+func TestModuleDocLinks(t *testing.T) {
+	link := regexp.MustCompile(`\]\(([^)\s]+)\)`)
+	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
+		for _, m := range link.FindAllStringSubmatch(readModuleFile(t, name), -1) {
+			target := m[1]
+			if strings.HasPrefix(target, "https://") {
+				continue
+			}
+			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "#") {
+				t.Errorf("%s: link %q is not relative or https", name, target)
+				continue
+			}
+			if _, err := os.Stat(target); err != nil {
+				t.Errorf("%s: link %q: %v", name, target, err)
+			}
+		}
+	}
+}
+
+func TestChangelogTopVersion(t *testing.T) {
+	text := readModuleFile(t, "CHANGELOG.md")
+	m := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(text)
+	if m == nil {
+		t.Fatal("CHANGELOG.md has no version entry")
+	}
+	if m[1] != Version {
+		t.Errorf("CHANGELOG.md top version %q, want %q", m[1], Version)
+	}
+	if !strings.Contains(text, "`go/v<version>`") {
+		t.Error("CHANGELOG.md does not name the tag form go/v<version>")
+	}
+}
+
+func TestNoReplaceLine(t *testing.T) {
+	module := "ricemath.com/" + "cheb"
+	old := "github.com/ricemath/ricemath-cheb" + "-rust/go"
+	replace := regexp.MustCompile(`replace\s+` + regexp.QuoteMeta(module))
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		text := strings.HasSuffix(name, ".md") || strings.HasSuffix(name, ".go") || name == "go.mod"
+		if entry.IsDir() || !text {
+			continue
+		}
+		content := readModuleFile(t, name)
+		if replace.MatchString(content) || strings.Contains(content, old) {
+			t.Errorf("%s names a replace line or the old module path", name)
 		}
 	}
 }

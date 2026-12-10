@@ -1,6 +1,6 @@
 # Pure Go package
 
-The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go standard library only. It does not call Rust or C. It is not published.
+The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go standard library only. It does not call Rust or C.
 
 ## Status
 
@@ -20,17 +20,13 @@ The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go st
 
 Use Go 1.24 or newer. The module path is `ricemath.com/cheb`; the package name is `cheb`. No third-party Go module is needed.
 
-Until publication, clone this repository. In your application's `go.mod`, set a local path to the clone's `go/` directory:
+Install the module from the module proxy:
 
-```go.mod
-module example.com/myapp
-
-go 1.24
-
-require ricemath.com/cheb v0.0.0
-
-replace ricemath.com/cheb => /path/to/clone/go
+```sh
+go get ricemath.com/cheb@latest
 ```
+
+See [`go/README.md`](../go/README.md) for a short guide and [`go/INSTALL.md`](../go/INSTALL.md) for more options.
 
 Import `ricemath.com/cheb` as `cheb` in your Go source.
 

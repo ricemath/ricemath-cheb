@@ -1,0 +1,26 @@
+ricemath-cheb
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the mathematical definitions of the Chebyshev
+polynomials (T_k(cos s) = cos(k s), the three-term recurrence, discrete orthogonality).
+
+1. mpmath (Python package), version 1.3.0, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures (route O). No code of it is in this
+   repository; the generator imports it.
+
+2. sympy (Python package), version 1.14.0, BSD-3-Clause
+   Used only by the generator for exact rational Chebyshev coefficients (route S). No code of it
+   is in this repository.
+
+3. numpy (Python package), version 2.3.5, BSD-3-Clause
+   Used only by the generator: numpy.polynomial.chebyshev and numpy.linalg in float64 as a coarse
+   check (route X), and the straight float64 and float32 implementations that set the tolerance
+   factors. No code of it is in this repository; its source was not read.
+
+4. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
+
+chebfun (BSD-3-Clause, MATLAB) and chebpy (BSD-3-Clause, Python) are named in the plan as
+behaviour references. They are not installed, and their source was not read or copied.

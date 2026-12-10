@@ -12,12 +12,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 func replayFromFn[T Float](t *testing.T) int {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/coeffs"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/coeffs"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func quotientComposeRow[T Float](report *replayReport, line string) {
 
 func replayQuotientCompose[T Float](t *testing.T) {
 	t.Helper()
-	text, err := os.ReadFile(replayPath[T]("data/quotient_compose"))
+	text, err := os.ReadFile(replayPath[T](t, "data/quotient_compose"))
 	if err != nil {
 		t.Fatal(err)
 	}

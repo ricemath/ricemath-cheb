@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 func errorIs(err, sentinel error) bool { return errors.Is(err, sentinel) }
@@ -49,7 +49,7 @@ func replayWeights[T Float](t *testing.T, kind string, f func([]T) error) int {
 // replayInterp replays the rows of one kind of interp.tsv, and the exact value at each point.
 func replayInterp[T Float](t *testing.T, kind string, f func([]T, T) (T, error), points func([]T) error) int {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/interp"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/interp"))
 	if err != nil {
 		t.Fatal(err)
 	}

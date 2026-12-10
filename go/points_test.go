@@ -5,7 +5,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 type pointSet struct {
@@ -17,7 +17,7 @@ type pointSet struct {
 // readPointSets groups the rows of points.tsv of one kind by their set size n.
 func readPointSets[T Float](t *testing.T, kind string) []pointSet {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/points"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/points"))
 	if err != nil {
 		t.Fatal(err)
 	}

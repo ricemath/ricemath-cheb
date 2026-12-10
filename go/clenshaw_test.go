@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 // evalRow is one row of eval.tsv.
@@ -19,7 +19,7 @@ type evalRow struct {
 
 func evalRows[T Float](t *testing.T) []evalRow {
 	t.Helper()
-	table, err := fixture.Read(replayPath[T]("fixtures/eval"))
+	table, err := fixture.Read(replayPath[T](t, "fixtures/eval"))
 	if err != nil {
 		t.Fatal(err)
 	}

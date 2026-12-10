@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package chebcgo
 
@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	cheb "github.com/ricemath/ricemath-cheb-rust/go"
-	"github.com/ricemath/ricemath-cheb-rust/go/internal/fixture"
+	cheb "ricemath.com/cheb"
+	"ricemath.com/cheb/internal/fixture"
 )
 
 func number(s string) float64 {

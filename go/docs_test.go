@@ -184,6 +184,10 @@ func TestModuleDocLinks(t *testing.T) {
 			if strings.HasPrefix(target, "https://") {
 				continue
 			}
+			if strings.HasPrefix(target, "#") && name == "README.md" {
+				// An anchor inside the page.
+				continue
+			}
 			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "#") {
 				t.Errorf("%s: link %q is not relative or https", name, target)
 				continue

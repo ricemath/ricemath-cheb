@@ -16,7 +16,7 @@ type docExample struct{ code, want string }
 func readmeExamples(t *testing.T) []docExample {
 	t.Helper()
 	text := readModuleFile(t, "README.md")
-	pair := regexp.MustCompile("(?s)```go\n(.*?)```\n\n```text\n(.*?)```")
+	pair := regexp.MustCompile("(?s)```go\n((?:(?!```).)*)```\n\n```text\n((?:(?!```).)*)```")
 	var out []docExample
 	for _, m := range pair.FindAllStringSubmatch(text, -1) {
 		out = append(out, docExample{m[1], m[2]})

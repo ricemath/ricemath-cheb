@@ -18,8 +18,11 @@ def _examples() -> list[tuple[str, str]]:
     found = []
     for match in re.finditer(pattern, README, re.DOTALL | re.MULTILINE):
         indent = match.group(1)
-        dedent = lambda text: "".join(line.removeprefix(indent) for line in text.splitlines(keepends=True))  # noqa: E731
-        found.append((dedent(match.group(2)), dedent(match.group(3))))
+        code, text = (
+            "".join(line.removeprefix(indent) for line in block.splitlines(keepends=True))
+            for block in (match.group(2), match.group(3))
+        )
+        found.append((code, text))
     return found
 
 

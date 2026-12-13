@@ -9,16 +9,11 @@ function test_docs(text)
     script = fileread(fullfile(root, 'matlab', 'examples', 'example.m'));
     block = regexp(text, '```matlab\n([\s\S]*?)```', 'tokens', 'once');
     assert(~isempty(block), 'missing example script block');
-    assert(block{1}, script, 'document script differs from example.m');
-    marker = '<!-- expected output of matlab/examples/example.m -->';
-    block = regexp(text, [marker '\s*```text\n([\s\S]*?)```'], 'tokens', 'once');
-    assert(~isempty(block), 'missing expected output block');
-    actual = evalc(script);
-    expected = strsplit(block{1}, '\n', 'collapsedelimiters', false);
-    actual = strsplit(actual, '\n', 'collapsedelimiters', false);
-    for k = 1:max(numel(actual), numel(expected))
-        assert(k <= numel(actual) && k <= numel(expected), 'output line %d is missing', k);
-        assert(strcmp(actual{k}, expected{k}), 'output line %d differs', k);
+    assert(strcmp(block{1}, script), 'document script differs from example.m');
+    pairs = regexp(text, '```matlab\n([\s\S]*?)```\s*(?:<!--[^>]*-->\s*)?```text\n([\s\S]*?)```', 'tokens');
+    assert(numel(pairs) >= 36, 'the page must show an example for every function');
+    for k = 1:numel(pairs)
+        check_block(pairs{k}{1}, pairs{k}{2}, k);
     end
     old = pwd;
     restore = onCleanup(@() cd(old));
@@ -28,6 +23,16 @@ function test_docs(text)
     for name = strsplit(strtrim(names), '\n')
         assert(~isempty(strfind(text, ['ricemath.cheb.' name{1} '('])), ...
                'API table is missing %s', name{1});
+    end
+end
+
+function check_block(code, expected_text, number)
+    % CHECK_BLOCK  Run one example block and compare its output with the page.
+    actual = strsplit(evalc(code), '\n', 'collapsedelimiters', false);
+    expected = strsplit(expected_text, '\n', 'collapsedelimiters', false);
+    for k = 1:max(numel(actual), numel(expected))
+        assert(k <= numel(actual) && k <= numel(expected), 'example %d: output line %d is missing', number, k);
+        assert(strcmp(actual{k}, expected{k}), 'example %d: output line %d differs', number, k);
     end
 end
 

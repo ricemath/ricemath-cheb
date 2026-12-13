@@ -17,7 +17,7 @@ fn heading_at(heading: &str) -> Option<usize> {
 fn crate_functions() -> Vec<String> {
     let mut names = Vec::new();
     for statement in LIB.split(';') {
-        let Some((_, rest)) = statement.trim().strip_prefix("pub use ").and_then(|s| s.split_once("::")) else {
+        let Some((_, rest)) = statement.split_once("pub use ").and_then(|(_, s)| s.split_once("::")) else {
             continue;
         };
         for name in rest.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
@@ -37,7 +37,8 @@ fn function_names() -> impl Iterator<Item = &'static str> {
 fn section(heading: &str) -> Option<&'static str> {
     let at = heading_at(heading)?;
     let rest = README.get(at + heading.len()..)?;
-    let end = rest.find("\n### ").into_iter().chain(rest.find("\n## ")).min().unwrap_or(rest.len());
+    let deeper = if heading.starts_with("###") { rest.find("\n### ") } else { None };
+    let end = deeper.into_iter().chain(rest.find("\n## ")).min().unwrap_or(rest.len());
     rest.get(..end)
 }
 
@@ -159,14 +160,32 @@ fn each_function_has_a_full_section() -> TestResult {
     Ok(())
 }
 
-/// Returns each Rust block of the README, with the text block that follows it.
-fn blocks() -> Result<Vec<(&'static str, &'static str)>, Box<dyn core::error::Error>> {
+/// Returns each Rust block of the README, with the text block that follows it. The blocks in a
+/// function section have an indent of two spaces. This function removes it.
+fn blocks() -> Result<Vec<(String, String)>, Box<dyn core::error::Error>> {
     let mut found = Vec::new();
-    for piece in README.split("```rust\n").skip(1) {
-        let (code, rest) = piece.split_once("\n```").ok_or("Rust block end missing")?;
-        let rest = rest.strip_prefix("\n\nPrinted result:\n\n```text\n").ok_or("no printed result")?;
-        let (printed, _) = rest.split_once("\n```").ok_or("text block end missing")?;
-        found.push((code, printed));
+    let mut lines = README.lines();
+    while let Some(line) = lines.next() {
+        if line.trim_start() != "```rust" {
+            continue;
+        }
+        let indent = line.len() - line.trim_start().len();
+        let mut take = |lines: &mut core::str::Lines<'static>| -> Result<String, Box<dyn core::error::Error>> {
+            let mut text = Vec::new();
+            for next in lines.by_ref() {
+                if next.trim_start() == "```" {
+                    return Ok(text.join("\n"));
+                }
+                text.push(next.get(indent..).unwrap_or(""));
+            }
+            Err("block end missing".into())
+        };
+        let code = take(&mut lines)?;
+        for want in ["", "Printed result:", "", "```text"] {
+            let got = lines.next().ok_or("no printed result")?;
+            assert_eq!(got.trim(), want, "the printed result must follow the Rust block");
+        }
+        found.push((code, take(&mut lines)?));
     }
     Ok(found)
 }
@@ -189,7 +208,7 @@ fn readme_examples_run_and_print_the_shown_result() -> TestResult {
             "fn main() -> Result<(), Box<dyn core::error::Error>> {{\n{}\n    Ok(())\n}}",
             body.lines().map(|line| if line.is_empty() { String::new() } else { format!("    {line}") }).collect::<Vec<_>>().join("\n")
         );
-        assert!(code == body || code == program, "{name}: the README block differs from its copy");
+        assert!(code == body || code == program,"{name}: the README block differs from its copy");
         OUT.with(|out| out.borrow_mut().clear());
         run()?;
         let got = OUT.with(|out| out.borrow().clone());

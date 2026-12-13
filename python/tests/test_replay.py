@@ -409,7 +409,7 @@ def test_c_status_keeps_argument_position() -> None:
 
 
 def test_backend_is_pyo3_when_required() -> None:
-    """Given PYRMATHCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module does the calls.
+    """Given PYRMATHCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module runs.
 
     Scenario 'pyo3 replay has equal bits' of python/tests/features/pyo3_replay.feature: with this
     variable, test_fixture_rows_replay compares the pyo3 results, f64 and f32, bit for bit.

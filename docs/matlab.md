@@ -126,8 +126,6 @@ ricemath:cheb:empty_slice
 - **Two forms:** `out = ricemath.cheb.NAME(...)` throws an error. `[out, err] = ricemath.cheb.NAME(...)` returns the error as a struct. See [Errors](#errors).
 - **Version:** `ricemath.cheb.version()` returns the version string of the C library.
 
-Not in this language: none
-
 | Function | Result |
 |---|---|
 | [`barycentric_derivative`](#barycentric_derivative) | The slope of the interpolating polynomial at x. |
@@ -180,9 +178,9 @@ Not in this language: none
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V per unit of x. The slope of the interpolating polynomial at x.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -209,9 +207,9 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V per unit of x. The slope of the interpolating polynomial at x.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -238,9 +236,9 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V. The interpolated value at x.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -267,9 +265,9 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V. The interpolated value at x.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -295,8 +293,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: none. The first-kind weights, one for each point.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -322,8 +320,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: none. The second-kind weights, one for each point.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -349,8 +347,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: none. The first-kind points, in rising order.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -376,8 +374,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: none. The second-kind points, in rising order.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -403,8 +401,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: none. The second-kind quadrature weights on [-1, 1].
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -430,8 +428,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The values at the second-kind points.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -457,8 +455,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The values at the first-kind points.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -485,9 +483,9 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V times U. The area under the curve over the whole interval.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -514,9 +512,9 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V per U. The coefficients of the slope series, in interval coordinates.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -544,10 +542,10 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V per U. The slope of the curve at t.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:invalid_input` when `t` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:invalid_input` when `t` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -575,10 +573,10 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V per U^m. The coefficients of the m-th derivative series.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:invalid_input` when `m` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:invalid_input` when `m` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -605,9 +603,9 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V. The value of the series at x.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when `x` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -635,10 +633,10 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V. The value of the series at t.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:invalid_input` when `t` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:invalid_input` when `t` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -664,8 +662,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: none. The first-kind quadrature weights on [-1, 1].
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -693,11 +691,11 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of the series that fits f on the interval.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `f` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
-- `ricemath:cheb:callback` when `f` returns a value that is not one real scalar. An error that `f` throws keeps its own identifier.
+  - `ricemath:cheb:empty_slice` when `f` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:callback` when `f` returns a value that is not one real scalar. An error that `f` throws keeps its own identifier.
 - **Example:**
 
 ```matlab
@@ -726,21 +724,21 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients that the method resolved; trailing coefficients below the tolerance are dropped. The fifth argument is an optional work length.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `f` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:invalid_input` when `tol` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
-- `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
-- `ricemath:cheb:callback` when `f` returns a value that is not one real scalar. An error that `f` throws keeps its own identifier.
+  - `ricemath:cheb:empty_slice` when `f` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:invalid_input` when `tol` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
+  - `ricemath:cheb:callback` when `f` returns a value that is not one real scalar. An error that `f` throws keeps its own identifier.
 - **Example:**
 
 ```matlab
-result = ricemath.cheb.from_fn_adaptive(@(t) t.^2, [-1 1], 1e-12, 33);
+result = ricemath.cheb.from_fn_adaptive(@(t) 1 + 2*t, [-1 1], 1e-12, 33);
 disp(mat2str(result, 12))
 ```
 ```text
-[0.5;-7.6327832943e-17;0.5]
+[1;2]
 ```
 - **Method:** It doubles the number of points until the last coefficients are small, then cuts the tail.
 
@@ -759,10 +757,10 @@ disp(mat2str(result, 12))
 - **Result:** complex column vector. Unit: unit of h. The eigenvalues, sorted.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `h` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:length_mismatch` when `h` does not have n*n entries. `ricemath:cheb:invalid_input` when `n` is 0 or above 256. Give a table that matches `n`.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
-- `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
+  - `ricemath:cheb:empty_slice` when `h` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:length_mismatch` when `h` does not have n*n entries. `ricemath:cheb:invalid_input` when `n` is 0 or above 256. Give a table that matches `n`.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
 - **Example:**
 
 ```matlab
@@ -789,9 +787,9 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V times U. The coefficients of the antiderivative, zero at the left end. It has one more coefficient than the input.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -820,10 +818,10 @@ disp(mat2str(result, 12))
 - **Result:** `double` scalar (`single` when an input is `single`). Unit: V times U. The area under the curve from u to v.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:invalid_input` when `u`, `v` is not finite or is out of its limits. Give a finite number.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:invalid_input` when `u`, `v` is not finite or is out of its limits. Give a finite number.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -850,10 +848,10 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: U. The real roots in the interval, in rising order. The result can be empty.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
-- `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
 - **Example:**
 
 ```matlab
@@ -880,8 +878,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of the sum.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `a`, `b` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `a`, `b` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -909,17 +907,17 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of f(g(x)).
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `f`, `g` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `f`, `g` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
-result = ricemath.cheb.series_compose([0 0 1], [0 0.5], 3);
+result = ricemath.cheb.series_compose([1 1], [0 0.5], 2);
 disp(mat2str(result, 12))
 ```
 ```text
-[-0.75;5.55111512313e-17;0.25]
+[1;0.5]
 ```
 - **Method:** It reads f(g(x)) at the second-kind points and converts the values to coefficients.
 
@@ -938,10 +936,10 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: U and V. Four entries: the place of the lowest value, the lowest value, the place of the highest value, the highest value.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
-- `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:invalid_input` when the interval is not finite or `a` is not below `b`. Give a left end that is below the right end.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:no_convergence` when the method does not converge. Lower the degree or relax the tolerance.
 - **Example:**
 
 ```matlab
@@ -967,8 +965,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The Chebyshev coefficients of the same polynomial.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `a` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `a` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -996,9 +994,9 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V times W. The coefficients of the product, cut to out terms.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `a`, `b` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `a`, `b` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -1024,8 +1022,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of x times the series. It has one more coefficient than the input.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -1053,9 +1051,9 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of a divided by b.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `a`, `b` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `a`, `b` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:empty_slice` when `n` is 0. `ricemath:cheb:too_large` when `n` is above 4097. Use a whole number from 1 to 4097.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -1081,8 +1079,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of the same polynomial in powers of x.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `coeffs` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -1108,8 +1106,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of the series.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -1135,8 +1133,8 @@ disp(mat2str(result, 12))
 - **Result:** column vector of `double` (`single` when an input is `single`). Unit: V. The coefficients of the series.
 - **Precision:** Pass a `single` input to get `single` arithmetic and a `single` result. Without a `single` input the function uses `double`.
 - **Errors:**
-- `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
-- `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
+  - `ricemath:cheb:empty_slice` when `values` is empty. `ricemath:cheb:too_large` when it is longer than 4097. `ricemath:cheb:invalid_input` when it holds a value that is not finite.
+  - `ricemath:cheb:bad_argument` when an argument is not a full real `double` or `single` array of the right kind. Convert or reshape the argument.
 - **Example:**
 
 ```matlab
@@ -1180,7 +1178,7 @@ The struct `err` has the fields `status`, `code`, `kind_name`, `position`, `fiel
 
 ## Accuracy
 
-The library is checked against reference values that come from a calculation with 60 digits. Each routine is compared on many inputs, for `double` and for `single`. The largest relative error of the `double` routines is a few times 1e-13 on the usual test inputs. See the table of the checks in [the validation report](https://github.com/ricemath/ricemath-cheb/blob/main/docs/validation-report.json) for the largest error of each routine.
+The file [docs/validation-report.json](https://github.com/ricemath/ricemath-cheb/blob/main/docs/validation-report.json) holds 42 entries: 21 routines of the core library, each in `double` and in `single`. It holds 3047 test rows. Each row compares the result with a reference value that has 60 digits. The report gives the largest error divided by the error that the test allows. A value of at most 1 passes. The largest value is 0.6723. These are measured results. They are not error guarantees for all inputs. The other routines of this page are built from the same core and have the same method.
 
 The MATLAB and Octave results have the same bits as the C library for equal inputs. The `exp` function of the host can differ in the callbacks that you write.
 

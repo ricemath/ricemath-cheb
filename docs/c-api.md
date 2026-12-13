@@ -110,29 +110,29 @@ In the examples below, a block that does not start with `#include` sits inside `
 
 Each function returns an `int32_t` code. 0 means success. The last argument of each numeric function is `rm_cheb_error_detail *detail`. It may be NULL. The name is `rm_cheb_<routine>` for `double`. Add `_f32` for `float`.
 
-- [`rm_cheb_chebyshev_points_first`](#rm_cheb_chebyshev_points_first): Gives you the places where you should read a function, when you want n points that stay inside the interval.
-- [`rm_cheb_chebyshev_points_second`](#rm_cheb_chebyshev_points_second): Gives you the places where you should read a function, when you want n points that include both ends of the interval.
-- [`rm_cheb_values_to_coeffs`](#rm_cheb_values_to_coeffs): Turns n readings of a function into the n numbers of its series.
-- [`rm_cheb_coeffs_to_values`](#rm_cheb_coeffs_to_values): Turns the numbers of a series back into readings at the second-kind points.
-- [`rm_cheb_values_first_to_coeffs`](#rm_cheb_values_first_to_coeffs): Turns n readings of a function into the n numbers of its series.
-- [`rm_cheb_coeffs_to_values_first`](#rm_cheb_coeffs_to_values_first): Turns the numbers of a series back into readings at the first-kind points.
-- [`rm_cheb_eval_series`](#rm_cheb_eval_series): Tells you the value of a series at one point, when the series lives on the range -1 to 1.
-- [`rm_cheb_eval_series_on`](#rm_cheb_eval_series_on): Tells you the value of a series at one point of your own interval.
-- [`rm_cheb_barycentric_weights_second`](#rm_cheb_barycentric_weights_second): Gives you the fixed weights for n second-kind points.
-- [`rm_cheb_barycentric_weights_first`](#rm_cheb_barycentric_weights_first): Gives you the fixed weights for n first-kind points.
-- [`rm_cheb_barycentric_eval`](#rm_cheb_barycentric_eval): Tells you the value of a curve between its samples, with no series.
-- [`rm_cheb_barycentric_eval_first`](#rm_cheb_barycentric_eval_first): Tells you the value of a curve between its samples, with no series.
-- [`rm_cheb_from_fn`](#rm_cheb_from_fn): Builds a series from a function that you can call.
-- [`rm_cheb_from_fn_adaptive`](#rm_cheb_from_fn_adaptive): Builds a series from a function, and picks the number of terms for you.
-- [`rm_cheb_derivative`](#rm_cheb_derivative): Gives you the series of the slope of a curve.
-- [`rm_cheb_integral`](#rm_cheb_integral): Gives you the series of the area under a curve, counted from the left end.
-- [`rm_cheb_definite_integral`](#rm_cheb_definite_integral): Tells you the total area under a curve from its left end to its right end.
-- [`rm_cheb_series_add`](#rm_cheb_series_add): Adds two series.
-- [`rm_cheb_series_multiply`](#rm_cheb_series_multiply): Multiplies two series.
-- [`rm_cheb_roots`](#rm_cheb_roots): Finds the places where a curve equals zero.
-- [`rm_cheb_hessenberg_eigenvalues`](#rm_cheb_hessenberg_eigenvalues): Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal.
+- [`chebyshev_points_first`](#chebyshev_points_first): Gives you the places where you should read a function, when you want n points that stay inside the interval.
+- [`chebyshev_points_second`](#chebyshev_points_second): Gives you the places where you should read a function, when you want n points that include both ends of the interval.
+- [`values_to_coeffs`](#values_to_coeffs): Turns n readings of a function into the n numbers of its series.
+- [`coeffs_to_values`](#coeffs_to_values): Turns the numbers of a series back into readings at the second-kind points.
+- [`values_first_to_coeffs`](#values_first_to_coeffs): Turns n readings of a function into the n numbers of its series.
+- [`coeffs_to_values_first`](#coeffs_to_values_first): Turns the numbers of a series back into readings at the first-kind points.
+- [`eval_series`](#eval_series): Tells you the value of a series at one point, when the series lives on the range -1 to 1.
+- [`eval_series_on`](#eval_series_on): Tells you the value of a series at one point of your own interval.
+- [`barycentric_weights_second`](#barycentric_weights_second): Gives you the fixed weights for n second-kind points.
+- [`barycentric_weights_first`](#barycentric_weights_first): Gives you the fixed weights for n first-kind points.
+- [`barycentric_eval`](#barycentric_eval): Tells you the value of a curve between its samples, with no series.
+- [`barycentric_eval_first`](#barycentric_eval_first): Tells you the value of a curve between its samples, with no series.
+- [`from_fn`](#from_fn): Builds a series from a function that you can call.
+- [`from_fn_adaptive`](#from_fn_adaptive): Builds a series from a function, and picks the number of terms for you.
+- [`derivative`](#derivative): Gives you the series of the slope of a curve.
+- [`integral`](#integral): Gives you the series of the area under a curve, counted from the left end.
+- [`definite_integral`](#definite_integral): Tells you the total area under a curve from its left end to its right end.
+- [`series_add`](#series_add): Adds two series.
+- [`series_multiply`](#series_multiply): Multiplies two series.
+- [`roots`](#roots): Finds the places where a curve equals zero.
+- [`hessenberg_eigenvalues`](#hessenberg_eigenvalues): Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal.
 
-### `rm_cheb_chebyshev_points_first`
+### `chebyshev_points_first`
 
 - **In plain words:** Gives you the places where you should read a function, when you want n points that stay inside the interval. Use it before you sample a function.
 - **Call:** `int32_t rm_cheb_chebyshev_points_first(rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_chebyshev_points_first_f32`. It uses `float` and the `_f32` structs.
@@ -161,7 +161,7 @@ Output:
 
 - **Method:** It uses the cosine formula for the first-kind points.
 
-### `rm_cheb_chebyshev_points_second`
+### `chebyshev_points_second`
 
 - **In plain words:** Gives you the places where you should read a function, when you want n points that include both ends of the interval. Use it before you sample a function.
 - **Call:** `int32_t rm_cheb_chebyshev_points_second(rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_chebyshev_points_second_f32`. It uses `float` and the `_f32` structs.
@@ -190,7 +190,7 @@ Output:
 
 - **Method:** It uses the cosine formula for the second-kind points.
 
-### `rm_cheb_values_to_coeffs`
+### `values_to_coeffs`
 
 - **In plain words:** Turns n readings of a function into the n numbers of its series. Use it when you have samples and you want a series. The samples must come from the second-kind points.
 - **Call:** `int32_t rm_cheb_values_to_coeffs(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_values_to_coeffs_f32`. It uses `float` and the `_f32` structs.
@@ -221,7 +221,7 @@ Output:
 
 - **Method:** It applies a cosine transform to the values.
 
-### `rm_cheb_coeffs_to_values`
+### `coeffs_to_values`
 
 - **In plain words:** Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples.
 - **Call:** `int32_t rm_cheb_coeffs_to_values(rm_cheb_slice coeffs, rm_cheb_slice_mut values, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_coeffs_to_values_f32`. It uses `float` and the `_f32` structs.
@@ -252,7 +252,7 @@ Output:
 
 - **Method:** It reads the series at each point with the Clenshaw method.
 
-### `rm_cheb_values_first_to_coeffs`
+### `values_first_to_coeffs`
 
 - **In plain words:** Turns n readings of a function into the n numbers of its series. Use it when your samples come from the first-kind points.
 - **Call:** `int32_t rm_cheb_values_first_to_coeffs(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_values_first_to_coeffs_f32`. It uses `float` and the `_f32` structs.
@@ -283,7 +283,7 @@ Output:
 
 - **Method:** It applies a cosine transform for the first-kind points.
 
-### `rm_cheb_coeffs_to_values_first`
+### `coeffs_to_values_first`
 
 - **In plain words:** Turns the numbers of a series back into readings at the first-kind points. Use it when you want samples at those points.
 - **Call:** `int32_t rm_cheb_coeffs_to_values_first(rm_cheb_slice coeffs, rm_cheb_slice_mut values, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_coeffs_to_values_first_f32`. It uses `float` and the `_f32` structs.
@@ -314,7 +314,7 @@ Output:
 
 - **Method:** It reads the series at each point with the Clenshaw method.
 
-### `rm_cheb_eval_series`
+### `eval_series`
 
 - **In plain words:** Tells you the value of a series at one point, when the series lives on the range -1 to 1.
 - **Call:** `int32_t rm_cheb_eval_series(rm_cheb_slice coeffs, double x, double *out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_eval_series_f32`. It uses `float` and the `_f32` structs.
@@ -346,7 +346,7 @@ Output:
 
 - **Method:** It uses the Clenshaw method.
 
-### `rm_cheb_eval_series_on`
+### `eval_series_on`
 
 - **In plain words:** Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1.
 - **Call:** `int32_t rm_cheb_eval_series_on(rm_cheb_interval interval, rm_cheb_slice coeffs, double t, double *out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_eval_series_on_f32`. It uses `float` and the `_f32` structs.
@@ -380,7 +380,7 @@ Output:
 
 - **Method:** It moves `t` to the unit interval, then uses the Clenshaw method.
 
-### `rm_cheb_barycentric_weights_second`
+### `barycentric_weights_second`
 
 - **In plain words:** Gives you the fixed weights for n second-kind points. Use them to read a curve between its samples.
 - **Call:** `int32_t rm_cheb_barycentric_weights_second(rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_barycentric_weights_second_f32`. It uses `float` and the `_f32` structs.
@@ -409,7 +409,7 @@ Output:
 
 - **Method:** It uses the closed formula for the weights, which alternate in sign.
 
-### `rm_cheb_barycentric_weights_first`
+### `barycentric_weights_first`
 
 - **In plain words:** Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples.
 - **Call:** `int32_t rm_cheb_barycentric_weights_first(rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_barycentric_weights_first_f32`. It uses `float` and the `_f32` structs.
@@ -438,7 +438,7 @@ Output:
 
 - **Method:** It uses the closed formula for the first-kind weights.
 
-### `rm_cheb_barycentric_eval`
+### `barycentric_eval`
 
 - **In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points.
 - **Call:** `int32_t rm_cheb_barycentric_eval(rm_cheb_slice values, double x, double *out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_barycentric_eval_f32`. It uses `float` and the `_f32` structs.
@@ -470,7 +470,7 @@ Output:
 
 - **Method:** It uses the barycentric formula with the second-kind weights.
 
-### `rm_cheb_barycentric_eval_first`
+### `barycentric_eval_first`
 
 - **In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.
 - **Call:** `int32_t rm_cheb_barycentric_eval_first(rm_cheb_slice values, double x, double *out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_barycentric_eval_first_f32`. It uses `float` and the `_f32` structs.
@@ -502,7 +502,7 @@ Output:
 
 - **Method:** It uses the barycentric formula with the first-kind weights.
 
-### `rm_cheb_from_fn`
+### `from_fn`
 
 - **In plain words:** Builds a series from a function that you can call. Use it when you know how many terms you want.
 - **Call:** `int32_t rm_cheb_from_fn(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_from_fn_f32`. It uses `float` and the `_f32` structs.
@@ -551,7 +551,7 @@ Output:
 
 - **Method:** It reads `f` at the second-kind points, then converts the readings to coefficients.
 
-### `rm_cheb_from_fn_adaptive`
+### `from_fn_adaptive`
 
 - **In plain words:** Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs.
 - **Call:** `int32_t rm_cheb_from_fn_adaptive(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, double tol, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, size_t *len, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_from_fn_adaptive_f32`. It uses `float` and the `_f32` structs.
@@ -603,7 +603,7 @@ Output:
 
 - **Method:** It doubles the number of points until the last coefficients are small, then cuts the tail.
 
-### `rm_cheb_derivative`
+### `derivative`
 
 - **In plain words:** Gives you the series of the slope of a curve. Use it when you want to know how fast the curve changes.
 - **Call:** `int32_t rm_cheb_derivative(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_derivative_f32`. It uses `float` and the `_f32` structs.
@@ -636,7 +636,7 @@ Output:
 
 - **Method:** It uses the recurrence for the coefficients of a derivative, then scales by the half width.
 
-### `rm_cheb_integral`
+### `integral`
 
 - **In plain words:** Gives you the series of the area under a curve, counted from the left end. Use it when you want a running total.
 - **Call:** `int32_t rm_cheb_integral(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_integral_f32`. It uses `float` and the `_f32` structs.
@@ -669,7 +669,7 @@ Output:
 
 - **Method:** It uses the recurrence for the coefficients of an integral, then scales by the half width.
 
-### `rm_cheb_definite_integral`
+### `definite_integral`
 
 - **In plain words:** Tells you the total area under a curve from its left end to its right end. Use it when you want one number, not a series.
 - **Call:** `int32_t rm_cheb_definite_integral(rm_cheb_interval interval, rm_cheb_slice coeffs, double *out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_definite_integral_f32`. It uses `float` and the `_f32` structs.
@@ -702,7 +702,7 @@ Output:
 
 - **Method:** It adds the known area of each even term and scales by the half width.
 
-### `rm_cheb_series_add`
+### `series_add`
 
 - **In plain words:** Adds two series. Use it when you add two curves that live on the same interval.
 - **Call:** `int32_t rm_cheb_series_add(rm_cheb_slice a, rm_cheb_slice b, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_series_add_f32`. It uses `float` and the `_f32` structs.
@@ -735,7 +735,7 @@ Output:
 
 - **Method:** It adds the coefficients one by one. A missing coefficient counts as zero.
 
-### `rm_cheb_series_multiply`
+### `series_multiply`
 
 - **In plain words:** Multiplies two series. Use it when you multiply two curves that live on the same interval.
 - **Call:** `int32_t rm_cheb_series_multiply(rm_cheb_slice a, rm_cheb_slice b, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_series_multiply_f32`. It uses `float` and the `_f32` structs.
@@ -768,7 +768,7 @@ Output:
 
 - **Method:** It uses the rule that the product of two Chebyshev terms is half the sum of two terms.
 
-### `rm_cheb_roots`
+### `roots`
 
 - **In plain words:** Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first.
 - **Call:** `int32_t rm_cheb_roots(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, size_t *count, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_roots_f32`. It uses `float` and the `_f32` structs.
@@ -805,7 +805,7 @@ Output:
 
 - **Method:** It builds a small table from the series and finds its eigenvalues. It keeps the real ones inside the interval.
 
-### `rm_cheb_hessenberg_eigenvalues`
+### `hessenberg_eigenvalues`
 
 - **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
 - **Call:** `int32_t rm_cheb_hessenberg_eigenvalues(rm_cheb_slice_mut h, size_t n, rm_cheb_slice_mut re, rm_cheb_slice_mut im, rm_cheb_error_detail *detail);` The single precision form is `rm_cheb_hessenberg_eigenvalues_f32`. It uses `float` and the `_f32` structs.

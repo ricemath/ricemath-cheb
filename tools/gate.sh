@@ -261,6 +261,9 @@ diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
 
+step "C library: each example of docs/c-api.md compiles, runs and prints the output of the page"
+node --test capi/tests/page_examples.mjs
+
 step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
 cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-cheb-wasm
 mkdir -p target/wasm

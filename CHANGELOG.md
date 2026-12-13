@@ -1,27 +1,43 @@
-# Changelog
+# Release notes
 
 ## Unreleased
 
-- Python package `python/ricemath_cheb/` uses ctypes, with fixture replay, thread checks, and a checked example in [docs/python.md](docs/python.md); not published.
+Changes after the last release. These tools are in this repository. No package registry holds them.
 
-- C library `capi/` (static and shared library, header `capi/include/ricemath_cheb.h`, every routine in f64 and f32, callbacks for the construction routines, not published).
-- WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/` (`@ricemath/cheb`, private, not published); every fixture row replays under Node with the bits of the native build.
+- C library in `capi/`: a static and a shared library with the header `capi/include/ricemath_cheb.h`. Every routine works in `f64` and `f32`. Build it from a checkout; see [docs/c-api.md](docs/c-api.md).
+- Go package in `go/`. `go get` does not work yet. Build it from a checkout; see [docs/go.md](docs/go.md).
+- Perl, MATLAB and Octave, and Excel wrappers. Build them from a checkout; see [docs/perl.md](docs/perl.md), [docs/matlab.md](docs/matlab.md) and [docs/excel-xll.md](docs/excel-xll.md).
+- Plain-language pages for every function in [docs/pages/functions.md](docs/pages/functions.md).
 
-## 0.1.0 (not yet published)
+## JavaScript and TypeScript: `@ricemath/cheb` 0.1.1 (2026-12-12)
 
-- Shared API: sealed `Float` for f32 and f64, `Error`, `Interval`, `MAX_LEN` and `MAX_ORDER`.
+- First release on npm.
+- A WebAssembly module with a JavaScript wrapper. Every routine of the Rust crate is available.
+- The results have the same bits as the Rust build.
+
+## Python: `pyrmathcheb` 0.1.1 (2026-12-11)
+
+- First release on PyPI.
+- A Python package that calls the C library through `ctypes`.
+- A checked example and notes in [docs/python.md](docs/python.md).
+
+## Rust: `ricemath-cheb` 0.1.1 (2026-12-08)
+
+- A new README for users, with install steps and an example.
+- The package on crates.io has the same routines as 0.1.0.
+
+## Rust: `ricemath-cheb` 0.1.0 (2026-12-07)
+
+First release on crates.io.
+
+- Shared types: `Float` (for `f32` and `f64`), `Error`, `Interval`, `MAX_LEN` and `MAX_ORDER`.
 - Points: `chebyshev_points_first`, `chebyshev_points_second`.
-- Transforms: `values_to_coeffs`, `coeffs_to_values`, `values_first_to_coeffs`,
-  `coeffs_to_values_first`.
-- Clenshaw evaluation: `eval_series`, `eval_series_on`.
-- Barycentric interpolation: `barycentric_weights_second`, `barycentric_weights_first`,
-  `barycentric_eval`, `barycentric_eval_first`.
-- Construction from a function: `from_fn`, `from_fn_adaptive`.
+- Transforms: `values_to_coeffs`, `coeffs_to_values`, `values_first_to_coeffs`, `coeffs_to_values_first`.
+- Series evaluation with the Clenshaw method: `eval_series`, `eval_series_on`.
+- Barycentric interpolation: `barycentric_weights_second`, `barycentric_weights_first`, `barycentric_eval`, `barycentric_eval_first`.
+- Series from a function: `from_fn`, `from_fn_adaptive`.
 - Calculus: `derivative`, `integral`, `definite_integral`.
 - Algebra: `series_add`, `series_multiply`.
 - Eigenvalues and roots: `hessenberg_eigenvalues`, `roots`.
-- All 21 routines are available in their modules and at the crate root.
-- The [validation report](docs/validation-report.json) records the largest route O error for each
-  routine in f64 and f32. The gate checks the report against a new run of the validation example.
-- The crate supports `no_std`, has no allocation and uses `libm` for transcendental math.
-- Publishing stays disabled. The owner follows the [release checklist](docs/release-checklist-0.1.md).
+- All 21 routines are in their modules and at the crate root.
+- The crate supports `no_std`, does not allocate memory and uses `libm` for transcendental math.

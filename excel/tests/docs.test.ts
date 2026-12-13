@@ -40,8 +40,8 @@ function run(name: string, argText: string): string {
   assert.ok(func, `unknown function ${name}`);
   try {
     const result = func(...splitArgs(argText).map(parseArg));
-    const cells = typeof result === "number" ? [result] : result.flat();
-    return cells.map(show).join("\n");
+    const rows = typeof result === "number" ? [[result]] : result;
+    return rows.map((row: number[]): string => row.map(show).join(" ")).join("\n");
   } catch (error) {
     assert.ok(error instanceof Error);
     return error.message.split(":")[0] ?? "";

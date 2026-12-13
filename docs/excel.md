@@ -658,7 +658,7 @@ Not in this language: from_fn, from_fn_adaptive
 | `n` | number | none | Matrix order n | whole number, 1 to 256 |
 
   `U` is the unit of the interval. `V` is the unit of the values. `W` is the unit of the second series.
-- **Result:** A column of numbers that spills down from the cell. Unit: unit of h. The eigenvalues, sorted. The result has 2 n cells: n real parts, then n imaginary parts.
+- **Result:** A block of n rows and 2 columns that spills from the cell. Unit: unit of h. The eigenvalues, sorted. Each row holds one eigenvalue: the real part, then the imaginary part.
 - **Precision:** This function uses `double` only. There is no single precision in Excel.
 - **Errors:**
   - `#NUM!` when `h` is empty or holds a value that is not finite. Fill the range with finite numbers.
@@ -671,8 +671,8 @@ Not in this language: from_fn, from_fn_adaptive
 =CHEB.HESSENBERG_EIGENVALUES({2,1;0,3}, 2)
 ```
 ```text
-2
-3
+2 0
+3 0
 ```
 - **Method:** It uses the shifted QR method.
 
@@ -1091,7 +1091,7 @@ A cell shows an error when a function cannot give a result.
 
 - **Numbers:** All inputs and results are `double` (64-bit).
 - **Text, blank and logical cells:** A range cell that is not a number gives `#VALUE!`.
-- **Complex numbers:** Only `HESSENBERG_EIGENVALUES` gives them. It returns the real parts, then the imaginary parts, in one column.
+- **Complex numbers:** Only `HESSENBERG_EIGENVALUES` gives them. It returns one row for each eigenvalue: the real part, then the imaginary part.
 - **Copies:** The functions never change your cells.
 
 ## Accuracy

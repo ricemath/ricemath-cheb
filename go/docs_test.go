@@ -111,8 +111,8 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 }
 
 var readmeSections = []string{
-	"# cheb", "## Install", "## Example", "## Functions", "## Errors",
-	"## Accuracy", "## Versions", "## Documentation", "## Licence",
+	"# cheb, for Go", "## Install", "## Quick start", "## Functions", "## Errors", "## Number types",
+	"## Accuracy", "## Release notes", "## Help", "## Technical notes",
 }
 
 func readModuleFile(t *testing.T, name string) string {
@@ -154,9 +154,9 @@ func TestReadmeHoldsTheFirstExample(t *testing.T) {
 	if first == nil {
 		t.Fatal("example_test.go has no marked example")
 	}
-	_, example, ok := strings.Cut(text, "\n## Example\n")
+	_, example, ok := strings.Cut(text, "\n## Quick start\n")
 	if !ok {
-		t.Fatal("README.md lacks the Example section")
+		t.Fatal("README.md lacks the Quick start section")
 	}
 	blocks := goDocBlocks(example)
 	if len(blocks) < 2 || blocks[0].language != "go" || blocks[1].language != "text" {

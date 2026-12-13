@@ -843,7 +843,7 @@ Not in this language: from_fn, from_fn_adaptive
 | `coeffs` | number, range | V | Chebyshev coefficients, rising degree, c_0 first | 1 to 4097 finite values |
 
   `U` is the unit of the interval. `V` is the unit of the values. `W` is the unit of the second series.
-- **Result:** A column of numbers that spills down from the cell. Unit: U and V. Four entries: the place of the lowest value, the lowest value, the place of the highest value, the highest value.
+- **Result:** One row of 4 cells that spills to the right of the cell. Unit: U and V. Four entries: the place of the lowest value, the lowest value, the place of the highest value, the highest value.
 - **Precision:** This function uses `double` only. There is no single precision in Excel.
 - **Errors:**
   - `#NUM!` when `coeffs` is empty or holds a value that is not finite. Fill the range with finite numbers.
@@ -856,10 +856,7 @@ Not in this language: from_fn, from_fn_adaptive
 =CHEB.SERIES_EXTREMA({-1,1}, {0,0,1})
 ```
 ```text
-0
--1
--1
-1
+0 -1 -1 1
 ```
 - **Method:** It compares the end values with the values at the roots of the derivative.
 

@@ -1,5 +1,7 @@
 # Excel XLL
 
+The main page for every Excel function is [docs/excel.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel.md). It explains each function in plain words. This page keeps the install steps and the technical text of the XLL.
+
 ## Status
 
 This XLL supports 64-bit Excel for Windows only. It is not published. It is not signed and will never be code-signed

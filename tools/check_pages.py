@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the user pages of ricemath-cheb (standard library only). Use --self-test to test the check."""
 import re
 import sys
@@ -63,7 +62,7 @@ def sections(text):
 
 
 def plain(body):
-    m = re.search(r"\*\*In plain words:\*\*\s*(.*?)(?=\n\s*\n|\n\*\*|\Z)", body, re.S)
+    m = re.search(r"\*\*In plain words:\*\*\s*(.*?)(?=\n\s*\n|\n\*\*|\Z)", body, re.DOTALL)
     return " ".join(m.group(1).split()) if m else ""
 
 
@@ -89,6 +88,14 @@ def check_functions(root, funcs):
     return bad
 
 
+def text_problems(rel, text):
+    head, _, tail = text.partition("\n## Technical notes")
+    bad = [f"{rel}: banned text '{b}'" for b in BANNED if b in head]
+    if re.search(r"^## ", tail, re.MULTILINE):
+        bad.append(f"{rel}: ## Technical notes must be the last ## section")
+    return bad
+
+
 def check_page(root, rel, funcs, ref):
     text = (root / rel).read_text(encoding="utf-8")
     if MARK not in text:
@@ -98,17 +105,14 @@ def check_page(root, rel, funcs, ref):
         bad.append(f"{rel}: the Languages line is missing or changed")
     if FOOTER not in text:
         bad.append(f"{rel}: the footer text is missing or changed")
-    if base not in SPECIAL and not re.search(r"^## Release notes\s*$", text, re.M):
+    if base not in SPECIAL and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
         bad.append(f"{rel}: the ## Release notes section is missing")
-    head = text.split("\n## Technical notes", 1)[0]
-    bad += [f"{rel}: banned text '{b}'" for b in BANNED if b in head]
-    if "\n## Technical notes" in text and re.search(r"^## ", text.split("\n## Technical notes", 1)[1], re.M):
-        bad.append(f"{rel}: ## Technical notes must be the last ## section")
+    bad += text_problems(rel, text)
     if base in SPECIAL:
         return bad
     secs = sections(text)
     skip = {norm(n).removeprefix("new") if norm(n) not in map(norm, funcs) else norm(n)
-            for m in re.finditer(r"^Not in this language:\s*(.*)$", text, re.M) for n in m.group(1).split(",")}
+            for m in re.finditer(r"^Not in this language:\s*(.*)$", text, re.MULTILINE) for n in m.group(1).split(",")}
     for fn in funcs:
         body = find(secs, fn)
         if body is None:
@@ -146,7 +150,7 @@ def self_test():
              "no languages": (fx, page.replace("Languages", "Tongues"), False),
              "no release notes": (fx, page.replace("## Release notes", "## Other"), False),
              "not-line": (fx, page.replace("### RafterLength", "### Zed") + "\nNot in this language: rafterLength\n", True),
-             "technical notes": (fx, page.replace(f"{FOOTER}", f"{FOOTER}\n\n## Technical notes\n\nfixture\n"), True),
+             "technical notes": (fx, page.replace(FOOTER, FOOTER + "\n\n## Technical notes\n\nfixture\n"), True),
              "function part missing": (fx.replace("**Method:** d\n", ""), page, False)}
     for name, (f, p, ok) in cases.items():
         with tempfile.TemporaryDirectory() as d:

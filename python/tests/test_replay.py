@@ -217,14 +217,16 @@ def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     )
     path = ROOT / "target" / "release" / filename
     if not path.is_file():
-        subprocess.run(
-            cargo_build_command(),
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=45,
-        )
+        # Only the fixed Cargo build runs. No replay value enters the command.
+        options = {
+            "args": cargo_build_command(),
+            "cwd": ROOT,
+            "shell": False,
+            "capture_output": True,
+            "text": True,
+            "timeout": 45,
+        }
+        subprocess.run(check=True, **options)
     library = ctypes.CDLL(str(path))
     scalar = ctypes.c_float if kind == "f32" else ctypes.c_double
     suffix = "_f32" if kind == "f32" else ""
@@ -409,7 +411,7 @@ def test_c_status_keeps_argument_position() -> None:
 
 
 def test_backend_is_pyo3_when_required() -> None:
-    """Given PYRMATHCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module does the calls.
+    """Given PYRMATHCHEB_REQUIRE_PYO3=1, when the package loads, then the pyo3 module runs.
 
     Scenario 'pyo3 replay has equal bits' of python/tests/features/pyo3_replay.feature: with this
     variable, test_fixture_rows_replay compares the pyo3 results, f64 and f32, bit for bit.
@@ -454,6 +456,27 @@ def test_reference_environment_is_required() -> None:
             message = "read_rows accepted a missing reference variable"
             raise AssertionError(message)
     assert "RICEMATH_CHEB_RESULTS" in message
+
+
+def test_reference_callback_build_command() -> None:
+    """Given a missing library, when a callback loads, then the fixed build runs without a shell."""
+    with (
+        patch("shutil.which", return_value="/usr/bin/nice"),
+        patch.object(Path, "is_file", return_value=False),
+        patch("subprocess.run") as run,
+        patch("ctypes.CDLL") as load,
+    ):
+        reference_callback.__wrapped__("line", "f64")
+        run.assert_called_once_with(
+            args=cargo_build_command(),
+            cwd=ROOT,
+            shell=False,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        load.assert_called_once()
 
 
 def main() -> int:

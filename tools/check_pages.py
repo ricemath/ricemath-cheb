@@ -1,3 +1,4 @@
+# ruff: noqa: ANN001, ANN201, D103, E501, PERF401, RUF005
 """Check the user pages of ricemath-cheb (standard library only). Use --self-test to test the check."""
 import re
 import sys

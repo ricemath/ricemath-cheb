@@ -12,25 +12,34 @@ ROOT = Path(__file__).resolve().parents[2]
 README = (ROOT / "python/README.md").read_text(encoding="utf-8")
 
 
-def test_example_prints_the_documented_output() -> None:
-    """Given the first python block, when run, then it prints the text block after it."""
-    pattern = r"```python\n(.*?)```\s*(?:[^\n`]+\n\s*)?```text\n(.*?)```"
-    match = re.search(pattern, README, re.DOTALL)
-    assert match is not None
-    assert match.start() == README.index("```python\n")
-    code, expected = match.groups()
-    run = subprocess.run
-    result = run(
-        [sys.executable, "-c", code],
-        env=os.environ | {"PYTHONPATH": str(ROOT / "python")},
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-    assert result.returncode == 0, result.stderr
-    assert expected.strip()
-    assert result.stdout == expected
+def _examples() -> list[tuple[str, str]]:
+    """Return each python block that a text block follows, with the text block."""
+    pattern = r"^( *)```python\n((?:(?!```).)*?)^\1```\s*(?:[^\n`]+\n\s*)*?^\1```text\n(.*?)^\1```"
+    found = []
+    for match in re.finditer(pattern, README, re.DOTALL | re.MULTILINE):
+        indent = match.group(1)
+        dedent = lambda text: "".join(line.removeprefix(indent) for line in text.splitlines(keepends=True))  # noqa: E731
+        found.append((dedent(match.group(2)), dedent(match.group(3))))
+    return found
+
+
+def test_examples_print_the_documented_output() -> None:
+    """Given each python block of the page, when run, then it prints the text block after it."""
+    examples = _examples()
+    names = re.findall(r"^### `(\w+)`$", README, re.MULTILINE)
+    assert len(examples) >= len(names) + 3
+    for code, expected in examples:
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            env=os.environ | {"PYTHONPATH": str(ROOT / "python")},
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        assert result.returncode == 0, result.stderr
+        assert expected.strip()
+        assert result.stdout == expected, code
 
 
 def test_readme_sections_in_order() -> None:
@@ -38,14 +47,16 @@ def test_readme_sections_in_order() -> None:
     assert README.splitlines()[0] == "# pyrmathcheb"
     assert re.findall(r"^## (.+)$", README, re.MULTILINE) == [
         "Install",
-        "Example",
-        "What you can calculate",
-        "Errors and number types",
+        "Quick start",
+        "Functions",
+        "Errors",
+        "Number types",
         "Accuracy",
-        "Rust core",
-        "Licence",
+        "Release notes",
+        "Help",
     ]
     assert "pip install pyrmathcheb" in README
+    assert README.rstrip().endswith("<!-- user-page -->")
 
 
 def test_readme_links_are_absolute_and_text_is_clean() -> None:
@@ -54,19 +65,25 @@ def test_readme_links_are_absolute_and_text_is_clean() -> None:
     links += re.findall(r"^\s*\[[^\]]+\]:\s*(\S+)", README, re.MULTILINE)
     links += re.findall(r"(?:href|src)=\"([^\"]*)\"", README)
     assert links
-    assert [link for link in links if not link.startswith("https://")] == []
+    assert [link for link in links if not link.startswith(("https://", "#"))] == []
     for word in ("factory-progress", "dev-0", "owner", "path/to/"):
         # Case matters: the class name UnknownError holds these letters with a capital E.
         assert word not in README, word
 
 
-def test_readme_names_each_public_function() -> None:
-    """Given the type stub, when compared, then the readme names each f64 function."""
+def test_readme_has_a_section_for_each_public_function() -> None:
+    """Given the type stub, when compared, then the readme has a full section for each f64 function."""
     stub = (ROOT / "python/pyrmathcheb/__init__.pyi").read_text(encoding="utf-8")
     names = {n for n in re.findall(r"^def (\w+)\(", stub, re.MULTILINE) if not n.endswith("_f32")}
     assert names
-    section = README.split("## What you can calculate\n", 1)[1].split("\n## ", 1)[0]
-    assert names <= set(re.findall(r"`(\w+)`", section))
+    headers = set(re.findall(r"^### `(\w+)`$", README, re.MULTILINE))
+    assert names == headers
+    for name in names:
+        body = README.split(f"### `{name}`\n", 1)[1].split("\n### ", 1)[0].split("\n## ", 1)[0]
+        for part in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
+            assert f"**{part}:**" in body, (name, part)
+        assert f"`{name}_f32`" in body
+        assert f"(#{name})" in README
 
 
 def test_metadata() -> None:

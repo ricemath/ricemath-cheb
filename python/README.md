@@ -20,7 +20,7 @@ We build wheels for these platforms:
 - macOS: x86_64 and arm64.
 - Windows: AMD64.
 
-For a build from source, read the [install instructions](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python.md#install). The page [docs/python.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python.md) also holds the technical notes for the package.
+For a build from source, read the [install instructions](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python.md#install). The page [docs/python.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python.md) also holds the technical notes for the package. Read also the [install guide](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-cheb/blob/main/docs/python-notes.md).
 
 Import the package like this:
 

@@ -2,6 +2,7 @@ package cheb
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"reflect"
 	"testing"
@@ -158,7 +159,7 @@ func TestIntervalInputChecks(t *testing.T) {
 		{checkLen("out", 2, 3), &LengthMismatchError{Name: "out", Expected: 3, Found: 2}},
 		{checkMinLen("work", 2, 3), &SliceTooShortError{Name: "work", Needed: 3, Found: 2}},
 	} {
-		if !reflect.DeepEqual(tc.got, tc.want) {
+		if fmt.Sprintf("%#v", tc.got) != fmt.Sprintf("%#v", tc.want) {
 			t.Fatalf("got %v, want %v", tc.got, tc.want)
 		}
 	}

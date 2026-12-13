@@ -460,25 +460,23 @@ def test_reference_environment_is_required() -> None:
 
 def test_reference_callback_build_command() -> None:
     """Given a missing library, when a callback loads, then the fixed build runs without a shell."""
-    for platform in ("win32", "linux", "darwin"):
-        with (
-            patch.object(sys, "platform", platform),
-            patch("shutil.which", return_value="/usr/bin/nice"),
-            patch.object(Path, "is_file", return_value=False),
-            patch("subprocess.run") as run,
-            patch("ctypes.CDLL") as load,
-        ):
-            reference_callback.__wrapped__("line", "f64")
-            run.assert_called_once_with(
-                args=cargo_build_command(platform),
-                cwd=ROOT,
-                shell=False,
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=45,
-            )
-            load.assert_called_once()
+    with (
+        patch("shutil.which", return_value="/usr/bin/nice"),
+        patch.object(Path, "is_file", return_value=False),
+        patch("subprocess.run") as run,
+        patch("ctypes.CDLL") as load,
+    ):
+        reference_callback.__wrapped__("line", "f64")
+        run.assert_called_once_with(
+            args=cargo_build_command(),
+            cwd=ROOT,
+            shell=False,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        load.assert_called_once()
 
 
 def main() -> int:

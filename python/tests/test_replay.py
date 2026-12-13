@@ -217,7 +217,7 @@ def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     )
     path = ROOT / "target" / "release" / filename
     if not path.is_file():
-        subprocess.run(  # noqa: S603 - fixed cargo argv, no shell
+        subprocess.run(
             cargo_build_command(),
             cwd=ROOT,
             check=True,

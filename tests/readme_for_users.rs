@@ -291,20 +291,6 @@ const EXAMPLES: [(&str, Example); 23] = [
     ("roots", example_roots),
 ];
 
-#[test]
-fn dump_outputs() -> TestResult {
-    let mut text = String::from("{");
-    for (name, run) in EXAMPLES {
-        OUT.with(|out| out.borrow_mut().clear());
-        run()?;
-        let got = OUT.with(|out| out.borrow().clone());
-        text.push_str(&format!("{:?}: {:?},", name, got));
-    }
-    text.push_str("\"end\": \"\"}");
-    std::fs::write("docs/worker-notes/gen/outputs.json", text)?;
-    Ok(())
-}
-
 type TestResult = Result<(), Box<dyn core::error::Error>>;
 
 /// Returns the byte offset of the heading line `heading` in the README.

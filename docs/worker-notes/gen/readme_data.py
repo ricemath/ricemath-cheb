@@ -119,7 +119,7 @@ lang = re.search(r"^\*\*Languages:\*\*.*$", fm, re.M).group(0)
 footer = fm[fm.index("---\n**[justanyone.com]"):].rstrip("\n")
 # the old index table rows, with a link on each name
 import subprocess
-old = subprocess.run(["git", "show", "HEAD:README.md"], capture_output=True, text=True, check=True).stdout
+old = subprocess.run(["git", "show", "5e45c265:README.md"], capture_output=True, text=True, check=True).stdout
 rows = {}
 for line in old.splitlines():
     m = re.match(r"\| `(\w+)` \|(.*)", line)

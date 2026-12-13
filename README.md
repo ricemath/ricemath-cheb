@@ -59,7 +59,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
 Printed result:
 
 ```text
-
+terms = 3, p(1.5) = 2.250000, area = 2.666667
 ```
 
 A complete program that shows an error. A tolerance must be above 0 and below 1. The call fails and the program prints the error:
@@ -82,7 +82,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
 Printed result:
 
 ```text
-
+error: InvalidInput { name: "tol", reason: "must be greater than 0 and less than 1" }
 ```
 
 ## Functions
@@ -166,7 +166,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [-0.923880, -0.382683, 0.382683, 0.923880]
   ```
 
 - **Method:** It uses the cosine formula for the first-kind points.
@@ -201,7 +201,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [-1.000000, -0.707107, 0.000000, 0.707107, 1.000000]
   ```
 
 - **Method:** It uses the cosine formula for the second-kind points.
@@ -243,7 +243,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [0.500000, -0.000000, 0.500000, -0.000000, 0.000000]
   ```
 
 - **Method:** It applies a cosine transform to the values.
@@ -283,7 +283,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [1.000000, 0.000000, 1.000000]
   ```
 
 - **Method:** It reads the series at each point with the Clenshaw method.
@@ -325,7 +325,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [0.500000, -0.000000, 0.500000, -0.000000]
   ```
 
 - **Method:** It applies a cosine transform for the first-kind points.
@@ -365,7 +365,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [0.750000, 0.000000, 0.750000]
   ```
 
 - **Method:** It reads the series at each point with the Clenshaw method.
@@ -404,7 +404,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  p(0.5) = 0.5
   ```
 
 - **Method:** It uses the Clenshaw method.
@@ -445,7 +445,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  p(3) = 0.5
   ```
 
 - **Method:** It moves `t` to the unit interval, then uses the Clenshaw method.
@@ -480,7 +480,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [0.5, -1.0, 1.0, -1.0, 0.5]
   ```
 
 - **Method:** It uses the closed formula for the weights, which alternate in sign.
@@ -515,7 +515,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [0.382683, -0.923880, 0.923880, -0.382683]
   ```
 
 - **Method:** It uses the closed formula for the first-kind weights.
@@ -556,7 +556,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  f(0.3) = 0.027000
   ```
 
 - **Method:** It uses the barycentric formula with the second-kind weights.
@@ -597,7 +597,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  f(0.3) = 0.027000
   ```
 
 - **Method:** It uses the barycentric formula with the first-kind weights.
@@ -640,7 +640,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [1.500000, 2.000000, 0.500000, -0.000000, 0.000000]
   ```
 
 - **Method:** It reads `f` at the second-kind points, then converts the readings to coefficients.
@@ -685,7 +685,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  terms = 13
   ```
 
 - **Method:** It doubles the number of points until the last coefficients are small, then cuts the tail.
@@ -726,7 +726,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [2.000000, 12.000000, 0.000000]
   ```
 
 - **Method:** It uses the recurrence for the coefficients of a derivative, then scales by the half width.
@@ -767,7 +767,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [-0.500000, -0.500000, 0.500000, 0.500000]
   ```
 
 - **Method:** It uses the recurrence for the coefficients of an integral, then scales by the half width.
@@ -805,7 +805,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  area = 0.000000
   ```
 
 - **Method:** It adds the known area of each even term and scales by the half width.
@@ -846,7 +846,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [5.0, 7.0, 3.0]
   ```
 
 - **Method:** It adds the coefficients one by one. A missing coefficient counts as zero.
@@ -887,7 +887,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  [1.5, 2.0, 0.5]
   ```
 
 - **Method:** It uses the rule that the product of two Chebyshev terms is half the sum of two terms.
@@ -931,7 +931,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  re = [1.267949, 3.000000, 4.732051], im = [0.000000, 0.000000, 0.000000]
   ```
 
 - **Method:** It uses the shifted QR method.
@@ -979,7 +979,7 @@ Three public types appear in the signatures:
   Printed result:
 
   ```text
-
+  1 root: [1.414214]
   ```
 
 - **Method:** It builds a small table from the series and finds its eigenvalues. It keeps the real ones inside the interval.

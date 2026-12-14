@@ -110,6 +110,7 @@ sub find_library {
     Math::RiceMath::Cheb::Error::LibraryNotFound->throw(
               message => "C library missing: set RICEMATH_CHEB_LIB to the path of $names[0]; "
             . "prebuilt archives: $releases" );
+    return;
 }
 
 sub instance {

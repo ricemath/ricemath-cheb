@@ -118,6 +118,8 @@ An interval comes from `cheb.NewInterval(a, b)` or `cheb.IntervalUnit[T]()`. Len
 | [`SeriesQuotient`](#seriesquotient) | Divides one series by another. |
 | [`SeriesCompose`](#seriescompose) | Puts one series inside another. |
 | [`HessenbergEigenvalues`](#hessenbergeigenvalues) | Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. |
+| [`Roots`](#roots) | Finds the places where a curve equals zero. |
+| [`SeriesExtrema`](#seriesextrema) | Finds the lowest and the highest value of a curve on its interval. |
 
 #### Points
 
@@ -1075,6 +1077,8 @@ fmt.Printf("%.6f\n", out)
 
 - **Method:** It uses the rule that x times a Chebyshev term is half the sum of the two next terms.
 
+#### Changing the basis
+
 ### `SeriesFromMonomial`
 
 - **In plain words:** Turns a list of powers of x into a Chebyshev series. Use it when your curve comes as a plain polynomial.
@@ -1109,8 +1113,6 @@ fmt.Printf("%.6f\n", out)
 ```
 
 - **Method:** It converts each power of x with the Chebyshev recurrence. Large lengths can lose accuracy.
-
-#### Changing the basis
 
 ### `SeriesToMonomial`
 
@@ -1150,6 +1152,8 @@ fmt.Printf("%.6f\n", out)
 
 - **Method:** It builds each Chebyshev term from the recurrence and adds them up.
 
+#### Dividing and composing series
+
 ### `SeriesQuotient`
 
 - **In plain words:** Divides one series by another. Use it when you divide two curves on the interval from -1 to 1.
@@ -1187,8 +1191,6 @@ fmt.Printf("%.6f\n", coeffs)
 ```
 
 - **Method:** It reads both series at the second-kind points, divides, and converts the result to coefficients.
-
-#### Dividing and composing series
 
 ### `SeriesCompose`
 
@@ -1228,6 +1230,8 @@ fmt.Printf("%.6f\n", coeffs)
 
 - **Method:** It reads g at the second-kind points, reads f at those values, and converts the result to coefficients.
 
+#### Roots, extrema and eigenvalues
+
 ### `HessenbergEigenvalues`
 
 - **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
@@ -1265,6 +1269,85 @@ fmt.Printf("%.6f %.6f\n", re, im)
 ```
 
 - **Method:** It uses the shifted QR method. ---
+
+### `Roots`
+
+- **In plain words:** Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first.
+- **Call:** `count, err := cheb.Roots(interval, coeffs, out, work)`, with the signature `func Roots[T Float](interval Interval[T], coeffs, out, work []T) (int, error)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `interval` | `Interval[T]` | units of the interval | the range of the series. | none |
+| `coeffs` | `[]T` | units of the curve | the series. | Each must be finite, and not all zero. The degree is the position of the last coefficient that is not tiny. It must be at most 256. |
+| `out` | `[]T` | see Result | an empty list to fill. | It must hold at least d entries, where d is the degree. |
+| `work` | `[]T` | none (spare space) | a work slice with at least d times d plus 2 times d entries. | none |
+
+- **Result:** `int` and an `error`. The number of real roots found. The roots are in the start of `out`, in rising order, in the units of the interval.
+- **Single precision:** use `float32` slices and values. The call is the same, and the result is rounded in `float32`.
+- **Errors:** `coeffs` has a number that is not finite, is empty, is longer than 4097, or is all zero. It also fails when the degree is above 256, `out` or `work` is too short, or the eigenvalue step does not finish.
+  - `cheb.ErrEmptySlice` (type `*cheb.EmptySliceError`): see the cases above. Correct it: Pass at least one number.
+  - `cheb.ErrTooLarge` (type `*cheb.TooLargeError`): see the cases above. Correct it: Use at most 4097 numbers (at most 256 for a degree or an order).
+  - `cheb.ErrInvalidInput` (type `*cheb.InvalidInputError`): see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `cheb.ErrSliceTooShort` (type `*cheb.SliceTooShortError`): see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+  - `cheb.ErrNoConvergence` (type `*cheb.NoConvergenceError`): see the cases above. Correct it: Use a larger tolerance, or check that the input is a smooth curve.
+- **Example:**
+
+```go
+unit := cheb.IntervalUnit[float64]()
+out := make([]float64, 1)
+work := make([]float64, 3)
+n, err := cheb.Roots(unit, []float64{0.25, 1}, out, work)
+if err != nil {
+		panic(err)
+	}
+fmt.Printf("%d %.6f\n", n, out[:n])
+```
+
+```text
+1 [-0.250000]
+```
+
+- **Method:** It builds a small table from the series and finds its eigenvalues. It keeps the real ones inside the interval.
+
+### `SeriesExtrema`
+
+- **In plain words:** Finds the lowest and the highest value of a curve on its interval. Use it when you want to know the range of a curve.
+- **Call:** `extrema, err := cheb.SeriesExtrema(interval, coeffs, work)`, with the signature `func SeriesExtrema[T Float](interval Interval[T], coeffs, work []T) ([4]T, error)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `interval` | `Interval[T]` | units of the interval | the range of the series. | none |
+| `coeffs` | `[]T` | units of the curve | the series. | Each must be finite. The degree must be at most 256. |
+| `work` | `[]T` | none (spare space) | a work slice with at least n plus d times d plus 2 times d entries, where n is the length of `coeffs` and d is the degree. | none |
+
+- **Result:** `[4]T` and an `error`. Four numbers: the place of the lowest value, the lowest value, the place of the highest value, and the highest value. When values tie, the smallest place wins.
+- **Single precision:** use `float32` slices and values. The call is the same, and the result is rounded in `float32`.
+- **Errors:** `coeffs` has a number that is not finite, is empty, or is longer than 4097. It also fails when the degree is above 256, `work` is too short, or the eigenvalue step does not finish.
+  - `cheb.ErrEmptySlice` (type `*cheb.EmptySliceError`): see the cases above. Correct it: Pass at least one number.
+  - `cheb.ErrTooLarge` (type `*cheb.TooLargeError`): see the cases above. Correct it: Use at most 4097 numbers (at most 256 for a degree or an order).
+  - `cheb.ErrInvalidInput` (type `*cheb.InvalidInputError`): see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `cheb.ErrSliceTooShort` (type `*cheb.SliceTooShortError`): see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+  - `cheb.ErrNoConvergence` (type `*cheb.NoConvergenceError`): see the cases above. Correct it: Use a larger tolerance, or check that the input is a smooth curve.
+- **Example:**
+
+```go
+iv, _ := cheb.NewInterval(0.0, 2.0) // 0 is below 2, so there is no error
+c := []float64{1.5, 0, 0.5} // the series of 1 + (t-1)*(t-1) on [0, 2]
+work := make([]float64, 12)
+ext, err := cheb.SeriesExtrema(iv, c, work)
+if err != nil {
+		panic(err)
+	}
+fmt.Printf("%.6f\n", ext)
+```
+
+```text
+[1.000000 1.000000 0.000000 2.000000]
+```
+
+- **Method:** It checks the ends and the roots of the derivative series.
 
 ## Errors
 

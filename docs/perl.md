@@ -143,6 +143,8 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`series_quotient`](#series_quotient), `series_quotient_f32` | Divides one series by another. |
 | [`series_compose`](#series_compose), `series_compose_f32` | Puts one series inside another. |
 | [`hessenberg_eigenvalues`](#hessenberg_eigenvalues), `hessenberg_eigenvalues_f32` | Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. |
+| [`roots`](#roots), `roots_f32` | Finds the places where a curve equals zero. |
+| [`series_extrema`](#series_extrema), `series_extrema_f32` | Finds the lowest and the highest value of a curve on its interval. |
 
 #### Points
 
@@ -995,6 +997,8 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
 
 - **Method:** It uses the rule that x times a Chebyshev term is half the sum of the two next terms.
 
+#### Changing the basis
+
 ### `series_from_monomial`
 
 - **In plain words:** Turns a list of powers of x into a Chebyshev series. Use it when your curve comes as a plain polynomial.
@@ -1026,8 +1030,6 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
 ```
 
 - **Method:** It converts each power of x with the Chebyshev recurrence. Large lengths can lose accuracy.
-
-#### Changing the basis
 
 ### `series_to_monomial`
 
@@ -1064,6 +1066,8 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
 
 - **Method:** It builds each Chebyshev term from the recurrence and adds them up.
 
+#### Dividing and composing series
+
 ### `series_quotient`
 
 - **In plain words:** Divides one series by another. Use it when you divide two curves on the interval from -1 to 1.
@@ -1098,8 +1102,6 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
 ```
 
 - **Method:** It reads both series at the second-kind points, divides, and converts the result to coefficients.
-
-#### Dividing and composing series
 
 ### `series_compose`
 
@@ -1136,6 +1138,8 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
 
 - **Method:** It reads g at the second-kind points, reads f at those values, and converts the result to coefficients.
 
+#### Roots, extrema and eigenvalues
+
 ### `hessenberg_eigenvalues`
 
 - **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
@@ -1171,6 +1175,76 @@ printf "[%s] [%s]\n", join( ' ', map { sprintf '%.6f', $_ } @re ), join( ' ', ma
 ```
 
 - **Method:** It uses the shifted QR method. ---
+
+### `roots`
+
+- **In plain words:** Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first.
+- **Call:** `my $count = roots($interval, \@coeffs, \@out, \@work);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `interval` | array reference `[a, b]` | units of the interval | the range of the series. | none |
+| `coeffs` | array reference of numbers | units of the curve | the series. | Each must be finite, and not all zero. The degree is the position of the last coefficient that is not tiny. It must be at most 256. |
+| `out` | array reference of numbers | see Result | an empty list to fill. | It must hold at least d entries, where d is the degree. |
+| `work` | array reference of numbers | none (spare space) | a work slice with at least d times d plus 2 times d entries. | none |
+
+- **Result:** an integer. The number of real roots found. The roots are in the start of `out`, in rising order, in the units of the interval.
+- **Single precision:** `roots_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** `coeffs` has a number that is not finite, is empty, is longer than 4097, or is all zero. It also fails when the degree is above 256, `out` or `work` is too short, or the eigenvalue step does not finish.
+  - `Math::RiceMath::Cheb::Error::EmptySlice`: see the cases above. Correct it: Pass at least one number.
+  - `Math::RiceMath::Cheb::Error::TooLarge`: see the cases above. Correct it: Use at most 4097 numbers (at most 256 for a degree or an order).
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::NoConvergence`: see the cases above. Correct it: Use a larger tolerance, or check that the input is a smooth curve.
+- **Example:**
+
+```perl
+my @out  = (0);
+my @work = (0) x 3;
+my $n = roots( [ -1, 1 ], [ 0.25, 1 ], \@out, \@work );
+printf "%d [%s]\n", $n, join ' ', map { sprintf '%.6f', $_ } @out[ 0 .. $n - 1 ];
+```
+
+```text
+1 [-0.250000]
+```
+
+- **Method:** It builds a small table from the series and finds its eigenvalues. It keeps the real ones inside the interval.
+
+### `series_extrema`
+
+- **In plain words:** Finds the lowest and the highest value of a curve on its interval. Use it when you want to know the range of a curve.
+- **Call:** `my $extrema = series_extrema($interval, \@coeffs, \@work);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `interval` | array reference `[a, b]` | units of the interval | the range of the series. | none |
+| `coeffs` | array reference of numbers | units of the curve | the series. | Each must be finite. The degree must be at most 256. |
+| `work` | array reference of numbers | none (spare space) | a work slice with at least n plus d times d plus 2 times d entries, where n is the length of `coeffs` and d is the degree. | none |
+
+- **Result:** an array reference with 4 numbers. Four numbers: the place of the lowest value, the lowest value, the place of the highest value, and the highest value. When values tie, the smallest place wins.
+- **Single precision:** `series_extrema_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** `coeffs` has a number that is not finite, is empty, or is longer than 4097. It also fails when the degree is above 256, `work` is too short, or the eigenvalue step does not finish.
+  - `Math::RiceMath::Cheb::Error::EmptySlice`: see the cases above. Correct it: Pass at least one number.
+  - `Math::RiceMath::Cheb::Error::TooLarge`: see the cases above. Correct it: Use at most 4097 numbers (at most 256 for a degree or an order).
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::NoConvergence`: see the cases above. Correct it: Use a larger tolerance, or check that the input is a smooth curve.
+- **Example:**
+
+```perl
+my @work = (0) x 12;
+my $ext = series_extrema( [ 0, 2 ], [ 1.5, 0, 0.5 ], \@work );
+printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @{$ext};
+```
+
+```text
+[1.000000 1.000000 0.000000 2.000000]
+```
+
+- **Method:** It checks the ends and the roots of the derivative series.
 
 ## Errors
 

@@ -111,8 +111,8 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 }
 
 var readmeSections = []string{
-	"# cheb", "## Install", "## Example", "## Functions", "## Errors",
-	"## Accuracy", "## Versions", "## Documentation", "## Licence",
+	"# cheb, for Go", "## Install", "## Quick start", "## Functions", "## Errors",
+	"## Number types", "## Accuracy", "## Release notes", "## Help", "## Technical notes",
 }
 
 func readModuleFile(t *testing.T, name string) string {
@@ -134,8 +134,8 @@ func TestReadmeSectionsInOrder(t *testing.T) {
 		}
 		pos += i + 1 + len(heading)
 	}
-	if !strings.Contains(text, "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/cheb.svg)](https://pkg.go.dev/ricemath.com/cheb)") {
-		t.Error("README.md lacks the Go Reference badge")
+	if !strings.Contains(text, "<!-- user-page -->") {
+		t.Error("README.md lacks the user-page marker of the footer")
 	}
 }
 
@@ -154,9 +154,9 @@ func TestReadmeHoldsTheFirstExample(t *testing.T) {
 	if first == nil {
 		t.Fatal("example_test.go has no marked example")
 	}
-	_, example, ok := strings.Cut(text, "\n## Example\n")
+	_, example, ok := strings.Cut(text, "\n## Quick start\n")
 	if !ok {
-		t.Fatal("README.md lacks the Example section")
+		t.Fatal("README.md lacks the Quick start section")
 	}
 	blocks := goDocBlocks(example)
 	if len(blocks) < 2 || blocks[0].language != "go" || blocks[1].language != "text" {
@@ -181,10 +181,10 @@ func TestModuleDocLinks(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, m := range link.FindAllStringSubmatch(readModuleFile(t, name), -1) {
 			target := m[1]
-			if strings.HasPrefix(target, "https://") {
+			if strings.HasPrefix(target, "https://") || strings.HasPrefix(target, "#") {
 				continue
 			}
-			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "#") {
+			if strings.Contains(target, ":") || strings.HasPrefix(target, "/") {
 				t.Errorf("%s: link %q is not relative or https", name, target)
 				continue
 			}

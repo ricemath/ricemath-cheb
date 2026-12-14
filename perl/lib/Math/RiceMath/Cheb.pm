@@ -103,17 +103,73 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 
 =over 4
 
-=item chebyshev_points_first / chebyshev_points_first_f32 / chebyshev_points_second / chebyshev_points_second_f32 / values_to_coeffs / values_to_coeffs_f32 / coeffs_to_values / coeffs_to_values_f32 / values_first_to_coeffs / values_first_to_coeffs_f32 / coeffs_to_values_first / coeffs_to_values_first_f32
+=item series_add / series_add_f32
 
-=item eval_series / eval_series_f32 / eval_series_on / eval_series_on_f32 / barycentric_weights_second / barycentric_weights_second_f32 / barycentric_weights_first / barycentric_weights_first_f32 / barycentric_eval / barycentric_eval_f32 / barycentric_eval_first / barycentric_eval_first_f32
+=item series_multiply / series_multiply_f32
 
-=item barycentric_derivative / barycentric_derivative_f32 / barycentric_derivative_first / barycentric_derivative_first_f32 / from_fn / from_fn_f32 / from_fn_adaptive / from_fn_adaptive_f32 / derivative / derivative_f32 / integral / integral_f32
+=item series_multiply_x / series_multiply_x_f32
 
-=item definite_integral / definite_integral_f32 / derivative_at / derivative_at_f32 / derivative_n / derivative_n_f32 / integral_between / integral_between_f32 / clenshaw_curtis_weights / clenshaw_curtis_weights_f32 / fejer_weights / fejer_weights_f32
+=item series_from_monomial(a, out) / series_from_monomial_f32
 
-=item series_add / series_add_f32 / series_multiply / series_multiply_f32 / series_multiply_x / series_multiply_x_f32 / series_from_monomial / series_from_monomial_f32 / series_to_monomial / series_to_monomial_f32 / series_quotient / series_quotient_f32
+=item series_to_monomial / series_to_monomial_f32
 
-=item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
+=item derivative / derivative_f32
+
+=item integral / integral_f32
+
+=item definite_integral / definite_integral_f32
+
+=item derivative_at / derivative_at_f32
+
+=item derivative_n / derivative_n_f32
+
+=item integral_between(interval, coeffs, u, v) / integral_between_f32
+
+=item clenshaw_curtis_weights(out) / clenshaw_curtis_weights_f32
+
+=item fejer_weights / fejer_weights_f32
+
+=item eval_series / eval_series_f32
+
+=item eval_series_on / eval_series_on_f32
+
+=item hessenberg_eigenvalues(h, n, re, im) / hessenberg_eigenvalues_f32
+
+=item chebyshev_points_first(out) / chebyshev_points_first_f32
+
+=item chebyshev_points_second(out) / chebyshev_points_second_f32
+
+=item barycentric_weights_second(out) / barycentric_weights_second_f32
+
+=item barycentric_weights_first(out) / barycentric_weights_first_f32
+
+=item barycentric_eval(values, x) / barycentric_eval_f32
+
+=item barycentric_eval_first(values, x) / barycentric_eval_first_f32
+
+=item barycentric_derivative(values, x) / barycentric_derivative_f32
+
+=item barycentric_derivative_first(values, x) / barycentric_derivative_first_f32
+
+=item roots(interval, coeffs, out, work) / roots_f32
+
+=item series_extrema(interval, coeffs, work) / series_extrema_f32
+
+=item values_to_coeffs(values, coeffs) / values_to_coeffs_f32
+
+=item coeffs_to_values(coeffs, values) / coeffs_to_values_f32
+
+=item values_first_to_coeffs(values, coeffs) / values_first_to_coeffs_f32
+
+=item coeffs_to_values_first(coeffs, values) / coeffs_to_values_first_f32
+
+=item from_fn_adaptive(f, interval, tol, coeffs, work) / from_fn_adaptive_f32
+
+=item from_fn(f, interval, coeffs, work) / from_fn_f32
+
+=item series_quotient(a, b, coeffs, work) / series_quotient_f32
+
+=item series_compose(f, g, coeffs, work) / series_compose_f32
 
 =back
 

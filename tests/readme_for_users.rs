@@ -293,8 +293,14 @@ const EXAMPLES: &[(&str, Run)] = &[
     ("coeffs_to_values_first", example_coeffs_to_values_first),
     ("eval_series", example_eval_series),
     ("eval_series_on", example_eval_series_on),
-    ("barycentric_weights_second", example_barycentric_weights_second),
-    ("barycentric_weights_first", example_barycentric_weights_first),
+    (
+        "barycentric_weights_second",
+        example_barycentric_weights_second,
+    ),
+    (
+        "barycentric_weights_first",
+        example_barycentric_weights_first,
+    ),
     ("barycentric_eval", example_barycentric_eval),
     ("barycentric_eval_first", example_barycentric_eval_first),
     ("from_fn", example_from_fn),
@@ -357,7 +363,10 @@ fn languages_line_and_description_come_before_install() -> Result<(), Box<dyn co
     let start = README.get(..install).ok_or("slice")?;
     let mut lines = start.lines().skip(1).filter(|line| !line.trim().is_empty());
     let languages = lines.next().unwrap_or("");
-    assert!(languages.starts_with("**Languages:** [Rust]("), "{languages}");
+    assert!(
+        languages.starts_with("**Languages:** [Rust]("),
+        "{languages}"
+    );
     let description = lines.next().unwrap_or("");
     assert!(!description.starts_with('#'), "{description}");
     assert!(description.contains("Chebyshev"), "{description}");
@@ -472,7 +481,17 @@ fn release_notes_have_dates_and_the_footer_is_present() -> Result<(), Box<dyn co
 
 #[test]
 fn links_are_absolute_or_inside_the_page() -> Result<(), Box<dyn core::error::Error>> {
-    for target in README.split("](").skip(1).filter_map(|rest| rest.split_once(')')) {
+    // The Languages line is fixed by tools/check_pages.py. Some targets exist only in the published tree.
+    let body = README
+        .lines()
+        .filter(|line| !line.starts_with("**Languages:**"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    for target in body
+        .split("](")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(')'))
+    {
         let target = target.0;
         assert!(
             target.starts_with("https://") || target.starts_with('#'),
@@ -531,7 +550,11 @@ fn source_of(name: &str) -> Result<String, Box<dyn core::error::Error>> {
 #[test]
 fn readme_blocks_match_the_tested_examples() -> Result<(), Box<dyn core::error::Error>> {
     let pairs = readme_pairs()?;
-    assert_eq!(pairs.len(), EXAMPLES.len(), "each README example needs a tested copy");
+    assert_eq!(
+        pairs.len(),
+        EXAMPLES.len(),
+        "each README example needs a tested copy"
+    );
     for ((name, _), (code, _)) in EXAMPLES.iter().zip(&pairs) {
         assert_eq!(*code, source_of(name)?, "{name}");
     }
@@ -539,7 +562,8 @@ fn readme_blocks_match_the_tested_examples() -> Result<(), Box<dyn core::error::
 }
 
 #[test]
-fn each_example_runs_and_prints_the_result_in_the_readme() -> Result<(), Box<dyn core::error::Error>> {
+fn each_example_runs_and_prints_the_result_in_the_readme() -> Result<(), Box<dyn core::error::Error>>
+{
     let pairs = readme_pairs()?;
     for ((name, run), (_, printed)) in EXAMPLES.iter().zip(&pairs) {
         let got = captured(*run)?;
@@ -547,4 +571,3 @@ fn each_example_runs_and_prints_the_result_in_the_readme() -> Result<(), Box<dyn
     }
     Ok(())
 }
-

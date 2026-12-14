@@ -165,7 +165,10 @@ fn links_resolve_and_index_maps_every_page() -> Result<(), Box<dyn core::error::
         }
     }
     for target in link_targets(include_str!("../README.md")) {
-        if let Some(page) = target.strip_prefix("docs/guide/") {
+        let local = target
+            .strip_prefix("https://github.com/ricemath/ricemath-cheb/blob/main/")
+            .unwrap_or(target);
+        if let Some(page) = local.strip_prefix("docs/guide/") {
             assert!(link_targets(questions).any(|link| link == page), "{page}");
         }
     }

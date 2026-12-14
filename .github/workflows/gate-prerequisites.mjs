@@ -199,6 +199,49 @@ exit 73`,
       );
     });
   }
+  const setup = readFileSync(
+    new URL("./gate-setup.sh", import.meta.url),
+    "utf8",
+  );
+  // Each tool that the runner image ubuntu-24.04 lacks, and the setup text that installs it.
+  const installedBySetup = {
+    maturin: /pip install .*\bmaturin==\d+\.\d+\.\d+/,
+    ruff: /pip install .*\bruff==\d+\.\d+\.\d+/,
+    mh_lint: /pip install .*\bmiss_hit==\d+\.\d+\.\d+/,
+    gofumpt: /go install \S*gofumpt@v\d/,
+    goimports: /go install \S*goimports@v\d/,
+    staticcheck: /go install \S*staticcheck@v\d/,
+    "golangci-lint": /go install \S*golangci-lint\S*@v\d/,
+    tsc: /npm install --global typescript@\d/,
+    eslint: /npm install --prefix \S+ .*\beslint\b/,
+    prettier: /npm install --prefix \S+ .*\bprettier\b/,
+    perltidy: /apt-get install .*\bperltidy\b/,
+    wine: /apt-get install .*\bwine\b/,
+    "clang-tidy": /apt-get install .*\bclang-tidy\b/,
+    cppcheck: /apt-get install .*\bcppcheck\b/,
+    mkoctfile: /apt-get install .*\boctave-dev\b/,
+    "x86_64-w64-mingw32-gcc": /apt-get install .*\bgcc-mingw-w64-x86-64\b/,
+  };
+  for (const [tool, pattern] of Object.entries(installedBySetup)) {
+    test(`Given the tool ${tool}, when the setup is read, then it installs the tool`, () => {
+      assert.ok(
+        tool === "maturin" || tools.includes(tool) || tool === "mh_lint",
+        `${tool} is not a gate tool`,
+      );
+      assert.match(setup, pattern, `setup does not install ${tool}`);
+      // A removed tool must make the check fail and name the tool.
+      const without = setup.replace(new RegExp(pattern.source), "");
+      assert.doesNotMatch(without, pattern, `check for ${tool} is blind`);
+    });
+  }
+  test("Given the gate script, when read, then it uses maturin", () => {
+    assert.match(script, /maturin build/);
+  });
+  test("Given every Cargo.lock of the gate, when the setup is read, then it fetches each", () => {
+    assert.match(setup, /cargo fetch --locked\n/);
+    assert.match(setup, /--manifest-path capi\/Cargo\.toml/);
+    assert.match(setup, /--manifest-path python\/pyo3\/Cargo\.toml/);
+  });
   test("Given the gate steps, when read, then only repository files can be skipped", () => {
     const skips = script
       .split("\n")

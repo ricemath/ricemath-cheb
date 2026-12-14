@@ -1,0 +1,92 @@
+with Ada.Text_IO;
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
+with Ricemath_Cheb;                     use Ricemath_Cheb;
+with Ricemath_Cheb.Errors;              use Ricemath_Cheb.Errors;
+with Ricemath_Cheb.Interval_Float;
+with Ricemath_Cheb.Interval_Long_Float;
+
+package body Ricemath_Cheb_Suite is
+
+   type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   package Caller is new AUnit.Test_Caller (Fixture);
+
+   procedure Check (Got, Want : String) is
+   begin
+      AUnit.Assertions.Assert (Got = Want, "got '" & Got & "', want '" & Want & "'");
+   end Check;
+
+   --  The version line of Cargo.toml, read from the repository root.
+   function Cargo_Version return String is
+      File : Ada.Text_IO.File_Type;
+      Key  : constant String := "version = """;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, "Cargo.toml");
+      loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Line'Length > Key'Length
+              and then Line (Line'First .. Line'First + Key'Length - 1) = Key
+            then
+               Ada.Text_IO.Close (File);
+               return Line (Line'First + Key'Length .. Line'Last - 1);
+            end if;
+         end;
+      end loop;
+   end Cargo_Version;
+
+   procedure Test_Version (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Check (Version, Cargo_Version);
+   end Test_Version;
+
+   procedure Test_Texts (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Check (Display ((Kind => Invalid_Input, Input_Name => Name ("x"),
+                       Input_Reason => Name ("must be finite"))),
+             "invalid input x: must be finite");
+      Check (Display ((Kind => Too_Large, Large_Name => Name ("n"),
+                       Large_Value => 9, Large_Max => 8)),
+             "n = 9 is above the limit 8");
+      Check (Display ((Kind => Length_Mismatch, Mismatch_Name => Name ("coeffs"),
+                       Expected => 4, Found => 3)),
+             "slice coeffs has length 3, it must have length 4");
+      Check (Display ((Kind => Slice_Too_Short, Short_Name => Name ("work"),
+                       Needed => 4, Short_Found => 3)),
+             "slice work has length 3, it must have length 4 or more");
+      Check (Display ((Kind => Empty_Slice, Empty_Name => Name ("out"))),
+             "slice out is empty");
+      Check (Display ((Kind => No_Convergence, Conv_Reason => Name ("qr"))),
+             "no convergence: qr");
+   end Test_Texts;
+
+   procedure Test_Constants (T : in out Fixture) is
+      pragma Unreferenced (T);
+      use Ricemath_Cheb.Interval_Float;
+      package Long renames Ricemath_Cheb.Interval_Long_Float;
+   begin
+      AUnit.Assertions.Assert (Max_Len = 4097, "Max_Len");
+      AUnit.Assertions.Assert (Max_Order = 256, "Max_Order");
+      AUnit.Assertions.Assert
+        (Unit.A = -1.0 and then Unit.B = 1.0, "Float unit interval");
+      AUnit.Assertions.Assert
+        (Long.Unit.A = -1.0 and then Long.Unit.B = 1.0,
+         "Long_Float unit interval");
+   end Test_Constants;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("Version equals Cargo.toml", Test_Version'Access));
+      Result.Add_Test (Caller.Create ("Error texts equal the Rust text", Test_Texts'Access));
+      Result.Add_Test (Caller.Create ("Constants, Float and Long_Float", Test_Constants'Access));
+      return Result;
+   end Suite;
+
+end Ricemath_Cheb_Suite;

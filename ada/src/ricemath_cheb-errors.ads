@@ -1,7 +1,7 @@
 with Ada.Strings.Bounded;
 
 --  The error of every routine is a value, not an exception.
---  SPARK_Mode is Off: bounded strings and the text of an error are not provable.
+--  SPARK_Mode is Off: bounded strings and error text are not provable.
 package Ricemath_Cheb.Errors
   with SPARK_Mode => Off
 is
@@ -40,6 +40,9 @@ is
 
    function Name (S : String) return Names.Bounded_String
    is (Names.To_Bounded_String (S));
+
+   --  The decimal text of V, with no leading space.
+   function Image (V : Size_Type) return String;
 
    --  The text of the Rust Display of the error ("" for Ok).
    function Display (E : Error) return String;

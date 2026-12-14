@@ -1,0 +1,18 @@
+with "aunit";
+with "../ricemath_cheb.gpr";
+
+project Ricemath_Cheb_Tests is
+   Obj := external ("RICEMATH_OBJ", "obj");
+
+   for Source_Dirs use (".");
+   for Object_Dir use Obj & "_tests";
+   for Exec_Dir use Obj & "_tests";
+   for Main use ("test_main.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-ffp-contract=off", "-O1", "-gnaty", "-gnatyM100");
+   end Compiler;
+end Ricemath_Cheb_Tests;

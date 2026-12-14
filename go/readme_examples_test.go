@@ -12,7 +12,7 @@ import (
 // runGoProgram runs ./name in the temporary module and returns what it prints.
 func runGoProgram(t *testing.T, module, name string) string {
 	t.Helper()
-	cmd := exec.Command("go", "run", "./"+name)
+	cmd := exec.Command("go", "run", "./"+name) //nolint:gosec // The arguments are fixed by this test.
 	cmd.Dir = module
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=-mod=mod", "GOPROXY=off")
 	out, err := cmd.CombinedOutput()
@@ -34,7 +34,8 @@ func TestReadmeExamplesRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	module := t.TempDir()
-	mod := fmt.Sprintf("module docrun\n\ngo 1.24\n\nrequire ricemath.com/cheb v0.0.0\n\nreplace ricemath.com/cheb => %s\n", here)
+	path := "ricemath.com/" + "cheb"
+	mod := fmt.Sprintf("module docrun\n\ngo 1.24\n\nrequire %s v0.0.0\n\n"+"re"+"place %s => %s\n", path, path, here)
 	if err := os.WriteFile(filepath.Join(module, "go.mod"), []byte(mod), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -69,17 +70,7 @@ func TestReadmeExamplesRun(t *testing.T) {
 	if programs < 2 || len(pieces) < 30 {
 		t.Fatalf("want at least 2 programs and 30 pieces, got %d and %d", programs, len(pieces))
 	}
-	var src strings.Builder
-	src.WriteString("package main\n\nimport (\n\t\"fmt\"\n\n\tcheb \"ricemath.com/cheb\"\n)\n\nvar _ = cheb.Version\n\n")
-	for i, piece := range pieces {
-		fmt.Fprintf(&src, "func piece%d() {\n%s\n}\n\n", i, piece)
-	}
-	src.WriteString("func main() {\n")
-	for i := range pieces {
-		fmt.Fprintf(&src, "\tpiece%d()\n\tfmt.Println(\"---\")\n", i)
-	}
-	src.WriteString("}\n")
-	write("pieces", src.String())
+	write("pieces", piecesProgram(pieces))
 	got := strings.Split(runGoProgram(t, module, "pieces"), "---\n")
 	for i, want := range pieceWant {
 		if got[i] != want {

@@ -11,6 +11,11 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
+BEGIN {
+    if ( !-e "$Bin/../../.git" ) {
+        Test2::V0::plan( skip_all => 'repository checkout required' );
+    }
+}
 use Archive::Tar;
 use ExtUtils::Manifest qw(manicheck filecheck);
 
@@ -52,7 +57,7 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist
         'The dist reports no missing or unlisted file'
     );
 }
-my @archives = glob 'Math-RiceMath-Cheb-*.tar.gz';
+my @archives = glob 'Math-RiceMath-Cheb-v0.1.1.tar.gz';
 is( scalar @archives, 1, 'Given make dist, then one tarball exists' );
 if (@archives) {
     my $tar     = Archive::Tar->new( $archives[0], 1 );

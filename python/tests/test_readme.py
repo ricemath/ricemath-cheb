@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 import tomllib
 from pathlib import Path
 
@@ -12,25 +13,57 @@ ROOT = Path(__file__).resolve().parents[2]
 README = (ROOT / "python/README.md").read_text(encoding="utf-8")
 
 
-def test_example_prints_the_documented_output() -> None:
-    """Given the first python block, when run, then it prints the text block after it."""
-    pattern = r"```python\n(.*?)```\s*(?:[^\n`]+\n\s*)?```text\n(.*?)```"
-    match = re.search(pattern, README, re.DOTALL)
-    assert match is not None
-    assert match.start() == README.index("```python\n")
-    code, expected = match.groups()
-    run = subprocess.run
-    result = run(
-        [sys.executable, "-c", code],
-        env=os.environ | {"PYTHONPATH": str(ROOT / "python")},
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-    assert result.returncode == 0, result.stderr
-    assert expected.strip()
-    assert result.stdout == expected
+def _blocks() -> list[tuple[str, str]]:
+    """Return each fenced block of the page as (language, dedented text)."""
+    blocks: list[tuple[str, str]] = []
+    lang = None
+    lines: list[str] = []
+    for line in README.splitlines():
+        fence = re.match(r"^\s*```(\w*)\s*$", line)
+        if fence and lang is None:
+            lang, lines = fence.group(1), []
+        elif fence:
+            blocks.append((lang, textwrap.dedent("\n".join(lines)) + "\n"))
+            lang = None
+        elif lang is not None:
+            lines.append(line)
+    return blocks
+
+
+def _examples() -> list[tuple[str, str]]:
+    """Return each python block that a text block follows, with that text block."""
+    blocks = _blocks()
+    return [
+        (code, blocks[i + 1][1])
+        for i, (lang, code) in enumerate(blocks[:-1])
+        if lang == "python" and blocks[i + 1][0] == "text"
+    ]
+
+
+def test_examples_print_the_documented_output() -> None:
+    """Given each python block with a text block after it, when run, then it prints that text."""
+    examples = _examples()
+    assert len(examples) >= 32
+    env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
+    for code, expected in examples:
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        assert result.returncode == 0, (code, result.stderr)
+        assert expected.strip()
+        assert result.stdout == expected, code
+
+
+def test_quick_start_is_first_example() -> None:
+    """Given the readme, when read, then the first example is in the Quick start section."""
+    quick = README.split("## Quick start\n", 1)[1].split("\n## ", 1)[0]
+    assert quick.count("```python") == 2
+    assert _examples()[0][0] in quick
 
 
 def test_readme_sections_in_order() -> None:
@@ -38,35 +71,47 @@ def test_readme_sections_in_order() -> None:
     assert README.splitlines()[0] == "# pyrmathcheb"
     assert re.findall(r"^## (.+)$", README, re.MULTILINE) == [
         "Install",
-        "Example",
-        "What you can calculate",
-        "Errors and number types",
+        "Quick start",
+        "Functions",
+        "Errors",
+        "Number types",
         "Accuracy",
-        "Rust core",
-        "Licence",
+        "Release notes",
+        "Help",
     ]
     assert "pip install pyrmathcheb" in README
+    assert README.rstrip().endswith("<!-- user-page -->")
 
 
 def test_readme_links_are_absolute_and_text_is_clean() -> None:
-    """Given the readme, when read, then each link is https and no repository text occurs."""
+    """Given the readme, when read, then each link is https or in-page and no banned text occurs."""
     links = re.findall(r"\]\(\s*([^)\s]*)", README)
     links += re.findall(r"^\s*\[[^\]]+\]:\s*(\S+)", README, re.MULTILINE)
     links += re.findall(r"(?:href|src)=\"([^\"]*)\"", README)
     assert links
-    assert [link for link in links if not link.startswith("https://")] == []
-    for word in ("factory-progress", "dev-0", "owner", "path/to/"):
+    assert [link for link in links if not link.startswith(("https://", "#"))] == []
+    anchors = set(re.findall(r"^#{2,3} `?([\w ]+?)`?$", README, re.MULTILINE))
+    for link in links:
+        if link.startswith("#"):
+            assert link[1:] in {a.lower().replace(" ", "-") for a in anchors}, link
+    for word in ("factory-progress", "dev-0", "owner", "path/to/", "ctypes layer", "pyo3"):
         # Case matters: the class name UnknownError holds these letters with a capital E.
         assert word not in README, word
 
 
-def test_readme_names_each_public_function() -> None:
-    """Given the type stub, when compared, then the readme names each f64 function."""
+def test_readme_has_a_section_for_each_public_function() -> None:
+    """Given the type stub, when compared, then each f64 function has a section with all parts."""
     stub = (ROOT / "python/pyrmathcheb/__init__.pyi").read_text(encoding="utf-8")
     names = {n for n in re.findall(r"^def (\w+)\(", stub, re.MULTILINE) if not n.endswith("_f32")}
     assert names
-    section = README.split("## What you can calculate\n", 1)[1].split("\n## ", 1)[0]
-    assert names <= set(re.findall(r"`(\w+)`", section))
+    functions = README.split("\n## Functions\n", 1)[1].split("\n## Errors\n", 1)[0]
+    parts = re.split(r"^### `(\w+)`$", functions, flags=re.MULTILINE)
+    sections = dict(zip(parts[1::2], parts[2::2], strict=True))
+    assert set(sections) == names
+    for name, body in sections.items():
+        for part in ("In plain words", "Call", "Inputs", "Result", "Errors", "Example", "Method"):
+            assert f"- **{part}:**" in body, (name, part)
+        assert f"{name}_f32" in body, name
 
 
 def test_metadata() -> None:

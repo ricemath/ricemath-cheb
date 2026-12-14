@@ -340,8 +340,8 @@ else
   echo "SKIPPED: gnatprove"
 fi
 step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprls -P ada/ricemath_cheb.gpr -XRICEMATH_TESTS=yes -XRICEMATH_OBJ=$ADA_OBJ >/dev/null 2>&1; then
-  gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_TESTS=yes -XRICEMATH_OBJ=$ADA_OBJ
+if command -v gprbuild >/dev/null 2>&1 && gprls -P aunit >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_cheb.gpr --implicit-with=aunit -XRICEMATH_TESTS=yes -XRICEMATH_OBJ=$ADA_OBJ
   "$ADA_OBJ"_tests/test_main
 else
   echo "SKIPPED: aunit"

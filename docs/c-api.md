@@ -38,6 +38,28 @@ The Rust core supports `no_std`.
 - The header also works in C++. It has an `extern "C"` block.
 - Names: `rm_cheb_<routine>` for `f64` (`double`) and `rm_cheb_<routine>_f32` for `f32` (`float`).
 
+## Prebuilt archives
+
+Prebuilt archives are on the [releases page](https://github.com/ricemath/ricemath-cheb/releases). A release is made for each `v*` or `c-v*` tag.
+
+Each archive has this name: `ricemath-cheb-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive has the header `include/ricemath_cheb.h`, the shared and static libraries in `lib/`, and the license files.
+
+Each release also has the file `SHA256SUMS.txt`. Download it with the archives. Then verify the archives:
+
+```sh
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Quick start
 
 A complete program that gets a result: [`capi/examples/example.c`](https://github.com/ricemath/ricemath-cheb/blob/main/capi/examples/example.c) builds a series for `exp(t)` on `[0, 1]`, reads it, finds its area, finds the roots of `T_2(x) - 0.5` on `[-1, 1]`, makes five `f32` points, and decodes an error code. Use this path in place of `prog.c` in the commands above. The gate builds it with both libraries and compares each output with this block.

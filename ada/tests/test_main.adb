@@ -76,8 +76,8 @@ procedure Test_Main is
    procedure Test_Constants (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
-      AUnit.Assertions.Assert (Max_Len = 4097, "Max_Len");
-      AUnit.Assertions.Assert (Max_Order = 256, "Max_Order");
+      Check (Image (Max_Len), "4097");
+      Check (Image (Max_Order), "256");
       AUnit.Assertions.Assert
         (Float_Interval.Unit.A = -1.0 and then Float_Interval.Unit.B = 1.0,
          "Float unit interval");
@@ -181,7 +181,8 @@ procedure Test_Main is
       Result.Add_Test (Caller.Create ("Version equals Cargo.toml", Test_Version'Access));
       Result.Add_Test (Caller.Create ("Error texts equal the Rust text", Test_Texts'Access));
       Result.Add_Test (Caller.Create ("Constants, Float and Long_Float", Test_Constants'Access));
-      Result.Add_Test (Caller.Create ("Fixture row counts equal the Go reader", Test_Row_Counts'Access));
+      Result.Add_Test
+        (Caller.Create ("Fixture row counts equal the Go reader", Test_Row_Counts'Access));
       Result.Add_Test (Caller.Create ("Fixture reader edges", Test_Reader_Edges'Access));
       return Result;
    end Suite;

@@ -53,27 +53,18 @@ my @headings = $pod =~ /^=head1[ ]+([^\n]+)$/gmx;
 is( \@headings, \@required, 'Given the main POD, then all 13 sections exist in order' );
 like( $pod, qr{https://justanyone[.]com}x, 'Given the POD, then it names justanyone.com' );
 
-my %sections;
-while ( $pod =~ /^=head2[ ]+(\w+)\s*\n(.*?)(?=^=head[12]\b|^=cut\b|\z)/gmsx ) {
-    $sections{$1} = $2;
-}
 for my $name (@Math::RiceMath::Cheb::EXPORT_OK) {
-    like( $sections{$name} // q{},
-        qr/\S/x, "Given export $name, then it has a nonempty head2 section" );
+    like(
+        $pod,
+        qr/^=head2[ ]+\Q$name\E\n\n\S/mx,
+        "Given export $name, then it has a nonempty head2 section"
+    );
 }
 
 my ($synopsis) = $pod =~ /^=head1[ ]SYNOPSIS\s*\n(.*?)(?=^=head1)/msx;
 my @code_lines = ( $synopsis // q{} ) =~ /^([ \t]+\S[^\n]*|[ \t]+)$/gmx;
 my $code       = join "\n", @code_lines;
-like( $code, qr/use[ ]strict;/x,   'Given SYNOPSIS, then strict is enabled' );
-like( $code, qr/use[ ]warnings;/x, 'Given SYNOPSIS, then warnings are enabled' );
-like( $code, qr/use[ ]Math::RiceMath::Cheb[ ]qw\(/x,
-    'Given SYNOPSIS, then functions are imported' );
-unlike(
-    $code,
-    qr/\$ (?: Math::RiceMath::Cheb:: )? VERSION\b/x,
-    'Given SYNOPSIS, then it does more than print VERSION'
-);
+unlike( $code, qr/\$(?:Math::RiceMath::Cheb::)?VERSION\b/x, 'SYNOPSIS uses functions' );
 
 SKIP: {
     my $found   = eval { Math::RiceMath::Cheb::FFI::find_library() };

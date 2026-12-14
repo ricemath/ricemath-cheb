@@ -93,19 +93,11 @@ This module calculates Chebyshev points, series and interpolation values. It bui
 
 =head1 INSTALLATION
 
-Install the prebuilt C<ricemath-cheb-capi> shared library from L<https://github.com/ricemath/ricemath-cheb/releases>. Put it in a system library directory, or set C<RICEMATH_CHEB_LIB> to its full path. Then install the Perl module:
-
-    cpanm Math::RiceMath::Cheb
-
-Use Perl 5.20 or later and FFI::Platypus 2.00 or later. In a checkout, the loader can use the library under C<target/release>. See L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md> for the local build steps.
+Install the prebuilt C<ricemath-cheb-capi> shared library from L<https://github.com/ricemath/ricemath-cheb/releases>. Put it in a system library directory, or set C<RICEMATH_CHEB_LIB> to its full path. Then run C<cpanm Math::RiceMath::Cheb>. Use Perl 5.20 or later and FFI::Platypus 2.00 or later. In a checkout, the loader can use the library under C<target/release>. See L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md> for the local build steps.
 
 =head1 EXPORTS
 
-Nothing is exported by default. Request names from C<@EXPORT_OK>:
-
-    use Math::RiceMath::Cheb qw(eval_series eval_series_f32);
-
-All functions below are in C<@EXPORT_OK>.
+Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Request names with C<use Math::RiceMath::Cheb qw(eval_series eval_series_f32);>.
 
 =head1 FUNCTIONS
 
@@ -401,9 +393,7 @@ Use L</series_extrema> with this name. Its call, example, domains, result and er
 
 =head1 ERRORS
 
-A nonzero C status throws an object derived from L<Math::RiceMath::Cheb::Error>. Catch it with C<eval>. Save C<$@> at once. Use C<ref> and C<isa> to check its class. The class names below have the prefix C<Math::RiceMath::Cheb::Error::>.
-
-C<InvalidInput> (kind 1): A number is not finite or is outside its domain. An interval can also be invalid. C<TooLarge> (kind 2): A length, degree or order is above its limit. C<LengthMismatch> (kind 3): Array lengths do not match the required lengths. C<SliceTooShort> (kind 4): An output or work array is too short. C<EmptySlice> (kind 5): A required array is empty. C<NoConvergence> (kind 6): An adaptive approximation or eigenvalue method did not finish. C<NullPointer> (kind 7): C received a null pointer with a positive length. C<Panic> (kind 8): C caught a Rust panic. C<UnknownError> (kind 9): C returned an unknown error. C<LibraryNotFound>: The loader did not find the shared library. No C call took place. Set C<RICEMATH_CHEB_LIB> to the full path of the library file. C<Ok> (kind 0): The error module defines this subclass for the success kind. Success does not throw it.
+A nonzero C status throws an object derived from L<Math::RiceMath::Cheb::Error>. Catch it with C<eval>. Save C<$@> at once. Use C<ref> and C<isa> to check its class. The class names below have the prefix C<Math::RiceMath::Cheb::Error::>. C<InvalidInput> (kind 1): A number is not finite or is outside its domain. An interval can also be invalid. C<TooLarge> (kind 2): A length, degree or order is above its limit. C<LengthMismatch> (kind 3): Array lengths do not match the required lengths. C<SliceTooShort> (kind 4): An output or work array is too short. C<EmptySlice> (kind 5): A required array is empty. C<NoConvergence> (kind 6): An adaptive approximation or eigenvalue method did not finish. C<NullPointer> (kind 7): C received a null pointer with a positive length. C<Panic> (kind 8): C caught a Rust panic. C<UnknownError> (kind 9): C returned an unknown error. C<LibraryNotFound>: The loader did not find the shared library. No C call took place. Set C<RICEMATH_CHEB_LIB> to the full path of the library file. C<Ok> (kind 0): The error module defines this subclass for the success kind. Success does not throw it.
 
 All subclasses inherit the base accessors: C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<expected>, C<found>, C<index>, C<expected_value>, C<found_value> and C<message>. C<field> keeps the Rust core name, such as C<coeffs>. C<position> is the zero-based C argument position, or -1 when absent. A detail number that C did not set is C<undef>. String conversion gives C<message>. C<LibraryNotFound> has a message; its C detail fields are unset. The base method C<throw> takes named fields and throws an object of its class. C<from_detail> builds an object from a C detail record and a kind name.
 
@@ -411,9 +401,7 @@ A callback exception is caught before it crosses C. The binding throws the same 
 
 =head1 NUMBER TYPES AND ACCURACY
 
-The base forms convert Perl numbers to C<double>. The C<_f32> forms round numbers and callback results to C<float>. Arrays hold plain Perl numbers. Counts and orders, such as C<m> and C<n>, are integers passed as C<size_t>. There is no separate exact-integer or string arithmetic interface. Numeric strings use Perl and FFI numeric conversion, as do other numeric scalars. The binding does not promise arbitrary precision integer or decimal results.
-
-For equal input bits and callback values, results equal the Rust core bits. Tests replay core results in both precisions. They compare result bits, status codes and error details. Accuracy follows the Rust core tolerances. Evaluation accuracy applies on the series interval. Changing from powers of x to a long Chebyshev series can lose accuracy. Roots have no guarantee for a double root.
+The base forms convert Perl numbers to C<double>. The C<_f32> forms round numbers and callback results to C<float>. Arrays hold plain Perl numbers. Counts and orders, such as C<m> and C<n>, are integers passed as C<size_t>. There is no separate exact-integer or string arithmetic interface. Numeric strings use Perl and FFI numeric conversion, as do other numeric scalars. The binding does not promise arbitrary precision integer or decimal results. For equal input bits and callback values, results equal the Rust core bits. Tests replay core results in both precisions. They compare result bits, status codes and error details. Accuracy follows the Rust core tolerances. Evaluation accuracy applies on the series interval. Changing from powers of x to a long Chebyshev series can lose accuracy. Roots have no guarantee for a double root.
 
 =head1 SEE ALSO
 
@@ -429,8 +417,6 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 COPYRIGHT AND LICENSE
 
-Copyright (c) 2026 Kevin J. Rice.
-
-This software is licensed under MIT OR Apache-2.0. See the LICENSE file in the distribution and L<https://justanyone.com>.
+Copyright (c) 2026 Kevin J. Rice. This software is licensed under MIT OR Apache-2.0. See the LICENSE file in the distribution and L<https://justanyone.com>.
 
 =cut

@@ -21,7 +21,7 @@ is( [ Math::RiceMath::Cheb::FFI::library_names('linux') ],
     local $ENV{RICEMATH_CHEB_LIB} = '/nonexistent/ricemath-missing-lib';
     my $error = dies { Math::RiceMath::Cheb::FFI::find_library() };
     isa_ok( $error, ['Math::RiceMath::Cheb::Error::LibraryNotFound'], 'Missing path throws' );
-    like( "$error", qr/RICEMATH_CHEB_LIB/x, 'The message names the variable' );
+    like( "$error", qr/RICEMATH_CHEB_LIB/x,               'The message names the variable' );
     like( "$error", qr{ricemath/ricemath-cheb/releases}x, 'The message names the releases page' );
 }
 my $found = eval { Math::RiceMath::Cheb::FFI::find_library() };

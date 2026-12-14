@@ -89,27 +89,15 @@ This prints C<value: 2.250000> and C<integral: 2.666667> on separate lines.
 
 =head1 DESCRIPTION
 
-This module calculates Chebyshev points, series and interpolation values.
-It builds series from functions and finds derivatives, integrals and roots.
-It also calculates series algebra, extrema and Hessenberg eigenvalues.
-It calls the verified Rust core through the C shared library
-C<ricemath-cheb-capi> with L<FFI::Platypus>.
-Get a prebuilt library from L<https://github.com/ricemath/ricemath-cheb/releases>.
-Set C<RICEMATH_CHEB_LIB> to select its full path.
+This module calculates Chebyshev points, series and interpolation values. It builds series from functions and finds derivatives, integrals and roots. It also calculates series algebra, extrema and Hessenberg eigenvalues. It calls the verified Rust core through the C shared library C<ricemath-cheb-capi> with L<FFI::Platypus>. Get a prebuilt library from L<https://github.com/ricemath/ricemath-cheb/releases>. Set C<RICEMATH_CHEB_LIB> to select its full path.
 
 =head1 INSTALLATION
 
-Install the prebuilt C<ricemath-cheb-capi> shared library from
-L<https://github.com/ricemath/ricemath-cheb/releases>.
-Put it in a system library directory, or set C<RICEMATH_CHEB_LIB> to its full path.
-Then install the Perl module:
+Install the prebuilt C<ricemath-cheb-capi> shared library from L<https://github.com/ricemath/ricemath-cheb/releases>. Put it in a system library directory, or set C<RICEMATH_CHEB_LIB> to its full path. Then install the Perl module:
 
     cpanm Math::RiceMath::Cheb
 
-Use Perl 5.20 or later and FFI::Platypus 2.00 or later.
-In a checkout, the loader can use the library under C<target/release>.
-See L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md>
-for the local build steps.
+Use Perl 5.20 or later and FFI::Platypus 2.00 or later. In a checkout, the loader can use the library under C<target/release>. See L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md> for the local build steps.
 
 =head1 EXPORTS
 

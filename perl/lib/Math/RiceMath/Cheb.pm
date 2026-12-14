@@ -121,7 +121,7 @@ Array arguments are references to plain Perl arrays, such as C<\@coeffs>. Create
 
 =head2 chebyshev_points_first
 
-Gives you the places where you should read a function, when you want n points that stay inside the interval. Use it before you sample a function. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. The points on the unit interval, from -1 up to 1. The ends are not included. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; chebyshev_points_first( \@out ) >>.
+Gives you the places where you should read a function, when you want n points that stay inside the interval. Use it before you sample a function. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. The points on the unit interval, from -1 up to 1. The ends are not included. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; chebyshev_points_first( \@out ); >>.
 
 =head2 chebyshev_points_first_f32
 
@@ -129,7 +129,7 @@ Use L</chebyshev_points_first> with this name. Its call, example, domains, resul
 
 =head2 chebyshev_points_second
 
-Gives you the places where you should read a function, when you want n points that include both ends of the interval. Use it before you sample a function. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. The points on the unit interval, from -1 up to 1. The ends are included. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; chebyshev_points_second( \@out ) >>.
+Gives you the places where you should read a function, when you want n points that include both ends of the interval. Use it before you sample a function. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. The points on the unit interval, from -1 up to 1. The ends are included. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; chebyshev_points_second( \@out ); >>.
 
 =head2 chebyshev_points_second_f32
 
@@ -137,7 +137,7 @@ Use L</chebyshev_points_second> with this name. Its call, example, domains, resu
 
 =head2 values_to_coeffs
 
-Turns n readings of a function into the n numbers of its series. Use it when you have samples and you want a series. The samples must come from the second-kind points. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<coeffs> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @coeffs = (0) x 3; values_to_coeffs( [ 1, 2, 4 ], \@coeffs ) >>.
+Turns n readings of a function into the n numbers of its series. Use it when you have samples and you want a series. The samples must come from the second-kind points. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<coeffs> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @coeffs = (0) x 3; values_to_coeffs( [ 1, 2, 4 ], \@coeffs ); >>.
 
 =head2 values_to_coeffs_f32
 
@@ -145,7 +145,7 @@ Use L</values_to_coeffs> with this name. Its call, example, domains, result and 
 
 =head2 coeffs_to_values
 
-Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The values at the second-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<values> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @values = (0) x 3; coeffs_to_values( [ 2.5, 1.5, 1 ], \@values ) >>.
+Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The values at the second-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<values> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @values = (0) x 3; coeffs_to_values( [ 2.5, 1.5, 1 ], \@values ); >>.
 
 =head2 coeffs_to_values_f32
 
@@ -153,7 +153,7 @@ Use L</coeffs_to_values> with this name. Its call, example, domains, result and 
 
 =head2 values_first_to_coeffs
 
-Turns n readings of a function into the n numbers of its series. Use it when your samples come from the first-kind points. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<coeffs> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @coeffs = (0) x 3; values_first_to_coeffs( [ 1, 2, 4 ], \@coeffs ) >>.
+Turns n readings of a function into the n numbers of its series. Use it when your samples come from the first-kind points. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<coeffs> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @coeffs = (0) x 3; values_first_to_coeffs( [ 1, 2, 4 ], \@coeffs ); >>.
 
 =head2 values_first_to_coeffs_f32
 
@@ -161,7 +161,7 @@ Use L</values_first_to_coeffs> with this name. Its call, example, domains, resul
 
 =head2 coeffs_to_values_first
 
-Turns the numbers of a series back into readings at the first-kind points. Use it when you want samples at those points. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The values at the first-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<values> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @values = (0) x 3; coeffs_to_values_first( [ 2.5, 1.5, 1 ], \@values ) >>.
+Turns the numbers of a series back into readings at the first-kind points. Use it when you want samples at those points. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The values at the first-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<values> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @values = (0) x 3; coeffs_to_values_first( [ 2.5, 1.5, 1 ], \@values ); >>.
 
 =head2 coeffs_to_values_first_f32
 
@@ -169,7 +169,7 @@ Use L</coeffs_to_values_first> with this name. Its call, example, domains, resul
 
 =head2 eval_series
 
-Tells you the value of a series at one point, when the series lives on the range -1 to 1. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<x> (number): the point. It must be finite. The result is accurate for -1 to 1. Result: a number. The value of the series at C<x>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = eval_series( [ 1.5, 2, 0.5 ], 0.5 ) >>.
+Tells you the value of a series at one point, when the series lives on the range -1 to 1. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<x> (number): the point. It must be finite. The result is accurate for -1 to 1. Result: a number. The value of the series at C<x>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = eval_series( [ 1.5, 2, 0.5 ], 0.5 ); >>.
 
 =head2 eval_series_f32
 
@@ -177,7 +177,7 @@ Use L</eval_series> with this name. Its call, example, domains, result and error
 
 =head2 eval_series_on
 
-Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<t> (number): the point, in the units of the interval. It must be finite. The result is accurate from C<a> to C<b>. Result: a number. The value of the series at C<t>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<t> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = eval_series_on( [ 0, 2 ], [ 1.5, 2, 0.5 ], 1.5 ) >>.
+Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<t> (number): the point, in the units of the interval. It must be finite. The result is accurate from C<a> to C<b>. Result: a number. The value of the series at C<t>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<t> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = eval_series_on( [ 0, 2 ], [ 1.5, 2, 0.5 ], 1.5 ); >>.
 
 =head2 eval_series_on_f32
 
@@ -185,7 +185,7 @@ Use L</eval_series_on> with this name. Its call, example, domains, result and er
 
 =head2 barycentric_weights_second
 
-Gives you the fixed weights for n second-kind points. Use them to read a curve between its samples. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each point. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; barycentric_weights_second( \@out ) >>.
+Gives you the fixed weights for n second-kind points. Use them to read a curve between its samples. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each point. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; barycentric_weights_second( \@out ); >>.
 
 =head2 barycentric_weights_second_f32
 
@@ -193,7 +193,7 @@ Use L</barycentric_weights_second> with this name. Its call, example, domains, r
 
 =head2 barycentric_weights_first
 
-Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each point. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; barycentric_weights_first( \@out ) >>.
+Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each point. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; barycentric_weights_first( \@out ); >>.
 
 =head2 barycentric_weights_first_f32
 
@@ -201,7 +201,7 @@ Use L</barycentric_weights_first> with this name. Its call, example, domains, re
 
 =head2 barycentric_eval
 
-Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read. It must be finite. The result is accurate for -1 to 1. Result: a number. The value at C<x>. If C<x> is one of the points, you get that exact reading. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_eval( [ 1, 2, 4 ], 0.5 ) >>.
+Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read. It must be finite. The result is accurate for -1 to 1. Result: a number. The value at C<x>. If C<x> is one of the points, you get that exact reading. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_eval( [ 1, 2, 4 ], 0.5 ); >>.
 
 =head2 barycentric_eval_f32
 
@@ -209,7 +209,7 @@ Use L</barycentric_eval> with this name. Its call, example, domains, result and 
 
 =head2 barycentric_eval_first
 
-Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read. It must be finite. The result is accurate for -1 to 1. Result: a number. The value at C<x>. If C<x> is one of the points, you get that exact reading. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_eval_first( [ 1, 2, 4 ], 0.5 ) >>.
+Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read. It must be finite. The result is accurate for -1 to 1. Result: a number. The value at C<x>. If C<x> is one of the points, you get that exact reading. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_eval_first( [ 1, 2, 4 ], 0.5 ); >>.
 
 =head2 barycentric_eval_first_f32
 
@@ -217,7 +217,7 @@ Use L</barycentric_eval_first> with this name. Its call, example, domains, resul
 
 =head2 barycentric_derivative
 
-Tells you the slope of a curve at one point, from readings at the second-kind points. Use it when you have samples and you want the slope, with no series. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read, on the unit interval. It must be finite. Result: a number. The slope at C<x>, for each unit step of the unit coordinate. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_derivative( [ 1, 2, 4 ], 0.5 ) >>.
+Tells you the slope of a curve at one point, from readings at the second-kind points. Use it when you have samples and you want the slope, with no series. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read, on the unit interval. It must be finite. Result: a number. The slope at C<x>, for each unit step of the unit coordinate. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_derivative( [ 1, 2, 4 ], 0.5 ); >>.
 
 =head2 barycentric_derivative_f32
 
@@ -225,7 +225,7 @@ Use L</barycentric_derivative> with this name. Its call, example, domains, resul
 
 =head2 barycentric_derivative_first
 
-Tells you the slope of a curve at one point, from readings at the first-kind points. Use it when you have samples and you want the slope, with no series. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read, on the unit interval. It must be finite. Result: a number. The slope at C<x>, for each unit step of the unit coordinate. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_derivative_first( [ 1, 2, 4 ], 0.5 ) >>.
+Tells you the slope of a curve at one point, from readings at the first-kind points. Use it when you have samples and you want the slope, with no series. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read, on the unit interval. It must be finite. Result: a number. The slope at C<x>, for each unit step of the unit coordinate. Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $v = barycentric_derivative_first( [ 1, 2, 4 ], 0.5 ); >>.
 
 =head2 barycentric_derivative_first_f32
 
@@ -233,7 +233,7 @@ Use L</barycentric_derivative_first> with this name. Its call, example, domains,
 
 =head2 from_fn
 
-Builds a series from a function that you can call. Use it when you know how many terms you want. C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms. Allowed: 1 to 4097. C<work> (array reference of numbers): a work slice with length at least n. Result: nothing (C<undef>): the function fills the array that you give it. The n coefficients of the series, in C<coeffs>. Errors: C<coeffs> is empty or longer than 4097, C<work> is shorter than n, or C<f> returns a number that is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 3; my @work   = (0) x 3; from_fn( sub { return $_[0] * $_[0] }, [ 0, 2 ], \@coeffs, \@work ) >>.
+Builds a series from a function that you can call. Use it when you know how many terms you want. C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms. Allowed: 1 to 4097. C<work> (array reference of numbers): a work slice with length at least n. Result: nothing (C<undef>): the function fills the array that you give it. The n coefficients of the series, in C<coeffs>. Errors: C<coeffs> is empty or longer than 4097, C<work> is shorter than n, or C<f> returns a number that is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 3; my @work   = (0) x 3; from_fn( sub { return $_[0] * $_[0] }, [ 0, 2 ], \@coeffs, \@work ); >>.
 
 =head2 from_fn_f32
 
@@ -241,7 +241,7 @@ Use L</from_fn> with this name. Its call, example, domains, result and errors ap
 
 =head2 from_fn_adaptive
 
-Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs. C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<tol> (number): the error that you accept, a number above 0 and below 1. C<coeffs> (array reference of numbers): an empty list to fill. Its length must be at least 33. C<work> (array reference of numbers): a work slice. It must hold the largest size that fits in C<coeffs>. The sizes are 17, 33, 65, and so on, up to 4097. Result: an integer. The number of terms that it kept. The coefficients are in the start of C<coeffs>. Errors: C<tol> is not finite or not between 0 and 1, C<coeffs> or C<work> is too short, C<f> returns a number that is not finite, or no size is enough for the tolerance. Classes: C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @coeffs = (0) x 33; my @work   = (0) x 33; my $n = from_fn_adaptive( sub { return $_[0] * $_[0] }, [ 0, 2 ], 1e-9, \@coeffs, \@work ) >>.
+Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs. C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<tol> (number): the error that you accept, a number above 0 and below 1. C<coeffs> (array reference of numbers): an empty list to fill. Its length must be at least 33. C<work> (array reference of numbers): a work slice. It must hold the largest size that fits in C<coeffs>. The sizes are 17, 33, 65, and so on, up to 4097. Result: an integer. The number of terms that it kept. The coefficients are in the start of C<coeffs>. Errors: C<tol> is not finite or not between 0 and 1, C<coeffs> or C<work> is too short, C<f> returns a number that is not finite, or no size is enough for the tolerance. Classes: C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @coeffs = (0) x 33; my @work   = (0) x 33; my $n = from_fn_adaptive( sub { return $_[0] * $_[0] }, [ 0, 2 ], 1e-9, \@coeffs, \@work ); >>.
 
 =head2 from_fn_adaptive_f32
 
@@ -249,7 +249,7 @@ Use L</from_fn_adaptive> with this name. Its call, example, domains, result and 
 
 =head2 derivative
 
-Gives you the series of the slope of a curve. Use it when you want to know how fast the curve changes. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the slope series, in C<out>. The last one is zero. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; derivative( [ 0, 2 ], [ 1.5, 2, 0.5 ], \@out ) >>.
+Gives you the series of the slope of a curve. Use it when you want to know how fast the curve changes. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the slope series, in C<out>. The last one is zero. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; derivative( [ 0, 2 ], [ 1.5, 2, 0.5 ], \@out ); >>.
 
 =head2 derivative_f32
 
@@ -257,7 +257,7 @@ Use L</derivative> with this name. Its call, example, domains, result and errors
 
 =head2 integral
 
-Gives you the series of the area under a curve, counted from the left end. Use it when you want a running total. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. Its length must be one more than the length of C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the area series, in C<out>. The area at the left end is zero. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 4; integral( [ 0, 2 ], [ 1.5, 2, 0.5 ], \@out ) >>.
+Gives you the series of the area under a curve, counted from the left end. Use it when you want a running total. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. Its length must be one more than the length of C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the area series, in C<out>. The area at the left end is zero. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 4; integral( [ 0, 2 ], [ 1.5, 2, 0.5 ], \@out ); >>.
 
 =head2 integral_f32
 
@@ -265,7 +265,7 @@ Use L</integral> with this name. Its call, example, domains, result and errors a
 
 =head2 definite_integral
 
-Tells you the total area under a curve from its left end to its right end. Use it when you want one number, not a series. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. Result: a number. The area, in the units of the curve times the units of the interval. Errors: C<coeffs> is empty or longer than 4097, or a coefficient is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $area = definite_integral( [ 0, 2 ], [ 1.5, 2, 0.5 ] ) >>.
+Tells you the total area under a curve from its left end to its right end. Use it when you want one number, not a series. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. Result: a number. The area, in the units of the curve times the units of the interval. Errors: C<coeffs> is empty or longer than 4097, or a coefficient is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $area = definite_integral( [ 0, 2 ], [ 1.5, 2, 0.5 ] ); >>.
 
 =head2 definite_integral_f32
 
@@ -273,7 +273,7 @@ Use L</definite_integral> with this name. Its call, example, domains, result and
 
 =head2 derivative_at
 
-Tells you the slope of a series at one point of your interval. Use it when you want one slope, not a series. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<t> (number): the point, in the units of the interval. It must be finite. Result: a number. The slope at C<t>, in the units of the curve per unit of the interval. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<t> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $slope = derivative_at( [ 0, 2 ], [ 1.5, 2, 0.5 ], 1.5 ) >>.
+Tells you the slope of a series at one point of your interval. Use it when you want one slope, not a series. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<t> (number): the point, in the units of the interval. It must be finite. Result: a number. The slope at C<t>, in the units of the curve per unit of the interval. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<t> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $slope = derivative_at( [ 0, 2 ], [ 1.5, 2, 0.5 ], 1.5 ); >>.
 
 =head2 derivative_at_f32
 
@@ -281,7 +281,7 @@ Use L</derivative_at> with this name. Its call, example, domains, result and err
 
 =head2 derivative_n
 
-Gives you the series of the m-th slope of a curve. Use it when you want the slope of the slope, or higher. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<m> (integer): how many times to take the slope. It must not be negative. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the m-th slope series, in C<out>. If C<m> is not below the length of C<coeffs>, all of them are zero. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, C<m> is negative, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; derivative_n( [ 0, 2 ], [ 1.5, 2, 0.5 ], 2, \@out ) >>.
+Gives you the series of the m-th slope of a curve. Use it when you want the slope of the slope, or higher. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<m> (integer): how many times to take the slope. It must not be negative. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the m-th slope series, in C<out>. If C<m> is not below the length of C<coeffs>, all of them are zero. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, C<m> is negative, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; derivative_n( [ 0, 2 ], [ 1.5, 2, 0.5 ], 2, \@out ); >>.
 
 =head2 derivative_n_f32
 
@@ -289,7 +289,7 @@ Use L</derivative_n> with this name. Its call, example, domains, result and erro
 
 =head2 integral_between
 
-Tells you the area under a curve between two points that you choose. Use it when you want the area of a part of the interval. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<u> (number): the start point, in the units of the interval. It must be finite. C<v> (number): the end point, in the same units. It must be finite. Result: a number. The area from C<u> to C<v>, in the units of the curve times the units of the interval. It is negative when C<v> is below C<u>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<u> or C<v> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $area = integral_between( [ 0, 2 ], [ 1.5, 2, 0.5 ], 0, 1 ) >>.
+Tells you the area under a curve between two points that you choose. Use it when you want the area of a part of the interval. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<u> (number): the start point, in the units of the interval. It must be finite. C<v> (number): the end point, in the same units. It must be finite. Result: a number. The area from C<u> to C<v>, in the units of the curve times the units of the interval. It is negative when C<v> is below C<u>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<u> or C<v> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my $area = integral_between( [ 0, 2 ], [ 1.5, 2, 0.5 ], 0, 1 ); >>.
 
 =head2 integral_between_f32
 
@@ -297,7 +297,7 @@ Use L</integral_between> with this name. Its call, example, domains, result and 
 
 =head2 clenshaw_curtis_weights
 
-Gives you the weights of an area rule for n second-kind points. Multiply each weight by the reading at its point and add them up to get the area on the range -1 to 1. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each second-kind point. They have no unit. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; clenshaw_curtis_weights( \@out ) >>.
+Gives you the weights of an area rule for n second-kind points. Multiply each weight by the reading at its point and add them up to get the area on the range -1 to 1. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each second-kind point. They have no unit. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; clenshaw_curtis_weights( \@out ); >>.
 
 =head2 clenshaw_curtis_weights_f32
 
@@ -305,7 +305,7 @@ Use L</clenshaw_curtis_weights> with this name. Its call, example, domains, resu
 
 =head2 fejer_weights
 
-Gives you the weights of an area rule for n first-kind points. Multiply each weight by the reading at its point and add them up to get the area on the range -1 to 1. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each first-kind point. They have no unit. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; fejer_weights( \@out ) >>.
+Gives you the weights of an area rule for n first-kind points. Multiply each weight by the reading at its point and add them up to get the area on the range -1 to 1. C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097. Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each first-kind point. They have no unit. Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>. Example: C<< my @out = (0) x 3; fejer_weights( \@out ); >>.
 
 =head2 fejer_weights_f32
 
@@ -313,7 +313,7 @@ Use L</fejer_weights> with this name. Its call, example, domains, result and err
 
 =head2 series_add
 
-Adds two series. Use it when you add two curves that live on the same interval. C<a> (array reference of numbers): the first series. Length 1 to 4097. Each must be finite. C<b> (array reference of numbers): the second series, with the same rules. The lengths may differ. C<out> (array reference of numbers): an empty list to fill. Its length must equal the longer of the two. Result: nothing (C<undef>): the function fills the array that you give it. The sum series, in C<out>. Errors: C<a> or C<b> is empty, longer than 4097, or holds a number that is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; series_add( [ 1, 2 ], [ 0.5, 0.5, 0.25 ], \@out ) >>.
+Adds two series. Use it when you add two curves that live on the same interval. C<a> (array reference of numbers): the first series. Length 1 to 4097. Each must be finite. C<b> (array reference of numbers): the second series, with the same rules. The lengths may differ. C<out> (array reference of numbers): an empty list to fill. Its length must equal the longer of the two. Result: nothing (C<undef>): the function fills the array that you give it. The sum series, in C<out>. Errors: C<a> or C<b> is empty, longer than 4097, or holds a number that is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; series_add( [ 1, 2 ], [ 0.5, 0.5, 0.25 ], \@out ); >>.
 
 =head2 series_add_f32
 
@@ -321,7 +321,7 @@ Use L</series_add> with this name. Its call, example, domains, result and errors
 
 =head2 series_multiply
 
-Multiplies two series. Use it when you multiply two curves that live on the same interval. C<a> (array reference of numbers): the first series. Length 1 to 4097. Each must be finite. C<b> (array reference of numbers): the second series, with the same rules. C<out> (array reference of numbers): an empty list to fill. Its length is 1 to 4097. It must be long enough for the product, or the end of the product is lost. Result: nothing (C<undef>): the function fills the array that you give it. The product series, in C<out>. Terms that do not fit in C<out> are dropped. Errors: C<a> or C<b> is empty, longer than 4097, or holds a number that is not finite, or C<out> has length 0 or above 4097. Classes: C<EmptySlice>, C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my @out = (0) x 3; series_multiply( [ 1, 1 ], [ 1, 1 ], \@out ) >>.
+Multiplies two series. Use it when you multiply two curves that live on the same interval. C<a> (array reference of numbers): the first series. Length 1 to 4097. Each must be finite. C<b> (array reference of numbers): the second series, with the same rules. C<out> (array reference of numbers): an empty list to fill. Its length is 1 to 4097. It must be long enough for the product, or the end of the product is lost. Result: nothing (C<undef>): the function fills the array that you give it. The product series, in C<out>. Terms that do not fit in C<out> are dropped. Errors: C<a> or C<b> is empty, longer than 4097, or holds a number that is not finite, or C<out> has length 0 or above 4097. Classes: C<EmptySlice>, C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my @out = (0) x 3; series_multiply( [ 1, 1 ], [ 1, 1 ], \@out ); >>.
 
 =head2 series_multiply_f32
 
@@ -329,7 +329,7 @@ Use L</series_multiply> with this name. Its call, example, domains, result and e
 
 =head2 series_multiply_x
 
-Multiplies a series by the plain variable x. Use it to build a curve step by step. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. Its length must be one more than the length of C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of x times the series, in C<out>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; series_multiply_x( [ 1, 2 ], \@out ) >>.
+Multiplies a series by the plain variable x. Use it to build a curve step by step. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. Its length must be one more than the length of C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of x times the series, in C<out>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; series_multiply_x( [ 1, 2 ], \@out ); >>.
 
 =head2 series_multiply_x_f32
 
@@ -337,7 +337,7 @@ Use L</series_multiply_x> with this name. Its call, example, domains, result and
 
 =head2 series_from_monomial
 
-Turns a list of powers of x into a Chebyshev series. Use it when your curve comes as a plain polynomial. C<a> (array reference of numbers): the coefficients of 1, x, x squared, and so on. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<a>. Result: nothing (C<undef>): the function fills the array that you give it. The Chebyshev coefficients, in C<out>. Errors: C<a> is empty or longer than 4097, a number is not finite, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; series_from_monomial( [ 1, 2, 3 ], \@out ) >>.
+Turns a list of powers of x into a Chebyshev series. Use it when your curve comes as a plain polynomial. C<a> (array reference of numbers): the coefficients of 1, x, x squared, and so on. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<a>. Result: nothing (C<undef>): the function fills the array that you give it. The Chebyshev coefficients, in C<out>. Errors: C<a> is empty or longer than 4097, a number is not finite, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 3; series_from_monomial( [ 1, 2, 3 ], \@out ); >>.
 
 =head2 series_from_monomial_f32
 
@@ -345,7 +345,7 @@ Use L</series_from_monomial> with this name. Its call, example, domains, result 
 
 =head2 series_to_monomial
 
-Turns a Chebyshev series into a list of powers of x. Use it when you need a plain polynomial. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times n entries, where n is the length of C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of 1, x, x squared, and so on, in C<out>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, C<out> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @out  = (0) x 3; my @work = (0) x 6; series_to_monomial( [ 2.5, 2, 1.5 ], \@out, \@work ) >>.
+Turns a Chebyshev series into a list of powers of x. Use it when you need a plain polynomial. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times n entries, where n is the length of C<coeffs>. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of 1, x, x squared, and so on, in C<out>. Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, C<out> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @out  = (0) x 3; my @work = (0) x 6; series_to_monomial( [ 2.5, 2, 1.5 ], \@out, \@work ); >>.
 
 =head2 series_to_monomial_f32
 
@@ -353,7 +353,7 @@ Use L</series_to_monomial> with this name. Its call, example, domains, result an
 
 =head2 series_quotient
 
-Divides one series by another. Use it when you divide two curves on the interval from -1 to 1. C<a> (array reference of numbers): the top series. C<b> (array reference of numbers): the bottom series. It must not be zero anywhere on the interval. Length 1 to 4097, each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms of the answer. C<work> (array reference of numbers): a work slice with at least 2 times n entries. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the quotient, in C<coeffs>. Errors: C<a>, C<b> or C<coeffs> is empty, longer than 4097, or holds a number that is not finite, C<work> is too short, or C<b> is zero or gives a quotient that is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 4; my @work   = (0) x 8; series_quotient( [1], [ 2, 0.5 ], \@coeffs, \@work ) >>.
+Divides one series by another. Use it when you divide two curves on the interval from -1 to 1. C<a> (array reference of numbers): the top series. C<b> (array reference of numbers): the bottom series. It must not be zero anywhere on the interval. Length 1 to 4097, each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms of the answer. C<work> (array reference of numbers): a work slice with at least 2 times n entries. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the quotient, in C<coeffs>. Errors: C<a>, C<b> or C<coeffs> is empty, longer than 4097, or holds a number that is not finite, C<work> is too short, or C<b> is zero or gives a quotient that is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 4; my @work   = (0) x 8; series_quotient( [1], [ 2, 0.5 ], \@coeffs, \@work ); >>.
 
 =head2 series_quotient_f32
 
@@ -361,7 +361,7 @@ Use L</series_quotient> with this name. Its call, example, domains, result and e
 
 =head2 series_compose
 
-Puts one series inside another. Use it to get f of g of x. C<f> (array reference of numbers): the outer series. C<g> (array reference of numbers): the inner series. Its values must stay between -1 and 1. Length 1 to 4097, each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms of the answer. C<work> (array reference of numbers): a work slice with at least 2 times n entries. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of f of g, in C<coeffs>. Errors: C<f>, C<g> or C<coeffs> is empty, longer than 4097, or holds a number that is not finite, C<work> is too short, or C<g> leaves the range -1 to 1. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 2; my @work   = (0) x 4; series_compose( [ 1, 1 ], [ 0.5, 0.25 ], \@coeffs, \@work ) >>.
+Puts one series inside another. Use it to get f of g of x. C<f> (array reference of numbers): the outer series. C<g> (array reference of numbers): the inner series. Its values must stay between -1 and 1. Length 1 to 4097, each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms of the answer. C<work> (array reference of numbers): a work slice with at least 2 times n entries. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of f of g, in C<coeffs>. Errors: C<f>, C<g> or C<coeffs> is empty, longer than 4097, or holds a number that is not finite, C<work> is too short, or C<g> leaves the range -1 to 1. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 2; my @work   = (0) x 4; series_compose( [ 1, 1 ], [ 0.5, 0.25 ], \@coeffs, \@work ); >>.
 
 =head2 series_compose_f32
 
@@ -369,7 +369,7 @@ Use L</series_compose> with this name. Its call, example, domains, result and er
 
 =head2 hessenberg_eigenvalues
 
-Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table. C<h> (array reference of numbers): the table, as n times n numbers, row by row. The function changes it. Numbers on and above the first lower diagonal must be finite. C<n> (integer): the size, from 1 to 256. C<re> (array reference of numbers): an empty list of length n for the real parts. C<im> (array reference of numbers): an empty list of length n for the imaginary parts. Result: nothing (C<undef>): the function fills the array that you give it. The eigenvalues, as real parts in C<re> and imaginary parts in C<im>. Errors: C<n> is 0 or above 256, a list has the wrong length, a number is not finite, or the iteration does not finish in 30 times n steps. Classes: C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<NoConvergence>. Example: C<< my @h  = ( 2, 1, 1, 2 ); my @re = (0) x 2; my @im = (0) x 2; hessenberg_eigenvalues( \@h, 2, \@re, \@im ) >>.
+Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table. C<h> (array reference of numbers): the table, as n times n numbers, row by row. The function changes it. Numbers on and above the first lower diagonal must be finite. C<n> (integer): the size, from 1 to 256. C<re> (array reference of numbers): an empty list of length n for the real parts. C<im> (array reference of numbers): an empty list of length n for the imaginary parts. Result: nothing (C<undef>): the function fills the array that you give it. The eigenvalues, as real parts in C<re> and imaginary parts in C<im>. Errors: C<n> is 0 or above 256, a list has the wrong length, a number is not finite, or the iteration does not finish in 30 times n steps. Classes: C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<NoConvergence>. Example: C<< my @h  = ( 2, 1, 1, 2 ); my @re = (0) x 2; my @im = (0) x 2; hessenberg_eigenvalues( \@h, 2, \@re, \@im ); >>.
 
 =head2 hessenberg_eigenvalues_f32
 
@@ -377,7 +377,7 @@ Use L</hessenberg_eigenvalues> with this name. Its call, example, domains, resul
 
 =head2 roots
 
-Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Each must be finite, and not all zero. The degree is the position of the last coefficient that is not tiny. It must be at most 256. C<out> (array reference of numbers): an empty list to fill. It must hold at least d entries, where d is the degree. C<work> (array reference of numbers): a work slice with at least d times d plus 2 times d entries. Result: an integer. The number of real roots found. The roots are in the start of C<out>, in rising order, in the units of the interval. Errors: C<coeffs> has a number that is not finite, is empty, is longer than 4097, or is all zero. It also fails when the degree is above 256, C<out> or C<work> is too short, or the eigenvalue step does not finish. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @out  = (0); my @work = (0) x 3; my $n = roots( [ -1, 1 ], [ 0.25, 1 ], \@out, \@work ) >>.
+Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Each must be finite, and not all zero. The degree is the position of the last coefficient that is not tiny. It must be at most 256. C<out> (array reference of numbers): an empty list to fill. It must hold at least d entries, where d is the degree. C<work> (array reference of numbers): a work slice with at least d times d plus 2 times d entries. Result: an integer. The number of real roots found. The roots are in the start of C<out>, in rising order, in the units of the interval. Errors: C<coeffs> has a number that is not finite, is empty, is longer than 4097, or is all zero. It also fails when the degree is above 256, C<out> or C<work> is too short, or the eigenvalue step does not finish. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @out  = (0); my @work = (0) x 3; my $n = roots( [ -1, 1 ], [ 0.25, 1 ], \@out, \@work ); >>.
 
 =head2 roots_f32
 
@@ -385,7 +385,7 @@ Use L</roots> with this name. Its call, example, domains, result and errors appl
 
 =head2 series_extrema
 
-Finds the lowest and the highest value of a curve on its interval. Use it when you want to know the range of a curve. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Each must be finite. The degree must be at most 256. C<work> (array reference of numbers): a work slice with at least n plus d times d plus 2 times d entries, where n is the length of C<coeffs> and d is the degree. Result: an array reference with 4 numbers. Four numbers: the place of the lowest value, the lowest value, the place of the highest value, and the highest value. When values tie, the smallest place wins. Errors: C<coeffs> has a number that is not finite, is empty, or is longer than 4097. It also fails when the degree is above 256, C<work> is too short, or the eigenvalue step does not finish. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @work = (0) x 12; my $ext = series_extrema( [ 0, 2 ], [ 1.5, 0, 0.5 ], \@work ) >>.
+Finds the lowest and the highest value of a curve on its interval. Use it when you want to know the range of a curve. C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Each must be finite. The degree must be at most 256. C<work> (array reference of numbers): a work slice with at least n plus d times d plus 2 times d entries, where n is the length of C<coeffs> and d is the degree. Result: an array reference with 4 numbers. Four numbers: the place of the lowest value, the lowest value, the place of the highest value, and the highest value. When values tie, the smallest place wins. Errors: C<coeffs> has a number that is not finite, is empty, or is longer than 4097. It also fails when the degree is above 256, C<work> is too short, or the eigenvalue step does not finish. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @work = (0) x 12; my $ext = series_extrema( [ 0, 2 ], [ 1.5, 0, 0.5 ], \@work ); >>.
 
 =head2 series_extrema_f32
 

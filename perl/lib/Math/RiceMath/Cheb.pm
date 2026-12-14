@@ -142,9 +142,7 @@ Gives you the places where you should read a function, when you want n points th
     chebyshev_points_first(\@out);
 
 C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The points on the unit interval, from -1 up to 1. The ends are not included.
-
 Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>.
 
     my @out = (0) x 3; chebyshev_points_first( \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -160,9 +158,7 @@ Gives you the places where you should read a function, when you want n points th
     chebyshev_points_second(\@out);
 
 C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The points on the unit interval, from -1 up to 1. The ends are included.
-
 Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>.
 
     my @out = (0) x 3; chebyshev_points_second( \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -178,9 +174,7 @@ Turns n readings of a function into the n numbers of its series. Use it when you
     values_to_coeffs(\@values, \@coeffs);
 
 C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>.
-
 Errors: C<values> is empty or longer than 4097, a value is not finite, or C<coeffs> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @coeffs = (0) x 3; values_to_coeffs( [ 1, 2, 4 ], \@coeffs ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
@@ -196,9 +190,7 @@ Turns the numbers of a series back into readings at the second-kind points. Use 
     coeffs_to_values(\@coeffs, \@values);
 
 C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The values at the second-kind points, in C<values>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<values> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @values = (0) x 3; coeffs_to_values( [ 2.5, 1.5, 1 ], \@values ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @values;
@@ -214,9 +206,7 @@ Turns n readings of a function into the n numbers of its series. Use it when you
     values_first_to_coeffs(\@values, \@coeffs);
 
 C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>.
-
 Errors: C<values> is empty or longer than 4097, a value is not finite, or C<coeffs> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @coeffs = (0) x 3; values_first_to_coeffs( [ 1, 2, 4 ], \@coeffs ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
@@ -232,9 +222,7 @@ Turns the numbers of a series back into readings at the first-kind points. Use i
     coeffs_to_values_first(\@coeffs, \@values);
 
 C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The values at the first-kind points, in C<values>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<values> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @values = (0) x 3; coeffs_to_values_first( [ 2.5, 1.5, 1 ], \@values ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @values;
@@ -250,9 +238,7 @@ Tells you the value of a series at one point, when the series lives on the range
     my $value = eval_series(\@coeffs, $x);
 
 C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<x> (number): the point. It must be finite. The result is accurate for -1 to 1.
-
 Result: a number. The value of the series at C<x>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $v = eval_series( [ 1.5, 2, 0.5 ], 0.5 ); printf "%.6f\n", $v;
@@ -268,9 +254,7 @@ Tells you the value of a series at one point of your own interval. Use it when y
     my $value = eval_series_on($interval, \@coeffs, $t);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<t> (number): the point, in the units of the interval. It must be finite. The result is accurate from C<a> to C<b>.
-
 Result: a number. The value of the series at C<t>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<t> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $v = eval_series_on( [ 0, 2 ], [ 1.5, 2, 0.5 ], 1.5 ); printf "%.6f\n", $v;
@@ -286,9 +270,7 @@ Gives you the fixed weights for n second-kind points. Use them to read a curve b
     barycentric_weights_second(\@out);
 
 C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097.
-
 Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each point.
-
 Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>.
 
     my @out = (0) x 3; barycentric_weights_second( \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -304,9 +286,7 @@ Gives you the fixed weights for n first-kind points. Use them to read a curve be
     barycentric_weights_first(\@out);
 
 C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097.
-
 Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each point.
-
 Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>.
 
     my @out = (0) x 3; barycentric_weights_first( \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -322,9 +302,7 @@ Tells you the value of a curve between its samples, with no series. Use it when 
     my $value = barycentric_eval(\@values, $x);
 
 C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read. It must be finite. The result is accurate for -1 to 1.
-
 Result: a number. The value at C<x>. If C<x> is one of the points, you get that exact reading.
-
 Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $v = barycentric_eval( [ 1, 2, 4 ], 0.5 ); printf "%.6f\n", $v;
@@ -340,9 +318,7 @@ Tells you the value of a curve between its samples, with no series. Use it when 
     my $value = barycentric_eval_first(\@values, $x);
 
 C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read. It must be finite. The result is accurate for -1 to 1.
-
 Result: a number. The value at C<x>. If C<x> is one of the points, you get that exact reading.
-
 Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $v = barycentric_eval_first( [ 1, 2, 4 ], 0.5 ); printf "%.6f\n", $v;
@@ -358,9 +334,7 @@ Tells you the slope of a curve at one point, from readings at the second-kind po
     my $value = barycentric_derivative(\@values, $x);
 
 C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read, on the unit interval. It must be finite.
-
 Result: a number. The slope at C<x>, for each unit step of the unit coordinate.
-
 Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $v = barycentric_derivative( [ 1, 2, 4 ], 0.5 ); printf "%.6f\n", $v;
@@ -376,9 +350,7 @@ Tells you the slope of a curve at one point, from readings at the first-kind poi
     my $value = barycentric_derivative_first(\@values, $x);
 
 C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 4097. Each must be finite. C<x> (number): the point to read, on the unit interval. It must be finite.
-
 Result: a number. The slope at C<x>, for each unit step of the unit coordinate.
-
 Errors: C<values> is empty or longer than 4097, a value is not finite, or C<x> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $v = barycentric_derivative_first( [ 1, 2, 4 ], 0.5 ); printf "%.6f\n", $v;
@@ -394,9 +366,7 @@ Builds a series from a function that you can call. Use it when you know how many
     from_fn($f, $interval, \@coeffs, \@work);
 
 C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms. Allowed: 1 to 4097. C<work> (array reference of numbers): a work slice with length at least n.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The n coefficients of the series, in C<coeffs>.
-
 Errors: C<coeffs> is empty or longer than 4097, C<work> is shorter than n, or C<f> returns a number that is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>.
 
     my @coeffs = (0) x 3; my @work   = (0) x 3; from_fn( sub { return $_[0] * $_[0] }, [ 0, 2 ], \@coeffs, \@work ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
@@ -412,9 +382,7 @@ Builds a series from a function, and picks the number of terms for you. Use it w
     my $count = from_fn_adaptive($f, $interval, $tol, \@coeffs, \@work);
 
 C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<tol> (number): the error that you accept, a number above 0 and below 1. C<coeffs> (array reference of numbers): an empty list to fill. Its length must be at least 33. C<work> (array reference of numbers): a work slice. It must hold the largest size that fits in C<coeffs>. The sizes are 17, 33, 65, and so on, up to 4097.
-
 Result: an integer. The number of terms that it kept. The coefficients are in the start of C<coeffs>.
-
 Errors: C<tol> is not finite or not between 0 and 1, C<coeffs> or C<work> is too short, C<f> returns a number that is not finite, or no size is enough for the tolerance. Classes: C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>.
 
     my @coeffs = (0) x 33; my @work   = (0) x 33; my $n = from_fn_adaptive( sub { return $_[0] * $_[0] }, [ 0, 2 ], 1e-9, \@coeffs, \@work ); printf "%d [%s]\n", $n, join ' ', map { sprintf '%.6f', $_ } @coeffs[ 0 .. $n - 1 ];
@@ -430,9 +398,7 @@ Gives you the series of the slope of a curve. Use it when you want to know how f
     derivative($interval, \@coeffs, \@out);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the slope series, in C<out>. The last one is zero.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @out = (0) x 3; derivative( [ 0, 2 ], [ 1.5, 2, 0.5 ], \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -448,9 +414,7 @@ Gives you the series of the area under a curve, counted from the left end. Use i
     integral($interval, \@coeffs, \@out);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. Its length must be one more than the length of C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the area series, in C<out>. The area at the left end is zero.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @out = (0) x 4; integral( [ 0, 2 ], [ 1.5, 2, 0.5 ], \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -466,9 +430,7 @@ Tells you the total area under a curve from its left end to its right end. Use i
     my $value = definite_integral($interval, \@coeffs);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite.
-
 Result: a number. The area, in the units of the curve times the units of the interval.
-
 Errors: C<coeffs> is empty or longer than 4097, or a coefficient is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $area = definite_integral( [ 0, 2 ], [ 1.5, 2, 0.5 ] ); printf "%.6f\n", $area;
@@ -484,9 +446,7 @@ Tells you the slope of a series at one point of your interval. Use it when you w
     my $value = derivative_at($interval, \@coeffs, $t);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<t> (number): the point, in the units of the interval. It must be finite.
-
 Result: a number. The slope at C<t>, in the units of the curve per unit of the interval.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<t> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $slope = derivative_at( [ 0, 2 ], [ 1.5, 2, 0.5 ], 1.5 ); printf "%.6f\n", $slope;
@@ -502,9 +462,7 @@ Gives you the series of the m-th slope of a curve. Use it when you want the slop
     derivative_n($interval, \@coeffs, $m, \@out);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<m> (integer): how many times to take the slope. It must not be negative. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the m-th slope series, in C<out>. If C<m> is not below the length of C<coeffs>, all of them are zero.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, C<m> is negative, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @out = (0) x 3; derivative_n( [ 0, 2 ], [ 1.5, 2, 0.5 ], 2, \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -520,9 +478,7 @@ Tells you the area under a curve between two points that you choose. Use it when
     my $value = integral_between($interval, \@coeffs, $u, $v);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<u> (number): the start point, in the units of the interval. It must be finite. C<v> (number): the end point, in the same units. It must be finite.
-
 Result: a number. The area from C<u> to C<v>, in the units of the curve times the units of the interval. It is negative when C<v> is below C<u>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<u> or C<v> is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my $area = integral_between( [ 0, 2 ], [ 1.5, 2, 0.5 ], 0, 1 ); printf "%.6f\n", $area;
@@ -538,9 +494,7 @@ Gives you the weights of an area rule for n second-kind points. Multiply each we
     clenshaw_curtis_weights(\@out);
 
 C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097.
-
 Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each second-kind point. They have no unit.
-
 Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>.
 
     my @out = (0) x 3; clenshaw_curtis_weights( \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -556,9 +510,7 @@ Gives you the weights of an area rule for n first-kind points. Multiply each wei
     fejer_weights(\@out);
 
 C<out> (array reference of numbers): an empty list to fill. Its length n is the number of points. Allowed: 1 to 4097.
-
 Result: nothing (C<undef>): the function fills the array that you give it. n weights, one for each first-kind point. They have no unit.
-
 Errors: C<out> has length 0, or length above 4097. Classes: C<EmptySlice>, C<TooLarge>.
 
     my @out = (0) x 3; fejer_weights( \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -574,9 +526,7 @@ Adds two series. Use it when you add two curves that live on the same interval.
     series_add(\@a, \@b, \@out);
 
 C<a> (array reference of numbers): the first series. Length 1 to 4097. Each must be finite. C<b> (array reference of numbers): the second series, with the same rules. The lengths may differ. C<out> (array reference of numbers): an empty list to fill. Its length must equal the longer of the two.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The sum series, in C<out>.
-
 Errors: C<a> or C<b> is empty, longer than 4097, or holds a number that is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @out = (0) x 3; series_add( [ 1, 2 ], [ 0.5, 0.5, 0.25 ], \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -592,9 +542,7 @@ Multiplies two series. Use it when you multiply two curves that live on the same
     series_multiply(\@a, \@b, \@out);
 
 C<a> (array reference of numbers): the first series. Length 1 to 4097. Each must be finite. C<b> (array reference of numbers): the second series, with the same rules. C<out> (array reference of numbers): an empty list to fill. Its length is 1 to 4097. It must be long enough for the product, or the end of the product is lost.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The product series, in C<out>. Terms that do not fit in C<out> are dropped.
-
 Errors: C<a> or C<b> is empty, longer than 4097, or holds a number that is not finite, or C<out> has length 0 or above 4097. Classes: C<EmptySlice>, C<EmptySlice>, C<TooLarge>, C<InvalidInput>.
 
     my @out = (0) x 3; series_multiply( [ 1, 1 ], [ 1, 1 ], \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -610,9 +558,7 @@ Multiplies a series by the plain variable x. Use it to build a curve step by ste
     series_multiply_x(\@coeffs, \@out);
 
 C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. Its length must be one more than the length of C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of x times the series, in C<out>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, or C<out> has the wrong length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @out = (0) x 3; series_multiply_x( [ 1, 2 ], \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -628,9 +574,7 @@ Turns a list of powers of x into a Chebyshev series. Use it when your curve come
     series_from_monomial(\@a, \@out);
 
 C<a> (array reference of numbers): the coefficients of 1, x, x squared, and so on. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<a>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The Chebyshev coefficients, in C<out>.
-
 Errors: C<a> is empty or longer than 4097, a number is not finite, or C<out> has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>.
 
     my @out = (0) x 3; series_from_monomial( [ 1, 2, 3 ], \@out ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -646,9 +590,7 @@ Turns a Chebyshev series into a list of powers of x. Use it when you need a plai
     series_to_monomial(\@coeffs, \@out, \@work);
 
 C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<out> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times n entries, where n is the length of C<coeffs>.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of 1, x, x squared, and so on, in C<out>.
-
 Errors: C<coeffs> is empty or longer than 4097, a coefficient is not finite, C<out> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>.
 
     my @out  = (0) x 3; my @work = (0) x 6; series_to_monomial( [ 2.5, 2, 1.5 ], \@out, \@work ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
@@ -664,9 +606,7 @@ Divides one series by another. Use it when you divide two curves on the interval
     series_quotient(\@a, \@b, \@coeffs, \@work);
 
 C<a> (array reference of numbers): the top series. C<b> (array reference of numbers): the bottom series. It must not be zero anywhere on the interval. Length 1 to 4097, each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms of the answer. C<work> (array reference of numbers): a work slice with at least 2 times n entries.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the quotient, in C<coeffs>.
-
 Errors: C<a>, C<b> or C<coeffs> is empty, longer than 4097, or holds a number that is not finite, C<work> is too short, or C<b> is zero or gives a quotient that is not finite. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>.
 
     my @coeffs = (0) x 4; my @work   = (0) x 8; series_quotient( [1], [ 2, 0.5 ], \@coeffs, \@work ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
@@ -682,9 +622,7 @@ Puts one series inside another. Use it to get f of g of x.
     series_compose(\@f, \@g, \@coeffs, \@work);
 
 C<f> (array reference of numbers): the outer series. C<g> (array reference of numbers): the inner series. Its values must stay between -1 and 1. Length 1 to 4097, each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. Its length n is the number of terms of the answer. C<work> (array reference of numbers): a work slice with at least 2 times n entries.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of f of g, in C<coeffs>.
-
 Errors: C<f>, C<g> or C<coeffs> is empty, longer than 4097, or holds a number that is not finite, C<work> is too short, or C<g> leaves the range -1 to 1. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>.
 
     my @coeffs = (0) x 2; my @work   = (0) x 4; series_compose( [ 1, 1 ], [ 0.5, 0.25 ], \@coeffs, \@work ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
@@ -700,9 +638,7 @@ Finds the eigenvalues of a square table of numbers that has zeros below its firs
     hessenberg_eigenvalues(\@h, $n, \@re, \@im);
 
 C<h> (array reference of numbers): the table, as n times n numbers, row by row. The function changes it. Numbers on and above the first lower diagonal must be finite. C<n> (integer): the size, from 1 to 256. C<re> (array reference of numbers): an empty list of length n for the real parts. C<im> (array reference of numbers): an empty list of length n for the imaginary parts.
-
 Result: nothing (C<undef>): the function fills the array that you give it. The eigenvalues, as real parts in C<re> and imaginary parts in C<im>.
-
 Errors: C<n> is 0 or above 256, a list has the wrong length, a number is not finite, or the iteration does not finish in 30 times n steps. Classes: C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<NoConvergence>.
 
     my @h  = ( 2, 1, 1, 2 ); my @re = (0) x 2; my @im = (0) x 2; hessenberg_eigenvalues( \@h, 2, \@re, \@im ); printf "[%s] [%s]\n", join( ' ', map { sprintf '%.6f', $_ } @re ), join( ' ', map { sprintf '%.6f', $_ } @im );
@@ -718,9 +654,7 @@ Finds the places where a curve equals zero. Use it when you ask where a value re
     my $count = roots($interval, \@coeffs, \@out, \@work);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Each must be finite, and not all zero. The degree is the position of the last coefficient that is not tiny. It must be at most 256. C<out> (array reference of numbers): an empty list to fill. It must hold at least d entries, where d is the degree. C<work> (array reference of numbers): a work slice with at least d times d plus 2 times d entries.
-
 Result: an integer. The number of real roots found. The roots are in the start of C<out>, in rising order, in the units of the interval.
-
 Errors: C<coeffs> has a number that is not finite, is empty, is longer than 4097, or is all zero. It also fails when the degree is above 256, C<out> or C<work> is too short, or the eigenvalue step does not finish. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>.
 
     my @out  = (0); my @work = (0) x 3; my $n = roots( [ -1, 1 ], [ 0.25, 1 ], \@out, \@work ); printf "%d [%s]\n", $n, join ' ', map { sprintf '%.6f', $_ } @out[ 0 .. $n - 1 ];
@@ -736,9 +670,7 @@ Finds the lowest and the highest value of a curve on its interval. Use it when y
     my $extrema = series_extrema($interval, \@coeffs, \@work);
 
 C<interval> (array reference C<[a, b]>): the range of the series. C<coeffs> (array reference of numbers): the series. Each must be finite. The degree must be at most 256. C<work> (array reference of numbers): a work slice with at least n plus d times d plus 2 times d entries, where n is the length of C<coeffs> and d is the degree.
-
 Result: an array reference with 4 numbers. Four numbers: the place of the lowest value, the lowest value, the place of the highest value, and the highest value. When values tie, the smallest place wins.
-
 Errors: C<coeffs> has a number that is not finite, is empty, or is longer than 4097. It also fails when the degree is above 256, C<work> is too short, or the eigenvalue step does not finish. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>.
 
     my @work = (0) x 12; my $ext = series_extrema( [ 0, 2 ], [ 1.5, 0, 0.5 ], \@work ); printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @{$ext};

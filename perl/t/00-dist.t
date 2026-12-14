@@ -13,7 +13,8 @@ find(
     {   no_chdir => 1,
         wanted   => sub {
             return if !-f $_;
-            return if $_ =~ m{/(?:META\.(?:yml|json)|MYMETA\..*)$}x;
+            return if $_ =~ m{/(?:META\.(?:yml|json)|MYMETA\..*|Makefile|pm_to_blib)$}x;
+            return if $_ =~ m{/blib/}x;
             ( my $rel = $_ ) =~ s{^\Q$root\E/}{}x;
             $on_disk{$rel} = 1;
         },
@@ -24,7 +25,8 @@ find(
 open my $fh, '<', "$root/MANIFEST" or croak "MANIFEST: $!";
 chomp( my @lines = <$fh> );
 close $fh or croak "MANIFEST: $!";
-my %listed = map { ( $_ => 1 ) } grep {/\S/x} @lines;
+my %listed = map { ( ( split /\s/x, $_ )[0] => 1 ) } grep {/\S/x} @lines;
+delete @listed{qw(META.yml META.json)};
 
 is( [ grep { !$listed{$_} } sort keys %on_disk ],  [], 'every file is in MANIFEST' );
 is( [ grep { !-e "$root/$_" } sort keys %listed ], [], 'every MANIFEST line exists' );

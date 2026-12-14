@@ -341,6 +341,16 @@ mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball test outside the repository"
+cpan_src=$(mktemp -d)
+cpan_out=$(mktemp -d)
+cp -R perl/. "$cpan_src/"
+cpan_lib="$PWD/target/release/libricemath_cheb_capi.so"
+(cd "$cpan_src" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.1.tar.gz" -C "$cpan_out"
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.1" && perl Makefile.PL && RICEMATH_CHEB_LIB="$cpan_lib" make test)
+(cd "$cpan_src" && make distmeta >/dev/null && grep -q '"meta-spec"' META.json)
+
 step "Python: maturin wheel build, install and replay through the pyo3 module"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 {

@@ -20,7 +20,7 @@ function test_docs(text)
         assert(k <= numel(actual) && k <= numel(expected), 'output line %d is missing', k);
         assert(strcmp(actual{k}, expected{k}), 'output line %d differs', k);
     end
-    pairs = regexp(text, '```matlab\n([\s\S]*?)```\s*```text\n([\s\S]*?)```', 'tokens');
+    pairs = regexp(text, '```matlab\n([^`]*)```\s*```text\n([^`]*)```', 'tokens');
     assert(numel(pairs) >= 30, 'too few example pairs in the document');
     for k = 1:numel(pairs)
         actual = evalc(pairs{k}{1});

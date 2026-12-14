@@ -56,7 +56,7 @@ await test("Given the Excel page, when each example runs through the add-in code
   assert.ok(path, "RICEMATH_CHEB_WASM must name the wasm module");
   setEngine(await load(await readFile(path)));
   const page = await readFile(new URL("../../docs/excel.md", import.meta.url), "utf8");
-  const pairs = [...page.matchAll(/```excel\n([\s\S]*?)\n```\s*```text\n([\s\S]*?)\n```/g)];
+  const pairs = [...page.matchAll(/```excel\n([^`]*)\n```\s*```text\n([^`]*)\n```/g)];
   assert.ok(pairs.length >= 30, "too few examples on the page");
   for (const pair of pairs) {
     assert.equal(run(pair[1] ?? ""), pair[2], pair[1]);

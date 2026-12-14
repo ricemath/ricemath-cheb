@@ -16,15 +16,16 @@ const readme = readFileSync(join(js, "README.md"), "utf8");
 const lines = readme.split("\n");
 
 const SECTIONS = [
-  "# @ricemath/cheb",
+  "# @ricemath/cheb, for JavaScript and TypeScript",
   "## Install",
-  "## Example (Node)",
-  "## Example (browser)",
+  "## Quick start",
   "## Functions",
   "## Errors",
-  "## Numbers and accuracy",
-  "## Documentation",
-  "## Licence",
+  "## Number types",
+  "## Accuracy",
+  "## Release notes",
+  "## Help",
+  "## Technical notes",
 ];
 
 /** Headings outside code blocks. */
@@ -39,14 +40,15 @@ function headings() {
 }
 
 test("README sections are in the order of the row", () => {
-  assert.deepEqual(headings(), SECTIONS);
+  const found = headings().filter((h) => h.startsWith("# ") || h.startsWith("## "));
+  assert.deepEqual(found, SECTIONS);
 });
 
 test("every link of the README starts with https://", () => {
   const bad = [];
   lines.forEach((line, i) => {
     for (const m of line.matchAll(/\]\(([^)]*)\)/g)) {
-      if (!m[1].startsWith("https://")) bad.push(`line ${i + 1}: ${m[1]}`);
+      if (!m[1].startsWith("https://") && !m[1].startsWith("#")) bad.push(`line ${i + 1}: ${m[1]}`);
     }
     for (const m of line.matchAll(/<(\w+:\/\/[^>]*)>/g)) {
       if (!m[1].startsWith("https://")) bad.push(`line ${i + 1}: ${m[1]}`);
@@ -63,24 +65,25 @@ test("no line of the README names ricemath-cheb-rust", () => {
   assert.deepEqual(bad, [], "these README lines name ricemath-cheb-rust");
 });
 
-test("the first Node example runs and prints the output of its comments", () => {
-  const start = lines.indexOf("## Example (Node)");
-  assert(start >= 0);
-  const open = lines.findIndex((l, i) => i > start && l.startsWith("```js"));
-  assert(open > start);
-  const close = lines.findIndex((l, i) => i > open && l.startsWith("```"));
-  assert(close > open);
-  const code = lines.slice(open + 1, close);
-  // The expected output is the text after "// " on each console.log line, in order.
-  const expected = code
-    .filter((l) => l.startsWith("console.log("))
-    .map((l) => {
-      const m = l.match(/\);\s*\/\/ (.*)$/);
-      assert(m, `console.log line has no output comment: ${l}`);
-      return m[1];
-    });
-  assert(expected.length >= 2);
+/** Every js block that a text block follows: [code, expected output]. */
+function examples() {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] !== "```js") continue;
+    const close = lines.indexOf("```", i + 1);
+    let j = close + 1;
+    while (lines[j] === "") j++;
+    if (lines[j] !== "```text") continue;
+    const end = lines.indexOf("```", j + 1);
+    out.push([lines.slice(i + 1, close).join("\n"), lines.slice(j + 1, end).join("\n")]);
+    i = end;
+  }
+  return out;
+}
 
+test("each example runs and prints the text block after it", () => {
+  const blocks = examples();
+  assert(blocks.length >= 36, `found ${blocks.length} examples`);
   const candidates = [
     process.env.RICEMATH_CHEB_WASM,
     join(root, "target/wasm/ricemath_cheb_wasm.wasm"),
@@ -88,19 +91,28 @@ test("the first Node example runs and prints the output of its comments", () => 
   ].filter(Boolean);
   const wasm = candidates.find((p) => existsSync(p));
   assert(wasm, "no built module: build the WebAssembly module first");
-
-  // A copy of the package files in a temporary folder, so the example runs as an installed package would.
+  // A copy of the package files in a temporary folder, so the examples run as an installed package would.
   const dir = mkdtempSync(join(tmpdir(), "ricemath-cheb-readme-"));
   try {
     for (const name of ["cheb.js", "package.json"]) copyFileSync(join(js, name), join(dir, name));
     copyFileSync(wasm, join(dir, "cheb.wasm"));
-    writeFileSync(
-      join(dir, "example.mjs"),
-      code.join("\n").replace('from "@ricemath/cheb"', 'from "./cheb.js"') + "\n",
-    );
-    const out = execFileSync(process.execPath, [join(dir, "example.mjs")], { encoding: "utf8" });
-    assert.deepEqual(out.trimEnd().split("\n"), expected);
+    const prelude = 'import { load, ChebError } from "./cheb.js";\nconst cheb = await load();\n';
+    blocks.forEach(([code, expected], k) => {
+      const source = code.includes("import ")
+        ? code.replace('from "@ricemath/cheb"', 'from "./cheb.js"')
+        : prelude + code;
+      writeFileSync(join(dir, `example${k}.mjs`), source + "\n");
+      const out = execFileSync(process.execPath, [join(dir, `example${k}.mjs`)], { encoding: "utf8" });
+      assert.equal(out.trimEnd(), expected, `example ${k}: ${code.split("\n")[0]}`);
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("each function of the type file has its own section", () => {
+  const dts = readFileSync(join(js, "cheb.d.ts"), "utf8");
+  const names = [...dts.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call" && n !== "testFunction" && n !== "constructor");
+  const missing = names.filter((n) => !readme.includes(`### \`${n}\``));
+  assert.deepEqual(missing, []);
 });

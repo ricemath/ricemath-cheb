@@ -85,7 +85,8 @@ fn each_routine_of_the_header_has_its_own_section() {
     for line in header.lines() {
         let Some(rest) = line.strip_prefix("int32_t rm_cheb_") else { continue };
         let name: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
-        if name.ends_with("_f32") {
+        // `error_kind` decodes a code; the Errors section describes it.
+        if name.ends_with("_f32") || name == "error_kind" {
             continue;
         }
         if !page.contains(&format!("### `{name}`")) {

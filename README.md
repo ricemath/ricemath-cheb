@@ -28,6 +28,8 @@ Or add this line to `Cargo.toml`:
 ricemath-cheb = "0.1"
 ```
 
+For Perl, run `cpanm Math::RiceMath::Cheb`. See [docs/perl.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md) for the Perl install steps.
+
 For `no_std`, use `ricemath-cheb = { version = "0.1", default-features = false }`.
 
 Supported versions and platforms:

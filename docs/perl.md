@@ -8,7 +8,23 @@ The Perl module `Math::RiceMath::Cheb` has all 34 routines of the Rust crate `ri
 
 ## Install
 
-The module is not on CPAN. Build the C library and run the example from a checkout:
+Install the module from CPAN:
+
+```sh
+cpanm Math::RiceMath::Cheb
+```
+
+The module is on [MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Cheb).
+
+The module needs the C library `libricemath_cheb_capi`. Download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
+
+- Set `RICEMATH_CHEB_LIB` to the full path of the library file.
+- Or install the library in a system directory, so the loader finds it.
+
+- Versions: Perl 5.20 or later and FFI::Platypus 2.00 or later.
+- Platforms: Linux and macOS.
+
+**Build from a checkout.** Use this path to build the C library yourself. It needs a Rust toolchain:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-cheb
@@ -17,8 +33,7 @@ cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 perl -Iperl/lib perl/examples/example.pl
 ```
 
-- Versions: Perl 5.20 or later, FFI::Platypus 2.00 or later, and a Rust toolchain to build the C library.
-- Platforms: Linux and macOS. The loader reads `target/release/libricemath_cheb_capi.so` on Linux and `target/release/libricemath_cheb_capi.dylib` on macOS.
+- The loader reads `target/release/libricemath_cheb_capi.so` on Linux and `target/release/libricemath_cheb_capi.dylib` on macOS.
 - To use another library file, set `RICEMATH_CHEB_LIB` to its full path.
 - Add `-Iperl/lib` to your `perl` command, or add `perl/lib` to `PERL5LIB`.
 - Import line: `use Math::RiceMath::Cheb qw(eval_series);`. No function is exported by default.

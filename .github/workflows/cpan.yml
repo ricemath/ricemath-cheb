@@ -1,0 +1,89 @@
+name: cpan
+
+# It builds the C library, tests the unpacked CPAN tarball of Math::RiceMath::Cheb and uploads it to CPAN.
+# A manual run (workflow_dispatch) tests only. It never uploads.
+# A tag push of v* or perl-v* tests the tarball, then uploads it in the GitHub environment cpan.
+# The upload skips a version that MetaCPAN already has.
+on:
+  push:
+    tags: ["v*", "perl-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: build and test the CPAN tarball
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the C library
+        run: cargo build --locked --release -p ricemath-cheb-capi
+      - name: Install the Perl modules for the build and the test
+        run: cpanm --notest FFI::Platypus Test2::V0
+      - name: Build the tarball
+        working-directory: perl
+        run: perl Makefile.PL && make distcheck && make dist
+      - name: Unpack the tarball outside the repository and test it
+        env:
+          RICEMATH_CHEB_LIB: ${{ github.workspace }}/target/release/libricemath_cheb_capi.so
+        run: |
+          WORK=$(mktemp -d)
+          tar -xzf perl/Math-RiceMath-Cheb-*.tar.gz -C "$WORK"
+          cd "$WORK"/Math-RiceMath-Cheb-*
+          perl Makefile.PL && make test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpan-tarball
+          path: perl/Math-RiceMath-Cheb-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    name: upload to CPAN
+    needs: test
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
+    runs-on: ubuntu-24.04
+    environment: cpan
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cpan-tarball
+          path: dist
+      - name: The tag must equal the version of the tarball
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VER="${TAG#perl-}"
+          VER="${VER#v}"
+          set -- dist/Math-RiceMath-Cheb-*.tar.gz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one Math-RiceMath-Cheb tarball in dist" >&2
+            exit 1
+          fi
+          TARVER=$(basename "$1" .tar.gz)
+          TARVER="${TARVER#Math-RiceMath-Cheb-}"
+          TARVER="${TARVER#v}"
+          if [ "$VER" != "$TARVER" ]; then
+            echo "tag $TAG does not match the tarball version $TARVER" >&2
+            exit 1
+          fi
+          echo "VERSION=$TARVER" >> "$GITHUB_ENV"
+      - name: Check MetaCPAN for this version
+        id: metacpan
+        run: |
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://fastapi.metacpan.org/v1/release/Math-RiceMath-Cheb-$VERSION")
+          case "$CODE" in
+            200) echo "Math-RiceMath-Cheb-$VERSION is on MetaCPAN. Nothing to upload."; echo "skip=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "skip=false" >> "$GITHUB_OUTPUT" ;;
+            *) echo "MetaCPAN answered HTTP $CODE" >&2; exit 1 ;;
+          esac
+      - name: Install CPAN::Uploader
+        if: steps.metacpan.outputs.skip == 'false'
+        run: cpanm --notest CPAN::Uploader
+      - name: Upload to CPAN
+        if: steps.metacpan.outputs.skip == 'false'
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Cheb-*.tar.gz

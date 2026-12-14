@@ -1,6 +1,7 @@
 with Ada.Strings.Bounded;
 
---  The public constants, types and errors of the crate (src/error.rs, src/lib.rs).
+--  The public constants, types and errors of the crate
+--  (src/error.rs, src/lib.rs).
 --  SPARK_Mode is Off: bounded strings and float arithmetic are not provable.
 package Ricemath_Cheb
   with SPARK_Mode => Off

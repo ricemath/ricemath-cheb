@@ -14,20 +14,27 @@ fn examples(page: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < lines.len() {
-        if lines[i] == "```c" {
-            let close = (i + 1..lines.len())
-                .find(|&k| lines[k] == "```")
-                .expect("close");
+        if lines.get(i) == Some(&"```c") {
+            let body: Vec<&str> = lines
+                .iter()
+                .skip(i + 1)
+                .take_while(|l| **l != "```")
+                .copied()
+                .collect();
+            let close = i + 1 + body.len();
             let mut j = close + 1;
-            while j < lines.len() && lines[j].is_empty() {
+            while lines.get(j).is_some_and(|l| l.is_empty()) {
                 j += 1;
             }
-            if j < lines.len() && lines[j] == "```text" {
-                let end = (j + 1..lines.len())
-                    .find(|&k| lines[k] == "```")
-                    .expect("close");
-                out.push((lines[i + 1..close].join("\n"), lines[j + 1..end].join("\n")));
-                i = end;
+            if lines.get(j) == Some(&"```text") {
+                let text: Vec<&str> = lines
+                    .iter()
+                    .skip(j + 1)
+                    .take_while(|l| **l != "```")
+                    .copied()
+                    .collect();
+                i = j + 1 + text.len();
+                out.push((body.join("\n"), text.join("\n")));
             }
         }
         i += 1;

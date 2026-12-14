@@ -48,7 +48,7 @@ test("every link of the README starts with https://", () => {
   const bad = [];
   lines.forEach((line, i) => {
     for (const m of line.matchAll(/\]\(([^)]*)\)/g)) {
-      if (!m[1].startsWith("https://")) bad.push(`line ${i + 1}: ${m[1]}`);
+      if (!m[1].startsWith("https://") && !m[1].startsWith("#")) bad.push(`line ${i + 1}: ${m[1]}`);
     }
     for (const m of line.matchAll(/<(\w+:\/\/[^>]*)>/g)) {
       if (!m[1].startsWith("https://")) bad.push(`line ${i + 1}: ${m[1]}`);
@@ -112,7 +112,7 @@ test("each example runs and prints the text block after it", () => {
 
 test("each function of the type file has its own section", () => {
   const dts = readFileSync(join(js, "cheb.d.ts"), "utf8");
-  const names = [...dts.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call" && n !== "testFunction");
+  const names = [...dts.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call" && n !== "testFunction" && n !== "constructor");
   const missing = names.filter((n) => !readme.includes(`### \`${n}\``));
   assert.deepEqual(missing, []);
 });

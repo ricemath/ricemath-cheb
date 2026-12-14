@@ -51,19 +51,19 @@ sub library_names {
     my ($os) = @_;
     $os //= $^O;
     return (qw(ricemath_cheb_capi.dll libricemath_cheb_capi.dll)) if $os eq q{MSWin32};
-    return (q{libricemath_cheb_capi.dylib}) if $os eq q{darwin};
+    return (q{libricemath_cheb_capi.dylib})                       if $os eq q{darwin};
     return (q{libricemath_cheb_capi.so});
 }
 
 sub search_dirs {
     my ($os) = @_;
     $os //= $^O;
-    my $sep = $os eq q{MSWin32} ? q{;} : q{:};
+    my $sep  = $os eq q{MSWin32} ? q{;} : q{:};
     my @dirs = map { split /\Q$sep\E/x, $_ }
         grep { defined && length } @ENV{qw(LD_LIBRARY_PATH DYLD_LIBRARY_PATH)};
     push @dirs, split /\Q$sep\E/x, $ENV{PATH} // q{} if $os eq q{MSWin32};
     push @dirs, qw(/usr/local/lib /usr/lib /opt/homebrew/lib);
-    return grep { length } @dirs;
+    return grep {length} @dirs;
 }
 
 sub first_in {
@@ -78,13 +78,13 @@ sub first_in {
 }
 
 sub find_library {
-    my ($os) = @_;
+    my ($os)  = @_;
     my @names = library_names($os);
     my $env   = $ENV{RICEMATH_CHEB_LIB};
     if ( defined $env && length $env ) {
         return $env if -f $env;
         Math::RiceMath::Cheb::Error::LibraryNotFound->throw(
-                  message => "C library missing: RICEMATH_CHEB_LIB=$env does not exist; "
+            message => "C library missing: RICEMATH_CHEB_LIB=$env does not exist; "
                 . "expected $names[0]; prebuilt archives: $releases" );
     }
     my $found;
@@ -92,9 +92,11 @@ sub find_library {
         require Alien::RiceMath;
         [ Alien::RiceMath->dynamic_libs ];
     };
-    if ( $alien && ( $found = ( grep { -f } @{$alien} )[0] ) ) { return $found; }
-    $found = first_in( [ map { File::Spec->catdir( $_, q{auto/share/dist/Math-RiceMath-Cheb} ) } @INC ],
-        \@names );
+    if ( $alien && ( $found = ( grep {-f} @{$alien} )[0] ) ) {
+        return $found;
+    }
+    $found = first_in(
+        [ map { File::Spec->catdir( $_, q{auto/share/dist/Math-RiceMath-Cheb} ) } @INC ], \@names );
     return $found if $found;
     my $checked = eval {
         require FFI::CheckLib;
@@ -105,10 +107,10 @@ sub find_library {
     return $found if $found;
     my $root = File::Spec->rel2abs(
         dirname( dirname( dirname( dirname( dirname( dirname(__FILE__) ) ) ) ) ) );
-    $found = first_in( [ "$root/target/release" ], \@names );
+    $found = first_in( ["$root/target/release"], \@names );
     return $found if $found;
     Math::RiceMath::Cheb::Error::LibraryNotFound->throw(
-              message => "C library missing: set RICEMATH_CHEB_LIB to the path of $names[0]; "
+        message => "C library missing: set RICEMATH_CHEB_LIB to the path of $names[0]; "
             . "prebuilt archives: $releases" );
     return;
 }

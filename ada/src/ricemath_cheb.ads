@@ -65,7 +65,7 @@ is
 
    function Name (S : String) return Names.Bounded_String
    is (Names.To_Bounded_String (S))
-     with SPARK_Mode => Off;
+   with SPARK_Mode => Off;
    --  Bounded string conversion does not use SPARK.
 
    --  The decimal text of V, with no leading space.
@@ -73,16 +73,14 @@ is
 
    --  The text of the Rust Display of the error ("" for Ok).
    function Display (E : Error) return String
-     with SPARK_Mode => Off;
+   with SPARK_Mode => Off;
    --  Bounded string conversion does not use SPARK.
 
    --  The interval [A, B] of src/interval.rs, generic over the float type.
    generic
       type Real is digits <>;
-   --  Float arithmetic does not use SPARK.
-   package Interval
-     with SPARK_Mode => Off
-   is
+      --  Float arithmetic does not use SPARK.
+   package Interval with SPARK_Mode => Off is
       type Interval_Type is record
          A : Real;
          B : Real;

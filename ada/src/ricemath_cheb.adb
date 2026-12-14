@@ -8,9 +8,7 @@ is
    end Image;
 
    --  Bounded string conversion does not use SPARK.
-   function Display (E : Error) return String
-     with SPARK_Mode => Off
-   is
+   function Display (E : Error) return String with SPARK_Mode => Off is
    begin
       case E.Kind is
          when Ok              =>

@@ -349,7 +349,7 @@ cpan_lib="$PWD/target/release/libricemath_cheb_capi.so"
 (cd "$cpan_src" && perl Makefile.PL && make distcheck && make dist)
 tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.1.tar.gz" -C "$cpan_out"
 (cd "$cpan_out/Math-RiceMath-Cheb-v0.1.1" && perl Makefile.PL && RICEMATH_CHEB_LIB="$cpan_lib" make test)
-(cd "$cpan_src" && make distmeta >/dev/null && grep -q '"meta-spec"' META.json)
+(cd "$cpan_src" && make metafile >/dev/null && grep -q '"version" : *"*2"*' META.json && grep -q '"bugtracker"' META.json && grep -q '"author"' META.json && grep -q 'github.com/ricemath/ricemath-cheb.git' META.json)
 
 step "Python: maturin wheel build, install and replay through the pyo3 module"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"

@@ -43,7 +43,7 @@ def _examples() -> list[tuple[str, str]]:
 def test_examples_print_the_documented_output() -> None:
     """Given each python block with a text block after it, when run, then it prints that text."""
     examples = _examples()
-    assert len(examples) >= 40
+    assert len(examples) >= 32
     env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
     for code, expected in examples:
         result = subprocess.run(

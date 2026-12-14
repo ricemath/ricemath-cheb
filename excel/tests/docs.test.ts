@@ -31,6 +31,7 @@ function parseArgument(text: string): number | Cells {
   return rows.map((row: string): number[] => row.split(",").map(Number));
 }
 function show(value: number): string {
+  if (Object.is(value, -0)) return "-0";
   return String(Number(value.toPrecision(12)));
 }
 function render(value: number | Cells): string {

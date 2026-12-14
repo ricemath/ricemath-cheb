@@ -143,7 +143,7 @@ int32_t rm_cheb_chebyshev_points_first(
 | `out` | `rm_cheb_slice_mut` | function value | receives the points | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds `len` points in the range -1 to 1.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds `len` points in the range -1 to 1.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -183,7 +183,7 @@ int32_t rm_cheb_chebyshev_points_second(
 | `out` | `rm_cheb_slice_mut` | function value | receives the points | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds `len` points in the range -1 to 1.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds `len` points in the range -1 to 1.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -225,7 +225,7 @@ int32_t rm_cheb_values_to_coeffs(
 | `coeffs` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. The output list holds the result.
+- **Result:** the function returns an `int32_t` status. 0 means success. The output list holds the result.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -269,7 +269,7 @@ int32_t rm_cheb_coeffs_to_values(
 | `values` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. The output list holds the result.
+- **Result:** the function returns an `int32_t` status. 0 means success. The output list holds the result.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -313,7 +313,7 @@ int32_t rm_cheb_values_first_to_coeffs(
 | `coeffs` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. The output list holds the result.
+- **Result:** the function returns an `int32_t` status. 0 means success. The output list holds the result.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -357,7 +357,7 @@ int32_t rm_cheb_coeffs_to_values_first(
 | `values` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. The output list holds the result.
+- **Result:** the function returns an `int32_t` status. 0 means success. The output list holds the result.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -403,7 +403,7 @@ int32_t rm_cheb_eval_series(
 | `out` | `double *` | function value | receives the value | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the value on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the value on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -451,7 +451,7 @@ int32_t rm_cheb_eval_series_on(
 | `out` | `double *` | function value | receives the value | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the value on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the value on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -494,7 +494,7 @@ int32_t rm_cheb_barycentric_weights_first(
 | `out` | `rm_cheb_slice_mut` | function value | receives the weights | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds `len` weights.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds `len` weights.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -534,7 +534,7 @@ int32_t rm_cheb_barycentric_weights_second(
 | `out` | `rm_cheb_slice_mut` | function value | receives the weights | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds `len` weights.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds `len` weights.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -578,7 +578,7 @@ int32_t rm_cheb_barycentric_eval(
 | `out` | `double *` | function value | receives the value | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the value on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the value on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -624,7 +624,7 @@ int32_t rm_cheb_barycentric_eval_first(
 | `out` | `double *` | function value | receives the value | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the value on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the value on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -674,7 +674,7 @@ int32_t rm_cheb_from_fn(
 | `work` | `rm_cheb_slice_mut` | none | spare list for the function; its contents after the call are not defined | `len` at least that of `coeffs` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `coeffs` holds `len` series numbers.
+- **Result:** the function returns an `int32_t` status. 0 means success. `coeffs` holds `len` series numbers.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -744,7 +744,7 @@ int32_t rm_cheb_from_fn_adaptive(
 | `len` | `size_t *` | count | receives the number of series numbers kept | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. The first `*len` numbers of `coeffs` are the result.
+- **Result:** the function returns an `int32_t` status. 0 means success. The first `*len` numbers of `coeffs` are the result.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -808,7 +808,7 @@ int32_t rm_cheb_derivative(
 | `out` | `rm_cheb_slice_mut` | function value | receives the series of the slope | `len` equals that of `coeffs` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the new series.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the new series.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -855,7 +855,7 @@ int32_t rm_cheb_integral(
 | `out` | `rm_cheb_slice_mut` | function value | receives the running-area series | `len` equals that of `coeffs` plus 1 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the new series.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the new series.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -902,7 +902,7 @@ int32_t rm_cheb_definite_integral(
 | `out` | `double *` | function value times your variable | receives the area | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the area on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the area on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -949,7 +949,7 @@ int32_t rm_cheb_series_add(
 | `out` | `rm_cheb_slice_mut` | function value | receives the sum | `len` equals the longer input `len` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the sum.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the sum.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -996,7 +996,7 @@ int32_t rm_cheb_series_multiply(
 | `out` | `rm_cheb_slice_mut` | function value | receives the product, cut to `out.len` | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the product.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the product.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1041,7 +1041,7 @@ int32_t rm_cheb_series_multiply_x(
 | `out` | `rm_cheb_slice_mut` | function value | receives the new series | `len` equals that of `coeffs` plus 1 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the new series.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the new series.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1085,7 +1085,7 @@ int32_t rm_cheb_series_from_monomial(
 | `out` | `rm_cheb_slice_mut` | function value | receives the series numbers | `len` equals that of `a` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the series.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the series.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1131,7 +1131,7 @@ int32_t rm_cheb_series_to_monomial(
 | `work` | `rm_cheb_slice_mut` | none | spare list for the function; its contents after the call are not defined | `len` at least 2 times that of `coeffs` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the polynomial numbers.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the polynomial numbers.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1180,7 +1180,7 @@ int32_t rm_cheb_derivative_at(
 | `out` | `double *` | function value per your variable | receives the slope | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the slope on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the slope on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1229,7 +1229,7 @@ int32_t rm_cheb_derivative_n(
 | `out` | `rm_cheb_slice_mut` | function value | receives the series | `len` equals that of `coeffs` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the series of the m-th derivative.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the series of the m-th derivative.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1280,7 +1280,7 @@ int32_t rm_cheb_integral_between(
 | `out` | `double *` | function value times your variable | receives the area | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the area on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the area on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1323,7 +1323,7 @@ int32_t rm_cheb_clenshaw_curtis_weights(
 | `out` | `rm_cheb_slice_mut` | function value | receives the weights | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds `len` weights.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds `len` weights.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1363,7 +1363,7 @@ int32_t rm_cheb_fejer_weights(
 | `out` | `rm_cheb_slice_mut` | function value | receives the weights | `len` 1 to 4097 |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds `len` weights.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds `len` weights.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1407,7 +1407,7 @@ int32_t rm_cheb_barycentric_derivative(
 | `out` | `double *` | function value per unit of the range -1 to 1 | receives the slope | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the slope on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the slope on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1453,7 +1453,7 @@ int32_t rm_cheb_barycentric_derivative_first(
 | `out` | `double *` | function value per unit of the range -1 to 1 | receives the slope | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `*out` holds the slope on success.
+- **Result:** the function returns an `int32_t` status. 0 means success. `*out` holds the slope on success.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1501,7 +1501,7 @@ int32_t rm_cheb_series_extrema(
 | `work` | `rm_cheb_slice_mut` | none | spare list for the function; its contents after the call are not defined | `len` at least `coeffs.len + d*d + 2*d`, where d is the degree after trailing zeros are removed (at most 256) |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `out` holds the 4 numbers.
+- **Result:** the function returns an `int32_t` status. 0 means success. `out` holds the 4 numbers.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1551,7 +1551,7 @@ int32_t rm_cheb_series_quotient(
 | `work` | `rm_cheb_slice_mut` | none | spare list for the function; its contents after the call are not defined | `len` at least 2 times that of `coeffs` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `coeffs` holds the series.
+- **Result:** the function returns an `int32_t` status. 0 means success. `coeffs` holds the series.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1602,7 +1602,7 @@ int32_t rm_cheb_series_compose(
 | `work` | `rm_cheb_slice_mut` | none | spare list for the function; its contents after the call are not defined | `len` at least 2 times that of `coeffs` |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `coeffs` holds the series.
+- **Result:** the function returns an `int32_t` status. 0 means success. `coeffs` holds the series.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1655,7 +1655,7 @@ int32_t rm_cheb_roots(
 | `count` | `size_t *` | count | receives the number of roots found | not null |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. The first `*count` numbers of `out` are the roots.
+- **Result:** the function returns an `int32_t` status. 0 means success. The first `*count` numbers of `out` are the roots.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.
@@ -1707,7 +1707,7 @@ int32_t rm_cheb_hessenberg_eigenvalues(
 | `im` | `rm_cheb_slice_mut` | function value | receives the imaginary parts | `len` n |
 | `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
 
-- **Result:** the function returns an `int32_t` status. 0 means success. Status. `re` and `im` hold the n eigenvalues.
+- **Result:** the function returns an `int32_t` status. 0 means success. `re` and `im` hold the n eigenvalues.
 - **Errors:** the function returns a nonzero code. The causes:
   - `empty_slice`: a list has no numbers. Give at least one number.
   - `too_large`: a list or a count is longer than 4097. Use a shorter list.

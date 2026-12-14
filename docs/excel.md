@@ -922,11 +922,11 @@ Not in this language: from_fn, from_fn_adaptive
 - **Example:**
 
 ```excel
-=CHEB.SERIES_COMPOSE({0,1}, {0,0,1}, 3)
+=CHEB.SERIES_COMPOSE({2}, {0,1}, 3)
 ```
 
 ```text
-{0;5.55111512313e-17;1}
+{2;-2.22044604925e-16;0}
 ```
 
 

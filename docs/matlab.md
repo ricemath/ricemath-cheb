@@ -578,11 +578,11 @@ disp(mat2str(ricemath.cheb.from_fn(@(t) t.^2, [-1 1], 3), 12))
 - **Example:**
 
 ```matlab
-disp(mat2str(ricemath.cheb.from_fn_adaptive(@(t) t, [-1 1], 1e-3, 33), 12))
+disp(mat2str(ricemath.cheb.from_fn_adaptive(@(t) 0*t + 1, [-1 1], 1e-3, 33), 12))
 ```
 
 ```text
-[3.12250225676e-17;1]
+1
 ```
 
 - **Method:** It doubles the number of points until the last coefficients are small, then cuts the tail.
@@ -973,11 +973,11 @@ disp(mat2str(ricemath.cheb.series_quotient([2 0 2], [2], 3), 12))
 - **Example:**
 
 ```matlab
-disp(mat2str(ricemath.cheb.series_compose([0 1], [0 0 1], 3), 12))
+disp(mat2str(ricemath.cheb.series_compose([2], [0 1], 3), 12))
 ```
 
 ```text
-[0;5.55111512313e-17;1]
+[2;-2.22044604925e-16;0]
 ```
 
 - **Method:** It works on the coefficients with the standard Chebyshev rules for this operation.

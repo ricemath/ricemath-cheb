@@ -5,9 +5,15 @@ with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
 with Ricemath_Cheb; use Ricemath_Cheb;
+with Ricemath_Cheb.Fixture;
 
 procedure Test_Main is
+   package Tsv renames Ricemath_Cheb.Fixture;
+   subtype Fixture_Table is Tsv.Table;
+
    package Float_Interval is new Ricemath_Cheb.Interval (Float);
    package Long_Interval is new Ricemath_Cheb.Interval (Long_Float);
 
@@ -110,18 +116,17 @@ procedure Test_Main is
                  "tests/fixtures/" & Base & (if V = 2 then "_f32" else "") & ".tsv";
                Want : constant Natural := (if V = 2 then C.Rows32 else C.Rows64);
             begin
-               AUnit.Assertions.Assert (Fixture.Read (Path, Tab, Msg), To_String (Msg));
+               AUnit.Assertions.Assert (Tsv.Read (Path, Tab, Msg), To_String (Msg));
                AUnit.Assertions.Assert
                  (Natural (Tab.Rows.Length) = Want and then Natural (Tab.Columns.Length) = C.Cols,
                   Path & ": wrong row count" & Natural'Image (Natural (Tab.Rows.Length)));
                AUnit.Assertions.Assert
-                 (Fixture.Col (Tab, "k") in 1 .. C.Cols or else Base = "adaptive",
+                 (Tsv.Col (Tab, "k") in 1 .. C.Cols or else Base = "adaptive",
                   Path & ": column k");
-               AUnit.Assertions.Assert (Fixture.Col (Tab, "absent") = 0, "absent column");
+               AUnit.Assertions.Assert (Tsv.Col (Tab, "absent") = 0, "absent column");
             end;
          end loop;
       end loop;
-      pragma Unreferenced (Which);
    end Test_Row_Counts;
 
    procedure Test_Reader_Edges (T : in out Fixture) is
@@ -135,38 +140,38 @@ procedure Test_Main is
    begin
       --  A bad row names the line.
       AUnit.Assertions.Assert
-        (not Fixture.Parse ("# c" & ASCII.LF & "a" & Tab_C & "b" & ASCII.LF & "1" & ASCII.LF,
+        (not Tsv.Parse ("# c" & ASCII.LF & "a" & Tab_C & "b" & ASCII.LF & "1" & ASCII.LF,
                             "t.tsv", Tab, Msg),
          "short row accepted");
       Check (To_String (Msg), "t.tsv:3: got 1 fields, want 2");
       AUnit.Assertions.Assert
-        (not Fixture.Parse ("a" & Tab_C & "b" & ASCII.LF & "1" & Tab_C & "2" & Tab_C & "3",
+        (not Tsv.Parse ("a" & Tab_C & "b" & ASCII.LF & "1" & Tab_C & "2" & Tab_C & "3",
                             "t.tsv", Tab, Msg),
          "long row accepted");
       Check (To_String (Msg), "t.tsv:2: got 3 fields, want 2");
       AUnit.Assertions.Assert
-        (not Fixture.Parse ("# only a comment" & ASCII.LF, "t.tsv", Tab, Msg), "no header");
-      AUnit.Assertions.Assert (not Fixture.Parse ("", "t.tsv", Tab, Msg), "empty text");
-      AUnit.Assertions.Assert (not Fixture.Read ("tests/fixtures/missing.tsv", Tab, Msg), "missing");
+        (not Tsv.Parse ("# only a comment" & ASCII.LF, "t.tsv", Tab, Msg), "no header");
+      AUnit.Assertions.Assert (not Tsv.Parse ("", "t.tsv", Tab, Msg), "empty text");
+      AUnit.Assertions.Assert (not Tsv.Read ("tests/fixtures/missing.tsv", Tab, Msg), "missing");
       --  Comments, CR and a final line with no newline.
       AUnit.Assertions.Assert
-        (Fixture.Parse ("# c" & ASCII.CR & ASCII.LF & "a" & Tab_C & "b" & ASCII.CR & ASCII.LF
+        (Tsv.Parse ("# c" & ASCII.CR & ASCII.LF & "a" & Tab_C & "b" & ASCII.CR & ASCII.LF
                         & "# d" & ASCII.CR & ASCII.LF & "1" & Tab_C & "2",
                         "t.tsv", Tab, Msg)
-         and then Tab.Rows.Length = 1 and then Fixture.Col (Tab, "b") = 2,
+         and then Natural (Tab.Rows.Length) = 1 and then Tsv.Col (Tab, "b") = 2,
          "comments, CR or final line");
       --  Numbers: NaN, infinities, decimals and bad text.
-      Fixture.Number ("nan", V, Ok);
+      Tsv.Number ("nan", V, Ok);
       AUnit.Assertions.Assert (Ok and then V /= V, "nan");
-      Fixture.Number ("-inf", V, Ok);
+      Tsv.Number ("-inf", V, Ok);
       AUnit.Assertions.Assert (Ok and then V < -Long_Float'Last, "-inf");
-      Fixture.Number ("inf", V, Ok);
+      Tsv.Number ("inf", V, Ok);
       AUnit.Assertions.Assert (Ok and then V > Long_Float'Last, "inf");
-      Fixture.Number ("1e-05", V, Ok);
+      Tsv.Number ("1e-05", V, Ok);
       AUnit.Assertions.Assert (Ok and then V = 1.0E-05, "1e-05");
-      Fixture.Number ("x", V, Ok);
+      Tsv.Number ("x", V, Ok);
       AUnit.Assertions.Assert (not Ok, "bad number");
-      AUnit.Assertions.Assert (Fixture.Is_Absent ("-"), "dash");
+      AUnit.Assertions.Assert (Tsv.Is_Absent ("-"), "dash");
    end Test_Reader_Edges;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -176,6 +181,8 @@ procedure Test_Main is
       Result.Add_Test (Caller.Create ("Version equals Cargo.toml", Test_Version'Access));
       Result.Add_Test (Caller.Create ("Error texts equal the Rust text", Test_Texts'Access));
       Result.Add_Test (Caller.Create ("Constants, Float and Long_Float", Test_Constants'Access));
+      Result.Add_Test (Caller.Create ("Fixture row counts equal the Go reader", Test_Row_Counts'Access));
+      Result.Add_Test (Caller.Create ("Fixture reader edges", Test_Reader_Edges'Access));
       return Result;
    end Suite;
 

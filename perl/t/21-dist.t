@@ -11,6 +11,7 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin    qw($Bin);
+
 BEGIN {
     if ( !-e "$Bin/../../.git" ) {
         Test2::V0::plan( skip_all => 'repository checkout required' );

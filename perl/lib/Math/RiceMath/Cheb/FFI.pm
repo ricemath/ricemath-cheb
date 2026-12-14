@@ -92,7 +92,10 @@ sub find_library {
     $found = first_in(
         [ map { File::Spec->catdir( $_, q{auto/share/dist/Math-RiceMath-Cheb} ) } @INC ], \@names );
     return $found if $found;
-    my $checked = eval { require FFI::CheckLib; FFI::CheckLib::find_lib( lib => q{ricemath_cheb_capi} ) };
+    my $checked = eval {
+        require FFI::CheckLib;
+        FFI::CheckLib::find_lib( lib => q{ricemath_cheb_capi} );
+    };
     return $checked if $checked && -f $checked;
     $found = first_in( [ search_dirs($os) ], \@names );
     return $found if $found;

@@ -80,6 +80,95 @@ procedure Test_Main is
          "Long_Float unit interval");
    end Test_Constants;
 
+   --  The row counts of go/cheb_test.go (TestFixtureTables): f64, then f32.
+   type Count_Case is record
+      Base   : String (1 .. 8);
+      Rows64 : Natural;
+      Rows32 : Natural;
+      Cols   : Natural;
+   end record;
+
+   Counts : constant array (1 .. 9) of Count_Case :=
+     [("adaptive", 22, 19, 12), ("algebra ", 28, 28, 8), ("calculus", 108, 108, 8),
+      ("coeffs  ", 64, 64, 14), ("eigen   ", 18, 18, 7), ("eval    ", 728, 728, 10),
+      ("interp  ", 200, 200, 9), ("points  ", 13004, 13004, 6), ("roots   ", 15, 15, 10)];
+
+   procedure Test_Row_Counts (T : in out Fixture) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Unbounded;
+      Tab   : Fixture_Table;
+      Msg   : Unbounded_String;
+   begin
+      for C of Counts loop
+         for V in 1 .. 2 loop
+            declare
+               Base : constant String :=
+                 (if C.Base (C.Base'Last) = ' ' then
+                    C.Base (1 .. Ada.Strings.Fixed.Index (C.Base, " ") - 1)
+                  else C.Base);
+               Path : constant String :=
+                 "tests/fixtures/" & Base & (if V = 2 then "_f32" else "") & ".tsv";
+               Want : constant Natural := (if V = 2 then C.Rows32 else C.Rows64);
+            begin
+               AUnit.Assertions.Assert (Fixture.Read (Path, Tab, Msg), To_String (Msg));
+               AUnit.Assertions.Assert
+                 (Natural (Tab.Rows.Length) = Want and then Natural (Tab.Columns.Length) = C.Cols,
+                  Path & ": wrong row count" & Natural'Image (Natural (Tab.Rows.Length)));
+               AUnit.Assertions.Assert
+                 (Fixture.Col (Tab, "k") in 1 .. C.Cols or else Base = "adaptive",
+                  Path & ": column k");
+               AUnit.Assertions.Assert (Fixture.Col (Tab, "absent") = 0, "absent column");
+            end;
+         end loop;
+      end loop;
+      pragma Unreferenced (Which);
+   end Test_Row_Counts;
+
+   procedure Test_Reader_Edges (T : in out Fixture) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Unbounded;
+      Tab : Fixture_Table;
+      Msg : Unbounded_String;
+      Tab_C : constant Character := Character'Val (9);
+      V   : Long_Float;
+      Ok  : Boolean;
+   begin
+      --  A bad row names the line.
+      AUnit.Assertions.Assert
+        (not Fixture.Parse ("# c" & ASCII.LF & "a" & Tab_C & "b" & ASCII.LF & "1" & ASCII.LF,
+                            "t.tsv", Tab, Msg),
+         "short row accepted");
+      Check (To_String (Msg), "t.tsv:3: got 1 fields, want 2");
+      AUnit.Assertions.Assert
+        (not Fixture.Parse ("a" & Tab_C & "b" & ASCII.LF & "1" & Tab_C & "2" & Tab_C & "3",
+                            "t.tsv", Tab, Msg),
+         "long row accepted");
+      Check (To_String (Msg), "t.tsv:2: got 3 fields, want 2");
+      AUnit.Assertions.Assert
+        (not Fixture.Parse ("# only a comment" & ASCII.LF, "t.tsv", Tab, Msg), "no header");
+      AUnit.Assertions.Assert (not Fixture.Parse ("", "t.tsv", Tab, Msg), "empty text");
+      AUnit.Assertions.Assert (not Fixture.Read ("tests/fixtures/missing.tsv", Tab, Msg), "missing");
+      --  Comments, CR and a final line with no newline.
+      AUnit.Assertions.Assert
+        (Fixture.Parse ("# c" & ASCII.CR & ASCII.LF & "a" & Tab_C & "b" & ASCII.CR & ASCII.LF
+                        & "# d" & ASCII.CR & ASCII.LF & "1" & Tab_C & "2",
+                        "t.tsv", Tab, Msg)
+         and then Tab.Rows.Length = 1 and then Fixture.Col (Tab, "b") = 2,
+         "comments, CR or final line");
+      --  Numbers: NaN, infinities, decimals and bad text.
+      Fixture.Number ("nan", V, Ok);
+      AUnit.Assertions.Assert (Ok and then V /= V, "nan");
+      Fixture.Number ("-inf", V, Ok);
+      AUnit.Assertions.Assert (Ok and then V < -Long_Float'Last, "-inf");
+      Fixture.Number ("inf", V, Ok);
+      AUnit.Assertions.Assert (Ok and then V > Long_Float'Last, "inf");
+      Fixture.Number ("1e-05", V, Ok);
+      AUnit.Assertions.Assert (Ok and then V = 1.0E-05, "1e-05");
+      Fixture.Number ("x", V, Ok);
+      AUnit.Assertions.Assert (not Ok, "bad number");
+      AUnit.Assertions.Assert (Fixture.Is_Absent ("-"), "dash");
+   end Test_Reader_Edges;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;

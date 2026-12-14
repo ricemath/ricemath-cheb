@@ -1,1 +1,2 @@
 Plan: rewrite docs/matlab.md, create docs/excel.md (add-in main page), trim docs/excel-xll.md; per-function sections generated from functions.md plus real outputs from Octave/node; extend tests to run page examples.
+- 2026-12-14T00:13:46Z launcher: no commit for 60 s; 120 s elapsed. Files changed so far: docs/worker-notes/demand-5ebb91afa1334576b8b1bf974191beae.md.

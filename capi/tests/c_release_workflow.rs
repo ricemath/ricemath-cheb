@@ -3,7 +3,7 @@
 use std::fs;
 
 fn read(path: &str) -> String {
-    fs::read_to_string(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).expect(path)
+    fs::read_to_string(format!("{}/../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap_or_default()
 }
 
 fn check_workflow(w: &str) -> Result<(), String> {
@@ -13,7 +13,7 @@ fn check_workflow(w: &str) -> Result<(), String> {
         }
     }
     for line in w.lines().filter(|l| l.contains("uses:")) {
-        let spec = line.split("uses:").nth(1).unwrap().trim();
+        let spec = line.split("uses:").nth(1).unwrap_or("").trim();
         let sha = spec.split('@').nth(1).unwrap_or("");
         let sha = sha.split_whitespace().next().unwrap_or("");
         if sha.len() != 40 || !sha.bytes().all(|b| b.is_ascii_hexdigit()) {

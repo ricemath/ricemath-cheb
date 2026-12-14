@@ -21,3 +21,20 @@ and code may not be read or copied.
 
 Statement: the authors did not read, translate or run the source or tests of any LGPL or GPL library, of
 Numerical Recipes, of chebfun or chebpy, or of LAPACK while writing this repository.
+
+## Citations of the specs
+
+The specs in `spec/` cite these sources. The "Read" column is the read state as the specs record it. `none` means that the authors did not read the source text.
+
+| Source | Used for | Read |
+|---|---|---|
+| Clenshaw 1955, A note on the summation of Chebyshev series | series evaluation (`eval_series`) | none |
+| Good 1961, The colleague matrix | real roots (`roots`) | none |
+| Francis 1961, 1962, The QR transformation | eigenvalues (`hessenberg_eigenvalues`) | none |
+| Berrut and Trefethen 2004, Barycentric Lagrange interpolation, SIAM Review | barycentric interpolation | none |
+| Higham 2004, The numerical stability of barycentric Lagrange interpolation | barycentric interpolation | none |
+| Aurentz and Trefethen 2017, Chopping a Chebyshev series | adaptive approximation (`from_fn_adaptive`) | none |
+| Trefethen, Approximation Theory and Approximation Practice | Chebyshev theory | none |
+| Mason and Handscomb 2003, Chebyshev Polynomials | Chebyshev theory | none |
+| Golub and Van Loan, Matrix Computations, 4th ed. | eigenvalue methods | none |
+| numpy 2.3.5 `numpy.polynomial.chebyshev` and `numpy.linalg.eigvals`, chebfun and chebpy | reference values or behaviour only | none (source not read) |

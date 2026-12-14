@@ -18,8 +18,7 @@ go test ./...
 
 - Go version: 1.24 or newer.
 - Platforms: any platform that Go supports. The package needs no C compiler.
-- To use the package in your own program, add this line to your `go.mod` and set the path to your checkout:
-  `replace ricemath.com/cheb => /path/to/ricemath-cheb/go`
+- To use the package in your own program, make a Go workspace. Run `go work init .` in your program folder, then `go work use /path/to/ricemath-cheb/go`.
 - Import line: `import cheb "ricemath.com/cheb"`
 
 ## Quick start

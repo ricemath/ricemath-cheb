@@ -22,6 +22,22 @@ func runGoProgram(t *testing.T, module, name string) string {
 	return string(out)
 }
 
+// piecesProgram makes one program in which each piece is a function. It prints a line of
+// three dashes after each piece.
+func piecesProgram(pieces []string) string {
+	var src strings.Builder
+	src.WriteString("package main\n\nimport (\n\t\"fmt\"\n\n\tcheb \"ricemath.com/cheb\"\n)\n\nvar _ = cheb.Version\n\n")
+	for i, piece := range pieces {
+		fmt.Fprintf(&src, "func piece%d() {\n%s\n}\n\n", i, piece)
+	}
+	src.WriteString("func main() {\n")
+	for i := range pieces {
+		fmt.Fprintf(&src, "\tpiece%d()\n\tfmt.Println(\"---\")\n", i)
+	}
+	src.WriteString("}\n")
+	return src.String()
+}
+
 // TestReadmeExamplesRun runs each Go block of go/README.md that a text block follows.
 // A block with a package clause is a program. Any other block is a piece of a program.
 // The pieces share one generated program. Each output must equal its text block.

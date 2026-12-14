@@ -1,0 +1,1 @@
+Plan: rewrite docs/matlab.md, create docs/excel.md (add-in main page), trim docs/excel-xll.md; per-function sections generated from functions.md plus real outputs from Octave/node; extend tests to run page examples.

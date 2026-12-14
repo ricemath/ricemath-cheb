@@ -38,7 +38,7 @@ if ( -f "$root/../Cargo.toml" ) {
     close $cg or croak "Cargo.toml: $!";
 }
 
-ok( lives { require Math::RiceMath::Cheb }, 'Math::RiceMath::Cheb loads' );
+ok( lives { require Math::RiceMath::Cheb },             'Math::RiceMath::Cheb loads' );
 ok( version::is_strict($Math::RiceMath::Cheb::VERSION), 'VERSION is strict' );
 if ( defined $cargo ) {
     ( my $plain = $Math::RiceMath::Cheb::VERSION ) =~ s/\Av//x;

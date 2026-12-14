@@ -313,6 +313,40 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
   && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$go_alone"
 
+# Ada (ada/): each step prints one SKIPPED line when its tool is missing.
+ADA_OBJ=$PWD/target/ada
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
+else
+  echo "SKIPPED: gprbuild"
+fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
+else
+  echo "SKIPPED: gnatformat"
+fi
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from=ada/gnatcheck.rules
+else
+  echo "SKIPPED: gnatcheck"
+fi
+step "Ada: gnatprove level 2, silver (SPARK units)"
+if command -v gnatprove >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
+else
+  echo "SKIPPED: gnatprove"
+fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && gprls -P ada/tests/ricemath_cheb_tests.gpr -XRICEMATH_OBJ=$ADA_OBJ >/dev/null 2>&1; then
+  gprbuild -q -P ada/tests/ricemath_cheb_tests.gpr -XRICEMATH_OBJ=$ADA_OBJ
+  "$ADA_OBJ"_tests/test_main
+else
+  echo "SKIPPED: aunit"
+fi
+
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
 
 step "Perl: perl -c and podchecker (perl/)"

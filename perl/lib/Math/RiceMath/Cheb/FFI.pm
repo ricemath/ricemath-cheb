@@ -44,7 +44,6 @@ use Math::RiceMath::Cheb::Error;
     );
 }
 my $ffi;
-
 my $releases = q{https://github.com/ricemath/ricemath-cheb/releases};
 
 sub library_names {
@@ -87,21 +86,13 @@ sub find_library {
             message => "C library missing: RICEMATH_CHEB_LIB=$env does not exist; "
                 . "expected $names[0]; prebuilt archives: $releases" );
     }
-    my $found;
-    my $alien = eval {
-        require Alien::RiceMath;
-        [ Alien::RiceMath->dynamic_libs ];
-    };
-    if ( $alien && ( $found = ( grep {-f} @{$alien} )[0] ) ) {
-        return $found;
-    }
+    my $alien = eval { require Alien::RiceMath; [ Alien::RiceMath->dynamic_libs ] };
+    my $found = $alien ? ( grep {-f} @{$alien} )[0] : undef;
+    return $found if $found;
     $found = first_in(
         [ map { File::Spec->catdir( $_, q{auto/share/dist/Math-RiceMath-Cheb} ) } @INC ], \@names );
     return $found if $found;
-    my $checked = eval {
-        require FFI::CheckLib;
-        FFI::CheckLib::find_lib( lib => q{ricemath_cheb_capi} );
-    };
+    my $checked = eval { require FFI::CheckLib; FFI::CheckLib::find_lib( lib => q{ricemath_cheb_capi} ) };
     return $checked if $checked && -f $checked;
     $found = first_in( [ search_dirs($os) ], \@names );
     return $found if $found;

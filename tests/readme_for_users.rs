@@ -1,7 +1,7 @@
 //! Checks that README.md (the crates.io page) is written for users of the crate, and that each
 //! README example runs and prints the result that the README shows after it.
 
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 const README: &str = include_str!("../README.md");
 const LIB: &str = include_str!("../src/lib.rs");
@@ -31,7 +31,7 @@ macro_rules! println {
 mod quick_result {
     use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
 
-    pub(crate) fn main() -> Result<(), Box<dyn std::error::Error>> {
+    pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
         // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
         let iv = Interval::new(0.0_f64, 2.0)?;
         let mut coeffs = [0.0_f64; 33];
@@ -49,7 +49,7 @@ mod quick_result {
 mod quick_error {
     use ricemath_cheb::{Error, Interval, from_fn_adaptive};
 
-    pub(crate) fn main() {
+    pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
         let iv = Interval::unit();
         let mut coeffs = [0.0_f64; 33];
         let mut work = [0.0_f64; 33];
@@ -57,8 +57,9 @@ mod quick_error {
         match from_fn_adaptive(|t| t, iv, 2.0, &mut coeffs, &mut work) {
             Ok(len) => println!("{len} coefficients"),
             Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
-            Err(other) => println!("error: {other}"),
+            Err(other) => return Err(other.into()),
         }
+        Ok(())
     }
 }
 
@@ -190,7 +191,7 @@ fn example_from_fn_adaptive() -> Result<(), Box<dyn core::error::Error>> {
     let mut coeffs = [0.0_f64; 65];
     let mut work = [0.0_f64; 65];
     // f(t) = sin(t) on [0, 3], to 1e-10.
-    let len = from_fn_adaptive(|t| t.sin(), interval, 1e-10, &mut coeffs, &mut work)?;
+    let len = from_fn_adaptive(f64::sin, interval, 1e-10, &mut coeffs, &mut work)?;
     println!("{len} coefficients");
     Ok(())
 }
@@ -275,10 +276,8 @@ fn example_quick_result() -> Result<(), Box<dyn core::error::Error>> {
     quick_result::main()
 }
 
-#[allow(clippy::unnecessary_wraps)]
 fn example_quick_error() -> Result<(), Box<dyn core::error::Error>> {
-    quick_error::main();
-    Ok(())
+    quick_error::main()
 }
 
 /// The examples in the order of the README. The first two are the quick start programs.
@@ -480,7 +479,7 @@ fn release_notes_have_dates_and_the_footer_is_present() -> Result<(), Box<dyn co
 }
 
 #[test]
-fn links_are_absolute_or_inside_the_page() -> Result<(), Box<dyn core::error::Error>> {
+fn links_are_absolute_or_inside_the_page() {
     // The Languages line is fixed by tools/check_pages.py. Some targets exist only in the published tree.
     let body = README
         .lines()
@@ -503,7 +502,6 @@ fn links_are_absolute_or_inside_the_page() -> Result<(), Box<dyn core::error::Er
             assert!(found.exists(), "{target}");
         }
     }
-    Ok(())
 }
 
 /// Returns the pairs (Rust block, printed result) of the README, in order.

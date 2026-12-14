@@ -49,7 +49,7 @@ This program gets a result. It approximates a function, reads it at one point an
 ```rust
 use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
     let iv = Interval::new(0.0_f64, 2.0)?;
     let mut coeffs = [0.0_f64; 33];
@@ -76,7 +76,7 @@ This program shows an error. Every function returns `Result<_, Error>`. Match on
 ```rust
 use ricemath_cheb::{Error, Interval, from_fn_adaptive};
 
-fn main() {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let iv = Interval::unit();
     let mut coeffs = [0.0_f64; 33];
     let mut work = [0.0_f64; 33];
@@ -84,8 +84,9 @@ fn main() {
     match from_fn_adaptive(|t| t, iv, 2.0, &mut coeffs, &mut work) {
         Ok(len) => println!("{len} coefficients"),
         Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
-        Err(other) => println!("error: {other}"),
+        Err(other) => return Err(other.into()),
     }
+    Ok(())
 }
 ```
 
@@ -750,7 +751,7 @@ let interval = Interval::new(0.0_f64, 3.0)?;
 let mut coeffs = [0.0_f64; 65];
 let mut work = [0.0_f64; 65];
 // f(t) = sin(t) on [0, 3], to 1e-10.
-let len = from_fn_adaptive(|t| t.sin(), interval, 1e-10, &mut coeffs, &mut work)?;
+let len = from_fn_adaptive(f64::sin, interval, 1e-10, &mut coeffs, &mut work)?;
 println!("{len} coefficients");
 ```
 

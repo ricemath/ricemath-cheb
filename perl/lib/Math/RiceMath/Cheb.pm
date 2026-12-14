@@ -121,6 +121,22 @@ All functions below are in C<@EXPORT_OK>.
 
 =head1 FUNCTIONS
 
+=over 4
+
+=item chebyshev_points_first / chebyshev_points_first_f32 / chebyshev_points_second / chebyshev_points_second_f32 / values_to_coeffs / values_to_coeffs_f32 / coeffs_to_values / coeffs_to_values_f32 / values_first_to_coeffs / values_first_to_coeffs_f32 / coeffs_to_values_first / coeffs_to_values_first_f32
+
+=item eval_series / eval_series_f32 / eval_series_on / eval_series_on_f32 / barycentric_weights_second / barycentric_weights_second_f32 / barycentric_weights_first / barycentric_weights_first_f32 / barycentric_eval / barycentric_eval_f32 / barycentric_eval_first / barycentric_eval_first_f32
+
+=item barycentric_derivative / barycentric_derivative_f32 / barycentric_derivative_first / barycentric_derivative_first_f32 / from_fn / from_fn_f32 / from_fn_adaptive / from_fn_adaptive_f32 / derivative / derivative_f32 / integral / integral_f32
+
+=item definite_integral / definite_integral_f32 / derivative_at / derivative_at_f32 / derivative_n / derivative_n_f32 / integral_between / integral_between_f32 / clenshaw_curtis_weights / clenshaw_curtis_weights_f32 / fejer_weights / fejer_weights_f32
+
+=item series_add / series_add_f32 / series_multiply / series_multiply_f32 / series_multiply_x / series_multiply_x_f32 / series_from_monomial / series_from_monomial_f32 / series_to_monomial / series_to_monomial_f32 / series_quotient / series_quotient_f32
+
+=item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
+
+=back
+
 Array arguments are references to plain Perl arrays, such as C<\@coeffs>.
 Create output and work arrays at the required length before each call.
 The binding copies writable arrays back on success. It does not size them.
@@ -681,9 +697,7 @@ Single precision of L</series_extrema>. Use the call and example above with C<se
 
 =head1 ERRORS
 
-A nonzero C status throws an object derived from L<Math::RiceMath::Cheb::Error>.
-Catch it with C<eval>. Save C<$@> at once. Use C<ref> and C<isa> to check its class.
-The class names below have the prefix C<Math::RiceMath::Cheb::Error::>.
+A nonzero C status throws an object derived from L<Math::RiceMath::Cheb::Error>. Catch it with C<eval>. Save C<$@> at once. Use C<ref> and C<isa> to check its class. The class names below have the prefix C<Math::RiceMath::Cheb::Error::>.
 
 =over 4
 
@@ -725,8 +739,7 @@ C returned an unknown error.
 
 =item C<LibraryNotFound>
 
-The loader did not find the shared library. No C call took place.
-Set C<RICEMATH_CHEB_LIB> to the full path of the library file.
+The loader did not find the shared library. No C call took place. Set C<RICEMATH_CHEB_LIB> to the full path of the library file.
 
 =item C<Ok> (kind 0)
 
@@ -734,47 +747,27 @@ The error module defines this subclass for the success kind. Success does not th
 
 =back
 
-All subclasses inherit the base accessors: C<status>, C<kind>, C<kind_name>,
-C<field>, C<reason>, C<position>, C<expected>, C<found>, C<index>,
-C<expected_value>, C<found_value> and C<message>.
-C<field> keeps the Rust core name, such as C<coeffs>.
-C<position> is the zero-based C argument position, or -1 when absent.
-A detail number that C did not set is C<undef>. String conversion gives C<message>.
-C<LibraryNotFound> has a message; its C detail fields are unset.
-The base method C<throw> takes named fields and throws an object of its class.
-C<from_detail> builds an object from a C detail record and a kind name.
+All subclasses inherit the base accessors: C<status>, C<kind>, C<kind_name>, C<field>, C<reason>, C<position>, C<expected>, C<found>, C<index>, C<expected_value>, C<found_value> and C<message>. C<field> keeps the Rust core name, such as C<coeffs>. C<position> is the zero-based C argument position, or -1 when absent. A detail number that C did not set is C<undef>. String conversion gives C<message>. C<LibraryNotFound> has a message; its C detail fields are unset. The base method C<throw> takes named fields and throws an object of its class. C<from_detail> builds an object from a C detail record and a kind name.
 
 A callback exception is caught before it crosses C. The binding throws the same
-string or object again after the call. Callbacks can call other library routines.
-Each call has its own buffers and detail record.
-A wrong Perl argument count throws a text error before the C call.
+string or object again after the call. Callbacks can call other library routines. Each call has its own buffers and detail record. A wrong Perl argument count throws a text error before the C call.
 
 =head1 NUMBER TYPES AND ACCURACY
 
 The base forms convert Perl numbers to C<double>. The C<_f32> forms round
-numbers and callback results to C<float>. Arrays hold plain Perl numbers.
-Counts and orders, such as C<m> and C<n>, are integers passed as C<size_t>.
-There is no separate exact-integer or string arithmetic interface.
-Numeric strings use Perl and FFI numeric conversion, as do other numeric scalars.
-The binding does not promise arbitrary precision integer or decimal results.
+numbers and callback results to C<float>. Arrays hold plain Perl numbers. Counts and orders, such as C<m> and C<n>, are integers passed as C<size_t>. There is no separate exact-integer or string arithmetic interface. Numeric strings use Perl and FFI numeric conversion, as do other numeric scalars. The binding does not promise arbitrary precision integer or decimal results.
 
-For equal input bits and callback values, results equal the Rust core bits.
-Tests replay core results in both precisions. They compare result bits, status
-codes and error details. Accuracy follows the Rust core tolerances.
-Evaluation accuracy applies on the series interval. Changing from powers of x
+For equal input bits and callback values, results equal the Rust core bits. Tests replay core results in both precisions. They compare result bits, status
+codes and error details. Accuracy follows the Rust core tolerances. Evaluation accuracy applies on the series interval. Changing from powers of x
 to a long Chebyshev series can lose accuracy. Roots have no guarantee for a double root.
 
 =head1 SEE ALSO
 
-L<Math::RiceMath::Cheb::Error>, L<Math::RiceMath::Cheb::FFI>,
-L<Math::RiceMath>, L<FFI::Platypus>,
-L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md>,
-L<https://ricemath.com/>.
+L<Math::RiceMath::Cheb::Error>, L<Math::RiceMath::Cheb::FFI>, L<Math::RiceMath>, L<FFI::Platypus>, L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md>, L<https://ricemath.com/>.
 
 =head1 SUPPORT
 
-Report faults at L<https://github.com/ricemath/ricemath-cheb/issues>.
-Read the module page at L<https://metacpan.org/pod/Math::RiceMath::Cheb>.
+Report faults at L<https://github.com/ricemath/ricemath-cheb/issues>. Read the module page at L<https://metacpan.org/pod/Math::RiceMath::Cheb>.
 
 =head1 AUTHOR
 
@@ -784,7 +777,6 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 Copyright (c) 2026 Kevin J. Rice.
 
-This software is licensed under MIT OR Apache-2.0.
-See the LICENSE file in the distribution and L<https://justanyone.com>.
+This software is licensed under MIT OR Apache-2.0. See the LICENSE file in the distribution and L<https://justanyone.com>.
 
 =cut

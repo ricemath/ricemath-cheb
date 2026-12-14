@@ -67,14 +67,17 @@ sub run_source {
 }
 
 for my $program (@programs) {
-    is( run_source( $program->[0] ), $program->[1], 'Given a program of the page, when run, then it prints the shown text' );
+    is( run_source( $program->[0] ),
+        $program->[1], 'Given a program of the page, when run, then it prints the shown text' );
 }
-my $names  = join q{ }, @Math::RiceMath::Cheb::EXPORT_OK;
-my $joined = join "print qq{---\\n};\n", map { "{\n$_->[0]\n}\n" } @pieces;
-my @got    = split /^---\n/mx, run_source("use strict;\nuse warnings;\nuse Math::RiceMath::Cheb qw($names);\n$joined");
+my $names  = join q{ },                  @Math::RiceMath::Cheb::EXPORT_OK;
+my $joined = join "print qq{---\\n};\n", map {"{\n$_->[0]\n}\n"} @pieces;
+my @got    = split /^---\n/mx,
+    run_source("use strict;\nuse warnings;\nuse Math::RiceMath::Cheb qw($names);\n$joined");
 is( scalar @got, scalar @pieces, 'Given the function examples, when run, then each prints once' );
 for my $i ( 0 .. $#pieces ) {
-    is( $got[$i], $pieces[$i][1], 'Given function example ' . ( $i + 1 ) . ', when run, then it prints the shown text' );
+    is( $got[$i], $pieces[$i][1],
+        'Given function example ' . ( $i + 1 ) . ', when run, then it prints the shown text' );
 }
 done_testing;
 1;

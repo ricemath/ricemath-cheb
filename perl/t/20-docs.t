@@ -37,14 +37,44 @@ my $last_line = $#actual > $#expected ? $#actual : $#expected;
 for my $i ( 0 .. $last_line ) {
     is( $actual[$i], $expected[$i], 'Example output line ' . ( $i + 1 ) );
 }
-my ($api) = $doc =~ /^[#]{2}\ API\n(.*?)^[#]{2}\ Errors\n/msx;
-ok( defined $api, 'Given the document, then its API section exists' );
+my ($api) = $doc =~ /^[#]{2}\ Functions\n(.*?)^[#]{2}\ Errors\n/msx;
+ok( defined $api, 'Given the document, then its Functions section exists' );
 for my $name (@Math::RiceMath::Cheb::EXPORT_OK) {
     like(
         $api // q{},
-        qr/^\|\ `[^|\n]*\b\Q$name\E`[^|\n]*\|/mx,
-        "Given the API table, then it names $name"
+        qr/^\|\ \[?`[^|\n]*\b\Q$name\E`[^|\n]*\|/mx,
+        "Given the function index, then it names $name"
     );
+}
+
+# Each example block that a text block follows is run, and its output is compared.
+# A block that starts with a package line is a program. Any other block is a piece.
+my ( @programs, @pieces );
+while ( $doc =~ /```perl\n((?:(?!```).)*)```\n\n```text\n((?:(?!```).)*)```/gsx ) {
+    my ( $source, $want ) = ( $1, $2 );
+    push @{ $source =~ /\Apackage\ main;/x ? \@programs : \@pieces }, [ $source, $want ];
+}
+ok( scalar @programs >= 1, 'Given the document, then it has a second complete program' );
+ok( scalar @pieces >= 30,  'Given the document, then it has an example for each function' );
+
+sub run_source {
+    my ($source) = @_;
+    open my $run, '-|', $^X, "-I$lib", '-e', $source or croak "run: $!";
+    local $/ = undef;
+    my $output = <$run>;
+    close $run or croak 'The example program failed';
+    return $output;
+}
+
+for my $program (@programs) {
+    is( run_source( $program->[0] ), $program->[1], 'Given a program of the page, when run, then it prints the shown text' );
+}
+my $names  = join q{ }, @Math::RiceMath::Cheb::EXPORT_OK;
+my $joined = join "print qq{---\\n};\n", map { "{\n$_->[0]\n}\n" } @pieces;
+my @got    = split /^---\n/mx, run_source("use strict;\nuse warnings;\nuse Math::RiceMath::Cheb qw($names);\n$joined");
+is( scalar @got, scalar @pieces, 'Given the function examples, when run, then each prints once' );
+for my $i ( 0 .. $#pieces ) {
+    is( $got[$i], $pieces[$i][1], 'Given function example ' . ( $i + 1 ) . ', when run, then it prints the shown text' );
 }
 done_testing;
 1;

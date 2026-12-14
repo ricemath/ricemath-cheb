@@ -3,8 +3,14 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
-use Cwd                  qw(abs_path);
-use FindBin              qw($Bin);
+use Cwd     qw(abs_path);
+use FindBin qw($Bin);
+
+BEGIN {
+    if ( !-e "$Bin/../../.git" ) {
+        Test2::V0::plan( skip_all => 'repository checkout required' );
+    }
+}
 use Math::RiceMath::Cheb ();
 
 sub read_text {

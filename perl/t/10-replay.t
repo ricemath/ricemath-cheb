@@ -6,6 +6,8 @@ use FindBin qw($Bin);
 use lib "$Bin/lib";
 use Replay;
 
+plan( skip_all => 'repository checkout or RICEMATH_CHEB_RESULTS required' )
+    if !-e "$Bin/../../.git" && !defined $ENV{RICEMATH_CHEB_RESULTS};
 {
     local $ENV{RICEMATH_CHEB_RESULTS} = undef;
     like( dies { Replay::read_rows() },

@@ -1,5 +1,5 @@
 package body Ricemath_Cheb
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
    function Image (V : Size_Type) return String is
       Text : constant String := Size_Type'Image (V);
@@ -7,7 +7,10 @@ is
       return Text (Text'First + 1 .. Text'Last);
    end Image;
 
-   function Display (E : Error) return String is
+   --  Bounded string conversion does not use SPARK.
+   function Display (E : Error) return String
+     with SPARK_Mode => Off
+   is
    begin
       case E.Kind is
          when Ok              =>

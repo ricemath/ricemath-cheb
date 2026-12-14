@@ -2,10 +2,9 @@ with Ada.Strings.Bounded;
 
 --  The public constants, types and errors of the crate
 --  (src/error.rs, src/lib.rs).
---  SPARK_Mode is Off: bounded strings and float arithmetic are not provable.
 
 package Ricemath_Cheb
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
    --  The version of the Rust crate (Cargo.toml).
    Version : constant String := "0.1.1";
@@ -65,18 +64,25 @@ is
    end record;
 
    function Name (S : String) return Names.Bounded_String
-   is (Names.To_Bounded_String (S));
+   is (Names.To_Bounded_String (S))
+     with SPARK_Mode => Off;
+   --  Bounded string conversion does not use SPARK.
 
    --  The decimal text of V, with no leading space.
    function Image (V : Size_Type) return String;
 
    --  The text of the Rust Display of the error ("" for Ok).
-   function Display (E : Error) return String;
+   function Display (E : Error) return String
+     with SPARK_Mode => Off;
+   --  Bounded string conversion does not use SPARK.
 
    --  The interval [A, B] of src/interval.rs, generic over the float type.
    generic
       type Real is digits <>;
-   package Interval is
+   --  Float arithmetic does not use SPARK.
+   package Interval
+     with SPARK_Mode => Off
+   is
       type Interval_Type is record
          A : Real;
          B : Real;

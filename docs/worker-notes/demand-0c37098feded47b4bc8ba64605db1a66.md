@@ -13,3 +13,4 @@ The full gate is still running. No source change is needed from its output so fa
 The full gate is still running. No source change is needed from its output so far; waiting for the final gate result.
 The full gate is still running. No source change is needed from its output so far; waiting for the final gate result.
 The full gate is still running. No source change is needed from its output so far; waiting for the final gate result.
+The gate stopped at staticcheck because its default cache path is read-only. I will rerun with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under target/.

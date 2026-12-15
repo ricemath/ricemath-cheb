@@ -10,6 +10,7 @@ with Test_Algebra;
 with Test_Calculus;
 with Test_Eigen;
 with Test_Points;
+with Test_Transform;
 
 procedure Test_Main is
    package Float_Interval is new Ricemath_Cheb.Interval (Float);
@@ -130,6 +131,7 @@ procedure Test_Main is
       Result.Add_Test (Test_Calculus.Suite);
       Result.Add_Test (Test_Eigen.Suite);
       Result.Add_Test (Test_Points.Suite);
+      Result.Add_Test (Test_Transform.Suite);
       return Result;
    end Suite;
 

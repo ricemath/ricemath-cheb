@@ -229,3 +229,161 @@ package body Test_Calculus is
                Count := Count + 1;
             end;
          end loop;
+         Check (Count = 728 and then Unit = 182, Label & ": eval rows");
+      end Replay_Eval;
+
+      --  Given the rows of calculus2.tsv, when replayed, then values are within unit * k
+      --  and error rows give the error kind and input name.
+      procedure Replay_Calculus2 is
+         Count : Natural := 0;
+      begin
+         for Row of Rows ("tests/data/calculus2" & Suffix & ".tsv", False) loop
+            declare
+               F     : constant Fields := Split (To_String (Row), ASCII.HT);
+               Op    : constant String := To_String (F (1));
+               Lo    : constant Real := Real (Num (To_String (F (2))));
+               Hi    : constant Real := Real (Num (To_String (F (3))));
+               C     : constant Vector := List (To_String (F (4)));
+               U     : constant Real := Real (Num (To_String (F (5))));
+               V     : constant Real := Real (Num (To_String (F (6))));
+               M     : constant Size_Type :=
+                 Size_Type'Value (To_String (F (7)));
+               Want  : constant String := To_String (F (8));
+               Tag   : constant String := Label & " " & Op & " " & Want;
+               Y     : Vector (0 .. C'Length - 1) := [others => 1.0];
+               S     : Real := 1.0;
+               Colon : constant Natural :=
+                 Ada.Strings.Fixed.Index (Want, ":");
+            begin
+               if Op = "derivative_at" then
+                  Derivative_At (Lo, Hi, C, U, S, E);
+               elsif Op = "derivative_n" then
+                  Derivative_N (Lo, Hi, C, M, Y, E);
+               else
+                  Integral_Between (Lo, Hi, C, U, V, S, E);
+               end if;
+               if Colon > 0 then
+                  Expect
+                    (E, Want (Want'First .. Colon - 1),
+                     Want (Colon + 1 .. Want'Last), Tag);
+                  Check (S = 1.0, Tag & ": changed");
+               else
+                  Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
+                  Close
+                    (Tag, (if Op = "derivative_n" then Y else [S]), Want,
+                     Num (To_String (F (10))) * Num (To_String (F (11))));
+                  Count := Count + 1;
+               end if;
+            end;
+         end loop;
+         Check (Count = 27, Label & ": calculus2 rows" & Count'Image);
+      end Replay_Calculus2;
+
+      --  Given the rows of quad_weights.tsv, when replayed, then both rules match the
+      --  oracle within k eps and the weights sum to 2.
+      procedure Replay_Weights is
+         Count : Natural := 0;
+      begin
+         for Row of Rows ("tests/data/quad_weights" & Suffix & ".tsv", False)
+         loop
+            declare
+               F     : constant Fields := Split (To_String (Row), ASCII.HT);
+               N     : constant Natural := Natural'Value (To_String (F (2)));
+               Bound : constant Long_Float :=
+                 Num (To_String (F (7))) * Num (To_String (F (8)));
+               Tag   : constant String := Label & " weights" & N'Image;
+               Cc    : Vector (0 .. N - 1) := [others => 1.0];
+               Fj    : Vector (0 .. N - 1) := [others => 1.0];
+               Sum   : Real := 0.0;
+            begin
+               Clenshaw_Curtis_Weights (Cc, E);
+               if N = 0 then
+                  Expect (E, "EmptySlice", "out", Tag);
+               else
+                  Check (E.Kind = Ok, Tag);
+                  Fejer_Weights (Fj, E);
+                  Check (E.Kind = Ok, Tag);
+                  Close (Tag & " cc", Cc, To_String (F (3)), Bound);
+                  Close (Tag & " fejer", Fj, To_String (F (5)), Bound);
+                  for W of Cc loop
+                     Sum := Sum + W;
+                  end loop;
+                  Check
+                    (abs (Long_Float (Sum) - 2.0) <= 16.0 * Eps * Long_Float (N),
+                     Tag & ": mass");
+               end if;
+               Count := Count + 1;
+            end;
+         end loop;
+         Check (Count = 37, Label & ": weight rows" & Count'Image);
+      end Replay_Weights;
+
+      --  Ports of the error cases of src/clenshaw.rs and tests/calculus2.rs.
+      procedure Edge_Cases is
+         Y    : Real := 7.0;
+         Out1 : Vector (0 .. 0) := [1.0];
+         Out0 : Vector (1 .. 0) := [];
+      begin
+         Cl.Eval_Series ([2.5], 0.3, Y, E);
+         Check (E.Kind = Ok and then Y = 2.5, "single coefficient");
+         Cl.Eval_Series ([0.0, 0.0, 0.0, 1.0], -1.0, Y, E);
+         Check (E.Kind = Ok and then Y = -1.0, "T_3 (-1)");
+         Cl.Eval_Series ([1.0, 2.0, 3.0], 0.5, Y, E);
+         Check (E.Kind = Ok and then Y = 0.5, "doc example");
+         Cl.Eval_Series (Empty, 0.0, Y, E);
+         Expect (E, "EmptySlice", "coeffs", "empty");
+         Cl.Eval_Series ([1.0, Real'Invalid_Value], 0.0, Y, E);
+         Expect (E, "InvalidInput", "coeffs", "NaN coeffs");
+         Cl.Eval_Series (One, Real'Invalid_Value, Y, E);
+         Expect (E, "InvalidInput", "x", "NaN x");
+         Cl.Eval_Series_On (-3.0, -2.5, One, Real'Invalid_Value, Y, E);
+         Expect (E, "InvalidInput", "t", "NaN t");
+         Cl.Eval_Series_On (0.0, 4.0, [0.0, 1.0], 3.0, Y, E);
+         Check (E.Kind = Ok and then Y = 0.5, "T_1 on [0, 4]");
+         Cl.Eval_Series (Large, 0.0, Y, E);
+         Expect (E, "TooLarge", "coeffs", "large");
+         Check (Y = 0.5, "value unchanged on error");
+         Derivative_N (-1.0, 1.0, Large, Size_Type'Last, Out1, E);
+         Expect (E, "TooLarge", "coeffs", "derivative_n large");
+         Derivative_N (-1.0, 1.0, [1.0, 1.0], 0, Out1, E);
+         Expect (E, "LengthMismatch", "out", "derivative_n out");
+         Check (Out1 = [1.0], "out unchanged");
+         Clenshaw_Curtis_Weights (Out0, E);
+         Expect (E, "EmptySlice", "out", "weights empty");
+         Derivative (-1.0, 1.0, [1.0], Out1, E);
+         Check (E.Kind = Ok and then Out1 = [0.0], "derivative of a constant");
+         Integral_Between (-1.0, 1.0, [1.0], -1.0, 1.0, Y, E);
+         Check (E.Kind = Ok and then Y = 2.0, "integral of 1 on [-1, 1]");
+      end Edge_Cases;
+   begin
+      Replay_Calculus;
+      Replay_Eval;
+      Replay_Calculus2;
+      Replay_Weights;
+      Edge_Cases;
+   end Replay;
+
+   procedure Replay_F64 is new Replay (Long_Float, "f64", "", 2.0 ** (-52));
+   procedure Replay_F32 is new Replay (Float, "f32", "_f32", 2.0 ** (-23));
+
+   procedure Test_F64 (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Replay_F64;
+   end Test_F64;
+
+   procedure Test_F32 (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Replay_F32;
+   end Test_F32;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("Calculus replay, f64", Test_F64'Access));
+      Result.Add_Test (Caller.Create ("Calculus replay, f32", Test_F32'Access));
+      return Result;
+   end Suite;
+end Test_Calculus;

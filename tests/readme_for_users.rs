@@ -64,7 +64,7 @@ mod quick_error {
         match from_fn_adaptive(|t| t, iv, 2.0, &mut coeffs, &mut work) {
             Ok(len) => println!("{len} coefficients"),
             Err(Error::InvalidInput { name, reason }) => {
-                println!("bad input {name}: {reason}")
+                println!("bad input {name}: {reason}");
             }
             Err(other) => return Err(other.into()),
         }

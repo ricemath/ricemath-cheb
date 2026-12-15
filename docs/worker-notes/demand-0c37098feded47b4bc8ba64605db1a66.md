@@ -25,3 +25,4 @@ The first archive workaround also hit output clipping. The system Git binary str
 The sourced gate used the wrong script name and stopped before testing. I will rerun with its correct script name so its repository path stays correct.
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
+The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.

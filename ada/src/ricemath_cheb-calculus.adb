@@ -17,6 +17,11 @@ is
 
    function Idx (V : Vector; K : Natural) return Natural is (V'First + K);
 
+   function Check_Out
+     (Coeffs : Vector; Output : Vector; Expected : Size_Type) return Error;
+   procedure Quadrature_Weights
+     (Output : in out Vector; First : Boolean; Result : out Error);
+
    --  The first error of "coeffs", then of the output length.
    function Check_Out
      (Coeffs : Vector; Output : Vector; Expected : Size_Type) return Error
@@ -189,6 +194,8 @@ is
       Result : out Error)
    is
       N : constant Natural := Coeffs'Length;
+
+      function Primitive (T : Real) return Real;
 
       --  The antiderivative at the point T, from the backward recurrence.
       function Primitive (T : Real) return Real is

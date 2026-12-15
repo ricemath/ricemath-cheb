@@ -289,7 +289,6 @@ package body Test_Eigen is
          R, Im : Vector (0 .. 1) := [others => 0.0];
          E     : Error;
       begin
-         --  A coupled two by two block prevents scalar deflation.
          Hessenberg_Eigenvalues (H, 2, R, Im, E);
          Check (E.Kind = Ok and then R = [Tiny, 1.0], "stable small root");
          H := [-1.0, 0.0, 1.0, -Tiny];

@@ -55,7 +55,6 @@ is
          Len);
    end Reflector;
 
-   --  Apply I - tau*v*v^T to rows or columns selected by the strides.
    procedure Apply
      (H                              : in out Vector;
       Base, Count, Stride, Component : Natural;

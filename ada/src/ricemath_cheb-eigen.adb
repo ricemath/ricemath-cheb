@@ -7,10 +7,10 @@ is
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
    Eps : constant Real := Real'Model_Epsilon;
    type Reflection is record
-      Tau, V1, V2 : Real := 0.0;
-      Len         : Positive;
+      Tau : Real := 0.0;
+      V   : Vector (0 .. 2) := [1.0, 0.0, 0.0];
+      Len : Positive;
    end record;
-
    procedure Hessenberg_Eigenvalues
      (H      : in out Vector;
       N      : Size_Type;
@@ -40,21 +40,19 @@ is
             Sigma := Sigma + Z * Z;
          end if;
          if Sigma = 0.0 then
-            return (0.0, 0.0, 0.0, Len);
+            return (0.0, [1.0, 0.0, 0.0], Len);
          end if;
          Norm := Fn.Sqrt (X * X + Sigma);
          Beta := (if X >= 0.0 then -Norm else Norm);
          Denom := X - Beta;
          if Denom = 0.0 or else Beta = 0.0 then
-            return (0.0, 0.0, 0.0, Len);
+            return (0.0, [1.0, 0.0, 0.0], Len);
          end if;
          return
            ((Beta - X) / Beta,
-            Y / Denom,
-            (if Len = 3 then Z / Denom else 0.0),
+            [1.0, Y / Denom, (if Len = 3 then Z / Denom else 0.0)],
             Len);
       end Reflector;
-
       procedure Apply
         (Base, Count, Stride, Component : Natural; R : Reflection)
       is
@@ -66,40 +64,35 @@ is
          end if;
          for I in 1 .. Count loop
             Dot := H (H'First + P);
-            Dot := Dot + R.V1 * H (H'First + P + Component);
-            if R.Len = 3 then
-               Dot := Dot + R.V2 * H (H'First + P + 2 * Component);
-            end if;
+            for J in 1 .. R.Len - 1 loop
+               Dot := Dot + R.V (J) * H (H'First + P + J * Component);
+            end loop;
             Step := R.Tau * Dot;
-            H (H'First + P) := H (H'First + P) - Step;
-            H (H'First + P + Component) :=
-              H (H'First + P + Component) - R.V1 * Step;
-            if R.Len = 3 then
-               H (H'First + P + 2 * Component) :=
-                 H (H'First + P + 2 * Component) - R.V2 * Step;
-            end if;
+            for J in 0 .. R.Len - 1 loop
+               H (H'First + P + J * Component) :=
+                 H (H'First + P + J * Component) - R.V (J) * Step;
+            end loop;
             P := P + Stride;
          end loop;
       end Apply;
-
       procedure Francis_Step (Low, High : Natural; Sum, Product : Real) is
-         H00 : constant Real := H (Ix (Low, Low));
-         H10 : constant Real := H (Ix ((Low + 1), Low));
-         H01 : constant Real := H (Ix (Low, Low + 1));
-         H11 : constant Real := H (Ix ((Low + 1), Low + 1));
-         X   : Real := H00 * H00 + H01 * H10 - Sum * H00 + Product;
-         Y   : Real := H10 * (H00 + H11 - Sum);
-         Z   : Real := H10 * H (Ix ((Low + 2), Low + 1));
-         R   : Reflection;
-         C0  : Natural;
+         H00     : constant Real := H (Ix (Low, Low));
+         H10     : constant Real := H (Ix (Low + 1, Low));
+         X       : Real :=
+           H00 * H00 + H (Ix (Low, Low + 1)) * H10 - Sum * H00 + Product;
+         Y       : Real := H10 * (H00 + H (Ix (Low + 1, Low + 1)) - Sum);
+         Z       : Real := H10 * H (Ix (Low + 2, Low + 1));
+         R       : Reflection;
+         C0, Len : Natural;
       begin
-         for K in Low .. High - 2 loop
+         for K in Low .. High - 1 loop
+            Len := Natural'Min (3, High - K + 1);
             if K > Low then
                X := H (Ix (K, K - 1));
-               Y := H (Ix ((K + 1), K - 1));
-               Z := H (Ix ((K + 2), K - 1));
+               Y := H (Ix (K + 1, K - 1));
+               Z := (if Len = 3 then H (Ix (K + 2, K - 1)) else 0.0);
             end if;
-            R := Reflector (X, Y, Z, 3);
+            R := Reflector (X, Y, Z, Len);
             C0 := (if K = Low then K else K - 1);
             Apply (K * Order + C0, High - C0 + 1, 1, Order, R);
             Apply
@@ -109,18 +102,12 @@ is
                1,
                R);
             if K > Low then
-               H (Ix ((K + 1), K - 1)) := 0.0;
-               H (Ix ((K + 2), K - 1)) := 0.0;
+               for J in 1 .. Len - 1 loop
+                  H (Ix (K + J, K - 1)) := 0.0;
+               end loop;
             end if;
          end loop;
-         X := H (Ix ((High - 1), High - 2));
-         Y := H (Ix (High, High - 2));
-         R := Reflector (X, Y, 0.0, 2);
-         Apply ((High - 1) * Order + High - 2, 2 + 1, 1, Order, R);
-         Apply (Low * Order + High - 1, High - Low + 1, Order, 1, R);
-         H (Ix (High, High - 2)) := 0.0;
       end Francis_Step;
-
       procedure Quadratic (I : Natural) is
          A                              : Real := H (Ix (I, I));
          B                              : Real := H (Ix (I, I + 1));
@@ -159,7 +146,6 @@ is
             Im (Im'First + I + 1) := R2;
          end if;
       end Quadratic;
-
       function Small (I, High : Natural; Norm : in out Real) return Boolean is
          Diag   : constant Real :=
            abs H (Ix ((I - 1), I - 1)) + abs H (Ix (I, I));
@@ -181,7 +167,6 @@ is
          end if;
          return abs H (Ix (I, I - 1)) <= Eps * Scale;
       end Small;
-
       procedure Shift_Pair (High, Since : Natural; Sum, Product : out Real) is
          A         : constant Real := H (Ix ((High - 1), High - 1));
          B         : constant Real := H (Ix ((High - 1), High));
@@ -199,7 +184,6 @@ is
             Product := A * D - B * C;
          end if;
       end Shift_Pair;
-
       function Scale_To_Unit return Real is
          Largest    : Real := 0.0;
          Factor     : Real := 1.0;
@@ -215,10 +199,8 @@ is
          loop
             Multiplier := (if Largest >= 2.0 then 0.5 else 2.0);
             exit when Largest >= 2.0 and then Guard >= 4096;
-            for I in 0 .. Order - 1 loop
-               for J in Integer'Max (I - 1, 0) .. Order - 1 loop
-                  H (Ix (I, J)) := H (Ix (I, J)) * Multiplier;
-               end loop;
+            for V of H loop
+               V := V * Multiplier;
             end loop;
             Largest := Largest * Multiplier;
             Factor := Factor * (if Multiplier = 0.5 then 2.0 else 0.5);
@@ -226,7 +208,6 @@ is
          end loop;
          return Factor;
       end Scale_To_Unit;
-
       procedure Sort_Pairs is
          R, V : Real;
          J    : Natural;
@@ -248,7 +229,6 @@ is
             Im (Im'First + J) := V;
          end loop;
       end Sort_Pairs;
-
       function Validate return Error is
          E : Error;
       begin

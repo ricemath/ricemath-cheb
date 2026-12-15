@@ -4,7 +4,7 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
-with Ricemath_Cheb;          use Ricemath_Cheb;
+with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Calculus;
 
 package body Test_Calculus is
@@ -38,7 +38,8 @@ package body Test_Calculus is
       return Result;
    end Split;
 
-   function Big return Long_Float is (Long_Float'Last);
+   function Big return Long_Float
+   is (Long_Float'Last);
 
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
@@ -108,7 +109,7 @@ package body Test_Calculus is
       type Real is digits <>;
       Label : String;
       Suffix : String;
-      Eps    : Long_Float;
+      Eps : Long_Float;
    procedure Replay;
 
    procedure Replay is
@@ -168,7 +169,8 @@ package body Test_Calculus is
       procedure Replay_Calculus is
          Count : Natural := 0;
       begin
-         for Row of Rows ("tests/fixtures/calculus" & Suffix & ".tsv", True) loop
+         for Row of Rows ("tests/fixtures/calculus" & Suffix & ".tsv", True)
+         loop
             declare
                F     : constant Fields := Split (To_String (Row), ASCII.HT);
                Op    : constant String := To_String (F (1));
@@ -177,9 +179,11 @@ package body Test_Calculus is
                C     : constant Vector := List (To_String (F (5)));
                Bound : constant Long_Float :=
                  Num (To_String (F (7))) * Num (To_String (F (8)));
-               Tag   : constant String := Label & " " & Op & " " & To_String (F (2));
-               Y     : Vector (0 .. C'Length - (if Op = "integral" then 0 else 1))
-                 := [others => 0.0];
+               Tag   : constant String :=
+                 Label & " " & Op & " " & To_String (F (2));
+               Y     :
+                 Vector (0 .. C'Length - (if Op = "integral" then 0 else 1)) :=
+                   [others => 0.0];
                V     : Real := 0.0;
             begin
                if Op = "derivative" then
@@ -191,8 +195,11 @@ package body Test_Calculus is
                   Y := [V];
                end if;
                Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
-               Close (Tag, (if Op = "definite_integral" then [V] else Y),
-                      To_String (F (6)), Bound);
+               Close
+                 (Tag,
+                  (if Op = "definite_integral" then [V] else Y),
+                  To_String (F (6)),
+                  Bound);
                Count := Count + 1;
             end;
          end loop;
@@ -212,7 +219,8 @@ package body Test_Calculus is
                T     : constant Real := Real (Num (To_String (F (4))));
                C     : constant Vector := List (To_String (F (5)));
                Bound : constant Long_Float :=
-                 Num (To_String (F (10))) * Eps
+                 Num (To_String (F (10)))
+                 * Eps
                  * (Num (To_String (F (8))) + Num (To_String (F (9))));
                Tag   : constant String := Label & " eval " & To_String (F (1));
                Y     : Real := 0.0;
@@ -253,8 +261,7 @@ package body Test_Calculus is
                Tag   : constant String := Label & " " & Op & " " & Want;
                Y     : Vector (0 .. C'Length - 1) := [others => 1.0];
                S     : Real := 1.0;
-               Colon : constant Natural :=
-                 Ada.Strings.Fixed.Index (Want, ":");
+               Colon : constant Natural := Ada.Strings.Fixed.Index (Want, ":");
             begin
                if Op = "derivative_at" then
                   Derivative_At (Lo, Hi, C, U, S, E);
@@ -265,13 +272,17 @@ package body Test_Calculus is
                end if;
                if Colon > 0 then
                   Expect
-                    (E, Want (Want'First .. Colon - 1),
-                     Want (Colon + 1 .. Want'Last), Tag);
+                    (E,
+                     Want (Want'First .. Colon - 1),
+                     Want (Colon + 1 .. Want'Last),
+                     Tag);
                   Check (S = 1.0, Tag & ": changed");
                else
                   Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
                   Close
-                    (Tag, (if Op = "derivative_n" then Y else [S]), Want,
+                    (Tag,
+                     (if Op = "derivative_n" then Y else [S]),
+                     Want,
                      Num (To_String (F (10))) * Num (To_String (F (11))));
                   Count := Count + 1;
                end if;
@@ -310,7 +321,8 @@ package body Test_Calculus is
                      Sum := Sum + W;
                   end loop;
                   Check
-                    (abs (Long_Float (Sum) - 2.0) <= 16.0 * Eps * Long_Float (N),
+                    (abs (Long_Float (Sum) - 2.0)
+                     <= 16.0 * Eps * Long_Float (N),
                      Tag & ": mass");
                end if;
                Count := Count + 1;
@@ -364,8 +376,8 @@ package body Test_Calculus is
       Edge_Cases;
    end Replay;
 
-   procedure Replay_F64 is new Replay (Long_Float, "f64", "", 2.0 ** (-52));
-   procedure Replay_F32 is new Replay (Float, "f32", "_f32", 2.0 ** (-23));
+   procedure Replay_F64 is new Replay (Long_Float, "f64", "", 2.0**(-52));
+   procedure Replay_F32 is new Replay (Float, "f32", "_f32", 2.0**(-23));
 
    procedure Test_F64 (T : in out Fixture) is
       pragma Unreferenced (T);
@@ -383,8 +395,10 @@ package body Test_Calculus is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create ("Calculus replay, f64", Test_F64'Access));
-      Result.Add_Test (Caller.Create ("Calculus replay, f32", Test_F32'Access));
+      Result.Add_Test
+        (Caller.Create ("Calculus replay, f64", Test_F64'Access));
+      Result.Add_Test
+        (Caller.Create ("Calculus replay, f32", Test_F32'Access));
       return Result;
    end Suite;
 end Test_Calculus;

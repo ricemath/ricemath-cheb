@@ -22,8 +22,7 @@ is
       function Ix (I, J : Natural) return Natural
       is (H'First + I * Order + J);
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror;
-      procedure Apply
-        (Base, Count, Stride, Axis : Natural; R : Mirror);
+      procedure Apply (Base, Count, Stride, Axis : Natural; R : Mirror);
       procedure QR_Step (Low, High : Natural; Sum, Prod : Real);
       procedure Quadratic (I : Natural);
       function Small (I, High : Natural; Norm : in out Real) return Boolean;
@@ -53,9 +52,7 @@ is
             [1.0, Y / Denom, (if Len = 3 then Z / Denom else 0.0)],
             Len);
       end Reflect;
-      procedure Apply
-        (Base, Count, Stride, Axis : Natural; R : Mirror)
-      is
+      procedure Apply (Base, Count, Stride, Axis : Natural; R : Mirror) is
          P         : Natural := Base;
          Dot, Step : Real;
       begin
@@ -109,12 +106,11 @@ is
          end loop;
       end QR_Step;
       procedure Quadratic (I : Natural) is
-         A                              : constant Real := H (Ix (I, I));
-         B                              : constant Real := H (Ix (I, I + 1));
-         C                              : constant Real := H (Ix (I + 1, I));
-         D                              : constant Real :=
-           H (Ix (I + 1, I + 1));
-         S                          : constant Real :=
+         A                           : constant Real := H (Ix (I, I));
+         B                           : constant Real := H (Ix (I, I + 1));
+         C                           : constant Real := H (Ix (I + 1, I));
+         D                           : constant Real := H (Ix (I + 1, I + 1));
+         S                           : constant Real :=
            Real'Max
              (Real'Max (Real'Max (Real'Max (abs A, abs B), abs C), abs D),
               1.0);
@@ -171,10 +167,10 @@ is
          end if;
       end Shifts;
       function Normalize return Real is
-         Largest    : Real := 0.0;
-         Factor     : Real := 1.0;
-         Guard      : Natural := 0;
-         Mul : Real;
+         Largest : Real := 0.0;
+         Factor  : Real := 1.0;
+         Guard   : Natural := 0;
+         Mul     : Real;
       begin
          for V of H loop
             Largest := Real'Max (Largest, abs V);
@@ -243,9 +239,9 @@ is
          return (Kind => Ok);
       end Validate;
       procedure Drive_QR is
-         High               : Integer := Order - 1;
-         Low, Since, Steps  : Natural := 0;
-         Norm, Sum, Prod : Real;
+         High              : Integer := Order - 1;
+         Low, Since, Steps : Natural := 0;
+         Norm, Sum, Prod   : Real;
       begin
          while High >= 0 loop
             Low := High;

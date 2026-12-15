@@ -2,12 +2,12 @@ with Ada.Strings.Fixed;
 with Ada.Numerics.Long_Elementary_Functions;
 use Ada.Numerics.Long_Elementary_Functions;
 with Ricemath_Cheb.Eigen;
-with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
+with Ada.Strings.Unbounded;                  use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
-with Ricemath_Cheb;         use Ricemath_Cheb;
+with Ricemath_Cheb;                          use Ricemath_Cheb;
 with Ricemath_Cheb.Algebra;
 
 package body Test_Algebra is
@@ -454,8 +454,17 @@ package body Test_Algebra is
             Solve ([0.0, -1.0, 1.0, 0.0], [0.0, 0.0], [-1.0, 1.0]);
             Solve ([1.0, 0.0, 1.0, Tiny], [Tiny, 1.0], [0.0, 0.0]);
             Solve ([-1.0, 0.0, 1.0, -Tiny], [-1.0, -Tiny], [0.0, 0.0]);
-            for V of Vector'[0.0, 0.25, 0.5, 1.0, 2.0, 8.0,
-                                Real'Model_Small, Real'Succ (0.0), Real'Last]
+            for V of
+              Vector'
+                [0.0,
+                 0.25,
+                 0.5,
+                 1.0,
+                 2.0,
+                 8.0,
+                 Real'Model_Small,
+                 Real'Succ (0.0),
+                 Real'Last]
             loop
                Solve ([V], [V], [0.0]);
             end loop;

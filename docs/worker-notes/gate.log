@@ -1759,3 +1759,149 @@ test coeffs_to_values_replays_the_fixtures ... ok
 test coeffs_to_values_first_replays_the_fixtures ... ok
 test values_to_coeffs_replays_the_fixtures ... ok
 test values_first_to_coeffs_replays_the_fixtures ... ok
+test shared_helpers_replay_the_core ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+   Doc-tests ricemath_cheb
+
+running 44 tests
+test src/algebra.rs - algebra::series_to_monomial (line 219) ... ok
+test src/algebra.rs - algebra::series_multiply_x (line 145) ... ok
+test src/adaptive.rs - adaptive::from_fn_adaptive (line 44) ... ok
+test src/algebra.rs - algebra::series_add (line 42) ... ok
+test src/algebra.rs - algebra::series_from_monomial (line 185) ... ok
+test src/barycentric.rs - barycentric::barycentric_derivative (line 282) ... ok
+test src/barycentric.rs - barycentric::barycentric_derivative_first (line 300) ... ok
+test src/algebra.rs - algebra::series_multiply (line 97) ... ok
+test src/barycentric.rs - barycentric::barycentric_weights_first (line 96) ... ok
+test src/calculus.rs - calculus::clenshaw_curtis_weights (line 323) ... ok
+test src/barycentric.rs - barycentric::barycentric_eval_first (line 215) ... ok
+test src/calculus.rs - calculus::definite_integral (line 183) ... ok
+test src/barycentric.rs - barycentric::barycentric_eval (line 175) ... ok
+test src/barycentric.rs - barycentric::barycentric_weights_second (line 54) ... ok
+test src/calculus.rs - calculus::derivative (line 43) ... ok
+test src/calculus.rs - calculus::derivative_at (line 213) ... ok
+test src/calculus.rs - calculus::derivative_n (line 240) ... ok
+test src/calculus.rs - calculus::fejer_weights (line 337) ... ok
+test src/calculus.rs - calculus::integral (line 113) ... ok
+test src/calculus.rs - calculus::integral_between (line 284) ... ok
+test src/clenshaw.rs - clenshaw::eval_series (line 49) ... ok
+test src/clenshaw.rs - clenshaw::eval_series_on (line 87) ... ok
+test src/construct.rs - construct::series_quotient (line 122) ... ok
+test src/interval.rs - interval::Interval<T>::a (line 115) ... ok
+test src/interval.rs - interval::Interval<T>::b (line 144) ... ok
+test src/interval.rs - interval::Interval<T>::from_unit (line 232) ... ok
+test src/construct.rs - construct::series_compose (line 175) ... ok
+test src/construct.rs - construct::from_fn (line 50) ... ok
+test src/eigen.rs - eigen::hessenberg_eigenvalues (line 60) ... ok
+test src/interval.rs - interval::Interval<T>::half_width (line 202) ... ok
+test src/interval.rs - interval::Interval<T>::mid (line 173) ... ok
+test src/interval.rs - interval::Interval<T>::new (line 37) ... ok
+test src/interval.rs - interval::Interval<T>::to_unit (line 270) ... ok
+test src/lib.rs - (line 19) ... ok
+test src/interval.rs - interval::Interval<T>::unit (line 82) ... ok
+test src/lib.rs - (line 33) ... ok
+test src/points.rs - points::chebyshev_points_first (line 71) ... ok
+test src/points.rs - points::chebyshev_points_second (line 115) ... ok
+test src/roots.rs - roots::roots (line 52) ... ok
+test src/roots.rs - roots::series_extrema (line 219) ... ok
+test src/transform.rs - transform::coeffs_to_values_first (line 222) ... ok
+test src/transform.rs - transform::coeffs_to_values (line 111) ... ok
+test src/transform.rs - transform::values_first_to_coeffs (line 162) ... ok
+test src/transform.rs - transform::values_to_coeffs (line 47) ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.72s; merged doctests compilation took 0.71s
+
+== cargo doc, warnings are errors
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-130663-5c92ad6a1c4f4d44b96b617b5fc0ac69/demand-22aec9be47374c13bd047886322a52e0-20261215-042801/work/target/doc/ricemath_cheb/index.html and 2 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.01s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.02s
+
+== C library: C99 smoke test
+593 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)
+    Finished `release` profile [optimized] target(s) in 0.04s
+types check: 3 exports, 6 declarations, 42 members match
+wasm replay: 5077 calls with equal bits (f64 2540, f32 2537), 17 wrapper checks
+TAP version 13
+# Subtest: README sections are in the order of the row
+ok 1 - README sections are in the order of the row
+  ---
+  duration_ms: 4.950734
+  type: 'test'
+  ...
+# Subtest: every link of the README starts with https://
+ok 2 - every link of the README starts with https://
+  ---
+  duration_ms: 5.334147
+  type: 'test'
+  ...
+# Subtest: no line of the README names ricemath-cheb-rust
+ok 3 - no line of the README names ricemath-cheb-rust
+  ---
+  duration_ms: 0.862906
+  type: 'test'
+  ...
+# Subtest: each example runs and prints the text block after it
+ok 4 - each example runs and prints the text block after it
+  ---
+  duration_ms: 2593.630394
+  type: 'test'
+  ...
+# Subtest: each function of the type file has its own section
+ok 5 - each function of the type file has its own section
+  ---
+  duration_ms: 1.531655
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2759.090105
+
+== WebAssembly: example of docs/wasm.md, output as in the document
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/cheb	10.300s
+ok  	ricemath.com/cheb/cgo	1.053s
+?   	ricemath.com/cheb/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/cheb	0.005s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/cheb/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkValuesToCoeffsGo-88     	       1	      1348 ns/op
+BenchmarkValuesToCoeffsCgo-88    	       1	     30794 ns/op
+BenchmarkSeriesAddGo-88          	       1	       879.0 ns/op
+BenchmarkSeriesAddCgo-88         	       1	      5490 ns/op
+PASS
+ok  	ricemath.com/cheb/cgo	0.013s
+?   	ricemath.com/cheb/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x

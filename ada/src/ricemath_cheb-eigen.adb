@@ -72,14 +72,15 @@ is
          end loop;
       end Apply;
       procedure QR_Step (Low, High : Natural; Sum, Prod : Real) is
-         H00     : constant Real := H (Ix (Low, Low));
-         H10     : constant Real := H (Ix (Low + 1, Low));
-         X       : Real :=
+         H00            : constant Real := H (Ix (Low, Low));
+         H10            : constant Real := H (Ix (Low + 1, Low));
+         X              : Real :=
            H00 * H00 + H (Ix (Low, Low + 1)) * H10 - Sum * H00 + Prod;
-         Y       : Real := H10 * (H00 + H (Ix (Low + 1, Low + 1)) - Sum);
-         Z       : Real := H10 * H (Ix (Low + 2, Low + 1));
-         R       : Mirror;
-         C0, Len : Natural;
+         Y              : Real :=
+           H10 * (H00 + H (Ix (Low + 1, Low + 1)) - Sum);
+         Z              : Real := H10 * H (Ix (Low + 2, Low + 1));
+         R              : Mirror;
+         C0, Len, Count : Natural;
       begin
          for K in Low .. High - 1 loop
             Len := Natural'Min (3, High - K + 1);
@@ -91,12 +92,8 @@ is
             R := Reflect (X, Y, Z, Len);
             C0 := (if K = Low then K else K - 1);
             Apply (K * Order + C0, High - C0 + 1, 1, Order, R);
-            Apply
-              (Low * Order + K,
-               Natural'Min (K + 3, High) - Low + 1,
-               Order,
-               1,
-               R);
+            Count := Natural'Min (K + 3, High) - Low + 1;
+            Apply (Low * Order + K, Count, Order, 1, R);
             if K > Low then
                for J in 1 .. Len - 1 loop
                   H (Ix (K + J, K - 1)) := 0.0;

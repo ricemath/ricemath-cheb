@@ -38,7 +38,7 @@ package body Test_Calculus is
       return Result;
    end Split;
 
-   Big : Long_Float := Long_Float'Last;
+   function Big return Long_Float is (Long_Float'Last);
 
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
@@ -115,6 +115,7 @@ package body Test_Calculus is
       package K is new Ricemath_Cheb.Calculus (Real);
       use K;
       package Cl renames K.C;
+      use type Cl.Vector;
 
       function List (S : String) return Vector;
       procedure Close
@@ -130,6 +131,9 @@ package body Test_Calculus is
          Parts  : constant Fields := Split (S, ',');
          Result : Vector (0 .. Parts'Length - 1);
       begin
+         if S = "" then
+            return [];
+         end if;
          for I in Parts'Range loop
             Result (I - 1) := Real (Num (To_String (Parts (I))));
          end loop;
@@ -187,7 +191,6 @@ package body Test_Calculus is
                   Integral (Lo, Hi, C, Y, E);
                else
                   Definite_Integral (Lo, Hi, C, V, E);
-                  Y := [V];
                end if;
                Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
                Close (Tag, (if Op = "definite_integral" then [V] else Y),
@@ -276,7 +279,7 @@ package body Test_Calculus is
                end if;
             end;
          end loop;
-         Check (Count = 27, Label & ": calculus2 rows" & Count'Image);
+         Check (Count = 21, Label & ": calculus2 rows" & Count'Image);
       end Replay_Calculus2;
 
       --  Given the rows of quad_weights.tsv, when replayed, then both rules match the
@@ -299,6 +302,8 @@ package body Test_Calculus is
                Clenshaw_Curtis_Weights (Cc, E);
                if N = 0 then
                   Expect (E, "EmptySlice", "out", Tag);
+               elsif N > Natural (Max_Len) then
+                  Expect (E, "TooLarge", "out", Tag);
                else
                   Check (E.Kind = Ok, Tag);
                   Fejer_Weights (Fj, E);

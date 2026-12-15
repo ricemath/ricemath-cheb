@@ -59,6 +59,10 @@ step "Python package version equals the crate version"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
 
+step "user pages: plain words, footer and Languages line"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'PY'
 import json
@@ -309,6 +313,40 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
   && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$go_alone"
 
+# Ada (ada/): each step prints one SKIPPED line when its tool is missing.
+ADA_OBJ=$PWD/target/ada
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
+else
+  echo "SKIPPED: gprbuild"
+fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
+else
+  echo "SKIPPED: gnatformat"
+fi
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from=ada/gnatcheck.rules
+else
+  echo "SKIPPED: gnatcheck"
+fi
+step "Ada: gnatprove level 2, silver (SPARK units)"
+if command -v gnatprove >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
+else
+  echo "SKIPPED: gnatprove"
+fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && gprls -P aunit >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_cheb.gpr --implicit-with=aunit -XRICEMATH_TESTS=yes -XRICEMATH_OBJ=$ADA_OBJ
+  "$ADA_OBJ"_tests/test_main
+else
+  echo "SKIPPED: aunit"
+fi
+
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
 
 step "Perl: perl -c and podchecker (perl/)"
@@ -336,6 +374,16 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 mkdir -p target/perl
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/perl/fixture_results.tsv
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball test outside the repository"
+cpan_src=$(mktemp -d)
+cpan_out=$(mktemp -d)
+cp -R perl/. "$cpan_src/"
+cpan_lib="$PWD/target/release/libricemath_cheb_capi.so"
+(cd "$cpan_src" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.1.tar.gz" -C "$cpan_out"
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.1" && perl Makefile.PL && RICEMATH_CHEB_LIB="$cpan_lib" make test)
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.1" && grep -q '"bugtracker"' META.json && grep -q '"author"' META.json && grep -q 'ricemath/ricemath-cheb.git' META.json && grep -q '"meta-spec"' META.json)
 
 step "Python: maturin wheel build, install and replay through the pyo3 module"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"

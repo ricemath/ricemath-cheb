@@ -1,0 +1,6 @@
+Revision history for Math-RiceMath-Cheb
+
+v0.1.1 2026-12-14
+    - Find the C library on Linux, macOS and Windows.
+    - Set a strict CPAN version.
+    - Add CPAN metadata and a smoke test.

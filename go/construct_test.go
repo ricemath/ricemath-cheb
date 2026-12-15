@@ -114,7 +114,8 @@ func TestFromFnNonfiniteSampleStopsBeforeTransform(t *testing.T) {
 	for _, bad := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		calls, coeffs := 0, filled(3, 42)
 		err := FromFn(func(x float64) float64 {
-			if calls++; calls == 2 {
+			calls++
+			if calls == 2 {
 				return bad
 			}
 			return x

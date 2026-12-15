@@ -9,15 +9,11 @@ with AUnit.Test_Fixtures;
 with Ricemath_Cheb;                          use Ricemath_Cheb;
 with Ricemath_Cheb.Algebra;
 with Ricemath_Cheb.Eigen;
-
 package body Test_Algebra is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
-
    package Caller is new AUnit.Test_Caller (Fixture);
-
    procedure Test_F64 (T : in out Fixture);
    procedure Test_F32 (T : in out Fixture);
-
    --  Splits S at every Sep.
    function Split (S : String; Sep : Character) return Fields is
       Result : Fields (1 .. 1 + Ada.Strings.Fixed.Count (S, "" & Sep));
@@ -34,10 +30,8 @@ package body Test_Algebra is
       Result (Index) := To_Unbounded_String (S (First .. S'Last));
       return Result;
    end Split;
-
    function Big return Long_Float
    is (Long_Float'Last);
-
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
       E : constant Natural := Ada.Strings.Fixed.Index (S, "e");
@@ -54,12 +48,10 @@ package body Test_Algebra is
       end if;
       return Long_Float'Value (S);
    end Num;
-
    procedure Check (Ok : Boolean; Text : String) is
    begin
       AUnit.Assertions.Assert (Ok, Text);
    end Check;
-
    --  The Rust variant name of the error kind, then the input name.
    function Kind_Name (E : Error) return String
    is (case E.Kind is
@@ -70,7 +62,6 @@ package body Test_Algebra is
          when Slice_Too_Short => "SliceTooShort",
          when Empty_Slice     => "EmptySlice",
          when No_Convergence  => "NoConvergence");
-
    function Label_Of (E : Error) return String
    is (case E.Kind is
          when Invalid_Input   => Names.To_String (E.Input_Name),
@@ -79,7 +70,6 @@ package body Test_Algebra is
          when Slice_Too_Short => Names.To_String (E.Short_Name),
          when Empty_Slice     => Names.To_String (E.Empty_Name),
          when others          => "");
-
    --  The data lines of a fixture file (no comments, no header row).
    function Rows (Path, Header : String) return Fields is
       File   : Ada.Text_IO.File_Type;
@@ -102,23 +92,19 @@ package body Test_Algebra is
       Ada.Text_IO.Close (File);
       return Split (Slice (Result, 1, Length (Result) - 1), ASCII.LF);
    end Rows;
-
    function Rows (Path : String; Header : Boolean) return Fields is
       All_Rows : constant Fields := Rows (Path, "");
    begin
       return All_Rows (All_Rows'First + Boolean'Pos (Header) .. All_Rows'Last);
    end Rows;
-
    generic
       type Real is digits <>;
       Label : String;
       Suffix : String;
    procedure Replay;
-
    procedure Replay is
       package A is new Ricemath_Cheb.Algebra (Real);
       use A;
-
       procedure Eigen_Cases;
       function List (S : String) return Vector;
       procedure Close
@@ -127,7 +113,6 @@ package body Test_Algebra is
       procedure Replay_Algebra;
       procedure Replay_Monomial;
       procedure Edge_Cases;
-
       function List (S : String) return Vector is
          Parts  : constant Fields := Split (S, ',');
          Result : Vector (0 .. Parts'Length - 1);
@@ -137,7 +122,6 @@ package body Test_Algebra is
          end loop;
          return Result;
       end List;
-
       --  |y - o| <= k * unit for each entry, in Long_Float.
       procedure Close
         (At_Row : String; Y : Vector; O, Unit : String; K : Long_Float)
@@ -156,21 +140,18 @@ package body Test_Algebra is
                At_Row & ": value" & I'Image);
          end loop;
       end Close;
-
       procedure Expect (E : Error; Kind, Name, At_Row : String) is
       begin
          Check
            (Kind_Name (E) = Kind and then Label_Of (E) = Name,
             At_Row & ": got " & Kind_Name (E) & " " & Label_Of (E));
       end Expect;
-
       One   : constant Vector := [1.0];
       Empty : constant Vector (1 .. 0) := [];
       Large : Vector (0 .. Natural (Max_Len)) := [others => 0.0];
       Z     : Vector (0 .. 0) := [0.0];
       Z2    : Vector (0 .. 1) := [0.0, 0.0];
       E     : Error;
-
       --  The fixture rows of series_add and series_multiply, and the error cases.
       procedure Replay_Algebra is
          Adds : Natural := 0;
@@ -219,7 +200,6 @@ package body Test_Algebra is
          Series_Multiply (One, One, Large, E);
          Expect (E, "TooLarge", "out", "multiply large out");
       end Replay_Algebra;
-
       --  Replay of tests/data/monomial*.tsv, with the checks of tests/monomial.rs.
       procedure Replay_Monomial is
          Count : Natural := 0;
@@ -272,7 +252,6 @@ package body Test_Algebra is
          end loop;
          Check (Count = 27, Label & ": monomial rows" & Count'Image);
       end Replay_Monomial;
-
       --  Edge cases of tests/monomial.rs: too large, wrong length, short work.
       procedure Edge_Cases is
          Out3 : Vector (0 .. 2) := [others => 7.0];
@@ -490,22 +469,18 @@ package body Test_Algebra is
       Edge_Cases;
       Eigen_Cases;
    end Replay;
-
    procedure Replay_F64 is new Replay (Long_Float, "f64", "");
    procedure Replay_F32 is new Replay (Float, "f32", "_f32");
-
    procedure Test_F64 (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
       Replay_F64;
    end Test_F64;
-
    procedure Test_F32 (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
       Replay_F32;
    end Test_F32;
-
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;

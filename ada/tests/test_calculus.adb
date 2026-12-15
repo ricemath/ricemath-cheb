@@ -5,28 +5,22 @@ with AUnit.Test_Fixtures;
 with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Calculus;
 with Test_Algebra;          use Test_Algebra;
-
 package body Test_Calculus is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
-
    package Caller is new AUnit.Test_Caller (Fixture);
-
    procedure Test_F64 (T : in out Fixture);
    procedure Test_F32 (T : in out Fixture);
-
    generic
       type Real is digits <>;
       Label : String;
       Suffix : String;
       Eps : Long_Float;
    procedure Replay;
-
    procedure Replay is
       package K is new Ricemath_Cheb.Calculus (Real);
       use K;
       package Cl renames K.C;
       use type Cl.Vector;
-
       function List (S : String) return Vector;
       procedure Close
         (At_Row : String; Y : Vector; O : String; Bound : Long_Float);
@@ -36,7 +30,6 @@ package body Test_Calculus is
       procedure Replay_Calculus2;
       procedure Replay_Weights;
       procedure Edge_Cases;
-
       function List (S : String) return Vector is
          Parts  : constant Fields := Split (S, ',');
          Result : Vector (0 .. Parts'Length - 1);
@@ -49,7 +42,6 @@ package body Test_Calculus is
          end loop;
          return Result;
       end List;
-
       --  |y - o| <= bound for each entry, in Long_Float.
       procedure Close
         (At_Row : String; Y : Vector; O : String; Bound : Long_Float)
@@ -64,19 +56,16 @@ package body Test_Calculus is
                At_Row & ": value" & I'Image);
          end loop;
       end Close;
-
       procedure Expect (E : Error; Kind, Name, At_Row : String) is
       begin
          Check
            (Kind_Name (E) = Kind and then Label_Of (E) = Name,
             At_Row & ": got " & Kind_Name (E) & " " & Label_Of (E));
       end Expect;
-
       One   : constant Vector := [1.0];
       Empty : constant Vector (1 .. 0) := [];
       Large : constant Vector (0 .. Natural (Max_Len)) := [others => 0.0];
       E     : Error;
-
       --  Given the rows of calculus.tsv, when replayed, then every value is within k * unit.
       procedure Replay_Calculus is
          Count : Natural := 0;
@@ -116,7 +105,6 @@ package body Test_Calculus is
          end loop;
          Check (Count = 108, Label & ": calculus rows" & Count'Image);
       end Replay_Calculus;
-
       --  Given the rows of eval.tsv, when replayed, then each value is within k eps (csum + dterm).
       procedure Replay_Eval is
          Count : Natural := 0;
@@ -151,7 +139,6 @@ package body Test_Calculus is
          end loop;
          Check (Count = 728 and then Unit = 182, Label & ": eval rows");
       end Replay_Eval;
-
       --  Given the rows of calculus2.tsv, when replayed, then values are within unit * k
       --  and error rows give the error kind and input name.
       procedure Replay_Calculus2 is
@@ -201,7 +188,6 @@ package body Test_Calculus is
          end loop;
          Check (Count = 21, Label & ": calculus2 rows" & Count'Image);
       end Replay_Calculus2;
-
       --  Given the rows of quad_weights.tsv, when replayed, then both rules match the
       --  oracle within k eps and the weights sum to 2.
       procedure Replay_Weights is
@@ -243,7 +229,6 @@ package body Test_Calculus is
          end loop;
          Check (Count = 37, Label & ": weight rows" & Count'Image);
       end Replay_Weights;
-
       --  Ports of the error cases of src/clenshaw.rs and tests/calculus2.rs.
       procedure Edge_Cases is
          Y    : Real := 7.0;
@@ -288,22 +273,18 @@ package body Test_Calculus is
       Replay_Weights;
       Edge_Cases;
    end Replay;
-
    procedure Replay_F64 is new Replay (Long_Float, "f64", "", 2.0**(-52));
    procedure Replay_F32 is new Replay (Float, "f32", "_f32", 2.0**(-23));
-
    procedure Test_F64 (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
       Replay_F64;
    end Test_F64;
-
    procedure Test_F32 (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
       Replay_F32;
    end Test_F32;
-
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;

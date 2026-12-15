@@ -6,6 +6,7 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Cheb; use Ricemath_Cheb;
+with Test_Algebra;
 
 procedure Test_Main is
    package Float_Interval is new Ricemath_Cheb.Interval (Float);
@@ -87,6 +88,7 @@ procedure Test_Main is
       Result.Add_Test (Caller.Create ("Version equals Cargo.toml", Test_Version'Access));
       Result.Add_Test (Caller.Create ("Error texts equal the Rust text", Test_Texts'Access));
       Result.Add_Test (Caller.Create ("Constants, Float and Long_Float", Test_Constants'Access));
+      Result.Add_Test (Test_Algebra.Suite);
       return Result;
    end Suite;
 

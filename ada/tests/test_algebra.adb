@@ -1,4 +1,3 @@
-with Ada.Characters.Handling;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
@@ -141,8 +140,7 @@ package body Test_Algebra is
          Muls  : Natural := 0;
          E     : Error;
          One   : constant Vector := [1.0];
-         NaN   : constant Vector := [0.0 / (if Real'Last > 0.0 then 0.0 else 1.0)];
-         pragma Unreferenced (NaN);
+         NaN   : constant Vector := [Real'Invalid_Value];
       begin
          for Row of Table loop
             declare
@@ -177,6 +175,10 @@ package body Test_Algebra is
             Expect (E, "EmptySlice", "a", "multiply empty a");
             Series_Multiply (One, Empty, Z, E);
             Expect (E, "EmptySlice", "b", "multiply empty b");
+            Series_Add (NaN, One, Z, E);
+            Expect (E, "InvalidInput", "a", "add NaN a");
+            Series_Multiply (One, [1.0, Real'Invalid_Value], Z2, E);
+            Expect (E, "InvalidInput", "b", "multiply NaN b");
             Series_Add ([1.0, 1.0], One, Z, E);
             Expect (E, "LengthMismatch", "out", "add out length");
             Check (Z (0) = 0.0, "add: out unchanged on error");
@@ -243,10 +245,21 @@ package body Test_Algebra is
             begin
                if To_String (F (2)) = "error" then
                   declare
-                     Av : constant Vector (0 .. (if To_String (F (3)) = "empty" then -1 else 0)) :=
-                       (if To_String (F (3)) = "empty" then [] else [0.0 / 0.0]);
+                     Bad : constant Vector :=
+                       (if To_String (F (3)) = "empty" then Vector'(1 .. 0 => 0.0)
+                        else [Real'Invalid_Value]);
+                     Y   : Vector (0 .. 1) := [others => 1.0];
+                     W   : Vector (0 .. 1) := [others => 1.0];
                   begin
-                     null;
+                     if Op = "series_multiply_x" then
+                        Series_Multiply_X (Bad, Y, E);
+                     elsif Op = "series_from_monomial" then
+                        Series_From_Monomial (Bad, Y, E);
+                     else
+                        Series_To_Monomial (Bad, Y, W, E);
+                     end if;
+                     Expect (E, To_String (F (4)), To_String (F (5)), Tag);
+                     Check (Y = [1.0, 1.0] and then W = [1.0, 1.0], Tag & ": changed");
                   end;
                else
                   declare
@@ -271,12 +284,69 @@ package body Test_Algebra is
                end if;
             end;
          end loop;
-         Check (Count = 27, Tag_Count (Label, Count));
+         Check (Count = 27, Label & ": monomial rows" & Count'Image);
       end Replay_Monomial;
    end Tests;
 
-   function Tag_Count (Label : String; N : Natural) return String
-   is (Label & ": monomial rows" & N'Image);
-begin
-   null;
+   --  Edge cases of tests/monomial.rs: too large, wrong length, short work.
+   procedure Edge_Cases is
+      package Ta is new Ricemath_Cheb.Algebra (Long_Float);
+      use Ta;
+      E     : Error;
+      Out3  : Vector (0 .. 2) := [others => 7.0];
+      Wk    : Vector (0 .. 0) := [8.0];
+      Large : constant Vector (0 .. Natural (Max_Len)) := [others => 0.0];
+   begin
+      Series_Multiply_X (Large, Out3, E);
+      Check (E.Kind = Too_Large, "multiply_x too large");
+      Series_From_Monomial ([1.0], Out3, E);
+      Check (E.Kind = Length_Mismatch and then Out3 = [7.0, 7.0, 7.0], "from_monomial length");
+      Series_To_Monomial ([1.0], Out3 (0 .. 0), Wk, E);
+      Check (E.Kind = Slice_Too_Short and then Wk = [8.0], "work too short");
+      declare
+         C : Vector (0 .. 20) := [others => 0.0];
+         X : Vector (0 .. 21) := [others => 0.0];
+         P : Vector (0 .. 21) := [others => 0.0];
+      begin
+         C (20) := 1.0;
+         Series_Multiply_X (C, X, E);
+         Series_Multiply (C, [0.0, 1.0], P, E);
+         Check (X = P, "multiply_x equals multiply by T_1");
+      end;
+   end Edge_Cases;
+
+   package F64 is new Tests (Long_Float, "f64", "");
+   package F32 is new Tests (Float, "f32", "_f32");
+
+   procedure Test_F64 (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      F64.Replay_Algebra;
+      F64.Product_Of_Values;
+      F64.Replay_Monomial;
+   end Test_F64;
+
+   procedure Test_F32 (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      F32.Replay_Algebra;
+      F32.Product_Of_Values;
+      F32.Replay_Monomial;
+   end Test_F32;
+
+   procedure Test_Edges (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Edge_Cases;
+   end Test_Edges;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("Algebra replay, f64", Test_F64'Access));
+      Result.Add_Test (Caller.Create ("Algebra replay, f32", Test_F32'Access));
+      Result.Add_Test (Caller.Create ("Algebra edge cases", Test_Edges'Access));
+      return Result;
+   end Suite;
 end Test_Algebra;

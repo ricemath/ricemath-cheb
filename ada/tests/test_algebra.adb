@@ -284,7 +284,17 @@ package body Test_Algebra is
          use A;
          subtype Vector is A.Vector;
          procedure Replay_Rows;
-         procedure Errors;
+         Kinds  : constant array (0 .. 5) of Status_Kind :=
+           [Empty_Slice,
+            Too_Large,
+            Length_Mismatch,
+            Length_Mismatch,
+            Length_Mismatch,
+            Invalid_Input];
+         Inputs : constant String := "hnhrih";
+         H      : Vector (5 .. 8) := [others => 1.0];
+         R, Im  : Vector (7 .. 8) := [others => 7.0];
+         E      : Error;
          function Eigen_List (S : String) return Vector
          is (Vector (List (S)));
          --  Given all fixture rows, when solved, then match unused oracle values.
@@ -346,43 +356,28 @@ package body Test_Algebra is
             Check (Count = 18, Label & ": all eigen rows");
          end Replay_Rows;
          --  Given invalid inputs, when checked, then return the first error without writes.
-         procedure Errors is
-            Kinds  : constant array (0 .. 5) of Status_Kind :=
-              [Empty_Slice,
-               Too_Large,
-               Length_Mismatch,
-               Length_Mismatch,
-               Length_Mismatch,
-               Invalid_Input];
-            Inputs : constant String := "hnhrih";
-            H      : Vector (5 .. 8) := [others => 1.0];
-            R, Im  : Vector (7 .. 8) := [others => 7.0];
-            E      : Error;
-         begin
-            for I in Kinds'Range loop
-               Hessenberg_Eigenvalues
-                 (H (5 .. (if I = 2 then 7 else 8)),
-                  (if I = 0 then 0 elsif I = 1 then 257 else 2),
-                  R (7 .. (if I = 3 then 7 else 8)),
-                  Im (7 .. (if I = 4 then 7 else 8)),
-                  E);
-               Check
-                 (E.Kind = Kinds (I)
-                  and then Label_Of (E) = Inputs (I + 1 .. I + 1)
-                  and then R = [7.0, 7.0]
-                  and then Im = R,
-                  Label & ": " & Display (E));
-               if I < 5 then
-                  Check (H = [1.0, 1.0, 1.0, 1.0], "matrix preserved");
-               end if;
-               if I >= 4 then
-                  H (5) := Real'Invalid_Value;
-               end if;
-            end loop;
-         end Errors;
       begin
          Replay_Rows;
-         Errors;
+         for I in Kinds'Range loop
+            Hessenberg_Eigenvalues
+              (H (5 .. (if I = 2 then 7 else 8)),
+               (if I = 0 then 0 elsif I = 1 then 257 else 2),
+               R (7 .. (if I = 3 then 7 else 8)),
+               Im (7 .. (if I = 4 then 7 else 8)),
+               E);
+            Check
+              (E.Kind = Kinds (I)
+               and then Label_Of (E) = Inputs (I + 1 .. I + 1)
+               and then R = [7.0, 7.0]
+               and then Im = R,
+               Label & ": " & Display (E));
+            if I < 5 then
+               Check (H = [1.0, 1.0, 1.0, 1.0], "matrix preserved");
+            end if;
+            if I >= 4 then
+               H (5) := Real'Invalid_Value;
+            end if;
+         end loop;
       end Eigen_Cases;
    begin
       Replay_Algebra;

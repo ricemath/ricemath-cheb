@@ -17,10 +17,12 @@ is
       Re, Im : in out Vector;
       Result : out Error)
    is
-      Factor, R, V : Real;
-      J            : Natural;
-      Order        : constant Natural :=
-        Natural (Size_Type'Min (N, Max_Order));
+      Factor    : Real := 1.0;
+      R, V, Mul : Real;
+      Largest   : Real := 0.0;
+      Guard     : Natural := 0;
+      J         : Natural;
+      Order     : constant Natural := Natural (Size_Type'Min (N, Max_Order));
       function Ix (I, J : Natural) return Natural
       is (H'First + I * Order + J);
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror;
@@ -28,8 +30,6 @@ is
       procedure QR_Step (Low, High : Natural; Sum, Prod : Real);
       procedure Quadratic (I : Natural);
       function Small (I, High : Natural; Norm : in out Real) return Boolean;
-      function Normalize return Real;
-      function Validate return Error;
       procedure Drive_QR;
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror is
          Sigma             : Real := Y * Y;
@@ -149,57 +149,6 @@ is
          end if;
          return abs H (Ix (I, I - 1)) <= Eps * S;
       end Small;
-      function Normalize return Real is
-         Largest : Real := 0.0;
-         Factor  : Real := 1.0;
-         Guard   : Natural := 0;
-         Mul     : Real;
-      begin
-         for V of H loop
-            Largest := Real'Max (Largest, abs V);
-         end loop;
-         while Largest > 0.0
-           and then (Largest < 1.0 or else Largest >= 2.0)
-           and then Guard < 8192
-         loop
-            Mul := (if Largest >= 2.0 then 0.5 else 2.0);
-            exit when Largest >= 2.0 and then Guard >= 4096;
-            for V of H loop
-               V := V * Mul;
-            end loop;
-            Largest := Largest * Mul;
-            Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
-            Guard := Guard + 1;
-         end loop;
-         return Factor;
-      end Normalize;
-      function Validate return Error is
-         E : Error;
-      begin
-         if N = 0 then
-            return (Empty_Slice, Name ("h"));
-         elsif N > Max_Order then
-            return (Too_Large, Name ("n"), N, Max_Order);
-         end if;
-         E := Check_Len ("h", Size_Type (H'Length), N * N);
-         if E.Kind = Ok then
-            E := Check_Len ("re", Size_Type (Re'Length), N);
-         end if;
-         if E.Kind = Ok then
-            E := Check_Len ("im", Size_Type (Im'Length), N);
-         end if;
-         if E.Kind /= Ok then
-            return E;
-         end if;
-         for I in 0 .. Order - 1 loop
-            for J in Integer'Max (I - 1, 0) .. Order - 1 loop
-               if not H (Ix (I, J))'Valid then
-                  return (Invalid_Input, Name ("h"), Name ("must be finite"));
-               end if;
-            end loop;
-         end loop;
-         return (Kind => Ok);
-      end Validate;
       procedure Drive_QR is
          High              : Integer := Order - 1;
          Low, Since, Steps : Natural := 0;
@@ -249,16 +198,52 @@ is
          end loop;
       end Drive_QR;
    begin
-      Result := Validate;
+      if N = 0 then
+         Result := (Empty_Slice, Name ("h"));
+         return;
+      elsif N > Max_Order then
+         Result := (Too_Large, Name ("n"), N, Max_Order);
+         return;
+      end if;
+      Result := Check_Len ("h", Size_Type (H'Length), N * N);
+      if Result.Kind = Ok then
+         Result := Check_Len ("re", Size_Type (Re'Length), N);
+      end if;
+      if Result.Kind = Ok then
+         Result := Check_Len ("im", Size_Type (Im'Length), N);
+      end if;
       if Result.Kind /= Ok then
          return;
       end if;
+      for I in 0 .. Order - 1 loop
+         for J in Integer'Max (I - 1, 0) .. Order - 1 loop
+            if not H (Ix (I, J))'Valid then
+               Result := (Invalid_Input, Name ("h"), Name ("must be finite"));
+               return;
+            end if;
+         end loop;
+      end loop;
       for I in 2 .. Order - 1 loop
          for J in 0 .. I - 2 loop
             H (Ix (I, J)) := 0.0;
          end loop;
       end loop;
-      Factor := Normalize;
+      for V of H loop
+         Largest := Real'Max (Largest, abs V);
+      end loop;
+      while Largest > 0.0
+        and then (Largest < 1.0 or else Largest >= 2.0)
+        and then Guard < 8192
+      loop
+         Mul := (if Largest >= 2.0 then 0.5 else 2.0);
+         exit when Largest >= 2.0 and then Guard >= 4096;
+         for V of H loop
+            V := V * Mul;
+         end loop;
+         Largest := Largest * Mul;
+         Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
+         Guard := Guard + 1;
+      end loop;
       Drive_QR;
       if Result.Kind /= Ok then
          return;

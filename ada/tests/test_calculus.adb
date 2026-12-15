@@ -38,7 +38,8 @@ package body Test_Calculus is
       return Result;
    end Split;
 
-   function Big return Long_Float is (Long_Float'Last);
+   function Big return Long_Float
+   is (Long_Float'Last);
 
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
@@ -191,7 +192,6 @@ package body Test_Calculus is
                   Integral (Lo, Hi, C, Y, E);
                else
                   Definite_Integral (Lo, Hi, C, V, E);
-                  Y := [V];
                end if;
                Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
                Close

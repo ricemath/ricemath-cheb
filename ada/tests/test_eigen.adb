@@ -91,8 +91,10 @@ package body Test_Eigen is
    generic
       type Real is digits <>;
       Label, Suffix : String;
-   procedure Replay;
-   procedure Replay is
+   package Cases is
+      procedure Run;
+   end Cases;
+   package body Cases is
       package A is new Ricemath_Cheb.Eigen (Real);
       package Fn is new Ada.Numerics.Generic_Elementary_Functions (Long_Float);
       use A;
@@ -175,6 +177,8 @@ package body Test_Eigen is
          H     : Vector (5 .. 8) := [others => 1.0];
          R, Im : Vector (7 .. 8) := [others => 7.0];
          E     : Error;
+         function Huge return Real
+         is (Real'Last);
          procedure Expect (Kind, Input : String);
          procedure Expect (Kind, Input : String) is
          begin
@@ -207,6 +211,11 @@ package body Test_Eigen is
               (Display (E) = "invalid input h: must be finite",
                "finite reason");
             H (I) := 1.0;
+         end loop;
+         for Sign of Vector'[-1.0, 1.0] loop
+            H (5) := Sign * (Huge * 2.0);
+            Hessenberg_Eigenvalues (H, 2, R, Im, E);
+            Expect ("InvalidInput", "h");
          end loop;
       end Errors;
       --  Given triangular matrices, when solved, then clear ignored entries and sort.
@@ -325,24 +334,26 @@ package body Test_Eigen is
             end;
          end loop;
       end Small_Roots;
-   begin
-      Replay_Rows;
-      Errors;
-      Boundaries;
-      Chains;
-      Small_Roots;
-   end Replay;
-   procedure Replay_F64 is new Replay (Long_Float, "f64", "");
-   procedure Replay_F32 is new Replay (Float, "f32", "_f32");
+      procedure Run is
+      begin
+         Replay_Rows;
+         Errors;
+         Boundaries;
+         Chains;
+         Small_Roots;
+      end Run;
+   end Cases;
+   package Replay_F64 is new Cases (Long_Float, "f64", "");
+   package Replay_F32 is new Cases (Float, "f32", "_f32");
    procedure Test_F64 (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
-      Replay_F64;
+      Replay_F64.Run;
    end Test_F64;
    procedure Test_F32 (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
-      Replay_F32;
+      Replay_F32.Run;
    end Test_F32;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=

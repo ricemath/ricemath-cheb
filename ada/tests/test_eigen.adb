@@ -48,16 +48,6 @@ package body Test_Eigen is
    begin
       AUnit.Assertions.Assert (Ok, Text);
    end Check;
-   --  The Rust variant name of the error kind, then the input name.
-   function Kind_Name (E : Error) return String
-   is (case E.Kind is
-         when Ok              => "Ok",
-         when Invalid_Input   => "InvalidInput",
-         when Too_Large       => "TooLarge",
-         when Length_Mismatch => "LengthMismatch",
-         when Slice_Too_Short => "SliceTooShort",
-         when Empty_Slice     => "EmptySlice",
-         when No_Convergence  => "NoConvergence");
    function Label_Of (E : Error) return String
    is (case E.Kind is
          when Invalid_Input   => Names.To_String (E.Input_Name),
@@ -179,34 +169,34 @@ package body Test_Eigen is
          E     : Error;
          function Huge return Real
          is (Real'Last);
-         procedure Expect (Kind, Input : String);
-         procedure Expect (Kind, Input : String) is
+         procedure Expect (Kind : Status_Kind; Input : String);
+         procedure Expect (Kind : Status_Kind; Input : String) is
          begin
             Check
-              (Kind_Name (E) = Kind and then Label_Of (E) = Input,
+              (E.Kind = Kind and then Label_Of (E) = Input,
                Label & ": error " & Display (E));
             Check (R = [7.0, 7.0] and then Im = R, "outputs preserved");
          end Expect;
       begin
          Hessenberg_Eigenvalues (H, 0, R, Im, E);
-         Expect ("EmptySlice", "h");
+         Expect (Empty_Slice, "h");
          Hessenberg_Eigenvalues (H, 257, R, Im, E);
-         Expect ("TooLarge", "n");
+         Expect (Too_Large, "n");
          Check
            (E.Large_Value = 257 and then E.Large_Max = 256,
             "order error detail");
          Hessenberg_Eigenvalues (H (5 .. 7), 2, R, Im, E);
-         Expect ("LengthMismatch", "h");
+         Expect (Length_Mismatch, "h");
          Check (E.Expected = 4 and then E.Found = 3, "h length detail");
          Hessenberg_Eigenvalues (H, 2, R (7 .. 7), Im, E);
-         Expect ("LengthMismatch", "re");
+         Expect (Length_Mismatch, "re");
          Hessenberg_Eigenvalues (H, 2, R, Im (7 .. 7), E);
-         Expect ("LengthMismatch", "im");
+         Expect (Length_Mismatch, "im");
          Check (H = [1.0, 1.0, 1.0, 1.0], "matrix preserved");
          for I in H'Range loop
             H (I) := Real'Invalid_Value;
             Hessenberg_Eigenvalues (H, 2, R, Im, E);
-            Expect ("InvalidInput", "h");
+            Expect (Invalid_Input, "h");
             Check
               (Display (E) = "invalid input h: must be finite",
                "finite reason");
@@ -215,7 +205,7 @@ package body Test_Eigen is
          for Sign of Vector'[-1.0, 1.0] loop
             H (5) := Sign * (Huge * 2.0);
             Hessenberg_Eigenvalues (H, 2, R, Im, E);
-            Expect ("InvalidInput", "h");
+            Expect (Invalid_Input, "h");
          end loop;
       end Errors;
       --  Given triangular matrices, when solved, then clear ignored entries and sort.

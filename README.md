@@ -7,6 +7,7 @@ Many real problems need a smooth curve, for example the path of a heated metal b
 The crate has these features:
 
 - It works with Chebyshev points, coefficients, series evaluation, barycentric interpolation, adaptive approximation, derivatives, integrals, series sum and product, and real roots.
+- An Ada 2022 port is in `ada/`. Install it with `alr with ricemath_cheb`. See the [Ada page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/ada.md).
 - It is `no_std` (turn off the default `std` feature).
 - It allocates nothing.
 - It has no `unsafe` code.

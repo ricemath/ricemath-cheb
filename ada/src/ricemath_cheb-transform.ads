@@ -4,6 +4,7 @@ with Ricemath_Cheb.Clenshaw;
 --  All routines: the output changes only on success. Errors, in order: the
 --  checks of the input (Empty_Slice, Too_Large, Invalid_Input), then
 --  Length_Mismatch.
+
 generic
    type Real is digits <>;
 package Ricemath_Cheb.Transform with SPARK_Mode => Off is

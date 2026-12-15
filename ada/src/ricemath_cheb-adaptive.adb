@@ -23,22 +23,22 @@ is
    end From_Unit;
 
    procedure From_Fn_Adaptive
-     (A, B    : Real;
-      Tol     : Real;
-      Coeffs  : in out Vector;
-      Work    : in out Vector;
-      Length  : out Natural;
-      Result  : out Error)
+     (A, B   : Real;
+      Tol    : Real;
+      Coeffs : in out Vector;
+      Work   : in out Vector;
+      Length : out Natural;
+      Result : out Error)
    is
-      Cap      : constant Natural :=
+      Cap           : constant Natural :=
         Natural'Min (Coeffs'Length, Natural (Max_Len));
-      Largest  : Natural := 17;
-      N        : Natural := 17;
-      Previous : Boolean := False;
-      Resolved : Boolean;
+      Largest       : Natural := 17;
+      N             : Natural := 17;
+      Previous      : Boolean := False;
+      Resolved      : Boolean;
       Vscale, V, Th : Real;
-      First_C  : constant Natural := Coeffs'First;
-      First_W  : constant Natural := Work'First;
+      First_C       : constant Natural := Coeffs'First;
+      First_W       : constant Natural := Work'First;
    begin
       Length := 0;
       Result := T.C.Check_Finite ("tol", Tol);
@@ -46,8 +46,7 @@ is
          Result :=
            (Kind         => Invalid_Input,
             Input_Name   => Name ("tol"),
-            Input_Reason =>
-              Name ("must be greater than 0 and less than 1"));
+            Input_Reason => Name ("must be greater than 0 and less than 1"));
       end if;
       if Result.Kind = Ok then
          Result := Check_Min_Len ("coeffs", Size_Type (Coeffs'Length), 33);
@@ -57,7 +56,8 @@ is
       end loop;
       if Result.Kind = Ok then
          Result :=
-           Check_Min_Len ("work", Size_Type (Work'Length), Size_Type (Largest));
+           Check_Min_Len
+             ("work", Size_Type (Work'Length), Size_Type (Largest));
       end if;
       if Result.Kind /= Ok then
          return;
@@ -82,8 +82,7 @@ is
             return;
          end if;
          Th :=
-           Vscale
-           * Real'Max (Tol, 8.0 * Fn.Sqrt (Real (N)) * Real'Epsilon);
+           Vscale * Real'Max (Tol, 8.0 * Fn.Sqrt (Real (N)) * Real'Epsilon);
          Resolved := True;
          for K in N / 2 .. N - 1 loop
             Resolved := Resolved and then abs Coeffs (First_C + K) <= Th;

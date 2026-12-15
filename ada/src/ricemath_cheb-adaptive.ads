@@ -1,6 +1,7 @@
 with Ricemath_Cheb.Transform;
 
 --  Adaptive construction of a Chebyshev series (src/adaptive.rs).
+
 generic
    type Real is digits <>;
    with function F (X : Real) return Real;
@@ -21,10 +22,10 @@ package Ricemath_Cheb.Adaptive with SPARK_Mode => Off is
    --  largest size). Then Invalid_Input "f" for a sample that is not finite;
    --  No_Convergence if no pair resolves. Length is 0 on error.
    procedure From_Fn_Adaptive
-     (A, B    : Real;
-      Tol     : Real;
-      Coeffs  : in out Vector;
-      Work    : in out Vector;
-      Length  : out Natural;
-      Result  : out Error);
+     (A, B   : Real;
+      Tol    : Real;
+      Coeffs : in out Vector;
+      Work   : in out Vector;
+      Length : out Natural;
+      Result : out Error);
 end Ricemath_Cheb.Adaptive;

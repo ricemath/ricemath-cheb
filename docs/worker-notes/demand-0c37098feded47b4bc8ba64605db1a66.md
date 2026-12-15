@@ -8,3 +8,4 @@ Added local test declarations and replaced constant comparisons with parameter c
 All five AUnit tests pass, including f64 and f32 algebra replay. The full gate is running; formatting and whitespace checks pass.
 The test-enabled format check also found test_algebra.ads; formatted it and reran that check.
 Both source and test formatting checks now pass. Ada lint and proof checks are running while the full gate continues.
+No new gate failure has appeared. The gate is still in cargo test; the Ada proof check is still running.

@@ -14,6 +14,9 @@ is
    function First (A, B : Error; C : Error := Good; D : Error := Good) return Error
    is (if A.Kind /= Ok then A elsif B.Kind /= Ok then B elsif C.Kind /= Ok then C else D);
 
+   function Check_Values (Label : String; V : Vector) return Error;
+   procedure Multiply_X_In_Place (Output : in out Vector);
+
    --  Rust check_values: check_slice, then every value finite.
    function Check_Values (Label : String; V : Vector) return Error is
       Slice : constant Error := Check_Slice (Label, Len (V));
@@ -60,10 +63,11 @@ is
       for I in 0 .. A'Length - 1 loop
          for J in 0 .. B'Length - 1 loop
             declare
-               P : constant Real := Real (A (A'First + I) * B (B'First + J)) * Half;
+               P    : constant Real := Real (A (A'First + I) * B (B'First + J)) * Half;
+               Slot : constant array (1 .. 2) of Natural := [I + J, abs (I - J)];
             begin
                --  Both terms land on one coefficient when I = 0 or J = 0: add P twice.
-               for S of [I + J, abs (I - J)] loop
+               for S of Slot loop
                   if S < Output'Length then
                      Output (Output'First + S) := Output (Output'First + S) + P;
                   end if;

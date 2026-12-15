@@ -1,11 +1,9 @@
-with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Ricemath_Cheb; use Ricemath_Cheb;
-with Ricemath_Cheb.Points;
 with Ricemath_Cheb.Barycentric;
 
 package body Test_Points is
@@ -35,18 +33,18 @@ package body Test_Points is
    procedure Replay;
 
    procedure Replay is
-      package P is new Ricemath_Cheb.Points (Real);
       package B is new Ricemath_Cheb.Barycentric (Real);
-      X, W : P.Vector (7 .. 4104) := [others => 9.0];
+      package P renames B.P;
+      X, W : B.Vector (7 .. 4104) := [others => 9.0];
       E : Error;
       File : Ada.Text_IO.File_Type;
       Count, Sets : Natural := 0;
       Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
-      procedure Generate (First, Weights : Boolean; V : in out P.Vector);
+      procedure Generate (First, Weights : Boolean; V : in out B.Vector);
       procedure Errors;
       procedure Nested;
 
-      procedure Generate (First, Weights : Boolean; V : in out P.Vector) is
+      procedure Generate (First, Weights : Boolean; V : in out B.Vector) is
       begin
          if Weights then
             if First then

@@ -6,3 +6,4 @@ Applied gnatformat to the four files named by review. The next checks are format
 Formatting check passes. The AUnit build fails on missing local declarations and constant conditions in test_main; I will fix these test build errors next.
 Added local test declarations and replaced constant comparisons with parameter checks. Rebuilding the AUnit suite with warnings as errors.
 All five AUnit tests pass, including f64 and f32 algebra replay. The full gate is running; formatting and whitespace checks pass.
+The test-enabled format check also found test_algebra.ads; formatted it and reran that check.

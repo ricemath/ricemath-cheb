@@ -297,5 +297,93 @@ package body Test_Calculus is
                Sum   : Real := 0.0;
             begin
                Clenshaw_Curtis_Weights (Cc, E);
-               if N
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 3718 bytes)
+               if N = 0 then
+                  Expect (E, "EmptySlice", "out", Tag);
+               else
+                  Check (E.Kind = Ok, Tag);
+                  Fejer_Weights (Fj, E);
+                  Check (E.Kind = Ok, Tag);
+                  Close (Tag & " cc", Cc, To_String (F (3)), Bound);
+                  Close (Tag & " fejer", Fj, To_String (F (5)), Bound);
+                  for W of Cc loop
+                     Sum := Sum + W;
+                  end loop;
+                  Check
+                    (abs (Long_Float (Sum) - 2.0) <= 16.0 * Eps * Long_Float (N),
+                     Tag & ": mass");
+               end if;
+               Count := Count + 1;
+            end;
+         end loop;
+         Check (Count = 37, Label & ": weight rows" & Count'Image);
+      end Replay_Weights;
+
+      --  Ports of the error cases of src/clenshaw.rs and tests/calculus2.rs.
+      procedure Edge_Cases is
+         Y    : Real := 7.0;
+         Out1 : Vector (0 .. 0) := [1.0];
+         Out0 : Vector (1 .. 0) := [];
+      begin
+         Cl.Eval_Series ([2.5], 0.3, Y, E);
+         Check (E.Kind = Ok and then Y = 2.5, "single coefficient");
+         Cl.Eval_Series ([0.0, 0.0, 0.0, 1.0], -1.0, Y, E);
+         Check (E.Kind = Ok and then Y = -1.0, "T_3 (-1)");
+         Cl.Eval_Series ([1.0, 2.0, 3.0], 0.5, Y, E);
+         Check (E.Kind = Ok and then Y = 0.5, "doc example");
+         Cl.Eval_Series (Empty, 0.0, Y, E);
+         Expect (E, "EmptySlice", "coeffs", "empty");
+         Cl.Eval_Series ([1.0, Real'Invalid_Value], 0.0, Y, E);
+         Expect (E, "InvalidInput", "coeffs", "NaN coeffs");
+         Cl.Eval_Series (One, Real'Invalid_Value, Y, E);
+         Expect (E, "InvalidInput", "x", "NaN x");
+         Cl.Eval_Series_On (-3.0, -2.5, One, Real'Invalid_Value, Y, E);
+         Expect (E, "InvalidInput", "t", "NaN t");
+         Cl.Eval_Series_On (0.0, 4.0, [0.0, 1.0], 3.0, Y, E);
+         Check (E.Kind = Ok and then Y = 0.5, "T_1 on [0, 4]");
+         Cl.Eval_Series (Large, 0.0, Y, E);
+         Expect (E, "TooLarge", "coeffs", "large");
+         Check (Y = 0.5, "value unchanged on error");
+         Derivative_N (-1.0, 1.0, Large, Size_Type'Last, Out1, E);
+         Expect (E, "TooLarge", "coeffs", "derivative_n large");
+         Derivative_N (-1.0, 1.0, [1.0, 1.0], 0, Out1, E);
+         Expect (E, "LengthMismatch", "out", "derivative_n out");
+         Check (Out1 = [1.0], "out unchanged");
+         Clenshaw_Curtis_Weights (Out0, E);
+         Expect (E, "EmptySlice", "out", "weights empty");
+         Derivative (-1.0, 1.0, [1.0], Out1, E);
+         Check (E.Kind = Ok and then Out1 = [0.0], "derivative of a constant");
+         Integral_Between (-1.0, 1.0, [1.0], -1.0, 1.0, Y, E);
+         Check (E.Kind = Ok and then Y = 2.0, "integral of 1 on [-1, 1]");
+      end Edge_Cases;
+   begin
+      Replay_Calculus;
+      Replay_Eval;
+      Replay_Calculus2;
+      Replay_Weights;
+      Edge_Cases;
+   end Replay;
+
+   procedure Replay_F64 is new Replay (Long_Float, "f64", "", 2.0 ** (-52));
+   procedure Replay_F32 is new Replay (Float, "f32", "_f32", 2.0 ** (-23));
+
+   procedure Test_F64 (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Replay_F64;
+   end Test_F64;
+
+   procedure Test_F32 (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Replay_F32;
+   end Test_F32;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (Caller.Create ("Calculus replay, f64", Test_F64'Access));
+      Result.Add_Test (Caller.Create ("Calculus replay, f32", Test_F32'Access));
+      return Result;
+   end Suite;
+end Test_Calculus;

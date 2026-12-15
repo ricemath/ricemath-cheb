@@ -1887,3 +1887,33 @@ ok 5 - each function of the type file has its own section
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/cheb	7.450s
+ok  	ricemath.com/cheb/cgo	1.052s
+?   	ricemath.com/cheb/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/cheb	0.005s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/cheb/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkValuesToCoeffsGo-88     	       1	      1143 ns/op
+BenchmarkValuesToCoeffsCgo-88    	       1	     37694 ns/op
+BenchmarkSeriesAddGo-88          	       1	      2326 ns/op
+BenchmarkSeriesAddCgo-88         	       1	     10274 ns/op
+PASS
+ok  	ricemath.com/cheb/cgo	0.016s
+?   	ricemath.com/cheb/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/cheb	2.177s
+?   	ricemath.com/cheb/cgo	[no test files]
+?   	ricemath.com/cheb/internal/fixture	[no test files]
+
+== Ada: build with warnings as errors (ada/)
+
+== Ada: gnatformat --check
+ricemath_cheb-adaptive.ads is not correctly formatted
+ricemath_cheb-adaptive.adb is not correctly formatted
+ricemath_cheb-transform.ads is not correctly formatted

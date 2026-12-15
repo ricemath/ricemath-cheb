@@ -34,9 +34,11 @@ package body Test_Points is
    generic
       type Real is digits <>;
       Suffix : String;
-   procedure Replay;
+   package Replay is
+      procedure Run;
+   end Replay;
 
-   procedure Replay is
+   package body Replay is
       package B is new Ricemath_Cheb.Barycentric (Real);
       package P renames B.P;
       use type P.Vector;
@@ -48,6 +50,7 @@ package body Test_Points is
       procedure Generate (First, Weights : Boolean; V : in out B.Vector);
       procedure Errors;
       procedure Nested;
+      procedure Fixtures;
 
       procedure Generate (First, Weights : Boolean; V : in out B.Vector) is
       begin
@@ -98,86 +101,95 @@ package body Test_Points is
             end loop;
          end loop;
       end Nested;
-   begin
-      --  Given every points fixture row, when replayed in its type, then points
-      --  and weights meet k*eps and the Rust symmetry, order and sign properties.
-      Ada.Text_IO.Open
-        (File, Ada.Text_IO.In_File, "tests/fixtures/points" & Suffix & ".tsv");
-      while not Ada.Text_IO.End_Of_File (File) loop
-         declare
-            Line : constant String := Ada.Text_IO.Get_Line (File);
-         begin
-            if Line'Length > 0
-              and then Line (Line'First) /= '#'
-              and then Line (Line'First .. Line'First + 3) /= "kind"
-            then
-               declare
-                  F     : constant Fields := Split (Line);
-                  N     : constant Positive :=
-                    Positive'Value (To_String (F (2)));
-                  J     : constant Natural :=
-                    Natural'Value (To_String (F (3)));
-                  First : constant Boolean := To_String (F (1)) = "first";
-                  Bound : constant Long_Float :=
-                    Long_Float'Value (To_String (F (6))) * Eps;
-               begin
-                  if J = 0 then
-                     Generate (First, False, X (7 .. 6 + N));
-                     Assert (E.Kind = Ok, "points: " & Display (E));
-                     Generate (First, True, W (7 .. 6 + N));
-                     Assert (E.Kind = Ok, "weights: " & Display (E));
-                     Sets := Sets + 1;
-                  end if;
-                  Assert
-                    (abs (Long_Float (X (7 + J))
-                          - Long_Float'Value (To_String (F (4))))
-                     <= Bound,
-                     "point: " & Line);
-                  Assert
-                    (abs (Long_Float (W (7 + J))
-                          - Long_Float'Value (To_String (F (5))))
-                     <= Bound,
-                     "weight: " & Line);
-                  Assert (X (7 + J) = -X (6 + N - J), "symmetry: " & Line);
-                  Assert
-                    (J = 0 or else X (7 + J) > X (6 + J), "order: " & Line);
-                  Assert
-                    ((W (7 + J) < 0.0) = (J mod 2 = 1),
-                     "weight sign: " & Line);
-                  if N mod 2 = 1 then
-                     Assert (X (7 + N / 2) = 0.0, "middle node");
-                  end if;
-                  if not First and then N > 1 then
-                     Assert (X (7) = -1.0 and then X (6 + N) = 1.0, "ends");
+      procedure Fixtures is
+      begin
+         --  Given every points fixture row, when replayed in its type, then points
+         --  and weights meet k*eps and the Rust symmetry, order and sign properties.
+         Ada.Text_IO.Open
+           (File,
+            Ada.Text_IO.In_File,
+            "tests/fixtures/points" & Suffix & ".tsv");
+         while not Ada.Text_IO.End_Of_File (File) loop
+            declare
+               Line : constant String := Ada.Text_IO.Get_Line (File);
+            begin
+               if Line'Length > 0
+                 and then Line (Line'First) /= '#'
+                 and then Line (Line'First .. Line'First + 3) /= "kind"
+               then
+                  declare
+                     F     : constant Fields := Split (Line);
+                     N     : constant Positive :=
+                       Positive'Value (To_String (F (2)));
+                     J     : constant Natural :=
+                       Natural'Value (To_String (F (3)));
+                     First : constant Boolean := To_String (F (1)) = "first";
+                     Bound : constant Long_Float :=
+                       Long_Float'Value (To_String (F (6))) * Eps;
+                  begin
+                     if J = 0 then
+                        Generate (First, False, X (7 .. 6 + N));
+                        Assert (E.Kind = Ok, "points: " & Display (E));
+                        Generate (First, True, W (7 .. 6 + N));
+                        Assert (E.Kind = Ok, "weights: " & Display (E));
+                        Sets := Sets + 1;
+                     end if;
                      Assert
-                       (abs W (7) = 0.5 and then abs W (6 + N) = 0.5,
-                        "end weights");
-                  end if;
-                  Count := Count + 1;
-               end;
-            end if;
-         end;
-      end loop;
-      Ada.Text_IO.Close (File);
-      Assert
-        (Count = 13004 and then Sets = 32,
-         "all point and weight rows replayed");
-      Errors;
-      Nested;
+                       (abs (Long_Float (X (7 + J))
+                             - Long_Float'Value (To_String (F (4))))
+                        <= Bound,
+                        "point: " & Line);
+                     Assert
+                       (abs (Long_Float (W (7 + J))
+                             - Long_Float'Value (To_String (F (5))))
+                        <= Bound,
+                        "weight: " & Line);
+                     Assert (X (7 + J) = -X (6 + N - J), "symmetry: " & Line);
+                     Assert
+                       (J = 0 or else X (7 + J) > X (6 + J), "order: " & Line);
+                     Assert
+                       ((W (7 + J) < 0.0) = (J mod 2 = 1),
+                        "weight sign: " & Line);
+                     if N mod 2 = 1 then
+                        Assert (X (7 + N / 2) = 0.0, "middle node");
+                     end if;
+                     if not First and then N > 1 then
+                        Assert (X (7) = -1.0 and then X (6 + N) = 1.0, "ends");
+                        Assert
+                          (abs W (7) = 0.5 and then abs W (6 + N) = 0.5,
+                           "end weights");
+                     end if;
+                     Count := Count + 1;
+                  end;
+               end if;
+            end;
+         end loop;
+         Ada.Text_IO.Close (File);
+         Assert
+           (Count = 13004 and then Sets = 32,
+            "all point and weight rows replayed");
+      end Fixtures;
+
+      procedure Run is
+      begin
+         Fixtures;
+         Errors;
+         Nested;
+      end Run;
    end Replay;
 
    procedure Test_F64 (T : in out Fixture) is
       pragma Unreferenced (T);
-      procedure Run is new Replay (Long_Float, "");
+      package R is new Replay (Long_Float, "");
    begin
-      Run;
+      R.Run;
    end Test_F64;
 
    procedure Test_F32 (T : in out Fixture) is
       pragma Unreferenced (T);
-      procedure Run is new Replay (Float, "_f32");
+      package R is new Replay (Float, "_f32");
    begin
-      Run;
+      R.Run;
    end Test_F32;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

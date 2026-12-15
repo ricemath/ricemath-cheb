@@ -18,8 +18,9 @@ is
       Result : out Error)
    is
       Factor, R, V : Real;
-      J : Natural;
-      Order  : constant Natural := Natural (Size_Type'Min (N, Max_Order));
+      J            : Natural;
+      Order        : constant Natural :=
+        Natural (Size_Type'Min (N, Max_Order));
       function Ix (I, J : Natural) return Natural
       is (H'First + I * Order + J);
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror;
@@ -230,13 +231,17 @@ is
                Steps := Steps + 1;
                Since := Since + 1;
                if Since = 10 or else Since = 20 then
-                  Sum := H (Ix (High, High)) + (abs H (Ix (High, High - 1))
-                    + abs H (Ix (High - 1, High - 2)));
+                  Sum :=
+                    H (Ix (High, High))
+                    + (abs H (Ix (High, High - 1))
+                       + abs H (Ix (High - 1, High - 2)));
                   Prod := Sum * Sum;
                   Sum := Sum + Sum;
                else
                   Sum := H (Ix (High - 1, High - 1)) + H (Ix (High, High));
-                  Prod := H (Ix (High - 1, High - 1)) * H (Ix (High, High))
+                  Prod :=
+                    H (Ix (High - 1, High - 1))
+                    * H (Ix (High, High))
                     - H (Ix (High - 1, High)) * H (Ix (High, High - 1));
                end if;
                QR_Step (Low, High, Sum, Prod);

@@ -347,30 +347,28 @@ package body Test_Algebra is
          end Replay_Rows;
          --  Given invalid inputs, when checked, then return the first error without writes.
          procedure Errors is
-            H     : Vector (5 .. 8) := [others => 1.0];
-            R, Im : Vector (7 .. 8) := [others => 7.0];
-            E     : Error;
+            Kinds  : constant array (0 .. 5) of Status_Kind :=
+              [Empty_Slice,
+               Too_Large,
+               Length_Mismatch,
+               Length_Mismatch,
+               Length_Mismatch,
+               Invalid_Input];
+            Inputs : constant String := "hnhrih";
+            H      : Vector (5 .. 8) := [others => 1.0];
+            R, Im  : Vector (7 .. 8) := [others => 7.0];
+            E      : Error;
          begin
-            for I in 0 .. 6 loop
+            for I in Kinds'Range loop
                Hessenberg_Eigenvalues
                  (H (5 .. (if I = 2 then 7 else 8)),
                   (if I = 0 then 0 elsif I = 1 then 257 else 2),
                   R (7 .. (if I = 3 then 7 else 8)),
                   Im (7 .. (if I = 4 then 7 else 8)),
                   E);
-               Test_Algebra.Check
-                 (Kind_Name (E)
-                  = (case I is
-                       when 0      => "EmptySlice",
-                       when 1      => "TooLarge",
-                       when 2 .. 4 => "LengthMismatch",
-                       when others => "InvalidInput")
-                  and then Label_Of (E)
-                           = (case I is
-                                when 1      => "n",
-                                when 3      => "re",
-                                when 4      => "im",
-                                when others => "h")
+               Check
+                 (E.Kind = Kinds (I)
+                  and then Label_Of (E) = Inputs (I + 1 .. I + 1)
                   and then R = [7.0, 7.0]
                   and then Im = R,
                   Label & ": " & Display (E));

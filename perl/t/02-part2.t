@@ -14,7 +14,11 @@ my @cases = map { @{ decode_json($_) } } <DATA>;
     local $ENV{RICEMATH_CHEB_LIB} = q{/missing/ricemath-cheb};
     my $error = dies { Math::RiceMath::Cheb::FFI::instance() };
     isa_ok( $error, [q{Math::RiceMath::Cheb::Error::LibraryNotFound}] );
-    like( "$error", qr/RICEMATH_CHEB_LIB=.*default=/x, q{missing library names both paths} );
+    like(
+        "$error",
+        qr/RICEMATH_CHEB_LIB=.*releases/x,
+        q{missing library names the variable and releases}
+    );
 }
 for my $case (@cases) {
     my ( $name, $args, $outputs, $expected ) = @{$case};

@@ -199,15 +199,58 @@ exit 73`,
       );
     });
   }
+  const setup = readFileSync(
+    new URL("./gate-setup.sh", import.meta.url),
+    "utf8",
+  );
+  // Each tool that the runner image ubuntu-24.04 lacks, and the setup text that installs it.
+  const installedBySetup = {
+    maturin: /pip install .*\bmaturin==\d+\.\d+\.\d+/,
+    ruff: /pip install .*\bruff==\d+\.\d+\.\d+/,
+    mh_lint: /pip install .*\bmiss_hit==\d+\.\d+\.\d+/,
+    gofumpt: /go install \S*gofumpt@v\d/,
+    goimports: /go install \S*goimports@v\d/,
+    staticcheck: /go install \S*staticcheck@v\d/,
+    "golangci-lint": /go install \S*golangci-lint\S*@v\d/,
+    tsc: /npm install --global typescript@\d/,
+    eslint: /npm install --prefix \S+ .*\beslint\b/,
+    prettier: /npm install --prefix \S+ .*\bprettier\b/,
+    perltidy: /apt-get install .*\bperltidy\b/,
+    wine: /apt-get install .*\bwine\b/,
+    "clang-tidy": /apt-get install .*\bclang-tidy\b/,
+    cppcheck: /apt-get install .*\bcppcheck\b/,
+    mkoctfile: /apt-get install .*\boctave-dev\b/,
+    "x86_64-w64-mingw32-gcc": /apt-get install .*\bgcc-mingw-w64-x86-64\b/,
+  };
+  for (const [tool, pattern] of Object.entries(installedBySetup)) {
+    test(`Given the tool ${tool}, when the setup is read, then it installs the tool`, () => {
+      assert.ok(
+        tool === "maturin" || tools.includes(tool) || tool === "mh_lint",
+        `${tool} is not a gate tool`,
+      );
+      assert.match(setup, pattern, `setup does not install ${tool}`);
+      // A removed tool must make the check fail and name the tool.
+      const without = setup.replace(new RegExp(pattern.source), "");
+      assert.doesNotMatch(without, pattern, `check for ${tool} is blind`);
+    });
+  }
+  test("Given the gate script, when read, then it uses maturin", () => {
+    assert.match(script, /maturin build/);
+  });
+  test("Given every Cargo.lock of the gate, when the setup is read, then it fetches each", () => {
+    assert.match(setup, /cargo fetch --locked\n/);
+    assert.match(setup, /--manifest-path capi\/Cargo\.toml/);
+    assert.match(setup, /--manifest-path python\/pyo3\/Cargo\.toml/);
+  });
   test("Given the gate steps, when read, then only repository files can be skipped", () => {
     const skips = script
       .split("\n")
       .filter((line) => line.includes("SKIPPED:"));
-    assert.equal(skips.length, 5);
+    assert.equal(skips.length, 10);
     for (const line of skips)
       assert.match(
         line,
-        /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
+        /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit|no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
       );
     assert.doesNotMatch(
       script,
@@ -447,7 +490,7 @@ exit 73`,
       }
     });
   }
-  test("Given release.yml, when read, then it holds the trusted publishing facts", () => {
+  test("Given release.yml, when read, then it holds the organization token facts", () => {
     const text = readFileSync(
       new URL("./release.yml", import.meta.url),
       "utf8",
@@ -455,23 +498,19 @@ exit 73`,
     assert.match(text, /^name: release$/m);
     assert.match(text, /^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:\n {2}contents: read\n/m);
     assert.doesNotMatch(text, /pull_request|workflow_dispatch|schedule|branches/);
-    assert.doesNotMatch(text, /secrets\./);
+    assert.deepEqual(text.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
     const [check, publish] = text.split(/^ {2}publish-crate:$/m);
     assert.ok(publish, "job publish-crate");
-    assert.doesNotMatch(check, /id-token/);
-    assert.equal(text.match(/id-token: write/g).length, 1);
+    assert.doesNotMatch(check, /secrets\./);
+    assert.doesNotMatch(text, /id-token|crates-io-auth-action/);
     assert.match(publish, /^ {4}needs: check$/m);
     assert.match(publish, /^ {4}environment: crates-io$/m);
     assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
     assert.match(check, /cargo publish --dry-run --locked/);
     assert.match(publish, /id: exists/);
     assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-cheb/);
-    assert.match(
-      publish,
-      /uses: rust-lang\/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/,
-    );
-    assert.equal(text.match(/if: steps\.exists\.outputs\.found == 'false'/g).length, 2);
-    assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+    assert.equal(text.match(/if: steps\.exists\.outputs\.found == 'false'/g).length, 1);
+    assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
     for (const line of text.split("\n").filter((line) => /^\s*(?:-\s*)?uses:/.test(line)))
       assert.match(line, /@[a-f0-9]{40} # \S/);
   });

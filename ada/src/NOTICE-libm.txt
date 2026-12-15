@@ -1,0 +1,12 @@
+The files ricemath_cheb-libm64.adb and ricemath_cheb-libm32.adb port functions of the libm
+crate 0.2.16 (MIT licence, Copyright (c) the libm authors). The functions come from FreeBSD
+msun and musl.
+
+exp, expf (FreeBSD e_exp.c, e_expf.c):
+  ====================================================
+  Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+
+  Permission to use, copy, modify, and distribute this
+  software is freely granted, provided that this notice
+  is preserved.
+  ====================================================

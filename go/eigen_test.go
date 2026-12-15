@@ -83,7 +83,7 @@ func testEigen[T Float](t *testing.T) {
 			before := fmt.Sprint(h, re, im)
 			err := HessenbergEigenvalues(h, c.n, re, im)
 			target := reflect.New(reflect.TypeOf(c.want))
-			if !errors.As(err, target.Interface()) || !reflect.DeepEqual(err, c.want) {
+			if !errors.As(err, target.Interface()) || fmt.Sprintf("%#v", err) != fmt.Sprintf("%#v", c.want) {
 				t.Fatalf("got %v, want %v", err, c.want)
 			}
 			if fmt.Sprint(h, re, im) != before {

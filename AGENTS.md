@@ -88,6 +88,8 @@
 
 11. The XLL `excel-xll/` is C over the static library of `capi/` with its own Excel C API declarations (`excel-xll/src/xll_abi.h`); never add, read or copy a Microsoft SDK file; XLL rows edit only `excel-xll/` (the document row also `docs/excel-xll.md` and `README.md`), add at most 6 new files, keep the XLL steps of `tools/gate.sh` green, and write a lint exception only as `// NOLINT(<check>): <reason>` or `// cppcheck-suppress <id> ; <reason>`.
 
+12. The Ada crate `ada/` (`ricemath_cheb`, Ada 2022, generic over `type Real is digits <>`) returns an error as a value, not an exception; Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`), never `tools/gate.sh` (the first Ada row wrote every Ada step), add at most 6 new files, keep the Ada steps of `tools/gate.sh` green, and write a lint exception only as `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<reason>")` or `pragma Warnings (Off, "<text>", Reason => "<reason>")`. A unit with float arithmetic uses `SPARK_Mode => Off` with a one-line reason.
+
 ## 6. Where things are
 
 | Path | Content |

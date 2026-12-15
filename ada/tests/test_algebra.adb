@@ -291,6 +291,7 @@ package body Test_Algebra is
       procedure Eigen_Cases is
          package A is new Ricemath_Cheb.Eigen (Real);
          use A;
+         subtype Vector is A.Vector;
          procedure Replay_Rows;
          procedure Errors;
          procedure Boundaries;

@@ -111,8 +111,8 @@ is
       procedure Quadratic (I : Natural) is
          A                              : Real := H (Ix (I, I));
          B                              : Real := H (Ix (I, I + 1));
-         C                              : Real := H (Ix ((I + 1), I));
-         D                              : Real := H (Ix ((I + 1), I + 1));
+         C                              : Real := H (Ix (I + 1, I));
+         D                              : Real := H (Ix (I + 1, I + 1));
          Scale                          : constant Real :=
            Real'Max
              (Real'Max (Real'Max (Real'Max (abs A, abs B), abs C), abs D),
@@ -133,17 +133,13 @@ is
                then (Trace + Root) * 0.5
                else (Trace - Root) * 0.5);
             R2 := (if R1 = 0.0 then 0.0 else Det / R1);
-            Re (Re'First + I) := R1 * Scale;
-            Re (Re'First + I + 1) := R2 * Scale;
-            Im (Im'First + I) := 0.0;
-            Im (Im'First + I + 1) := 0.0;
+            Re (Re'First + I .. Re'First + I + 1) := [R1 * Scale, R2 * Scale];
+            Im (Im'First + I .. Im'First + I + 1) := [0.0, 0.0];
          else
             R1 := Trace * 0.5 * Scale;
             R2 := Fn.Sqrt (-Disc) * 0.5 * Scale;
-            Re (Re'First + I) := R1;
-            Re (Re'First + I + 1) := R1;
-            Im (Im'First + I) := -R2;
-            Im (Im'First + I + 1) := R2;
+            Re (Re'First + I .. Re'First + I + 1) := [R1, R1];
+            Im (Im'First + I .. Im'First + I + 1) := [-R2, R2];
          end if;
       end Quadratic;
       function Small (I, High : Natural; Norm : in out Real) return Boolean is
@@ -168,14 +164,14 @@ is
          return abs H (Ix (I, I - 1)) <= Eps * Scale;
       end Small;
       procedure Shift_Pair (High, Since : Natural; Sum, Product : out Real) is
-         A         : constant Real := H (Ix ((High - 1), High - 1));
-         B         : constant Real := H (Ix ((High - 1), High));
+         A         : constant Real := H (Ix (High - 1, High - 1));
+         B         : constant Real := H (Ix (High - 1, High));
          C         : constant Real := H (Ix (High, High - 1));
          D         : constant Real := H (Ix (High, High));
          Ex, Shift : Real;
       begin
          if Since = 10 or else Since = 20 then
-            Ex := abs C + abs H (Ix ((High - 1), High - 2));
+            Ex := abs C + abs H (Ix (High - 1, High - 2));
             Shift := D + Ex;
             Sum := Shift + Shift;
             Product := Shift * Shift;
@@ -257,46 +253,29 @@ is
          return (Kind => Ok);
       end Validate;
       procedure Drive_QR is
-         High               : Natural := Order - 1;
+         High               : Integer := Order - 1;
          Low, Since, Steps  : Natural := 0;
          Norm, Sum, Product : Real;
       begin
-         Result := (Kind => Ok);
-         loop
+         while High >= 0 loop
+            Low := High;
             Norm := -1.0;
-            while High > 0 and then Small (High, High, Norm) loop
+            while Low > 0 and then not Small (Low, High, Norm) loop
+               Low := Low - 1;
+            end loop;
+            if Low > 0 then
+               H (Ix (Low, Low - 1)) := 0.0;
+            end if;
+            if Low = High then
                Re (Re'First + High) := H (Ix (High, High));
                Im (Im'First + High) := 0.0;
-               H (Ix (High, High - 1)) := 0.0;
                High := High - 1;
                Since := 0;
-               Norm := -1.0;
-            end loop;
-            if High = 0 then
-               Re (Re'First + 0) := H (H'First + 0);
-               Im (Im'First + 0) := 0.0;
-               return;
-            end if;
-            Norm := -1.0;
-            if High = 1 or else Small (High - 1, High, Norm) then
-               Quadratic (High - 1);
-               if High >= 2 then
-                  H (Ix ((High - 1), High - 2)) := 0.0;
-               end if;
-               if High = 1 then
-                  return;
-               end if;
+            elsif Low = High - 1 then
+               Quadratic (Low);
                High := High - 2;
                Since := 0;
             else
-               Low := High;
-               Norm := -1.0;
-               while Low > 0 and then not Small (Low, High, Norm) loop
-                  Low := Low - 1;
-               end loop;
-               if Low > 0 then
-                  H (Ix (Low, Low - 1)) := 0.0;
-               end if;
                if Steps = 30 * Order then
                   Result := (No_Convergence, Name ("Francis QR"));
                   return;

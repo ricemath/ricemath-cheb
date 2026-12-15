@@ -296,16 +296,8 @@ package body Test_Algebra is
          procedure Errors;
          procedure Boundaries;
          procedure Chains;
-         function List (S : String) return Vector;
-         function List (S : String) return Vector is
-            Parts : constant Fields := Split (S, ',');
-            V     : Vector (0 .. Parts'Length - 1);
-         begin
-            for I in Parts'Range loop
-               V (I - 1) := Real (Num (To_String (Parts (I))));
-            end loop;
-            return V;
-         end List;
+         function Eigen_List (S : String) return Vector
+         is (Vector (List (S)));
          --  Given all fixture rows, when solved, then match unused oracle values.
          procedure Replay_Rows is
             Count : Natural := 0;
@@ -314,24 +306,21 @@ package body Test_Algebra is
               Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix")
             loop
                declare
-                  F                 : constant Fields :=
+                  Cells             : constant Fields :=
                     Split (To_String (Row), ASCII.HT);
+                  function F (I : Positive) return String
+                  is (To_String (Cells (I)));
                   N                 : constant Positive :=
-                    Positive'Value (To_String (F (2)));
-                  H                 : Vector := List (To_String (F (3)));
+                    Positive'Value (F (2));
+                  H                 : Vector := Eigen_List (F (3));
                   R, Im             : Vector (0 .. N - 1) := [others => 0.0];
                   Used              : array (R'Range) of Boolean :=
                     [others => False];
-                  Refs              : constant Fields :=
-                    Split (To_String (F (4)), ',');
-                  Ims               : constant Fields :=
-                    Split (To_String (F (5)), ',');
-                  Units             : constant Fields :=
-                    Split (To_String (F (6)), ',');
-                  K                 : constant Long_Float :=
-                    Num (To_String (F (7)));
-                  Tag               : constant String :=
-                    Label & " " & To_String (F (1));
+                  Refs              : constant Fields := Split (F (4), ',');
+                  Ims               : constant Fields := Split (F (5), ',');
+                  Units             : constant Fields := Split (F (6), ',');
+                  K                 : constant Long_Float := Num (F (7));
+                  Tag               : constant String := Label & " " & F (1);
                   E                 : Error;
                   Best              : Natural;
                   Distance, D, X, Y : Long_Float;
@@ -464,11 +453,11 @@ package body Test_Algebra is
             Tiny : constant Real := 2.0**(-100);
          begin
             Solve
-              ([1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0],
+              (Eigen_List ("1,0,0,1,1,0,0,1,1"),
                [1.0, 1.0, 1.0],
                [0.0, 0.0, 0.0]);
             Solve
-              (List ("17,2,3,4,0,1,0,0,0,1,1,0,0,0,1,1"),
+              (Eigen_List ("17,2,3,4,0,1,0,0,0,1,1,0,0,0,1,1"),
                [1.0, 1.0, 1.0, 17.0],
                [0.0, 0.0, 0.0, 0.0]);
             Solve ([0.0, -1.0, 1.0, 0.0], [0.0, 0.0], [-1.0, 1.0]);
@@ -521,8 +510,10 @@ package body Test_Algebra is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create ("Algebra replay, f64", Test_F64'Access));
-      Result.Add_Test (Caller.Create ("Algebra replay, f32", Test_F32'Access));
+      Result.Add_Test
+        (Caller.Create ("Algebra and eigen replay, f64", Test_F64'Access));
+      Result.Add_Test
+        (Caller.Create ("Algebra and eigen replay, f32", Test_F32'Access));
       return Result;
    end Suite;
 end Test_Algebra;

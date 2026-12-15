@@ -1,4 +1,5 @@
 --  Eigenvalues of a real upper Hessenberg matrix (src/eigen.rs).
+
 generic
    type Real is digits <>;
 package Ricemath_Cheb.Eigen with SPARK_Mode => Off is
@@ -12,5 +13,8 @@ package Ricemath_Cheb.Eigen with SPARK_Mode => Off is
    --  Length_Mismatch "h", "re", "im"; Invalid_Input "h" for a nonfinite band;
    --  No_Convergence "Francis QR" after 30*N steps. Checks precede all writes.
    procedure Hessenberg_Eigenvalues
-     (H : in out Vector; N : Size_Type; Re, Im : in out Vector; Result : out Error);
+     (H      : in out Vector;
+      N      : Size_Type;
+      Re, Im : in out Vector;
+      Result : out Error);
 end Ricemath_Cheb.Eigen;

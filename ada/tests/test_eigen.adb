@@ -128,28 +128,37 @@ package body Test_Eigen is
       procedure Replay_Rows is
          Count : Natural := 0;
       begin
-         for Row of Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix") loop
+         for Row of Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix")
+         loop
             declare
-               F : constant Fields := Split (To_String (Row), ASCII.HT);
-               N : constant Positive := Positive'Value (To_String (F (2)));
-               H : Vector := List (To_String (F (3)));
-               R, Im : Vector (0 .. N - 1) := [others => 0.0];
-               Used : array (R'Range) of Boolean := [others => False];
-               Refs : constant Fields := Split (To_String (F (4)), ',');
-               Ims : constant Fields := Split (To_String (F (5)), ',');
-               Units : constant Fields := Split (To_String (F (6)), ',');
-               K : constant Long_Float := Num (To_String (F (7)));
-               Tag : constant String := Label & " " & To_String (F (1));
-               E : Error;
-               Best : Natural;
+               F                 : constant Fields :=
+                 Split (To_String (Row), ASCII.HT);
+               N                 : constant Positive :=
+                 Positive'Value (To_String (F (2)));
+               H                 : Vector := List (To_String (F (3)));
+               R, Im             : Vector (0 .. N - 1) := [others => 0.0];
+               Used              : array (R'Range) of Boolean :=
+                 [others => False];
+               Refs              : constant Fields :=
+                 Split (To_String (F (4)), ',');
+               Ims               : constant Fields :=
+                 Split (To_String (F (5)), ',');
+               Units             : constant Fields :=
+                 Split (To_String (F (6)), ',');
+               K                 : constant Long_Float :=
+                 Num (To_String (F (7)));
+               Tag               : constant String :=
+                 Label & " " & To_String (F (1));
+               E                 : Error;
+               Best              : Natural;
                Distance, D, X, Y : Long_Float;
             begin
                Hessenberg_Eigenvalues (H, Size_Type (N), R, Im, E);
                Check (E.Kind = Ok, Tag & ": " & Display (E));
                for I in 1 .. N - 1 loop
                   Check
-                    (R (I) > R (I - 1) or else
-                     (R (I) = R (I - 1) and then Im (I) >= Im (I - 1)),
+                    (R (I) > R (I - 1)
+                     or else (R (I) = R (I - 1) and then Im (I) >= Im (I - 1)),
                      Tag & ": sorted");
                end loop;
                for I in Refs'Range loop
@@ -165,7 +174,9 @@ package body Test_Eigen is
                      end if;
                   end loop;
                   Used (Best) := True;
-                  Check (Distance <= K * Num (To_String (Units (I))), Tag & ": bound");
+                  Check
+                    (Distance <= K * Num (To_String (Units (I))),
+                     Tag & ": bound");
                end loop;
                Count := Count + 1;
             end;
@@ -175,14 +186,15 @@ package body Test_Eigen is
 
       --  Given invalid inputs, when checked, then return the first error without writes.
       procedure Errors is
-         H : Vector (5 .. 8) := [others => 1.0];
+         H     : Vector (5 .. 8) := [others => 1.0];
          R, Im : Vector (7 .. 8) := [others => 7.0];
-         E : Error;
+         E     : Error;
          procedure Expect (Kind, Input : String);
          procedure Expect (Kind, Input : String) is
          begin
-            Check (Kind_Name (E) = Kind and then Label_Of (E) = Input,
-                   Label & ": error " & Display (E));
+            Check
+              (Kind_Name (E) = Kind and then Label_Of (E) = Input,
+               Label & ": error " & Display (E));
             Check (R = [7.0, 7.0] and then Im = R, "outputs preserved");
          end Expect;
       begin
@@ -190,7 +202,9 @@ package body Test_Eigen is
          Expect ("EmptySlice", "h");
          Hessenberg_Eigenvalues (H, 257, R, Im, E);
          Expect ("TooLarge", "n");
-         Check (E.Large_Value = 257 and then E.Large_Max = 256, "order error detail");
+         Check
+           (E.Large_Value = 257 and then E.Large_Max = 256,
+            "order error detail");
          Hessenberg_Eigenvalues (H (5 .. 7), 2, R, Im, E);
          Expect ("LengthMismatch", "h");
          Check (E.Expected = 4 and then E.Found = 3, "h length detail");
@@ -203,7 +217,9 @@ package body Test_Eigen is
             H (I) := Real'Invalid_Value;
             Hessenberg_Eigenvalues (H, 2, R, Im, E);
             Expect ("InvalidInput", "h");
-            Check (Display (E) = "invalid input h: must be finite", "finite reason");
+            Check
+              (Display (E) = "invalid input h: must be finite",
+               "finite reason");
             H (I) := 1.0;
          end loop;
       end Errors;
@@ -211,14 +227,14 @@ package body Test_Eigen is
       --  Given triangular matrices, when solved, then clear ignored entries and sort.
       procedure Boundaries is
          type Orders is array (Positive range <>) of Positive;
-         Ns : constant Orders := [1, 2, 3, 256];
+         Ns     : constant Orders := [1, 2, 3, 256];
          Scales : constant Vector := [0.0, 2.0**(-120), 1.0, 2.0**120];
-         E : Error;
+         E      : Error;
       begin
          for N of Ns loop
             for Scale of Scales loop
                declare
-                  H : Vector (3 .. N * N + 2) := [others => 0.0];
+                  H     : Vector (3 .. N * N + 2) := [others => 0.0];
                   R, Im : Vector (5 .. N + 4) := [others => 7.0];
                begin
                   for I in 0 .. N - 1 loop
@@ -230,8 +246,10 @@ package body Test_Eigen is
                   Hessenberg_Eigenvalues (H, Size_Type (N), R, Im, E);
                   Check (E.Kind = Ok, "triangular: " & Display (E));
                   for I in 0 .. N - 1 loop
-                     Check (R (5 + I) = Real (I + 1) / Real (N) * Scale
-                            and then Im (5 + I) = 0.0, "scaled diagonal");
+                     Check
+                       (R (5 + I) = Real (I + 1) / Real (N) * Scale
+                        and then Im (5 + I) = 0.0,
+                        "scaled diagonal");
                      for J in 0 .. I - 2 loop
                         Check (H (3 + I * N + J) = 0.0, "cleared lower band");
                      end loop;
@@ -243,25 +261,46 @@ package body Test_Eigen is
 
       --  Given Jordan chains and a complex pair, when solved, then retain multiplicity.
       procedure Chains is
-         H : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
-         R, Im : Vector (0 .. 2) := [others => 7.0];
+         H       : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+         R, Im   : Vector (0 .. 2) := [others => 7.0];
          Split_H : Vector :=
-           [17.0, 2.0, 3.0, 4.0, 0.0, 1.0, 0.0, 0.0,
-            0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0];
-         R4, I4 : Vector (0 .. 3) := [others => 0.0];
-         Pair : Vector := [0.0, -1.0, 1.0, 0.0];
-         R2, I2 : Vector (0 .. 1) := [others => 0.0];
-         E : Error;
+           [17.0,
+            2.0,
+            3.0,
+            4.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0];
+         R4, I4  : Vector (0 .. 3) := [others => 0.0];
+         Pair    : Vector := [0.0, -1.0, 1.0, 0.0];
+         R2, I2  : Vector (0 .. 1) := [others => 0.0];
+         E       : Error;
       begin
          Hessenberg_Eigenvalues (H, 3, R, Im, E);
-         Check (E.Kind = Ok and then R = [1.0, 1.0, 1.0]
-                and then Im = [0.0, 0.0, 0.0], "Jordan roots");
-         Check (H = [1.0, -1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0], "Jordan step");
+         Check
+           (E.Kind = Ok
+            and then R = [1.0, 1.0, 1.0]
+            and then Im = [0.0, 0.0, 0.0],
+            "Jordan roots");
+         Check
+           (H = [1.0, -1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0],
+            "Jordan step");
          Hessenberg_Eigenvalues (Split_H, 4, R4, I4, E);
-         Check (E.Kind = Ok and then R4 = [1.0, 1.0, 1.0, 17.0], "split Jordan");
+         Check
+           (E.Kind = Ok and then R4 = [1.0, 1.0, 1.0, 17.0], "split Jordan");
          Hessenberg_Eigenvalues (Pair, 2, R2, I2, E);
-         Check (E.Kind = Ok and then R2 = [0.0, 0.0]
-                and then I2 = [-1.0, 1.0], "complex pair sort");
+         Check
+           (E.Kind = Ok and then R2 = [0.0, 0.0] and then I2 = [-1.0, 1.0],
+            "complex pair sort");
       end Chains;
    begin
       Replay_Rows;

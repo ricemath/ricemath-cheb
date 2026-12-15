@@ -13,10 +13,7 @@ package Ricemath_Cheb.Clenshaw with SPARK_Mode => Off is
    --  Errors, in order: Empty_Slice, Too_Large, Invalid_Input for "coeffs";
    --  Invalid_Input "x".
    procedure Eval_Series
-     (Coeffs : Vector;
-      X      : Real;
-      Value  : in out Real;
-      Result : out Error);
+     (Coeffs : Vector; X : Real; Value : in out Real; Result : out Error);
 
    --  The same series on the interval [A, B] at the point T, with x = (T - mid) / half.
    --  T is finite, in the units of the interval. Errors, in order: "coeffs" as above;

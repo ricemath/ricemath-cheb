@@ -15,7 +15,8 @@ is
 
    function Half_Width (A, B : Real) return Real renames C.Half_Width;
 
-   function Idx (V : Vector; K : Natural) return Natural is (V'First + K);
+   function Idx (V : Vector; K : Natural) return Natural
+   is (V'First + K);
 
    function Check_Out
      (Coeffs : Vector; Output : Vector; Expected : Size_Type) return Error;
@@ -35,10 +36,7 @@ is
    end Check_Out;
 
    procedure Derivative
-     (A, B   : Real;
-      Coeffs : Vector;
-      Output : in out Vector;
-      Result : out Error)
+     (A, B : Real; Coeffs : Vector; Output : in out Vector; Result : out Error)
    is
       N      : constant Natural := Coeffs'Length;
       Higher : Real;
@@ -50,8 +48,7 @@ is
       end if;
       Output (Idx (Output, N - 1)) := Zero;
       for K in reverse 1 .. N - 1 loop
-         Higher :=
-           (if K + 1 < N then Output (Idx (Output, K + 1)) else Zero);
+         Higher := (if K + 1 < N then Output (Idx (Output, K + 1)) else Zero);
          Output (Idx (Output, K - 1)) :=
            Higher + 2.0 * Real (K) * Coeffs (Idx (Coeffs, K));
       end loop;
@@ -63,13 +60,10 @@ is
    end Derivative;
 
    procedure Integral
-     (A, B   : Real;
-      Coeffs : Vector;
-      Output : in out Vector;
-      Result : out Error)
+     (A, B : Real; Coeffs : Vector; Output : in out Vector; Result : out Error)
    is
-      N        : constant Natural := Coeffs'Length;
-      Constant_Term : Real := Zero;
+      N                           : constant Natural := Coeffs'Length;
+      Constant_Term               : Real := Zero;
       Lower, Higher, Value, Width : Real;
    begin
       Result := Check_Out (Coeffs, Output, Size_Type (N) + 1);
@@ -81,12 +75,12 @@ is
            (if K = 1
             then 2.0 * Coeffs (Coeffs'First)
             else Coeffs (Idx (Coeffs, K - 1)));
-         Higher :=
-           (if K + 1 < N then Coeffs (Idx (Coeffs, K + 1)) else Zero);
+         Higher := (if K + 1 < N then Coeffs (Idx (Coeffs, K + 1)) else Zero);
          Value := (Lower - Higher) / (2.0 * Real (K));
          Output (Idx (Output, K)) := Value;
          Constant_Term :=
-           (if K mod 2 = 0 then Constant_Term - Value
+           (if K mod 2 = 0
+            then Constant_Term - Value
             else Constant_Term + Value);
       end loop;
       Output (Output'First) := Constant_Term;
@@ -97,10 +91,7 @@ is
    end Integral;
 
    procedure Definite_Integral
-     (A, B   : Real;
-      Coeffs : Vector;
-      Value  : in out Real;
-      Result : out Error)
+     (A, B : Real; Coeffs : Vector; Value : in out Real; Result : out Error)
    is
       Total : Real := Zero;
       Index : Real;
@@ -140,8 +131,7 @@ is
       end if;
       X := C.To_Unit (A, B, T);
       for K in reverse 1 .. Coeffs'Length - 1 loop
-         Item :=
-           Real (K) * Coeffs (Idx (Coeffs, K)) + 2.0 * X * Next - Higher;
+         Item := Real (K) * Coeffs (Idx (Coeffs, K)) + 2.0 * X * Next - Higher;
          Higher := Next;
          Next := Item;
       end loop;
@@ -256,8 +246,7 @@ is
          while K < N loop
             Node := (if First then 2 * J + 1 else J);
             Angle := Pi * Real ((K * Node) mod (2 * Den)) / Real (Den);
-            Term :=
-              2.0 / (1.0 - Real (K) * Real (K)) * Fn.Cos (Angle);
+            Term := 2.0 / (1.0 - Real (K) * Real (K)) * Fn.Cos (Angle);
             Total :=
               Total
               + Term * (if not First and then K = N - 1 then Half else 1.0);

@@ -34,10 +34,7 @@ package Ricemath_Cheb.Calculus with SPARK_Mode => Off is
    --  Value = the integral over [A, B], half * sum over even k of 2 c_k / (1 - k k).
    --  Errors: "coeffs".
    procedure Definite_Integral
-     (A, B   : Real;
-      Coeffs : Vector;
-      Value  : in out Real;
-      Result : out Error);
+     (A, B : Real; Coeffs : Vector; Value : in out Real; Result : out Error);
 
    --  Value = p' (T), by the backward recurrence, divided by half. Errors: "coeffs";
    --  Invalid_Input "t".

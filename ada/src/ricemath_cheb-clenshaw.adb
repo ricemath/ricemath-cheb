@@ -31,7 +31,8 @@ is
           Input_Name   => Name (Label),
           Input_Reason => Name ("must be finite")));
 
-   function Half_Width (A, B : Real) return Real is (Half * B - Half * A);
+   function Half_Width (A, B : Real) return Real
+   is (Half * B - Half * A);
 
    function To_Unit (A, B, T : Real) return Real is
    begin
@@ -57,10 +58,7 @@ is
    end Sum;
 
    procedure Eval_Series
-     (Coeffs : Vector;
-      X      : Real;
-      Value  : in out Real;
-      Result : out Error) is
+     (Coeffs : Vector; X : Real; Value : in out Real; Result : out Error) is
    begin
       Result := Check_Values ("coeffs", Coeffs);
       if Result.Kind = Ok then

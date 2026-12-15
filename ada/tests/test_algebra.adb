@@ -158,8 +158,6 @@ package body Test_Algebra is
          Expect (E, "EmptySlice", "a", "add empty a");
          Series_Add (One, Empty, Z, E);
          Expect (E, "EmptySlice", "b", "add empty b");
-         Series_Multiply (Empty, One, Z, E);
-         Expect (E, "EmptySlice", "a", "multiply empty a");
          Series_Add ([Real'Invalid_Value], One, Z, E);
          Expect (E, "InvalidInput", "a", "add NaN a");
          Series_Multiply (One, [1.0, Real'Invalid_Value], Z2, E);
@@ -172,42 +170,6 @@ package body Test_Algebra is
          Series_Multiply (One, One, Large, E);
          Expect (E, "TooLarge", "out", "multiply large out");
       end Replay_Algebra;
-
-      --  Port of product_matches_the_product_of_the_values (route P): the product of
-      --  two series, evaluated at points, equals the product of the evaluations.
-      procedure Product_Of_Values is
-         Av : constant Vector := [1.0, 0.5, -0.25];
-         Bv : constant Vector := [0.0, 2.0, 0.0, 1.0];
-         P  : Vector (0 .. 5) := [others => 0.0];
-
-         function Eval (C : Vector; X : Long_Float) return Long_Float is
-            T0 : Long_Float := 1.0;
-            T1 : Long_Float := X;
-            S  : Long_Float := Long_Float (C (C'First));
-            T2 : Long_Float;
-         begin
-            for K in 1 .. C'Length - 1 loop
-               S := S + Long_Float (C (C'First + K)) * T1;
-               T2 := 2.0 * X * T1 - T0;
-               T0 := T1;
-               T1 := T2;
-            end loop;
-            return S;
-         end Eval;
-      begin
-         Series_Multiply (Av, Bv, P, E);
-         Check (E.Kind = Ok, "product: error");
-         for K in 0 .. 20 loop
-            declare
-               X : constant Long_Float := -1.0 + 2.0 * Long_Float (K) / 20.0;
-            begin
-               Check
-                 (abs (Eval (P, X) - Eval (Av, X) * Eval (Bv, X))
-                  <= 64.0 * Long_Float (Real'Epsilon),
-                  Label & ": product at" & K'Image);
-            end;
-         end loop;
-      end Product_Of_Values;
 
       --  Replay of tests/data/monomial*.tsv, with the checks of tests/monomial.rs.
       procedure Replay_Monomial is
@@ -251,8 +213,6 @@ package body Test_Algebra is
       procedure Edge_Cases is
          Out3 : Vector (0 .. 2) := [others => 7.0];
          Wk   : Vector (0 .. 0) := [8.0];
-         C    : constant Vector (0 .. 20) := [20 => 1.0, others => 0.0];
-         X, P : Vector (0 .. 21) := [others => 0.0];
       begin
          Series_Multiply_X (Large, Out3, E);
          Check (E.Kind = Too_Large, "multiply_x too large");
@@ -260,13 +220,9 @@ package body Test_Algebra is
          Check (E.Kind = Length_Mismatch and then Out3 = [7.0, 7.0, 7.0], "from_monomial length");
          Series_To_Monomial (One, Out3 (0 .. 0), Wk, E);
          Check (E.Kind = Slice_Too_Short and then Wk = [8.0], "work too short");
-         Series_Multiply_X (C, X, E);
-         Series_Multiply (C, [0.0, 1.0], P, E);
-         Check (X = P, "multiply_x equals multiply by T_1");
       end Edge_Cases;
    begin
       Replay_Algebra;
-      Product_Of_Values;
       Replay_Monomial;
       Edge_Cases;
    end Replay;

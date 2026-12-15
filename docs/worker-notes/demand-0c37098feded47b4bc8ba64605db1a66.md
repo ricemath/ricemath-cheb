@@ -26,3 +26,4 @@ The sourced gate used the wrong script name and stopped before testing. I will r
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
+The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.

@@ -8,7 +8,6 @@ is
 
    Zero : constant Real := 0.0;
    Half : constant Real := 0.5;
-   Good : constant Error := (Kind => Ok);
 
    --  The constant pi, built from the Long_Float constant as in Rust.
    Pi_64 : constant Long_Float := 3.141592653589793;

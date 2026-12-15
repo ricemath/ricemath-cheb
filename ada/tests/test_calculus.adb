@@ -38,7 +38,7 @@ package body Test_Calculus is
       return Result;
    end Split;
 
-   Big : constant Long_Float := Long_Float'Last;
+   function Big return Long_Float is (Long_Float'Last);
 
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is

@@ -201,6 +201,8 @@ package body Test_Eigen is
       procedure Errors is
          H      : Vector (0 .. 8) := [others => 1.0];
          Re, Im : Vector (0 .. 2) := [others => 7.0];
+         function Huge return Real
+         is (Real'Last);
          procedure Expect (N, Nh, Nr, Ni : Natural; Want : Error);
          procedure Expect (N, Nh, Nr, Ni : Natural; Want : Error) is
          begin
@@ -235,6 +237,18 @@ package body Test_Eigen is
                   (Invalid_Input, Name ("h"), Name ("must be finite")));
                Check (not H (I)'Valid, "nonfinite input changed");
                H (I) := 1.0;
+            end if;
+         end loop;
+         for Sign in -1 .. 1 loop
+            if Sign /= 0 then
+               H (4) := Real (Sign) * Huge * 2.0;
+               Expect
+                 (3,
+                  9,
+                  3,
+                  3,
+                  (Invalid_Input, Name ("h"), Name ("must be finite")));
+               Check (not H (4)'Valid, "infinite input changed");
             end if;
          end loop;
       end Errors;
@@ -336,6 +350,19 @@ package body Test_Eigen is
             and then abs (Re (0) + 0.5) < 64.0 * Real'Model_Epsilon
             and then abs (Re (2) - 1.0) < 64.0 * Real'Model_Epsilon,
             "exceptional shift");
+         Check
+           (abs (Im (0)
+                 + Real (Ada.Numerics.Long_Elementary_Functions.Sqrt (3.0))
+                   / 2.0)
+            < 64.0 * Real'Model_Epsilon
+            and then abs (Im (1)
+                          - Real
+                              (Ada.Numerics.Long_Elementary_Functions.Sqrt
+                                 (3.0))
+                            / 2.0)
+                     < 64.0 * Real'Model_Epsilon
+            and then Im (2) = 0.0,
+            "cube roots imaginary parts");
          if Real'Digits > 6 then
             Hessenberg_Eigenvalues (Stuck, 4, Re, Im, E);
             Check

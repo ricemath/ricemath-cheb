@@ -454,17 +454,8 @@ package body Test_Algebra is
             Solve ([0.0, -1.0, 1.0, 0.0], [0.0, 0.0], [-1.0, 1.0]);
             Solve ([1.0, 0.0, 1.0, Tiny], [Tiny, 1.0], [0.0, 0.0]);
             Solve ([-1.0, 0.0, 1.0, -Tiny], [-1.0, -Tiny], [0.0, 0.0]);
-            for V of
-              Vector'
-                [0.0,
-                 0.25,
-                 0.5,
-                 1.0,
-                 2.0,
-                 8.0,
-                 Real'Model_Small,
-                 Real'Succ (0.0),
-                 Real'Last]
+            for V of Vector'[0.0, 0.25, 0.5, 1.0, 2.0, 8.0,
+                                Real'Model_Small, Real'Succ (0.0), Real'Last]
             loop
                Solve ([V], [V], [0.0]);
             end loop;

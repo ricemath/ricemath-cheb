@@ -115,6 +115,7 @@ package body Test_Calculus is
       package K is new Ricemath_Cheb.Calculus (Real);
       use K;
       package Cl renames K.C;
+      use type Cl.Vector;
 
       function List (S : String) return Vector;
       procedure Close

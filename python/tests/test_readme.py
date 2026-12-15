@@ -1,9 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Check the PyPI readme, the package metadata and the install text."""
 
-import os
+import code as code_module
+import contextlib
+import io
 import re
-import subprocess
 import sys
 import textwrap
 import tomllib

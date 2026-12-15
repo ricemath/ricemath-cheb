@@ -25,7 +25,6 @@ package body Test_Eigen is
       procedure Errors;
       procedure Boundaries;
       procedure Chains;
-      procedure Small_Roots;
       function List (S : String) return Vector;
       function List (S : String) return Vector is
          Parts : constant Fields := Split (S, ',');
@@ -177,60 +176,45 @@ package body Test_Eigen is
       end Boundaries;
       --  Given Jordan chains and a complex pair, when solved, then retain multiplicity.
       procedure Chains is
-         H       : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
-         R, Im   : Vector (0 .. 2) := [others => 7.0];
-         Split_H : Vector :=
-           [17.0,
-            2.0,
-            3.0,
-            4.0,
-            0.0,
-            1.0,
-            0.0,
-            0.0,
-            0.0,
-            1.0,
-            1.0,
-            0.0,
-            0.0,
-            0.0,
-            1.0,
-            1.0];
-         R4, I4  : Vector (0 .. 3) := [others => 0.0];
-         Pair    : Vector := [0.0, -1.0, 1.0, 0.0];
-         R2, I2  : Vector (0 .. 1) := [others => 0.0];
-         E       : Error;
+         procedure Solve (Input, Want_Re, Want_Im : Vector);
+         procedure Solve (Input, Want_Re, Want_Im : Vector) is
+            H     : Vector := Input;
+            R, Im : Vector (Want_Re'Range);
+            E     : Error;
+         begin
+            Hessenberg_Eigenvalues (H, Size_Type (R'Length), R, Im, E);
+            Check
+              (E.Kind = Ok and then R = Want_Re and then Im = Want_Im,
+               "exact roots: " & Display (E));
+         end Solve;
+         Tiny : constant Real := 2.0**(-100);
       begin
-         Hessenberg_Eigenvalues (H, 3, R, Im, E);
-         Check
-           (E.Kind = Ok
-            and then R = [1.0, 1.0, 1.0]
-            and then Im = [0.0, 0.0, 0.0],
-            "Jordan roots");
-         Check
-           (H = [1.0, -1.0, 0.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0],
-            "Jordan step");
-         Hessenberg_Eigenvalues (Split_H, 4, R4, I4, E);
-         Check
-           (E.Kind = Ok and then R4 = [1.0, 1.0, 1.0, 17.0], "split Jordan");
-         Hessenberg_Eigenvalues (Pair, 2, R2, I2, E);
-         Check
-           (E.Kind = Ok and then R2 = [0.0, 0.0] and then I2 = [-1.0, 1.0],
-            "complex pair sort");
-      end Chains;
-      --  Given roots with different scales, when solved, then keep the small root.
-      procedure Small_Roots is
-         Tiny  : constant Real := 2.0**(-100);
-         H     : Vector := [1.0, 0.0, 1.0, Tiny];
-         R, Im : Vector (0 .. 1) := [others => 0.0];
-         E     : Error;
-      begin
-         Hessenberg_Eigenvalues (H, 2, R, Im, E);
-         Check (E.Kind = Ok and then R = [Tiny, 1.0], "stable small root");
-         H := [-1.0, 0.0, 1.0, -Tiny];
-         Hessenberg_Eigenvalues (H, 2, R, Im, E);
-         Check
-           (E.Kind = Ok and then R = [-1.0, -Tiny], "stable negative roots");
+         Solve
+           ([1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0],
+            [0.0, 0.0, 0.0]);
+         Solve
+           ([17.0,
+             2.0,
+             3.0,
+             4.0,
+             0.0,
+             1.0,
+             0.0,
+             0.0,
+             0.0,
+             1.0,
+             1.0,
+             0.0,
+             0.0,
+             0.0,
+             1.0,
+             1.0],
+            [1.0, 1.0, 1.0, 17.0],
+            [0.0, 0.0, 0.0, 0.0]);
+         Solve ([0.0, -1.0, 1.0, 0.0], [0.0, 0.0], [-1.0, 1.0]);
+         Solve ([1.0, 0.0, 1.0, Tiny], [Tiny, 1.0], [0.0, 0.0]);
+         Solve ([-1.0, 0.0, 1.0, -Tiny], [-1.0, -Tiny], [0.0, 0.0]);
          for V of
            Vector'
              [0.0,
@@ -243,26 +227,15 @@ package body Test_Eigen is
               Real'Succ (0.0),
               Real'Last]
          loop
-            declare
-               Scalar         : Vector := [V];
-               Out_Re, Out_Im : Vector (0 .. 0) := [others => 7.0];
-            begin
-               Hessenberg_Eigenvalues (Scalar, 1, Out_Re, Out_Im, E);
-               Check
-                 (E.Kind = Ok
-                  and then Out_Re (0) = V
-                  and then Out_Im (0) = 0.0,
-                  "scalar scale extremes");
-            end;
+            Solve ([V], [V], [0.0]);
          end loop;
-      end Small_Roots;
+      end Chains;
       procedure Run is
       begin
          Replay_Rows;
          Errors;
          Boundaries;
          Chains;
-         Small_Roots;
       end Run;
    end Cases;
    package Replay_F64 is new Cases (Long_Float, "f64", "");

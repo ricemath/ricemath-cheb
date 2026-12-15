@@ -12,6 +12,8 @@ package Test_Algebra is
    function Num (S : String) return Long_Float;
    procedure Check (Ok : Boolean; Text : String);
    function Rows (Path, Header : String) return Fields;
+   function Rows (Path : String; Header : Boolean) return Fields;
+   function Kind_Name (E : Ricemath_Cheb.Error) return String;
    function Label_Of (E : Ricemath_Cheb.Error) return String;
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 end Test_Algebra;

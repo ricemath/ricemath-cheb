@@ -32,11 +32,20 @@ package body Test_Algebra is
       return Result;
    end Split;
 
+   function Big return Long_Float
+   is (Long_Float'Last);
+
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
       E : constant Natural := Ada.Strings.Fixed.Index (S, "e");
    begin
-      if E > 0 and then Ada.Strings.Fixed.Index (S, ".") = 0 then
+      if S = "nan" then
+         return Long_Float'Invalid_Value;
+      elsif S = "inf" then
+         return Big * 2.0;
+      elsif S = "-inf" then
+         return -(Big * 2.0);
+      elsif E > 0 and then Ada.Strings.Fixed.Index (S, ".") = 0 then
          return
            Long_Float'Value (S (S'First .. E - 1) & ".0" & S (E .. S'Last));
       end if;
@@ -89,6 +98,12 @@ package body Test_Algebra is
       end loop;
       Ada.Text_IO.Close (File);
       return Split (Slice (Result, 1, Length (Result) - 1), ASCII.LF);
+   end Rows;
+
+   function Rows (Path : String; Header : Boolean) return Fields is
+      All_Rows : constant Fields := Rows (Path, "");
+   begin
+      return All_Rows (All_Rows'First + Boolean'Pos (Header) .. All_Rows'Last);
    end Rows;
 
    generic

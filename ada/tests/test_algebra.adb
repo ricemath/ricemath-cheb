@@ -283,7 +283,7 @@ package body Test_Algebra is
          package A is new Ricemath_Cheb.Eigen (Real);
          use A;
          subtype Vector is A.Vector;
-         procedure Replay_Rows;
+         Count : Natural := 0;
          Kinds  : constant array (0 .. 5) of Status_Kind :=
            [Empty_Slice,
             Too_Large,
@@ -291,73 +291,68 @@ package body Test_Algebra is
             Length_Mismatch,
             Length_Mismatch,
             Invalid_Input];
-         Inputs : constant String := "hnhrih";
+         Inputs : constant Fields := Split ("h,n,h,re,im,h", ',');
          H      : Vector (5 .. 8) := [others => 1.0];
          R, Im  : Vector (7 .. 8) := [others => 7.0];
          E      : Error;
          function Eigen_List (S : String) return Vector
          is (Vector (List (S)));
          --  Given all fixture rows, when solved, then match unused oracle values.
-         procedure Replay_Rows is
-            Count : Natural := 0;
-         begin
-            for Row of
-              Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix")
-            loop
-               declare
-                  Cells             : constant Fields :=
-                    Split (To_String (Row), ASCII.HT);
-                  function F (I : Positive) return String
-                  is (To_String (Cells (I)));
-                  N                 : constant Positive :=
-                    Positive'Value (F (2));
-                  H                 : Vector := Eigen_List (F (3));
-                  R, Im             : Vector (0 .. N - 1) := [others => 0.0];
-                  Used              : array (R'Range) of Boolean :=
-                    [others => False];
-                  Refs              : constant Fields := Split (F (4), ',');
-                  Ims               : constant Fields := Split (F (5), ',');
-                  Units             : constant Fields := Split (F (6), ',');
-                  K                 : constant Long_Float := Num (F (7));
-                  Tag               : constant String := Label & " " & F (1);
-                  E                 : Error;
-                  Best              : Natural;
-                  Distance, D, X, Y : Long_Float;
-               begin
-                  Hessenberg_Eigenvalues (H, Size_Type (N), R, Im, E);
-                  Check (E.Kind = Ok, Tag & ": " & Display (E));
-                  for I in 1 .. N - 1 loop
-                     Check
-                       (R (I) > R (I - 1)
-                        or else (R (I) = R (I - 1)
-                                 and then Im (I) >= Im (I - 1)),
-                        Tag & ": sorted");
-                  end loop;
-                  for I in Refs'Range loop
-                     Best := 0;
-                     Distance := Long_Float'Last;
-                     for J in R'Range loop
-                        X := Long_Float (R (J)) - Num (To_String (Refs (I)));
-                        Y := Long_Float (Im (J)) - Num (To_String (Ims (I)));
-                        D := Sqrt (X * X + Y * Y);
-                        if not Used (J) and then D < Distance then
-                           Best := J;
-                           Distance := D;
-                        end if;
-                     end loop;
-                     Used (Best) := True;
-                     Check
-                       (Distance <= K * Num (To_String (Units (I))),
-                        Tag & ": bound");
-                  end loop;
-                  Count := Count + 1;
-               end;
-            end loop;
-            Check (Count = 18, Label & ": all eigen rows");
-         end Replay_Rows;
          --  Given invalid inputs, when checked, then return the first error without writes.
       begin
-         Replay_Rows;
+         for Row of
+           Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix")
+         loop
+            declare
+               Cells             : constant Fields :=
+                 Split (To_String (Row), ASCII.HT);
+               function F (I : Positive) return String
+               is (To_String (Cells (I)));
+               N                 : constant Positive :=
+                 Positive'Value (F (2));
+               H                 : Vector := Eigen_List (F (3));
+               R, Im             : Vector (0 .. N - 1) := [others => 0.0];
+               Used              : array (R'Range) of Boolean :=
+                 [others => False];
+               Refs              : constant Fields := Split (F (4), ',');
+               Ims               : constant Fields := Split (F (5), ',');
+               Units             : constant Fields := Split (F (6), ',');
+               K                 : constant Long_Float := Num (F (7));
+               Tag               : constant String := Label & " " & F (1);
+               E                 : Error;
+               Best              : Natural;
+               Distance, D, X, Y : Long_Float;
+            begin
+               Hessenberg_Eigenvalues (H, Size_Type (N), R, Im, E);
+               Check (E.Kind = Ok, Tag & ": " & Display (E));
+               for I in 1 .. N - 1 loop
+                  Check
+                    (R (I) > R (I - 1)
+                     or else (R (I) = R (I - 1)
+                              and then Im (I) >= Im (I - 1)),
+                     Tag & ": sorted");
+               end loop;
+               for I in Refs'Range loop
+                  Best := 0;
+                  Distance := Long_Float'Last;
+                  for J in R'Range loop
+                     X := Long_Float (R (J)) - Num (To_String (Refs (I)));
+                     Y := Long_Float (Im (J)) - Num (To_String (Ims (I)));
+                     D := Sqrt (X * X + Y * Y);
+                     if not Used (J) and then D < Distance then
+                        Best := J;
+                        Distance := D;
+                     end if;
+                  end loop;
+                  Used (Best) := True;
+                  Check
+                    (Distance <= K * Num (To_String (Units (I))),
+                     Tag & ": bound");
+               end loop;
+               Count := Count + 1;
+            end;
+         end loop;
+         Check (Count = 18, Label & ": all eigen rows");
          for I in Kinds'Range loop
             Hessenberg_Eigenvalues
               (H (5 .. (if I = 2 then 7 else 8)),
@@ -367,7 +362,7 @@ package body Test_Algebra is
                E);
             Check
               (E.Kind = Kinds (I)
-               and then Label_Of (E) = Inputs (I + 1 .. I + 1)
+               and then Label_Of (E) = To_String (Inputs (I + 1))
                and then R = [7.0, 7.0]
                and then Im = R,
                Label & ": " & Display (E));

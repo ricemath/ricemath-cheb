@@ -302,6 +302,8 @@ package body Test_Calculus is
                Clenshaw_Curtis_Weights (Cc, E);
                if N = 0 then
                   Expect (E, "EmptySlice", "out", Tag);
+               elsif N > Natural (Max_Len) then
+                  Expect (E, "TooLarge", "out", Tag);
                else
                   Check (E.Kind = Ok, Tag);
                   Fejer_Weights (Fj, E);

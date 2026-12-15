@@ -4,3 +4,5 @@ I will check the allowed source files and run the declared project gate.
 I will change only task files and this required work record.
 Applied gnatformat to the four files named by review. The next checks are formatting and the existing AUnit suite.
 Formatting check passes. The AUnit build fails on missing local declarations and constant conditions in test_main; I will fix these test build errors next.
+Added local test declarations and replaced constant comparisons with parameter checks. Rebuilding the AUnit suite with warnings as errors.
+All five AUnit tests pass, including f64 and f32 algebra replay. The full gate is running; formatting and whitespace checks pass.

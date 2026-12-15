@@ -112,6 +112,8 @@ package body Test_Eigen is
       procedure Boundaries;
       procedure Chains;
 
+      function List (S : String) return Vector;
+
       function List (S : String) return Vector is
          Parts : constant Fields := Split (S, ',');
          V     : Vector (0 .. Parts'Length - 1);
@@ -176,6 +178,7 @@ package body Test_Eigen is
          H : Vector (5 .. 8) := [others => 1.0];
          R, Im : Vector (7 .. 8) := [others => 7.0];
          E : Error;
+         procedure Expect (Kind, Input : String);
          procedure Expect (Kind, Input : String) is
          begin
             Check (Kind_Name (E) = Kind and then Label_Of (E) = Input,

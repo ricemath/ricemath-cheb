@@ -5,7 +5,6 @@ package body Ricemath_Cheb.Eigen
   with SPARK_Mode => Off
 is
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
-   Eps : constant Real := Real'Model_Epsilon;
    type Mirror is record
       Tau : Real := 0.0;
       V   : Vector (0 .. 2) := [1.0, 0.0, 0.0];
@@ -133,21 +132,20 @@ is
          end if;
       end Quadratic;
       function Small (I, High : Natural; Norm : in out Real) return Boolean is
-         S : Real := abs H (Ix (I - 1, I - 1)) + abs H (Ix (I, I));
+         S : constant Real := abs H (Ix (I - 1, I - 1)) + abs H (Ix (I, I));
       begin
-         if S = 0.0 then
-            if Norm < 0.0 then
-               Norm := 0.0;
-               for Row in 0 .. High loop
-                  for Col in Integer'Max (Row - 1, 0) .. High loop
-                     Norm := Norm + H (Ix (Row, Col)) * H (Ix (Row, Col));
-                  end loop;
+         if S = 0.0 and then Norm < 0.0 then
+            Norm := 0.0;
+            for Row in 0 .. High loop
+               for Col in Integer'Max (Row - 1, 0) .. High loop
+                  Norm := Norm + H (Ix (Row, Col)) * H (Ix (Row, Col));
                end loop;
-               Norm := Fn.Sqrt (Norm);
-            end if;
-            S := Norm;
+            end loop;
+            Norm := Fn.Sqrt (Norm);
          end if;
-         return abs H (Ix (I, I - 1)) <= Eps * S;
+         return
+           abs H (Ix (I, I - 1))
+           <= Real'Model_Epsilon * (if S = 0.0 then Norm else S);
       end Small;
       procedure Drive_QR is
          High              : Integer := Order - 1;
@@ -248,12 +246,10 @@ is
       if Result.Kind /= Ok then
          return;
       end if;
-      if Factor /= 1.0 then
-         for K in 0 .. Order - 1 loop
-            Re (Re'First + K) := Re (Re'First + K) * Factor;
-            Im (Im'First + K) := Im (Im'First + K) * Factor;
-         end loop;
-      end if;
+      for K in 0 .. Order - 1 loop
+         Re (Re'First + K) := Re (Re'First + K) * Factor;
+         Im (Im'First + K) := Im (Im'First + K) * Factor;
+      end loop;
       for I in 1 .. Re'Length - 1 loop
          R := Re (Re'First + I);
          V := Im (Im'First + I);

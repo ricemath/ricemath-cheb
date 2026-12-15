@@ -21,6 +21,16 @@ is
       Order  : constant Natural := Natural (Size_Type'Min (N, Max_Order));
       function Ix (I, J : Natural) return Natural
       is (H'First + I * Order + J);
+      function Reflect (X, Y, Z : Real; Len : Positive) return Mirror;
+      procedure Apply (Base, Count, Stride, Axis : Natural; R : Mirror);
+      procedure QR_Step (Low, High : Natural; Sum, Prod : Real);
+      procedure Quadratic (I : Natural);
+      function Small (I, High : Natural; Norm : in out Real) return Boolean;
+      procedure Shifts (High, Since : Natural; Sum, Prod : out Real);
+      function Normalize return Real;
+      procedure Sort;
+      function Validate return Error;
+      procedure Drive_QR;
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror is
          Sigma             : Real := Y * Y;
          Norm, Beta, Denom : Real;
@@ -28,10 +38,13 @@ is
          if Len = 3 then
             Sigma := Sigma + Z * Z;
          end if;
+         if Sigma = 0.0 then
+            return (0.0, [1.0, 0.0, 0.0], Len);
+         end if;
          Norm := Fn.Sqrt (X * X + Sigma);
          Beta := (if X >= 0.0 then -Norm else Norm);
          Denom := X - Beta;
-         if Sigma = 0.0 or else Denom = 0.0 or else Beta = 0.0 then
+         if Denom = 0.0 or else Beta = 0.0 then
             return (0.0, [1.0, 0.0, 0.0], Len);
          end if;
          return

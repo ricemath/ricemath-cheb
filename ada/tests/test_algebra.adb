@@ -283,7 +283,7 @@ package body Test_Algebra is
          package A is new Ricemath_Cheb.Eigen (Real);
          use A;
          subtype Vector is A.Vector;
-         Count : Natural := 0;
+         Count  : Natural := 0;
          Kinds  : constant array (0 .. 5) of Status_Kind :=
            [Empty_Slice,
             Too_Large,
@@ -300,16 +300,14 @@ package body Test_Algebra is
          --  Given all fixture rows, when solved, then match unused oracle values.
          --  Given invalid inputs, when checked, then return the first error without writes.
       begin
-         for Row of
-           Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix")
+         for Row of Rows ("tests/fixtures/eigen" & Suffix & ".tsv", "matrix")
          loop
             declare
                Cells             : constant Fields :=
                  Split (To_String (Row), ASCII.HT);
                function F (I : Positive) return String
                is (To_String (Cells (I)));
-               N                 : constant Positive :=
-                 Positive'Value (F (2));
+               N                 : constant Positive := Positive'Value (F (2));
                H                 : Vector := Eigen_List (F (3));
                R, Im             : Vector (0 .. N - 1) := [others => 0.0];
                Used              : array (R'Range) of Boolean :=
@@ -328,8 +326,7 @@ package body Test_Algebra is
                for I in 1 .. N - 1 loop
                   Check
                     (R (I) > R (I - 1)
-                     or else (R (I) = R (I - 1)
-                              and then Im (I) >= Im (I - 1)),
+                     or else (R (I) = R (I - 1) and then Im (I) >= Im (I - 1)),
                      Tag & ": sorted");
                end loop;
                for I in Refs'Range loop

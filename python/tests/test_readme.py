@@ -44,19 +44,23 @@ def test_examples_print_the_documented_output() -> None:
     """Given each python block with a text block after it, when run, then it prints that text."""
     examples = _examples()
     assert len(examples) >= 32
-    env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
-    for code, expected in examples:
-        result = subprocess.run(
-            [sys.executable, "-c", code],
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-        assert result.returncode == 0, (code, result.stderr)
-        assert expected.strip()
-        assert result.stdout == expected, code
+    sys.path.insert(0, str(ROOT / "python"))
+    try:
+        for code, expected in examples:
+            out, err = io.StringIO(), io.StringIO()
+            interpreter = codeop_interpreter()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                interpreter.runcode(compile(code, "<readme>", "exec"))
+            assert not err.getvalue(), (code, err.getvalue())
+            assert expected.strip()
+            assert out.getvalue() == expected, code
+    finally:
+        sys.path.remove(str(ROOT / "python"))
+
+
+def codeop_interpreter() -> code_module.InteractiveInterpreter:
+    """Return a fresh interpreter whose namespace is a new `__main__`."""
+    return code_module.InteractiveInterpreter({"__name__": "__main__"})
 
 
 def test_quick_start_is_first_example() -> None:

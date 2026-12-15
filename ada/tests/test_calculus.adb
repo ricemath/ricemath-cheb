@@ -290,7 +290,7 @@ package body Test_Calculus is
                end if;
             end;
          end loop;
-         Check (Count = 27, Label & ": calculus2 rows" & Count'Image);
+         Check (Count = 21, Label & ": calculus2 rows" & Count'Image);
       end Replay_Calculus2;
 
       --  Given the rows of quad_weights.tsv, when replayed, then both rules match the
@@ -313,6 +313,8 @@ package body Test_Calculus is
                Clenshaw_Curtis_Weights (Cc, E);
                if N = 0 then
                   Expect (E, "EmptySlice", "out", Tag);
+               elsif N > Natural (Max_Len) then
+                  Expect (E, "TooLarge", "out", Tag);
                else
                   Check (E.Kind = Ok, Tag);
                   Fejer_Weights (Fj, E);

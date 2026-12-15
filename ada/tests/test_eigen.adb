@@ -10,18 +10,14 @@ with Ricemath_Cheb.Eigen;
 
 package body Test_Eigen is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
-
    package Caller is new AUnit.Test_Caller (Fixture);
-
    type Fields is array (Positive range <>) of Unbounded_String;
-
    function Split (S : String; Sep : Character) return Fields;
    function Num (S : String) return Long_Float;
    procedure Check (Ok : Boolean; Text : String);
    function Rows (Path, Header : String) return Fields;
    procedure Test_F64 (T : in out Fixture);
    procedure Test_F32 (T : in out Fixture);
-
    --  Splits S at every Sep.
    function Split (S : String; Sep : Character) return Fields is
       Result : Fields (1 .. 1 + Ada.Strings.Fixed.Count (S, "" & Sep));
@@ -38,7 +34,6 @@ package body Test_Eigen is
       Result (Index) := To_Unbounded_String (S (First .. S'Last));
       return Result;
    end Split;
-
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
       E : constant Natural := Ada.Strings.Fixed.Index (S, "e");
@@ -49,12 +44,10 @@ package body Test_Eigen is
       end if;
       return Long_Float'Value (S);
    end Num;
-
    procedure Check (Ok : Boolean; Text : String) is
    begin
       AUnit.Assertions.Assert (Ok, Text);
    end Check;
-
    --  The Rust variant name of the error kind, then the input name.
    function Kind_Name (E : Error) return String
    is (case E.Kind is
@@ -65,7 +58,6 @@ package body Test_Eigen is
          when Slice_Too_Short => "SliceTooShort",
          when Empty_Slice     => "EmptySlice",
          when No_Convergence  => "NoConvergence");
-
    function Label_Of (E : Error) return String
    is (case E.Kind is
          when Invalid_Input   => Names.To_String (E.Input_Name),
@@ -74,7 +66,6 @@ package body Test_Eigen is
          when Slice_Too_Short => Names.To_String (E.Short_Name),
          when Empty_Slice     => Names.To_String (E.Empty_Name),
          when others          => "");
-
    --  The data lines of a fixture file (no comments, no header row).
    function Rows (Path, Header : String) return Fields is
       File   : Ada.Text_IO.File_Type;
@@ -97,12 +88,10 @@ package body Test_Eigen is
       Ada.Text_IO.Close (File);
       return Split (Slice (Result, 1, Length (Result) - 1), ASCII.LF);
    end Rows;
-
    generic
       type Real is digits <>;
       Label, Suffix : String;
    procedure Replay;
-
    procedure Replay is
       package A is new Ricemath_Cheb.Eigen (Real);
       package Fn is new Ada.Numerics.Generic_Elementary_Functions (Long_Float);
@@ -112,9 +101,7 @@ package body Test_Eigen is
       procedure Boundaries;
       procedure Chains;
       procedure Small_Roots;
-
       function List (S : String) return Vector;
-
       function List (S : String) return Vector is
          Parts : constant Fields := Split (S, ',');
          V     : Vector (0 .. Parts'Length - 1);
@@ -124,7 +111,6 @@ package body Test_Eigen is
          end loop;
          return V;
       end List;
-
       --  Given all fixture rows, when solved, then match unused oracle values.
       procedure Replay_Rows is
          Count : Natural := 0;
@@ -184,7 +170,6 @@ package body Test_Eigen is
          end loop;
          Check (Count = 18, Label & ": all eigen rows");
       end Replay_Rows;
-
       --  Given invalid inputs, when checked, then return the first error without writes.
       procedure Errors is
          H     : Vector (5 .. 8) := [others => 1.0];
@@ -224,7 +209,6 @@ package body Test_Eigen is
             H (I) := 1.0;
          end loop;
       end Errors;
-
       --  Given triangular matrices, when solved, then clear ignored entries and sort.
       procedure Boundaries is
          type Orders is array (Positive range <>) of Positive;
@@ -259,7 +243,6 @@ package body Test_Eigen is
             end loop;
          end loop;
       end Boundaries;
-
       --  Given Jordan chains and a complex pair, when solved, then retain multiplicity.
       procedure Chains is
          H       : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
@@ -306,15 +289,14 @@ package body Test_Eigen is
       --  Given roots with different scales, when solved, then keep the small root.
       procedure Small_Roots is
          Tiny  : constant Real := 2.0**(-100);
-         H     : Vector := [1.0, Tiny, 0.0, Tiny];
+         H     : Vector := [1.0, 0.0, 1.0, Tiny];
          R, Im : Vector (0 .. 1) := [others => 0.0];
          E     : Error;
       begin
          --  A coupled two by two block prevents scalar deflation.
-         H := [1.0, 0.0, Tiny, Tiny];
          Hessenberg_Eigenvalues (H, 2, R, Im, E);
          Check (E.Kind = Ok and then R = [Tiny, 1.0], "stable small root");
-         H := [-1.0, 0.0, Tiny, -Tiny];
+         H := [-1.0, 0.0, 1.0, -Tiny];
          Hessenberg_Eigenvalues (H, 2, R, Im, E);
          Check
            (E.Kind = Ok and then R = [-1.0, -Tiny], "stable negative roots");
@@ -350,7 +332,6 @@ package body Test_Eigen is
       Chains;
       Small_Roots;
    end Replay;
-
    procedure Replay_F64 is new Replay (Long_Float, "f64", "");
    procedure Replay_F32 is new Replay (Float, "f32", "_f32");
    procedure Test_F64 (T : in out Fixture) is

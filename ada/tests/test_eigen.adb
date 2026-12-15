@@ -206,7 +206,7 @@ package body Test_Eigen is
          Expect (2, 3, 1, 1, (Length_Mismatch, Name ("h"), 4, 3));
          Expect (2, 4, 1, 1, (Length_Mismatch, Name ("re"), 2, 1));
          Expect (2, 4, 2, 3, (Length_Mismatch, Name ("im"), 2, 3));
-         Check (H = [others => 1.0], "matrix changed on length error");
+         Check (H = [H'Range => 1.0], "matrix changed on length error");
          for I in H'Range loop
             if I /= 6 then
                H (I) := Real'Invalid_Value;
@@ -257,7 +257,8 @@ package body Test_Eigen is
          Re, Im : Vector (0 .. 3) := [others => 7.0];
          Cycle : Vector := [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
          Chain : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
-         Tiny : constant Real := 2.0**(-100);
+         Tiny64 : constant Long_Float := 1.0E-100;
+         Tiny : constant Real := (if Real'Digits > 6 then Real (Tiny64) else 2.0**(-100));
          Stuck : Vector := [1.0, 0.0, 0.0, 0.0, 0.0, Tiny, 0.0, 0.0,
                             0.0, Tiny, Tiny, 0.0, 0.0, 0.0, Tiny, Tiny];
       begin

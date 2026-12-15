@@ -347,23 +347,32 @@ package body Test_Algebra is
          end Replay_Rows;
          --  Given invalid inputs, when checked, then return the first error without writes.
          procedure Errors is
-            H : Vector (5 .. 8) := [others => 1.0];
+            H     : Vector (5 .. 8) := [others => 1.0];
             R, Im : Vector (7 .. 8) := [others => 7.0];
-            E : Error;
+            E     : Error;
          begin
             for I in 0 .. 6 loop
                Hessenberg_Eigenvalues
                  (H (5 .. (if I = 2 then 7 else 8)),
                   (if I = 0 then 0 elsif I = 1 then 257 else 2),
                   R (7 .. (if I = 3 then 7 else 8)),
-                  Im (7 .. (if I = 4 then 7 else 8)), E);
+                  Im (7 .. (if I = 4 then 7 else 8)),
+                  E);
                Test_Algebra.Check
-                 (Kind_Name (E) = (case I is
-                    when 0 => "EmptySlice", when 1 => "TooLarge",
-                    when 2 .. 4 => "LengthMismatch", when others => "InvalidInput")
-                  and then Label_Of (E) = (case I is
-                    when 1 => "n", when 3 => "re", when 4 => "im", when others => "h")
-                  and then R = [7.0, 7.0] and then Im = R,
+                 (Kind_Name (E)
+                  = (case I is
+                       when 0      => "EmptySlice",
+                       when 1      => "TooLarge",
+                       when 2 .. 4 => "LengthMismatch",
+                       when others => "InvalidInput")
+                  and then Label_Of (E)
+                           = (case I is
+                                when 1      => "n",
+                                when 3      => "re",
+                                when 4      => "im",
+                                when others => "h")
+                  and then R = [7.0, 7.0]
+                  and then Im = R,
                   Label & ": " & Display (E));
                if I < 5 then
                   Check (H = [1.0, 1.0, 1.0, 1.0], "matrix preserved");

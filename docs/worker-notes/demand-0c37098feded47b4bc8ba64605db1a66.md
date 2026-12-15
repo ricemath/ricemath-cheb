@@ -21,3 +21,4 @@ The gate passed Go lint, race tests and cross-builds, then tar rejected the stan
 The Git wrapper truncates archive bytes sent through a pipe. Writing the archive to a target/ file produces a valid archive. I will use a shell wrapper for that read-only archive command during the gate.
 The unchanged gate is running with writable caches and a file-backed Git archive stream. I will keep checking for the final gate result.
 The unchanged gate is running with writable caches and a file-backed Git archive stream. I will keep checking for the final gate result.
+The first archive workaround also hit output clipping. The system Git binary streams this read-only archive correctly; I will use it only for archive in the gate process.

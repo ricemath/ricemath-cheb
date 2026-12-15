@@ -6,7 +6,7 @@ package body Ricemath_Cheb.Eigen
 is
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
    Eps : constant Real := Real'Model_Epsilon;
-   type Reflection is record
+   type Mirror is record
       Tau : Real := 0.0;
       V   : Vector (0 .. 2) := [1.0, 0.0, 0.0];
       Len : Positive;
@@ -21,18 +21,18 @@ is
       Order  : constant Natural := Natural (Size_Type'Min (N, Max_Order));
       function Ix (I, J : Natural) return Natural
       is (H'First + I * Order + J);
-      function Reflector (X, Y, Z : Real; Len : Positive) return Reflection;
+      function Reflect (X, Y, Z : Real; Len : Positive) return Mirror;
       procedure Apply
-        (Base, Count, Stride, Component : Natural; R : Reflection);
-      procedure Francis_Step (Low, High : Natural; Sum, Product : Real);
+        (Base, Count, Stride, Axis : Natural; R : Mirror);
+      procedure QR_Step (Low, High : Natural; Sum, Prod : Real);
       procedure Quadratic (I : Natural);
       function Small (I, High : Natural; Norm : in out Real) return Boolean;
-      procedure Shift_Pair (High, Since : Natural; Sum, Product : out Real);
-      function Scale_To_Unit return Real;
-      procedure Sort_Pairs;
+      procedure Shifts (High, Since : Natural; Sum, Prod : out Real);
+      function Normalize return Real;
+      procedure Sort;
       function Validate return Error;
       procedure Drive_QR;
-      function Reflector (X, Y, Z : Real; Len : Positive) return Reflection is
+      function Reflect (X, Y, Z : Real; Len : Positive) return Mirror is
          Sigma             : Real := Y * Y;
          Norm, Beta, Denom : Real;
       begin
@@ -52,9 +52,9 @@ is
            ((Beta - X) / Beta,
             [1.0, Y / Denom, (if Len = 3 then Z / Denom else 0.0)],
             Len);
-      end Reflector;
+      end Reflect;
       procedure Apply
-        (Base, Count, Stride, Component : Natural; R : Reflection)
+        (Base, Count, Stride, Axis : Natural; R : Mirror)
       is
          P         : Natural := Base;
          Dot, Step : Real;
@@ -65,24 +65,24 @@ is
          for I in 1 .. Count loop
             Dot := H (H'First + P);
             for J in 1 .. R.Len - 1 loop
-               Dot := Dot + R.V (J) * H (H'First + P + J * Component);
+               Dot := Dot + R.V (J) * H (H'First + P + J * Axis);
             end loop;
             Step := R.Tau * Dot;
             for J in 0 .. R.Len - 1 loop
-               H (H'First + P + J * Component) :=
-                 H (H'First + P + J * Component) - R.V (J) * Step;
+               H (H'First + P + J * Axis) :=
+                 H (H'First + P + J * Axis) - R.V (J) * Step;
             end loop;
             P := P + Stride;
          end loop;
       end Apply;
-      procedure Francis_Step (Low, High : Natural; Sum, Product : Real) is
+      procedure QR_Step (Low, High : Natural; Sum, Prod : Real) is
          H00     : constant Real := H (Ix (Low, Low));
          H10     : constant Real := H (Ix (Low + 1, Low));
          X       : Real :=
-           H00 * H00 + H (Ix (Low, Low + 1)) * H10 - Sum * H00 + Product;
+           H00 * H00 + H (Ix (Low, Low + 1)) * H10 - Sum * H00 + Prod;
          Y       : Real := H10 * (H00 + H (Ix (Low + 1, Low + 1)) - Sum);
          Z       : Real := H10 * H (Ix (Low + 2, Low + 1));
-         R       : Reflection;
+         R       : Mirror;
          C0, Len : Natural;
       begin
          for K in Low .. High - 1 loop
@@ -92,7 +92,7 @@ is
                Y := H (Ix (K + 1, K - 1));
                Z := (if Len = 3 then H (Ix (K + 2, K - 1)) else 0.0);
             end if;
-            R := Reflector (X, Y, Z, Len);
+            R := Reflect (X, Y, Z, Len);
             C0 := (if K = Low then K else K - 1);
             Apply (K * Order + C0, High - C0 + 1, 1, Order, R);
             Apply
@@ -107,39 +107,39 @@ is
                end loop;
             end if;
          end loop;
-      end Francis_Step;
+      end QR_Step;
       procedure Quadratic (I : Natural) is
          A                              : constant Real := H (Ix (I, I));
          B                              : constant Real := H (Ix (I, I + 1));
          C                              : constant Real := H (Ix (I + 1, I));
          D                              : constant Real :=
            H (Ix (I + 1, I + 1));
-         Scale                          : constant Real :=
+         S                          : constant Real :=
            Real'Max
              (Real'Max (Real'Max (Real'Max (abs A, abs B), abs C), abs D),
               1.0);
-         Trace, Det, Disc, Root, R1, R2 : Real;
+         Tr, Det, Disc, Root, R1, R2 : Real;
       begin
-         Trace := A / Scale + D / Scale;
-         Det := (A / Scale) * (D / Scale) - (B / Scale) * (C / Scale);
-         Disc := Trace * Trace - 2.0 * 2.0 * Det;
+         Tr := A / S + D / S;
+         Det := (A / S) * (D / S) - (B / S) * (C / S);
+         Disc := Tr * Tr - 2.0 * 2.0 * Det;
          if Disc >= 0.0 then
             Root := Fn.Sqrt (Disc);
-            R1 := (Trace + (if Trace >= 0.0 then Root else -Root)) * 0.5;
+            R1 := (Tr + (if Tr >= 0.0 then Root else -Root)) * 0.5;
             R2 := (if R1 = 0.0 then 0.0 else Det / R1);
-            Re (Re'First + I .. Re'First + I + 1) := [R1 * Scale, R2 * Scale];
+            Re (Re'First + I .. Re'First + I + 1) := [R1 * S, R2 * S];
             Im (Im'First + I .. Im'First + I + 1) := [0.0, 0.0];
          else
-            R1 := Trace * 0.5 * Scale;
-            R2 := Fn.Sqrt (-Disc) * 0.5 * Scale;
+            R1 := Tr * 0.5 * S;
+            R2 := Fn.Sqrt (-Disc) * 0.5 * S;
             Re (Re'First + I .. Re'First + I + 1) := [R1, R1];
             Im (Im'First + I .. Im'First + I + 1) := [-R2, R2];
          end if;
       end Quadratic;
       function Small (I, High : Natural; Norm : in out Real) return Boolean is
-         Scale : Real := abs H (Ix (I - 1, I - 1)) + abs H (Ix (I, I));
+         S : Real := abs H (Ix (I - 1, I - 1)) + abs H (Ix (I, I));
       begin
-         if Scale = 0.0 then
+         if S = 0.0 then
             if Norm < 0.0 then
                Norm := 0.0;
                for Row in 0 .. High loop
@@ -149,11 +149,11 @@ is
                end loop;
                Norm := Fn.Sqrt (Norm);
             end if;
-            Scale := Norm;
+            S := Norm;
          end if;
-         return abs H (Ix (I, I - 1)) <= Eps * Scale;
+         return abs H (Ix (I, I - 1)) <= Eps * S;
       end Small;
-      procedure Shift_Pair (High, Since : Natural; Sum, Product : out Real) is
+      procedure Shifts (High, Since : Natural; Sum, Prod : out Real) is
          A         : constant Real := H (Ix (High - 1, High - 1));
          B         : constant Real := H (Ix (High - 1, High));
          C         : constant Real := H (Ix (High, High - 1));
@@ -164,17 +164,17 @@ is
             Ex := abs C + abs H (Ix (High - 1, High - 2));
             Shift := D + Ex;
             Sum := Shift + Shift;
-            Product := Shift * Shift;
+            Prod := Shift * Shift;
          else
             Sum := A + D;
-            Product := A * D - B * C;
+            Prod := A * D - B * C;
          end if;
-      end Shift_Pair;
-      function Scale_To_Unit return Real is
+      end Shifts;
+      function Normalize return Real is
          Largest    : Real := 0.0;
          Factor     : Real := 1.0;
          Guard      : Natural := 0;
-         Multiplier : Real;
+         Mul : Real;
       begin
          for V of H loop
             Largest := Real'Max (Largest, abs V);
@@ -183,18 +183,18 @@ is
            and then (Largest < 1.0 or else Largest >= 2.0)
            and then Guard < 8192
          loop
-            Multiplier := (if Largest >= 2.0 then 0.5 else 2.0);
+            Mul := (if Largest >= 2.0 then 0.5 else 2.0);
             exit when Largest >= 2.0 and then Guard >= 4096;
             for V of H loop
-               V := V * Multiplier;
+               V := V * Mul;
             end loop;
-            Largest := Largest * Multiplier;
-            Factor := Factor * (if Multiplier = 0.5 then 2.0 else 0.5);
+            Largest := Largest * Mul;
+            Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
             Guard := Guard + 1;
          end loop;
          return Factor;
-      end Scale_To_Unit;
-      procedure Sort_Pairs is
+      end Normalize;
+      procedure Sort is
          R, V : Real;
          J    : Natural;
       begin
@@ -214,7 +214,7 @@ is
             Re (Re'First + J) := R;
             Im (Im'First + J) := V;
          end loop;
-      end Sort_Pairs;
+      end Sort;
       function Validate return Error is
          E : Error;
       begin
@@ -245,7 +245,7 @@ is
       procedure Drive_QR is
          High               : Integer := Order - 1;
          Low, Since, Steps  : Natural := 0;
-         Norm, Sum, Product : Real;
+         Norm, Sum, Prod : Real;
       begin
          while High >= 0 loop
             Low := High;
@@ -272,8 +272,8 @@ is
                end if;
                Steps := Steps + 1;
                Since := Since + 1;
-               Shift_Pair (High, Since, Sum, Product);
-               Francis_Step (Low, High, Sum, Product);
+               Shifts (High, Since, Sum, Prod);
+               QR_Step (Low, High, Sum, Prod);
             end if;
          end loop;
       end Drive_QR;
@@ -287,7 +287,7 @@ is
             H (Ix (I, J)) := 0.0;
          end loop;
       end loop;
-      Factor := Scale_To_Unit;
+      Factor := Normalize;
       Drive_QR;
       if Result.Kind /= Ok then
          return;
@@ -298,6 +298,6 @@ is
             Im (Im'First + K) := Im (Im'First + K) * Factor;
          end loop;
       end if;
-      Sort_Pairs;
+      Sort;
    end Hessenberg_Eigenvalues;
 end Ricemath_Cheb.Eigen;

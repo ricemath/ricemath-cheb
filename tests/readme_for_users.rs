@@ -201,8 +201,13 @@ fn example_from_fn_adaptive() -> Result<(), Box<dyn core::error::Error>> {
     let mut coeffs = [0.0_f64; 65];
     let mut work = [0.0_f64; 65];
     // f(t) = sin(t) on [0, 3], to 1e-10.
-    let len =
-        from_fn_adaptive(f64::sin, interval, 1e-10, &mut coeffs, &mut work)?;
+    let len = from_fn_adaptive(
+        f64::sin,
+        interval,
+        1e-10,
+        &mut coeffs,
+        &mut work,
+    )?;
     println!("{len} coefficients");
     Ok(())
 }

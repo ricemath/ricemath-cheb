@@ -11,8 +11,15 @@ is
    is (Size_Type (V'Length));
 
    --  The first error of the checks, in order. The checks have no side effect.
-   function First (A, B : Error; C : Error := Good; D : Error := Good) return Error
-   is (if A.Kind /= Ok then A elsif B.Kind /= Ok then B elsif C.Kind /= Ok then C else D);
+   function First
+     (A, B : Error; C : Error := Good; D : Error := Good) return Error
+   is (if A.Kind /= Ok
+       then A
+       elsif B.Kind /= Ok
+       then B
+       elsif C.Kind /= Ok
+       then C
+       else D);
 
    function Check_Values (Label : String; V : Vector) return Error;
    procedure Multiply_X_In_Place (Output : in out Vector);
@@ -34,7 +41,8 @@ is
       return Slice;
    end Check_Values;
 
-   procedure Series_Add (A, B : Vector; Output : in out Vector; Result : out Error) is
+   procedure Series_Add
+     (A, B : Vector; Output : in out Vector; Result : out Error) is
    begin
       Result :=
         First
@@ -51,11 +59,14 @@ is
       end loop;
    end Series_Add;
 
-   procedure Series_Multiply (A, B : Vector; Output : in out Vector; Result : out Error) is
+   procedure Series_Multiply
+     (A, B : Vector; Output : in out Vector; Result : out Error) is
    begin
       Result :=
         First
-          (Check_Values ("a", A), Check_Values ("b", B), Check_Slice ("out", Len (Output)));
+          (Check_Values ("a", A),
+           Check_Values ("b", B),
+           Check_Slice ("out", Len (Output)));
       if Result.Kind /= Ok then
          return;
       end if;
@@ -63,13 +74,16 @@ is
       for I in 0 .. A'Length - 1 loop
          for J in 0 .. B'Length - 1 loop
             declare
-               P    : constant Real := Real (A (A'First + I) * B (B'First + J)) * Half;
-               Slot : constant array (1 .. 2) of Natural := [I + J, abs (I - J)];
+               P    : constant Real :=
+                 Real (A (A'First + I) * B (B'First + J)) * Half;
+               Slot : constant array (1 .. 2) of Natural :=
+                 [I + J, abs (I - J)];
             begin
                --  Both terms land on one coefficient when I = 0 or J = 0: add P twice.
                for S of Slot loop
                   if S < Output'Length then
-                     Output (Output'First + S) := Output (Output'First + S) + P;
+                     Output (Output'First + S) :=
+                       Output (Output'First + S) + P;
                   end if;
                end loop;
             end;
@@ -85,13 +99,16 @@ is
       for K in 0 .. Output'Length - 1 loop
          Old := Output (Output'First + K);
          Output (Output'First + K) :=
-           (if K + 1 < Output'Length then Real (Output (Output'First + K + 1) * Half) else Zero)
+           (if K + 1 < Output'Length
+            then Real (Output (Output'First + K + 1) * Half)
+            else Zero)
            + (if K = 1 then Left else Real (Left * Half));
          Left := Old;
       end loop;
    end Multiply_X_In_Place;
 
-   procedure Series_Multiply_X (Coeffs : Vector; Output : in out Vector; Result : out Error) is
+   procedure Series_Multiply_X
+     (Coeffs : Vector; Output : in out Vector; Result : out Error) is
    begin
       Result :=
         First
@@ -105,10 +122,12 @@ is
       Multiply_X_In_Place (Output);
    end Series_Multiply_X;
 
-   procedure Series_From_Monomial (A : Vector; Output : in out Vector; Result : out Error) is
+   procedure Series_From_Monomial
+     (A : Vector; Output : in out Vector; Result : out Error) is
    begin
       Result :=
-        First (Check_Values ("a", A), Check_Len ("out", Len (Output), Len (A)));
+        First
+          (Check_Values ("a", A), Check_Len ("out", Len (Output), Len (A)));
       if Result.Kind /= Ok then
          return;
       end if;
@@ -120,7 +139,10 @@ is
    end Series_From_Monomial;
 
    procedure Series_To_Monomial
-     (Coeffs : Vector; Output : in out Vector; Work : in out Vector; Result : out Error)
+     (Coeffs : Vector;
+      Output : in out Vector;
+      Work   : in out Vector;
+      Result : out Error)
    is
       N    : constant Natural := Coeffs'Length;
       Prev : Natural := 0;  --  offset of the "previous" half in Work
@@ -150,7 +172,9 @@ is
                  (if J = 0 then Zero else Work (Work'First + Cur + J - 1));
             begin
                Work (Work'First + Prev + J) :=
-                 (if K = 0 then Power else Real (2.0 * Power) - Work (Work'First + Prev + J));
+                 (if K = 0
+                  then Power
+                  else Real (2.0 * Power) - Work (Work'First + Prev + J));
             end;
          end loop;
          Tmp := Prev;

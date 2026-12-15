@@ -9,8 +9,10 @@ is
    function Check_Slice (Label : String; Len : Size_Type) return Error;
 
    --  Length_Mismatch unless Found = Expected.
-   function Check_Len (Label : String; Found, Expected : Size_Type) return Error;
+   function Check_Len
+     (Label : String; Found, Expected : Size_Type) return Error;
 
    --  Slice_Too_Short unless Found >= Needed.
-   function Check_Min_Len (Label : String; Found, Needed : Size_Type) return Error;
+   function Check_Min_Len
+     (Label : String; Found, Needed : Size_Type) return Error;
 end Ricemath_Cheb.Checks;

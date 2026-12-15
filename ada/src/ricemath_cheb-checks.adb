@@ -15,7 +15,8 @@ is
       return (Kind => Ok);
    end Check_Slice;
 
-   function Check_Len (Label : String; Found, Expected : Size_Type) return Error is
+   function Check_Len
+     (Label : String; Found, Expected : Size_Type) return Error is
    begin
       if Found = Expected then
          return (Kind => Ok);
@@ -27,7 +28,8 @@ is
          Found         => Found);
    end Check_Len;
 
-   function Check_Min_Len (Label : String; Found, Needed : Size_Type) return Error is
+   function Check_Min_Len
+     (Label : String; Found, Needed : Size_Type) return Error is
    begin
       if Found >= Needed then
          return (Kind => Ok);

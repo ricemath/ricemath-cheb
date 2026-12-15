@@ -17,3 +17,4 @@ The gate stopped at staticcheck because its default cache path is read-only. I w
 The gate rerun uses writable cache paths under target/. It is still running; no further source change is needed so far.
 The gate rerun uses writable cache paths under target/. It is still running; no further source change is needed so far.
 The gate rerun uses writable cache paths under target/. It is still running; no further source change is needed so far.
+The gate passed Go lint, race tests and cross-builds, then tar rejected the standalone Go archive. A direct archive is valid; I will check the pipeline and retry without a source change.

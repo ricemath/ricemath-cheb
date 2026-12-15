@@ -109,29 +109,23 @@ is
          end loop;
       end Francis_Step;
       procedure Quadratic (I : Natural) is
-         A                              : Real := H (Ix (I, I));
-         B                              : Real := H (Ix (I, I + 1));
-         C                              : Real := H (Ix (I + 1, I));
-         D                              : Real := H (Ix (I + 1, I + 1));
+         A                              : constant Real := H (Ix (I, I));
+         B                              : constant Real := H (Ix (I, I + 1));
+         C                              : constant Real := H (Ix (I + 1, I));
+         D                              : constant Real :=
+           H (Ix (I + 1, I + 1));
          Scale                          : constant Real :=
            Real'Max
              (Real'Max (Real'Max (Real'Max (abs A, abs B), abs C), abs D),
               1.0);
          Trace, Det, Disc, Root, R1, R2 : Real;
       begin
-         A := A / Scale;
-         B := B / Scale;
-         C := C / Scale;
-         D := D / Scale;
-         Trace := A + D;
-         Det := A * D - B * C;
+         Trace := A / Scale + D / Scale;
+         Det := (A / Scale) * (D / Scale) - (B / Scale) * (C / Scale);
          Disc := Trace * Trace - 2.0 * 2.0 * Det;
          if Disc >= 0.0 then
             Root := Fn.Sqrt (Disc);
-            R1 :=
-              (if Trace >= 0.0
-               then (Trace + Root) * 0.5
-               else (Trace - Root) * 0.5);
+            R1 := (Trace + (if Trace >= 0.0 then Root else -Root)) * 0.5;
             R2 := (if R1 = 0.0 then 0.0 else Det / R1);
             Re (Re'First + I .. Re'First + I + 1) := [R1 * Scale, R2 * Scale];
             Im (Im'First + I .. Im'First + I + 1) := [0.0, 0.0];
@@ -143,21 +137,17 @@ is
          end if;
       end Quadratic;
       function Small (I, High : Natural; Norm : in out Real) return Boolean is
-         Diag   : constant Real :=
-           abs H (Ix ((I - 1), I - 1)) + abs H (Ix (I, I));
-         Scale  : Real := Diag;
-         Sum, V : Real;
+         Scale : Real := abs H (Ix (I - 1, I - 1)) + abs H (Ix (I, I));
       begin
-         if Diag = 0.0 then
+         if Scale = 0.0 then
             if Norm < 0.0 then
-               Sum := 0.0;
+               Norm := 0.0;
                for Row in 0 .. High loop
                   for Col in Integer'Max (Row - 1, 0) .. High loop
-                     V := H (Ix (Row, Col));
-                     Sum := Sum + V * V;
+                     Norm := Norm + H (Ix (Row, Col)) * H (Ix (Row, Col));
                   end loop;
                end loop;
-               Norm := Fn.Sqrt (Sum);
+               Norm := Fn.Sqrt (Norm);
             end if;
             Scale := Norm;
          end if;

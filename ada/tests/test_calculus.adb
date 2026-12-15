@@ -22,47 +22,20 @@ package body Test_Calculus is
       use K;
       package Cl renames K.C;
       use type Cl.Vector;
-      function List (S : String) return Vector;
+      package V is new Values (Real, Vector);
+      use V;
       procedure Close
         (At_Row : String; Y : Vector; O : String; Bound : Long_Float);
-      procedure Expect (E : Error; Kind, Name, At_Row : String);
       procedure Replay_Calculus;
       procedure Replay_Eval;
       procedure Replay_Calculus2;
       procedure Replay_Weights;
       procedure Edge_Cases;
-      function List (S : String) return Vector is
-         Parts  : constant Fields := Split (S, ',');
-         Result : Vector (0 .. Parts'Length - 1);
-      begin
-         if S = "" then
-            return [];
-         end if;
-         for I in Parts'Range loop
-            Result (I - 1) := Real (Num (To_String (Parts (I))));
-         end loop;
-         return Result;
-      end List;
-      --  |y - o| <= bound for each entry, in Long_Float.
       procedure Close
-        (At_Row : String; Y : Vector; O : String; Bound : Long_Float)
-      is
-         Want : constant Fields := Split (O, ',');
+        (At_Row : String; Y : Vector; O : String; Bound : Long_Float) is
       begin
-         Check (Y'Length = Want'Length, At_Row & ": length");
-         for I in Y'Range loop
-            Check
-              (abs (Long_Float (Y (I)) - Num (To_String (Want (I + 1))))
-               <= Bound,
-               At_Row & ": value" & I'Image);
-         end loop;
+         V.Close (At_Row, Y, O, "1", Bound);
       end Close;
-      procedure Expect (E : Error; Kind, Name, At_Row : String) is
-      begin
-         Check
-           (Kind_Name (E) = Kind and then Label_Of (E) = Name,
-            At_Row & ": got " & Kind_Name (E) & " " & Label_Of (E));
-      end Expect;
       One   : constant Vector := [1.0];
       Empty : constant Vector (1 .. 0) := [];
       Large : constant Vector (0 .. Natural (Max_Len)) := [others => 0.0];

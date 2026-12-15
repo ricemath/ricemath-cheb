@@ -98,26 +98,14 @@ package body Test_Algebra is
    begin
       return All_Rows (All_Rows'First + Boolean'Pos (Header) .. All_Rows'Last);
    end Rows;
-   generic
-      type Real is digits <>;
-      Label : String;
-      Suffix : String;
-   procedure Replay;
-   procedure Replay is
-      package A is new Ricemath_Cheb.Algebra (Real);
-      use A;
-      procedure Eigen_Cases;
-      function List (S : String) return Vector;
-      procedure Close
-        (At_Row : String; Y : Vector; O, Unit : String; K : Long_Float);
-      procedure Expect (E : Error; Kind, Name, At_Row : String);
-      procedure Replay_Algebra;
-      procedure Replay_Monomial;
-      procedure Edge_Cases;
+   package body Values is
       function List (S : String) return Vector is
          Parts  : constant Fields := Split (S, ',');
          Result : Vector (0 .. Parts'Length - 1);
       begin
+         if S = "" then
+            return [];
+         end if;
          for I in Parts'Range loop
             Result (I - 1) := Real (Num (To_String (Parts (I))));
          end loop;
@@ -141,12 +129,27 @@ package body Test_Algebra is
                At_Row & ": value" & I'Image);
          end loop;
       end Close;
-      procedure Expect (E : Error; Kind, Name, At_Row : String) is
-      begin
-         Check
-           (Kind_Name (E) = Kind and then Label_Of (E) = Name,
-            At_Row & ": got " & Kind_Name (E) & " " & Label_Of (E));
-      end Expect;
+   end Values;
+   procedure Expect (E : Error; Kind, Name, At_Row : String) is
+   begin
+      Check
+        (Kind_Name (E) = Kind and then Label_Of (E) = Name,
+         At_Row & ": got " & Kind_Name (E) & " " & Label_Of (E));
+   end Expect;
+   generic
+      type Real is digits <>;
+      Label : String;
+      Suffix : String;
+   procedure Replay;
+   procedure Replay is
+      package A is new Ricemath_Cheb.Algebra (Real);
+      use A;
+      procedure Eigen_Cases;
+      package V is new Values (Real, Vector);
+      use V;
+      procedure Replay_Algebra;
+      procedure Replay_Monomial;
+      procedure Edge_Cases;
       One   : constant Vector := [1.0];
       Empty : constant Vector (1 .. 0) := [];
       Large : Vector (0 .. Natural (Max_Len)) := [others => 0.0];

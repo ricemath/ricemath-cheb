@@ -246,11 +246,11 @@ exit 73`,
     const skips = script
       .split("\n")
       .filter((line) => line.includes("SKIPPED:"));
-    assert.equal(skips.length, 5);
+    assert.equal(skips.length, 10);
     for (const line of skips)
       assert.match(
         line,
-        /SKIPPED: (no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
+        /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit|no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
       );
     assert.doesNotMatch(
       script,

@@ -257,7 +257,7 @@ package body Test_Eigen is
          Re, Im : Vector (0 .. 3) := [others => 7.0];
          Cycle : Vector := [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
          Chain : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
-         Tiny64 : constant Long_Float := 1.0E-100;
+         Tiny64 : constant Long_Float := Num ("1e-100");
          Tiny : constant Real := (if Real'Digits > 6 then Real (Tiny64) else 2.0**(-100));
          Stuck : Vector := [1.0, 0.0, 0.0, 0.0, 0.0, Tiny, 0.0, 0.0,
                             0.0, Tiny, Tiny, 0.0, 0.0, 0.0, Tiny, Tiny];

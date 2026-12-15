@@ -145,29 +145,45 @@ is
            <= Real'Model_Epsilon * (if S = 0.0 then Norm else S);
       end Small;
       procedure Drive_QR is
-         High              : Integer := Order - 1;
+         High              : Natural := Order - 1;
          Low, Since, Steps : Natural := 0;
          Norm, Sum, Prod   : Real;
       begin
-         while High >= 0 loop
-            Low := High;
+         loop
             Norm := -1.0;
-            while Low > 0 and then not Small (Low, High, Norm) loop
-               Low := Low - 1;
-            end loop;
-            if Low > 0 then
-               H (Ix (Low, Low - 1)) := 0.0;
-            end if;
-            if Low = High then
+            while High > 0 and then Small (High, High, Norm) loop
                Re (Re'First + High) := H (Ix (High, High));
                Im (Im'First + High) := 0.0;
+               H (Ix (High, High - 1)) := 0.0;
                High := High - 1;
                Since := 0;
-            elsif Low = High - 1 then
-               Quadratic (Low);
+               Norm := -1.0;
+            end loop;
+            if High = 0 then
+               Re (Re'First) := H (Ix (0, 0));
+               Im (Im'First) := 0.0;
+               return;
+            end if;
+            Norm := -1.0;
+            if High = 1 or else Small (High - 1, High, Norm) then
+               Quadratic (High - 1);
+               if High >= 2 then
+                  H (Ix (High - 1, High - 2)) := 0.0;
+               end if;
+               if High = 1 then
+                  return;
+               end if;
                High := High - 2;
                Since := 0;
             else
+               Low := High;
+               Norm := -1.0;
+               while Low > 0 and then not Small (Low, High, Norm) loop
+                  Low := Low - 1;
+               end loop;
+               if Low > 0 then
+                  H (Ix (Low, Low - 1)) := 0.0;
+               end if;
                if Steps = 30 * Order then
                   Result := (No_Convergence, Name ("Francis QR"));
                   return;
@@ -175,24 +191,22 @@ is
                Steps := Steps + 1;
                Since := Since + 1;
                if Since = 10 or else Since = 20 then
-                  Sum :=
-                    H (Ix (High, High))
+                  Sum := H (Ix (High, High))
                     + (abs H (Ix (High, High - 1))
                        + abs H (Ix (High - 1, High - 2)));
                   Prod := Sum * Sum;
                   Sum := Sum + Sum;
                else
                   Sum := H (Ix (High - 1, High - 1)) + H (Ix (High, High));
-                  Prod :=
-                    H (Ix (High - 1, High - 1))
-                    * H (Ix (High, High))
+                  Prod := H (Ix (High - 1, High - 1)) * H (Ix (High, High))
                     - H (Ix (High - 1, High)) * H (Ix (High, High - 1));
                end if;
                QR_Step (Low, High, Sum, Prod);
             end if;
          end loop;
       end Drive_QR;
-   begin
+      procedure Prepare is
+      begin
       if N = 0 then
          Result := (Empty_Slice, Name ("h"));
          return;
@@ -239,10 +253,9 @@ is
          Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
          Guard := Guard + 1;
       end loop;
-      Drive_QR;
-      if Result.Kind /= Ok then
-         return;
-      end if;
+      end Prepare;
+      procedure Finish is
+      begin
       for K in 0 .. Order - 1 loop
          Re (Re'First + K) := Re (Re'First + K) * Factor;
          Im (Im'First + K) := Im (Im'First + K) * Factor;
@@ -263,5 +276,15 @@ is
          Re (Re'First + J) := R;
          Im (Im'First + J) := V;
       end loop;
+      end Finish;
+   begin
+      Prepare;
+      if Result.Kind /= Ok then
+         return;
+      end if;
+      Drive_QR;
+      if Result.Kind = Ok then
+         Finish;
+      end if;
    end Hessenberg_Eigenvalues;
 end Ricemath_Cheb.Eigen;

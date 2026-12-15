@@ -41,7 +41,10 @@ package body Test_Algebra is
       return Long_Float'Value (S);
    end Num;
 
-   procedure Check (Ok : Boolean; Text : String) renames AUnit.Assertions.Assert;
+   procedure Check (Ok : Boolean; Text : String) is
+   begin
+      AUnit.Assertions.Assert (Ok, Text);
+   end Check;
 
    --  The Rust variant name of the error kind, then the input name.
    function Kind_Name (E : Error) return String
@@ -184,9 +187,11 @@ package body Test_Algebra is
                  (if not Bad then List (To_String (F (2)))
                   elsif To_String (F (3)) = "empty" then Vector'(1 .. 0 => 0.0)
                   else [Real'Invalid_Value]);
-               Y   : Vector (0 .. (if Bad then 1 else Split (To_String (F (3)), ',')'Length - 1)) :=
-                 [others => (if Bad then 1.0 else 0.0)];
-               W   : Vector (0 .. (if Bad then 1 else 2 * Av'Length)) := [others => 1.0];
+               Ny  : constant Natural :=
+                 (if Bad then 2 else Split (To_String (F (3)), ',')'Length);
+               Nw  : constant Natural := (if Bad then 2 else 2 * Av'Length + 1);
+               Y   : Vector (0 .. Ny - 1) := [others => (if Bad then 1.0 else 0.0)];
+               W   : Vector (0 .. Nw - 1) := [others => 1.0];
                Tag : constant String := Label & " " & Op;
             begin
                if Op = "series_multiply_x" then

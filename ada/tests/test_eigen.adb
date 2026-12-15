@@ -111,6 +111,7 @@ package body Test_Eigen is
       procedure Errors;
       procedure Boundaries;
       procedure Chains;
+      procedure Small_Roots;
 
       function List (S : String) return Vector;
 
@@ -302,11 +303,52 @@ package body Test_Eigen is
            (E.Kind = Ok and then R2 = [0.0, 0.0] and then I2 = [-1.0, 1.0],
             "complex pair sort");
       end Chains;
+      --  Given roots with different scales, when solved, then keep the small root.
+      procedure Small_Roots is
+         Tiny  : constant Real := 2.0**(-100);
+         H     : Vector := [1.0, Tiny, 0.0, Tiny];
+         R, Im : Vector (0 .. 1) := [others => 0.0];
+         E     : Error;
+      begin
+         --  A coupled two by two block prevents scalar deflation.
+         H := [1.0, 0.0, Tiny, Tiny];
+         Hessenberg_Eigenvalues (H, 2, R, Im, E);
+         Check (E.Kind = Ok and then R = [Tiny, 1.0], "stable small root");
+         H := [-1.0, 0.0, Tiny, -Tiny];
+         Hessenberg_Eigenvalues (H, 2, R, Im, E);
+         Check
+           (E.Kind = Ok and then R = [-1.0, -Tiny], "stable negative roots");
+         for V of
+           Vector'
+             [0.0,
+              0.25,
+              0.5,
+              1.0,
+              2.0,
+              8.0,
+              Real'Model_Small,
+              Real'Succ (0.0),
+              Real'Last]
+         loop
+            declare
+               Scalar         : Vector := [V];
+               Out_Re, Out_Im : Vector (0 .. 0) := [others => 7.0];
+            begin
+               Hessenberg_Eigenvalues (Scalar, 1, Out_Re, Out_Im, E);
+               Check
+                 (E.Kind = Ok
+                  and then Out_Re (0) = V
+                  and then Out_Im (0) = 0.0,
+                  "scalar scale extremes");
+            end;
+         end loop;
+      end Small_Roots;
    begin
       Replay_Rows;
       Errors;
       Boundaries;
       Chains;
+      Small_Roots;
    end Replay;
 
    procedure Replay_F64 is new Replay (Long_Float, "f64", "");

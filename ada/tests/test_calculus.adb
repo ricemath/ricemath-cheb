@@ -132,6 +132,9 @@ package body Test_Calculus is
          Parts  : constant Fields := Split (S, ',');
          Result : Vector (0 .. Parts'Length - 1);
       begin
+         if S = "" then
+            return [];
+         end if;
          for I in Parts'Range loop
             Result (I - 1) := Real (Num (To_String (Parts (I))));
          end loop;

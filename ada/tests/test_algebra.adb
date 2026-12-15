@@ -284,13 +284,9 @@ package body Test_Algebra is
          use A;
          subtype Vector is A.Vector;
          Count  : Natural := 0;
+         L      : constant Status_Kind := Length_Mismatch;
          Kinds  : constant array (0 .. 5) of Status_Kind :=
-           [Empty_Slice,
-            Too_Large,
-            Length_Mismatch,
-            Length_Mismatch,
-            Length_Mismatch,
-            Invalid_Input];
+           [Empty_Slice, Too_Large, L, L, L, Invalid_Input];
          Inputs : constant Fields := Split ("h,n,h,re,im,h", ',');
          H      : Vector (5 .. 8) := [others => 1.0];
          R, Im  : Vector (7 .. 8) := [others => 7.0];
@@ -366,9 +362,7 @@ package body Test_Algebra is
             if I < 5 then
                Check (H = [1.0, 1.0, 1.0, 1.0], "matrix preserved");
             end if;
-            if I >= 4 then
-               H (5) := Real'Invalid_Value;
-            end if;
+            H (5) := (if I >= 4 then Real'Invalid_Value else 1.0);
          end loop;
       end Eigen_Cases;
    begin

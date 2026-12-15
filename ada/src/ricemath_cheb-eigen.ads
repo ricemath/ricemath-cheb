@@ -3,11 +3,10 @@ generic
 package Ricemath_Cheb.Eigen with SPARK_Mode => Off is
    --  Float arithmetic does not use SPARK.
    type Vector is array (Natural range <>) of Real;
-
    --  Solve det (H - lambda I) = 0 by Francis double-shift QR.
-   --  H is row major. Clear its lower band and overwrite H.
-   --  Re + i Im has the units of H, sorted by Re then Im.
-   --  Errors in order: Empty_Slice "h" for N = 0; Too_Large "n" for N > 256;
+   --  Overwrite row-major H; clear entries below its first subdiagonal.
+   --  Re + i Im has H units, sorted by Re then Im.
+   --  Errors: Empty_Slice "h" (N = 0); Too_Large "n" (N > 256);
    --  Length_Mismatch "h", "re", "im"; Invalid_Input "h" for a nonfinite band;
    --  No_Convergence "Francis QR" after 30*N steps. Checks precede all writes.
    procedure Hessenberg_Eigenvalues

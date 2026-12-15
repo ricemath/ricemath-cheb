@@ -12,6 +12,10 @@ is
    Pi    : constant Real := Real (Pi_64);
    Half  : constant Real := 0.5;
 
+   function Check_Pair
+     (In_Name, Out_Name : String; Input : Vector; Output_Length : Natural)
+      return Error;
+
    --  Check_Values of the input, then the length of the output.
    function Check_Pair
      (In_Name, Out_Name : String; Input : Vector; Output_Length : Natural)

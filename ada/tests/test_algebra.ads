@@ -6,7 +6,8 @@ with Ricemath_Cheb;
 --  Rust tests of src/algebra.rs, for Float and Long_Float.
 
 package Test_Algebra is
-   type Fields is array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
+   type Fields is
+     array (Positive range <>) of Ada.Strings.Unbounded.Unbounded_String;
    function Split (S : String; Sep : Character) return Fields;
    function Num (S : String) return Long_Float;
    procedure Check (Ok : Boolean; Text : String);

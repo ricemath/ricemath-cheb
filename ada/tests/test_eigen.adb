@@ -4,7 +4,7 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Eigen;
-with Test_Algebra; use Test_Algebra;
+with Test_Algebra;          use Test_Algebra;
 
 package body Test_Eigen is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;

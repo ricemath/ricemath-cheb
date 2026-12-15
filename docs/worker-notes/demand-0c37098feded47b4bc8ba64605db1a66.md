@@ -32,3 +32,4 @@ The gate is running from the correct repository path with writable caches and th
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
 The gate is running from the correct repository path with writable caches and the verified archive stream. Waiting for the final result.
 The gate passed Ada, Perl, Python, MATLAB and Excel. XLL stopped because Wine used a read-only /run/user runtime directory. I will set XDG_RUNTIME_DIR under target/ and check the harness before the final gate run.
+Wine still selects the read-only /run/user directory with writable XDG_RUNTIME_DIR and TMPDIR overrides. All earlier gate checks passed. I am checking whether this harness can run within the allowed paths.

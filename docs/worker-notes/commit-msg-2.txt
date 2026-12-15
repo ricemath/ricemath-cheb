@@ -1,0 +1,6 @@
+CHEB-ADA-2: Ada fixture reader with row-count and edge tests
+
+Test code reads the .tsv fixtures (comments, CR, NaN, infinities, dash).
+A bad row gives a message that names the line. The libm ports are not done.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

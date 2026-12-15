@@ -5,6 +5,7 @@ with AUnit.Test_Fixtures;
 with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Calculus;
 with Test_Algebra;          use Test_Algebra;
+
 package body Test_Calculus is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);

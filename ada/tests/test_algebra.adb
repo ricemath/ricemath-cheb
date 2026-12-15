@@ -9,6 +9,7 @@ with AUnit.Test_Fixtures;
 with Ricemath_Cheb;                          use Ricemath_Cheb;
 with Ricemath_Cheb.Algebra;
 with Ricemath_Cheb.Eigen;
+
 package body Test_Algebra is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);

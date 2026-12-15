@@ -18,3 +18,4 @@ The gate rerun uses writable cache paths under target/. It is still running; no 
 The gate rerun uses writable cache paths under target/. It is still running; no further source change is needed so far.
 The gate rerun uses writable cache paths under target/. It is still running; no further source change is needed so far.
 The gate passed Go lint, race tests and cross-builds, then tar rejected the standalone Go archive. A direct archive is valid; I will check the pipeline and retry without a source change.
+The Git wrapper truncates archive bytes sent through a pipe. Writing the archive to a target/ file produces a valid archive. I will use a shell wrapper for that read-only archive command during the gate.

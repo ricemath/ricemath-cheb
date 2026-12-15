@@ -1,0 +1,211 @@
+with Ada.Characters.Latin_1;
+with Ada.Containers.Indefinite_Vectors;
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+with AUnit.Assertions;
+with AUnit.Test_Caller;
+with AUnit.Test_Fixtures;
+with Example_Text;
+
+package body Test_Docs is
+   package Line_Vectors is new Ada.Containers.Indefinite_Vectors
+     (Natural, String);
+   use Line_Vectors;
+
+   type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
+
+   package Caller is new AUnit.Test_Caller (Fixture);
+
+   Page : constant String := "docs/ada.md";
+
+   Specs : constant array (1 .. 9) of access constant String :=
+     [new String'("ada/src/ricemath_cheb.ads"),
+      new String'("ada/src/ricemath_cheb-points.ads"),
+      new String'("ada/src/ricemath_cheb-clenshaw.ads"),
+      new String'("ada/src/ricemath_cheb-barycentric.ads"),
+      new String'("ada/src/ricemath_cheb-calculus.ads"),
+      new String'("ada/src/ricemath_cheb-algebra.ads"),
+      new String'("ada/src/ricemath_cheb-eigen.ads"),
+      new String'("ada/src/ricemath_cheb-transform.ads"),
+      new String'("ada/src/ricemath_cheb-adaptive.ads")];
+
+   function Read_Lines (Path : String) return Line_Vectors.Vector;
+   function Block (Lines : Line_Vectors.Vector; Marker : String)
+     return Line_Vectors.Vector;
+   function Split (Text : String) return Line_Vectors.Vector;
+   procedure Same (Got, Want : Line_Vectors.Vector; Label : String);
+   procedure Test_Example_Code (T : in out Fixture);
+   procedure Test_Example_Output (T : in out Fixture);
+   procedure Test_Every_Routine (T : in out Fixture);
+   procedure Test_Section_Parts (T : in out Fixture);
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
+
+   function Read_Lines (Path : String) return Line_Vectors.Vector is
+      File   : Ada.Text_IO.File_Type;
+      Result : Line_Vectors.Vector;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         Result.Append (Ada.Text_IO.Get_Line (File));
+      end loop;
+      Ada.Text_IO.Close (File);
+      return Result;
+   end Read_Lines;
+
+   --  The lines of the fenced block that follows the marker line.
+   function Block (Lines : Line_Vectors.Vector; Marker : String)
+     return Line_Vectors.Vector
+   is
+      Result : Line_Vectors.Vector;
+      I      : Natural := 0;
+   begin
+      while I <= Lines.Last_Index and then Lines (I) /= Marker loop
+         I := I + 1;
+      end loop;
+      AUnit.Assertions.Assert (I <= Lines.Last_Index, "no marker " & Marker);
+      I := I + 2;
+      while I <= Lines.Last_Index and then Lines (I) /= "```" loop
+         Result.Append (Lines (I));
+         I := I + 1;
+      end loop;
+      return Result;
+   end Block;
+
+   function Split (Text : String) return Line_Vectors.Vector is
+      Result : Line_Vectors.Vector;
+      First  : Positive := Text'First;
+   begin
+      for I in Text'Range loop
+         if Text (I) = Ada.Characters.Latin_1.LF then
+            Result.Append (Text (First .. I - 1));
+            First := I + 1;
+         end if;
+      end loop;
+      return Result;
+   end Split;
+
+   --  Fails with the number of the first line that differs.
+   procedure Same (Got, Want : Line_Vectors.Vector; Label : String) is
+      Count : constant Natural :=
+        Natural'Max (Natural (Got.Length), Natural (Want.Length));
+   begin
+      for I in 0 .. Count - 1 loop
+         AUnit.Assertions.Assert
+           (I < Natural (Got.Length) and then I < Natural (Want.Length)
+            and then Got (I) = Want (I),
+            Label & ", line" & Natural'Image (I + 1) & " differs");
+      end loop;
+   end Same;
+
+   procedure Test_Example_Code (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Same
+        (Block (Read_Lines (Page), "<!-- example-code -->"),
+         Read_Lines ("ada/examples/example_text.adb"),
+         "docs/ada.md example code");
+   end Test_Example_Code;
+
+   procedure Test_Example_Output (T : in out Fixture) is
+      pragma Unreferenced (T);
+   begin
+      Same
+        (Block (Read_Lines (Page), "<!-- example-output -->"),
+         Split (Example_Text.Run),
+         "docs/ada.md example output");
+   end Test_Example_Output;
+
+   --  Every procedure and function of the public specs has a name in the page.
+   procedure Test_Every_Routine (T : in out Fixture) is
+      pragma Unreferenced (T);
+      Doc : constant Line_Vectors.Vector := Read_Lines (Page);
+   begin
+      for Spec of Specs loop
+         for Line of Read_Lines (Spec.all) loop
+            for Key of [String'("   procedure "), "   function "] loop
+               if Line'Length > Key'Length
+                 and then Line (Line'First .. Line'First + Key'Length - 1) = Key
+               then
+                  declare
+                     Rest : constant String :=
+                       Line (Line'First + Key'Length .. Line'Last);
+                     Stop : constant Natural :=
+                       Ada.Strings.Fixed.Index (Rest, " ");
+                     Name : constant String :=
+                       (if Stop = 0 then Rest else Rest (Rest'First .. Stop - 1));
+                     Found : Boolean := False;
+                  begin
+                     for D of Doc loop
+                        if Ada.Strings.Fixed.Index (D, "`" & Name & "`") > 0 then
+                           Found := True;
+                           exit;
+                        end if;
+                     end loop;
+                     AUnit.Assertions.Assert
+                       (Found, Name & " (" & Spec.all & ") is not in docs/ada.md");
+                  end;
+               end if;
+            end loop;
+         end loop;
+      end loop;
+   end Test_Every_Routine;
+
+   --  Each ### section has a call, units, errors and an example.
+   procedure Test_Section_Parts (T : in out Fixture) is
+      pragma Unreferenced (T);
+      Doc   : constant Line_Vectors.Vector := Read_Lines (Page);
+      Parts : constant array (1 .. 4) of access constant String :=
+        [new String'("**Call:**"), new String'("**Units:**"),
+         new String'("**Errors:**"), new String'("**Example:**")];
+      Seen  : array (Parts'Range) of Boolean := [others => False];
+      Head  : String (1 .. 80) := [others => ' '];
+      Last  : Natural := 0;
+      Count : Natural := 0;
+
+      procedure Close_Section is
+      begin
+         if Last > 0 then
+            for K in Parts'Range loop
+               AUnit.Assertions.Assert
+                 (Seen (K),
+                  "section " & Head (1 .. Last) & " lacks " & Parts (K).all);
+            end loop;
+         end if;
+      end Close_Section;
+   begin
+      for Line of Doc loop
+         if Line'Length > 4 and then Line (Line'First .. Line'First + 3) = "### " then
+            Close_Section;
+            Count := Count + 1;
+            Last := Natural'Min (Line'Length, Head'Length);
+            Head (1 .. Last) := Line (Line'First .. Line'First + Last - 1);
+            Seen := [others => False];
+         elsif Line'Length > 3 and then Line (Line'First .. Line'First + 2) = "## " then
+            Close_Section;
+            Last := 0;
+         end if;
+         for K in Parts'Range loop
+            if Ada.Strings.Fixed.Index (Line, Parts (K).all) > 0 then
+               Seen (K) := True;
+            end if;
+         end loop;
+      end loop;
+      Close_Section;
+      AUnit.Assertions.Assert (Count >= 17, "fewer than 17 function sections");
+   end Test_Section_Parts;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test
+        (Caller.Create ("Page example code equals the file", Test_Example_Code'Access));
+      Result.Add_Test
+        (Caller.Create ("Page example output equals the run", Test_Example_Output'Access));
+      Result.Add_Test
+        (Caller.Create ("Every public routine is in the page", Test_Every_Routine'Access));
+      Result.Add_Test
+        (Caller.Create ("Each section has its parts", Test_Section_Parts'Access));
+      return Result;
+   end Suite;
+end Test_Docs;

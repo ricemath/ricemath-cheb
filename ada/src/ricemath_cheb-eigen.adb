@@ -17,7 +17,8 @@ is
       Re, Im : in out Vector;
       Result : out Error)
    is
-      Factor : Real;
+      Factor, R, V : Real;
+      J : Natural;
       Order  : constant Natural := Natural (Size_Type'Min (N, Max_Order));
       function Ix (I, J : Natural) return Natural
       is (H'First + I * Order + J);
@@ -26,9 +27,7 @@ is
       procedure QR_Step (Low, High : Natural; Sum, Prod : Real);
       procedure Quadratic (I : Natural);
       function Small (I, High : Natural; Norm : in out Real) return Boolean;
-      procedure Shifts (High, Since : Natural; Sum, Prod : out Real);
       function Normalize return Real;
-      procedure Sort;
       function Validate return Error;
       procedure Drive_QR;
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror is
@@ -149,23 +148,6 @@ is
          end if;
          return abs H (Ix (I, I - 1)) <= Eps * S;
       end Small;
-      procedure Shifts (High, Since : Natural; Sum, Prod : out Real) is
-         A         : constant Real := H (Ix (High - 1, High - 1));
-         B         : constant Real := H (Ix (High - 1, High));
-         C         : constant Real := H (Ix (High, High - 1));
-         D         : constant Real := H (Ix (High, High));
-         Ex, Shift : Real;
-      begin
-         if Since = 10 or else Since = 20 then
-            Ex := abs C + abs H (Ix (High - 1, High - 2));
-            Shift := D + Ex;
-            Sum := Shift + Shift;
-            Prod := Shift * Shift;
-         else
-            Sum := A + D;
-            Prod := A * D - B * C;
-         end if;
-      end Shifts;
       function Normalize return Real is
          Largest : Real := 0.0;
          Factor  : Real := 1.0;
@@ -190,27 +172,6 @@ is
          end loop;
          return Factor;
       end Normalize;
-      procedure Sort is
-         R, V : Real;
-         J    : Natural;
-      begin
-         for I in 1 .. Re'Length - 1 loop
-            R := Re (Re'First + I);
-            V := Im (Im'First + I);
-            J := I;
-            while J > 0
-              and then (Re (Re'First + J - 1) > R
-                        or else (Re (Re'First + J - 1) = R
-                                 and then Im (Im'First + J - 1) > V))
-            loop
-               Re (Re'First + J) := Re (Re'First + J - 1);
-               Im (Im'First + J) := Im (Im'First + J - 1);
-               J := J - 1;
-            end loop;
-            Re (Re'First + J) := R;
-            Im (Im'First + J) := V;
-         end loop;
-      end Sort;
       function Validate return Error is
          E : Error;
       begin
@@ -268,7 +229,16 @@ is
                end if;
                Steps := Steps + 1;
                Since := Since + 1;
-               Shifts (High, Since, Sum, Prod);
+               if Since = 10 or else Since = 20 then
+                  Sum := H (Ix (High, High)) + (abs H (Ix (High, High - 1))
+                    + abs H (Ix (High - 1, High - 2)));
+                  Prod := Sum * Sum;
+                  Sum := Sum + Sum;
+               else
+                  Sum := H (Ix (High - 1, High - 1)) + H (Ix (High, High));
+                  Prod := H (Ix (High - 1, High - 1)) * H (Ix (High, High))
+                    - H (Ix (High - 1, High)) * H (Ix (High, High - 1));
+               end if;
                QR_Step (Low, High, Sum, Prod);
             end if;
          end loop;
@@ -294,6 +264,21 @@ is
             Im (Im'First + K) := Im (Im'First + K) * Factor;
          end loop;
       end if;
-      Sort;
+      for I in 1 .. Re'Length - 1 loop
+         R := Re (Re'First + I);
+         V := Im (Im'First + I);
+         J := I;
+         while J > 0
+           and then (Re (Re'First + J - 1) > R
+                     or else (Re (Re'First + J - 1) = R
+                              and then Im (Im'First + J - 1) > V))
+         loop
+            Re (Re'First + J) := Re (Re'First + J - 1);
+            Im (Im'First + J) := Im (Im'First + J - 1);
+            J := J - 1;
+         end loop;
+         Re (Re'First + J) := R;
+         Im (Im'First + J) := V;
+      end loop;
    end Hessenberg_Eigenvalues;
 end Ricemath_Cheb.Eigen;

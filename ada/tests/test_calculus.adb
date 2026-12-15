@@ -195,7 +195,6 @@ package body Test_Calculus is
                   Integral (Lo, Hi, C, Y, E);
                else
                   Definite_Integral (Lo, Hi, C, V, E);
-                  Y := [V];
                end if;
                Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
                Close

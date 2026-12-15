@@ -4,7 +4,7 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
-with Ricemath_Cheb; use Ricemath_Cheb;
+with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Algebra;
 
 package body Test_Algebra is
@@ -13,6 +13,13 @@ package body Test_Algebra is
    package Caller is new AUnit.Test_Caller (Fixture);
 
    type Fields is array (Positive range <>) of Unbounded_String;
+
+   function Split (S : String; Sep : Character) return Fields;
+   function Num (S : String) return Long_Float;
+   procedure Check (Ok : Boolean; Text : String);
+   function Rows (Path, Header : String) return Fields;
+   procedure Test_F64 (T : in out Fixture);
+   procedure Test_F32 (T : in out Fixture);
 
    --  Splits S at every Sep.
    function Split (S : String; Sep : Character) return Fields is
@@ -36,7 +43,8 @@ package body Test_Algebra is
       E : constant Natural := Ada.Strings.Fixed.Index (S, "e");
    begin
       if E > 0 and then Ada.Strings.Fixed.Index (S, ".") = 0 then
-         return Long_Float'Value (S (S'First .. E - 1) & ".0" & S (E .. S'Last));
+         return
+           Long_Float'Value (S (S'First .. E - 1) & ".0" & S (E .. S'Last));
       end if;
       return Long_Float'Value (S);
    end Num;
@@ -78,7 +86,8 @@ package body Test_Algebra is
          begin
             if Line'Length > 0
               and then Line (Line'First) /= '#'
-              and then (Header = "" or else Ada.Strings.Fixed.Index (Line, Header) /= 1)
+              and then (Header = ""
+                        or else Ada.Strings.Fixed.Index (Line, Header) /= 1)
             then
                Append (Result, Line & ASCII.LF);
             end if;
@@ -98,6 +107,14 @@ package body Test_Algebra is
       package A is new Ricemath_Cheb.Algebra (Real);
       use A;
 
+      function List (S : String) return Vector;
+      procedure Close
+        (At_Row : String; Y : Vector; O, Unit : String; K : Long_Float);
+      procedure Expect (E : Error; Kind, Name, At_Row : String);
+      procedure Replay_Algebra;
+      procedure Replay_Monomial;
+      procedure Edge_Cases;
+
       function List (S : String) return Vector is
          Parts  : constant Fields := Split (S, ',');
          Result : Vector (0 .. Parts'Length - 1);
@@ -109,7 +126,9 @@ package body Test_Algebra is
       end List;
 
       --  |y - o| <= k * unit for each entry, in Long_Float.
-      procedure Close (At_Row : String; Y : Vector; O, Unit : String; K : Long_Float) is
+      procedure Close
+        (At_Row : String; Y : Vector; O, Unit : String; K : Long_Float)
+      is
          Want  : constant Fields := Split (O, ',');
          Units : constant Fields := Split (Unit, ',');
       begin
@@ -117,7 +136,10 @@ package body Test_Algebra is
          for I in Y'Range loop
             Check
               (abs (Long_Float (Y (I)) - Num (To_String (Want (I + 1))))
-               <= K * Num (To_String (Units (if Units'Length = 1 then 1 else I + 1))),
+               <= K
+                  * Num
+                      (To_String
+                         (Units (if Units'Length = 1 then 1 else I + 1))),
                At_Row & ": value" & I'Image);
          end loop;
       end Close;
@@ -140,20 +162,31 @@ package body Test_Algebra is
       procedure Replay_Algebra is
          Adds : Natural := 0;
       begin
-         for Row of Rows ("tests/fixtures/algebra" & Suffix & ".tsv", "op" & ASCII.HT) loop
+         for Row of
+           Rows ("tests/fixtures/algebra" & Suffix & ".tsv", "op" & ASCII.HT)
+         loop
             declare
                F   : constant Fields := Split (To_String (Row), ASCII.HT);
-               Y   : Vector (0 .. Natural'Value (To_String (F (5))) - 1) := [others => 0.0];
-               Tag : constant String := Label & " " & To_String (F (1)) & " " & To_String (F (2));
+               Y   : Vector (0 .. Natural'Value (To_String (F (5))) - 1) :=
+                 [others => 0.0];
+               Tag : constant String :=
+                 Label & " " & To_String (F (1)) & " " & To_String (F (2));
             begin
                if To_String (F (1)) = "add" then
-                  Series_Add (List (To_String (F (3))), List (To_String (F (4))), Y, E);
+                  Series_Add
+                    (List (To_String (F (3))), List (To_String (F (4))), Y, E);
                   Adds := Adds + 1;
                else
-                  Series_Multiply (List (To_String (F (3))), List (To_String (F (4))), Y, E);
+                  Series_Multiply
+                    (List (To_String (F (3))), List (To_String (F (4))), Y, E);
                end if;
                Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
-               Close (Tag, Y, To_String (F (6)), To_String (F (7)), Num (To_String (F (8))));
+               Close
+                 (Tag,
+                  Y,
+                  To_String (F (6)),
+                  To_String (F (7)),
+                  Num (To_String (F (8))));
             end;
          end loop;
          Check (Adds = 6, Label & ": row counts");
@@ -184,13 +217,17 @@ package body Test_Algebra is
                Op  : constant String := To_String (F (1));
                Bad : constant Boolean := To_String (F (2)) = "error";
                Av  : constant Vector :=
-                 (if not Bad then List (To_String (F (2)))
-                  elsif To_String (F (3)) = "empty" then Vector'(1 .. 0 => 0.0)
+                 (if not Bad
+                  then List (To_String (F (2)))
+                  elsif To_String (F (3)) = "empty"
+                  then Vector'(1 .. 0 => 0.0)
                   else [Real'Invalid_Value]);
                Ny  : constant Natural :=
                  (if Bad then 2 else Split (To_String (F (3)), ',')'Length);
-               Nw  : constant Natural := (if Bad then 2 else 2 * Av'Length + 1);
-               Y   : Vector (0 .. Ny - 1) := [others => (if Bad then 1.0 else 0.0)];
+               Nw  : constant Natural :=
+                 (if Bad then 2 else 2 * Av'Length + 1);
+               Y   : Vector (0 .. Ny - 1) :=
+                 [others => (if Bad then 1.0 else 0.0)];
                W   : Vector (0 .. Nw - 1) := [others => 1.0];
                Tag : constant String := Label & " " & Op;
             begin
@@ -203,10 +240,19 @@ package body Test_Algebra is
                end if;
                if Bad then
                   Expect (E, To_String (F (4)), To_String (F (5)), Tag);
-                  Check (Y = [1.0, 1.0] and then W = [1.0, 1.0], Tag & ": changed");
+                  Check
+                    (Y = [1.0, 1.0] and then W = [1.0, 1.0],
+                     Tag & ": changed");
                else
-                  Check (E.Kind = Ok and then W (W'Last) = 1.0, Tag & ": " & Kind_Name (E));
-                  Close (Tag, Y, To_String (F (3)), To_String (F (4)), Num (To_String (F (5))));
+                  Check
+                    (E.Kind = Ok and then W (W'Last) = 1.0,
+                     Tag & ": " & Kind_Name (E));
+                  Close
+                    (Tag,
+                     Y,
+                     To_String (F (3)),
+                     To_String (F (4)),
+                     Num (To_String (F (5))));
                   Count := Count + 1;
                end if;
             end;
@@ -222,9 +268,12 @@ package body Test_Algebra is
          Series_Multiply_X (Large, Out3, E);
          Check (E.Kind = Too_Large, "multiply_x too large");
          Series_From_Monomial (One, Out3, E);
-         Check (E.Kind = Length_Mismatch and then Out3 = [7.0, 7.0, 7.0], "from_monomial length");
+         Check
+           (E.Kind = Length_Mismatch and then Out3 = [7.0, 7.0, 7.0],
+            "from_monomial length");
          Series_To_Monomial (One, Out3 (0 .. 0), Wk, E);
-         Check (E.Kind = Slice_Too_Short and then Wk = [8.0], "work too short");
+         Check
+           (E.Kind = Slice_Too_Short and then Wk = [8.0], "work too short");
       end Edge_Cases;
    begin
       Replay_Algebra;

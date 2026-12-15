@@ -1905,3 +1905,12 @@ ok  	ricemath.com/cheb/cgo	0.013s
 ?   	ricemath.com/cheb/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/cheb	2.057s
+?   	ricemath.com/cheb/cgo	[no test files]
+?   	ricemath.com/cheb/internal/fixture	[no test files]
+
+== Ada: build with warnings as errors (ada/)
+ricemath_cheb-adaptive.adb:13:04: (style) subprogram body has no previous spec [-gnatys]
+gprbuild: *** compilation phase failed

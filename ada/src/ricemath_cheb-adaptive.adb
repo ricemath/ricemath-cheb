@@ -9,6 +9,8 @@ is
    package Fn is new Ada.Numerics.Generic_Elementary_Functions (Real);
    package P is new Ricemath_Cheb.Points (Real);
 
+   function From_Unit (A, B, X : Real) return Real;
+
    --  Rust Interval::from_unit: the ends are exact.
    function From_Unit (A, B, X : Real) return Real is
    begin

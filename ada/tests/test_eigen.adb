@@ -121,6 +121,7 @@ package body Test_Eigen is
       procedure Errors;
       procedure Boundaries;
       procedure Blocks;
+      procedure Regressions;
 
       function List (S : String) return Vector is
          Parts : constant Fields := Split (S, ',');
@@ -343,11 +344,64 @@ package body Test_Eigen is
                "QR iteration limit");
          end if;
       end Blocks;
+      --  Given the Rust scaling, quadratic and split cases, when solved, then
+      --  exact roots and cleared splits are retained for both float types.
+      procedure Regressions is
+         H      : Vector (0 .. 35) := [others => 0.0];
+         Re, Im : Vector (0 .. 5) := [others => 7.0];
+         Pair   : Vector := [1.0, 0.0, 0.0, 2.0**(-100)];
+         Base   : constant Vector :=
+           [0.0, 0.0, 6.0, 1.0, 0.0, -11.0, 0.0, 1.0, 6.0];
+         Work   : Vector := Base;
+         Br, Bi : Vector (0 .. 2) := [others => 0.0];
+      begin
+         for I in 0 .. 5 loop
+            H (I * 7) := 1.0;
+         end loop;
+         H (6) := Real'Model_Epsilon;
+         H (27) := Real'Model_Epsilon;
+         H (29) := -1.0;
+         H (34) := 1.0;
+         Hessenberg_Eigenvalues (H, 6, Re, Im, E);
+         Check
+           (E.Kind = Ok and then H (6) = 0.0 and then H (27) = 0.0,
+            "clear tiny splits");
+         for Sign in 0 .. 1 loop
+            Hessenberg_Eigenvalues (Pair, 2, Re (0 .. 1), Im (0 .. 1), E);
+            Check
+              (E.Kind = Ok
+               and then (if Sign = 0
+                         then Re (0 .. 1) = [2.0**(-100), 1.0]
+                         else Re (0 .. 1) = [-1.0, -2.0**(-100)]),
+               "stable quadratic roots");
+            Pair := [-1.0, 0.0, 0.0, -2.0**(-100)];
+         end loop;
+         Hessenberg_Eigenvalues (Work, 3, Br, Bi, E);
+         Check (E.Kind = Ok, "base companion");
+         for Power in -3 .. 3 loop
+            declare
+               Scale : constant Real := 2.0**(Power * 30);
+            begin
+               Work := Base;
+               for V of Work loop
+                  V := V * Scale;
+               end loop;
+               Hessenberg_Eigenvalues (Work, 3, Re (0 .. 2), Im (0 .. 2), E);
+               Check (E.Kind = Ok, "scaled companion");
+               for I in 0 .. 2 loop
+                  Check
+                    (Re (I) = Br (I) * Scale and then Im (I) = Bi (I) * Scale,
+                     "power of two preserves root bits");
+               end loop;
+            end;
+         end loop;
+      end Regressions;
    begin
       Fixtures;
       Errors;
       Boundaries;
       Blocks;
+      Regressions;
    end Replay;
 
    procedure Replay_F64 is new Replay (Long_Float, "");

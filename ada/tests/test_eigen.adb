@@ -18,7 +18,6 @@ package body Test_Eigen is
    function Rows (Path, Header : String) return Fields;
    procedure Test_F64 (T : in out Fixture);
    procedure Test_F32 (T : in out Fixture);
-   --  Splits S at every Sep.
    function Split (S : String; Sep : Character) return Fields is
       Result : Fields (1 .. 1 + Ada.Strings.Fixed.Count (S, "" & Sep));
       First  : Positive := S'First;
@@ -34,7 +33,6 @@ package body Test_Eigen is
       Result (Index) := To_Unbounded_String (S (First .. S'Last));
       return Result;
    end Split;
-   --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
       E : constant Natural := Ada.Strings.Fixed.Index (S, "e");
    begin
@@ -56,7 +54,6 @@ package body Test_Eigen is
          when Slice_Too_Short => Names.To_String (E.Short_Name),
          when Empty_Slice     => Names.To_String (E.Empty_Name),
          when others          => "");
-   --  The data lines of a fixture file (no comments, no header row).
    function Rows (Path, Header : String) return Fields is
       File   : Ada.Text_IO.File_Type;
       Result : Unbounded_String;

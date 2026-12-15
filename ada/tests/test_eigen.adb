@@ -4,7 +4,7 @@ with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
-with Ricemath_Cheb;          use Ricemath_Cheb;
+with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ricemath_Cheb.Eigen;
 
@@ -39,7 +39,8 @@ package body Test_Eigen is
       return Result;
    end Split;
 
-   function Big return Long_Float is (Long_Float'Last);
+   function Big return Long_Float
+   is (Long_Float'Last);
 
    --  Python float text to Long_Float (Ada needs a dot before an exponent).
    function Num (S : String) return Long_Float is
@@ -134,18 +135,23 @@ package body Test_Eigen is
       --  Given an oracle spectrum, when matched to unused roots, then the complex
       --  distance is at most k * unit, as in the Rust replay for both types.
       procedure Match (Re, Im : Vector; F : Fields; Tag : String) is
-         Ore  : constant Fields := Split (To_String (F (4)), ',');
-         Oim  : constant Fields := Split (To_String (F (5)), ',');
-         U    : constant Fields := Split (To_String (F (6)), ',');
-         K    : constant Long_Float := Num (To_String (F (7)));
-         Used : array (Re'Range) of Boolean := [others => False];
-         Best : Natural;
+         Ore                 : constant Fields :=
+           Split (To_String (F (4)), ',');
+         Oim                 : constant Fields :=
+           Split (To_String (F (5)), ',');
+         U                   : constant Fields :=
+           Split (To_String (F (6)), ',');
+         K                   : constant Long_Float := Num (To_String (F (7)));
+         Used                : array (Re'Range) of Boolean :=
+           [others => False];
+         Best                : Natural;
          D, Distance, Dr, Di : Long_Float;
       begin
          for I in 1 .. Re'Last loop
-            Check (Re (I) > Re (I - 1)
-                   or else (Re (I) = Re (I - 1) and then Im (I) >= Im (I - 1)),
-                   Tag & ": sorted");
+            Check
+              (Re (I) > Re (I - 1)
+               or else (Re (I) = Re (I - 1) and then Im (I) >= Im (I - 1)),
+               Tag & ": sorted");
          end loop;
          for I in Ore'Range loop
             Distance := Long_Float'Last;
@@ -153,15 +159,18 @@ package body Test_Eigen is
             for J in Re'Range loop
                Dr := Long_Float (Re (J)) - Num (To_String (Ore (I)));
                Di := Long_Float (Im (J)) - Num (To_String (Oim (I)));
-               D := Ada.Numerics.Long_Elementary_Functions.Sqrt (Dr * Dr + Di * Di);
+               D :=
+                 Ada.Numerics.Long_Elementary_Functions.Sqrt
+                   (Dr * Dr + Di * Di);
                if not Used (J) and then D < Distance then
                   Best := J;
                   Distance := D;
                end if;
             end loop;
             Used (Best) := True;
-            Check (Distance <= K * Num (To_String (U (I))),
-                   Tag & ": root" & I'Image & " distance" & Distance'Image);
+            Check
+              (Distance <= K * Num (To_String (U (I))),
+               Tag & ": root" & I'Image & " distance" & Distance'Image);
          end loop;
       end Match;
 
@@ -170,11 +179,12 @@ package body Test_Eigen is
       begin
          for Row of Rows ("tests/fixtures/eigen" & Suffix & ".tsv", True) loop
             declare
-               F : constant Fields := Split (To_String (Row), ASCII.HT);
-               N : constant Natural := Natural'Value (To_String (F (2)));
-               H : Vector := List (To_String (F (3)));
+               F      : constant Fields := Split (To_String (Row), ASCII.HT);
+               N      : constant Natural := Natural'Value (To_String (F (2)));
+               H      : Vector := List (To_String (F (3)));
                Re, Im : Vector (0 .. N - 1) := [others => 7.0];
-               Tag : constant String := "eigen" & Suffix & " " & To_String (F (1));
+               Tag    : constant String :=
+                 "eigen" & Suffix & " " & To_String (F (1));
             begin
                Hessenberg_Eigenvalues (H, Size_Type (N), Re, Im, E);
                Check (E.Kind = Ok, Tag & ": " & Display (E));
@@ -188,16 +198,22 @@ package body Test_Eigen is
       --  Given invalid inputs, when checked in Rust order, then the error kind,
       --  name and text agree, and no output is changed.
       procedure Errors is
-         H : Vector (0 .. 8) := [others => 1.0];
+         H      : Vector (0 .. 8) := [others => 1.0];
          Re, Im : Vector (0 .. 2) := [others => 7.0];
          procedure Expect (N, Nh, Nr, Ni : Natural; Want : Error);
          procedure Expect (N, Nh, Nr, Ni : Natural; Want : Error) is
          begin
             Hessenberg_Eigenvalues
-              (H (0 .. Nh - 1), Size_Type (N), Re (0 .. Nr - 1), Im (0 .. Ni - 1), E);
-            Check (Kind_Name (E) = Kind_Name (Want)
-                   and then Label_Of (E) = Label_Of (Want)
-                   and then Display (E) = Display (Want), "error: " & Display (E));
+              (H (0 .. Nh - 1),
+               Size_Type (N),
+               Re (0 .. Nr - 1),
+               Im (0 .. Ni - 1),
+               E);
+            Check
+              (Kind_Name (E) = Kind_Name (Want)
+               and then Label_Of (E) = Label_Of (Want)
+               and then Display (E) = Display (Want),
+               "error: " & Display (E));
             Check (Re = [7.0, 7.0, 7.0] and then Im = Re, "outputs changed");
          end Expect;
       begin
@@ -210,7 +226,12 @@ package body Test_Eigen is
          for I in H'Range loop
             if I /= 6 then
                H (I) := Real'Invalid_Value;
-               Expect (3, 9, 3, 3, (Invalid_Input, Name ("h"), Name ("must be finite")));
+               Expect
+                 (3,
+                  9,
+                  3,
+                  3,
+                  (Invalid_Input, Name ("h"), Name ("must be finite")));
                Check (not H (I)'Valid, "nonfinite input changed");
                H (I) := 1.0;
             end if;
@@ -220,14 +241,15 @@ package body Test_Eigen is
       --  Given triangular matrices up to Max_Order and extreme powers of two,
       --  when solved, then diagonal roots are exact and ignored NaNs are cleared.
       procedure Boundaries is
-         Sizes : constant array (Positive range <>) of Positive := [1, 2, 3, 256];
+         Sizes  : constant array (Positive range <>) of Positive :=
+           [1, 2, 3, 256];
          Scales : constant Vector :=
            [0.0, 2.0**(-120), 1.0, 2.0**120, Real'Last, Real'Succ (0.0)];
       begin
          for N of Sizes loop
             for Scale of Scales loop
                declare
-                  H : Vector (7 .. 7 + N * N - 1) := [others => 0.0];
+                  H  : Vector (7 .. 7 + N * N - 1) := [others => 0.0];
                   Re : Vector (3 .. N + 2) := [others => 7.0];
                   Im : Vector (5 .. N + 4) := [others => 7.0];
                begin
@@ -240,8 +262,10 @@ package body Test_Eigen is
                   Hessenberg_Eigenvalues (H, Size_Type (N), Re, Im, E);
                   Check (E.Kind = Ok, "boundary error: " & Display (E));
                   for I in 0 .. N - 1 loop
-                     Check (Re (3 + I) = (Real (I + 1) / Real (N)) * Scale
-                            and then Im (5 + I) = 0.0, "boundary root");
+                     Check
+                       (Re (3 + I) = (Real (I + 1) / Real (N)) * Scale
+                        and then Im (5 + I) = 0.0,
+                        "boundary root");
                      for J in 0 .. I - 2 loop
                         Check (H (7 + I * N + J) = 0.0, "ignored lower entry");
                      end loop;
@@ -252,30 +276,71 @@ package body Test_Eigen is
       end Boundaries;
 
       procedure Blocks is
-         H : Vector := [0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
-                        0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.0];
+         H      : Vector :=
+           [0.0,
+            -1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0];
          Re, Im : Vector (0 .. 3) := [others => 7.0];
-         Cycle : Vector := [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-         Chain : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
+         Cycle  : Vector := [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+         Chain  : Vector := [1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
          Tiny64 : constant Long_Float := Num ("1e-100");
-         Tiny : constant Real := (if Real'Digits > 6 then Real (Tiny64) else 2.0**(-100));
-         Stuck : Vector := [1.0, 0.0, 0.0, 0.0, 0.0, Tiny, 0.0, 0.0,
-                            0.0, Tiny, Tiny, 0.0, 0.0, 0.0, Tiny, Tiny];
+         Tiny   : constant Real :=
+           (if Real'Digits > 6 then Real (Tiny64) else 2.0**(-100));
+         Stuck  : Vector :=
+           [1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            Tiny,
+            0.0,
+            0.0,
+            0.0,
+            Tiny,
+            Tiny,
+            0.0,
+            0.0,
+            0.0,
+            Tiny,
+            Tiny];
       begin
          Hessenberg_Eigenvalues (H, 4, Re, Im, E);
-         Check (E.Kind = Ok and then Re = [0.0, 0.0, 0.0, 0.0]
-                and then Im = [-1.0, -1.0, 1.0, 1.0], "complex pairs");
+         Check
+           (E.Kind = Ok
+            and then Re = [0.0, 0.0, 0.0, 0.0]
+            and then Im = [-1.0, -1.0, 1.0, 1.0],
+            "complex pairs");
          Hessenberg_Eigenvalues (Chain, 3, Re (0 .. 2), Im (0 .. 2), E);
-         Check (E.Kind = Ok and then Re (0 .. 2) = [1.0, 1.0, 1.0]
-                and then Im (0 .. 2) = [0.0, 0.0, 0.0], "Jordan chain");
+         Check
+           (E.Kind = Ok
+            and then Re (0 .. 2) = [1.0, 1.0, 1.0]
+            and then Im (0 .. 2) = [0.0, 0.0, 0.0],
+            "Jordan chain");
          Hessenberg_Eigenvalues (Cycle, 3, Re (0 .. 2), Im (0 .. 2), E);
-         Check (E.Kind = Ok and then abs (Re (0) + 0.5) < 64.0 * Real'Model_Epsilon
-                and then abs (Re (2) - 1.0) < 64.0 * Real'Model_Epsilon,
-                "exceptional shift");
+         Check
+           (E.Kind = Ok
+            and then abs (Re (0) + 0.5) < 64.0 * Real'Model_Epsilon
+            and then abs (Re (2) - 1.0) < 64.0 * Real'Model_Epsilon,
+            "exceptional shift");
          if Real'Digits > 6 then
             Hessenberg_Eigenvalues (Stuck, 4, Re, Im, E);
-            Check (E.Kind = No_Convergence and then Display (E) = "no convergence: Francis QR",
-                   "QR iteration limit");
+            Check
+              (E.Kind = No_Convergence
+               and then Display (E) = "no convergence: Francis QR",
+               "QR iteration limit");
          end if;
       end Blocks;
    begin
@@ -298,10 +363,13 @@ package body Test_Eigen is
       Replay_F32;
    end Test_F32;
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
+      Result : constant AUnit.Test_Suites.Access_Test_Suite :=
+        new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create ("Eigen replay and boundaries, f64", Test_F64'Access));
-      Result.Add_Test (Caller.Create ("Eigen replay and boundaries, f32", Test_F32'Access));
+      Result.Add_Test
+        (Caller.Create ("Eigen replay and boundaries, f64", Test_F64'Access));
+      Result.Add_Test
+        (Caller.Create ("Eigen replay and boundaries, f32", Test_F32'Access));
       return Result;
    end Suite;
 end Test_Eigen;

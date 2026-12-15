@@ -30,6 +30,8 @@ is
       procedure Quadratic (I : Natural);
       function Small (I, High : Natural; Norm : in out Real) return Boolean;
       procedure Drive_QR;
+      procedure Prepare;
+      procedure Finish;
       function Reflect (X, Y, Z : Real; Len : Positive) return Mirror is
          Sigma             : Real := Y * Y;
          Norm, Beta, Denom : Real;
@@ -191,14 +193,17 @@ is
                Steps := Steps + 1;
                Since := Since + 1;
                if Since = 10 or else Since = 20 then
-                  Sum := H (Ix (High, High))
+                  Sum :=
+                    H (Ix (High, High))
                     + (abs H (Ix (High, High - 1))
                        + abs H (Ix (High - 1, High - 2)));
                   Prod := Sum * Sum;
                   Sum := Sum + Sum;
                else
                   Sum := H (Ix (High - 1, High - 1)) + H (Ix (High, High));
-                  Prod := H (Ix (High - 1, High - 1)) * H (Ix (High, High))
+                  Prod :=
+                    H (Ix (High - 1, High - 1))
+                    * H (Ix (High, High))
                     - H (Ix (High - 1, High)) * H (Ix (High, High - 1));
                end if;
                QR_Step (Low, High, Sum, Prod);
@@ -207,75 +212,76 @@ is
       end Drive_QR;
       procedure Prepare is
       begin
-      if N = 0 then
-         Result := (Empty_Slice, Name ("h"));
-         return;
-      elsif N > Max_Order then
-         Result := (Too_Large, Name ("n"), N, Max_Order);
-         return;
-      end if;
-      Result := Check_Len ("h", Size_Type (H'Length), N * N);
-      if Result.Kind = Ok then
-         Result := Check_Len ("re", Size_Type (Re'Length), N);
-      end if;
-      if Result.Kind = Ok then
-         Result := Check_Len ("im", Size_Type (Im'Length), N);
-      end if;
-      if Result.Kind /= Ok then
-         return;
-      end if;
-      for I in 0 .. Order - 1 loop
-         for J in Integer'Max (I - 1, 0) .. Order - 1 loop
-            if not H (Ix (I, J))'Valid then
-               Result := (Invalid_Input, Name ("h"), Name ("must be finite"));
-               return;
-            end if;
+         if N = 0 then
+            Result := (Empty_Slice, Name ("h"));
+            return;
+         elsif N > Max_Order then
+            Result := (Too_Large, Name ("n"), N, Max_Order);
+            return;
+         end if;
+         Result := Check_Len ("h", Size_Type (H'Length), N * N);
+         if Result.Kind = Ok then
+            Result := Check_Len ("re", Size_Type (Re'Length), N);
+         end if;
+         if Result.Kind = Ok then
+            Result := Check_Len ("im", Size_Type (Im'Length), N);
+         end if;
+         if Result.Kind /= Ok then
+            return;
+         end if;
+         for I in 0 .. Order - 1 loop
+            for J in Integer'Max (I - 1, 0) .. Order - 1 loop
+               if not H (Ix (I, J))'Valid then
+                  Result :=
+                    (Invalid_Input, Name ("h"), Name ("must be finite"));
+                  return;
+               end if;
+            end loop;
          end loop;
-      end loop;
-      for I in 2 .. Order - 1 loop
-         for J in 0 .. I - 2 loop
-            H (Ix (I, J)) := 0.0;
+         for I in 2 .. Order - 1 loop
+            for J in 0 .. I - 2 loop
+               H (Ix (I, J)) := 0.0;
+            end loop;
          end loop;
-      end loop;
-      for V of H loop
-         Largest := Real'Max (Largest, abs V);
-      end loop;
-      while Largest > 0.0
-        and then (Largest < 1.0 or else Largest >= 2.0)
-        and then Guard < 8192
-      loop
-         Mul := (if Largest >= 2.0 then 0.5 else 2.0);
-         exit when Largest >= 2.0 and then Guard >= 4096;
          for V of H loop
-            V := V * Mul;
+            Largest := Real'Max (Largest, abs V);
          end loop;
-         Largest := Largest * Mul;
-         Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
-         Guard := Guard + 1;
-      end loop;
+         while Largest > 0.0
+           and then (Largest < 1.0 or else Largest >= 2.0)
+           and then Guard < 8192
+         loop
+            Mul := (if Largest >= 2.0 then 0.5 else 2.0);
+            exit when Largest >= 2.0 and then Guard >= 4096;
+            for V of H loop
+               V := V * Mul;
+            end loop;
+            Largest := Largest * Mul;
+            Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
+            Guard := Guard + 1;
+         end loop;
       end Prepare;
       procedure Finish is
       begin
-      for K in 0 .. Order - 1 loop
-         Re (Re'First + K) := Re (Re'First + K) * Factor;
-         Im (Im'First + K) := Im (Im'First + K) * Factor;
-      end loop;
-      for I in 1 .. Re'Length - 1 loop
-         R := Re (Re'First + I);
-         V := Im (Im'First + I);
-         J := I;
-         while J > 0
-           and then (Re (Re'First + J - 1) > R
-                     or else (Re (Re'First + J - 1) = R
-                              and then Im (Im'First + J - 1) > V))
-         loop
-            Re (Re'First + J) := Re (Re'First + J - 1);
-            Im (Im'First + J) := Im (Im'First + J - 1);
-            J := J - 1;
+         for K in 0 .. Order - 1 loop
+            Re (Re'First + K) := Re (Re'First + K) * Factor;
+            Im (Im'First + K) := Im (Im'First + K) * Factor;
          end loop;
-         Re (Re'First + J) := R;
-         Im (Im'First + J) := V;
-      end loop;
+         for I in 1 .. Re'Length - 1 loop
+            R := Re (Re'First + I);
+            V := Im (Im'First + I);
+            J := I;
+            while J > 0
+              and then (Re (Re'First + J - 1) > R
+                        or else (Re (Re'First + J - 1) = R
+                                 and then Im (Im'First + J - 1) > V))
+            loop
+               Re (Re'First + J) := Re (Re'First + J - 1);
+               Im (Im'First + J) := Im (Im'First + J - 1);
+               J := J - 1;
+            end loop;
+            Re (Re'First + J) := R;
+            Im (Im'First + J) := V;
+         end loop;
       end Finish;
    begin
       Prepare;

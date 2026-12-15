@@ -9,7 +9,9 @@ package body Example_Text is
    package Tr is new Ricemath_Cheb.Transform (Long_Float);
    package Cal is new Ricemath_Cheb.Calculus (Long_Float);
 
-   LF : constant String := (1 => Ada.Characters.Latin_1.LF);
+   LF : constant String := [1 => Ada.Characters.Latin_1.LF];
+
+   function Fmt (X : Long_Float) return String;
 
    --  The number with 6 decimals, for a stable text.
    function Fmt (X : Long_Float) return String is

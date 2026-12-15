@@ -9,14 +9,18 @@ is
    function Bits_Of is new Ada.Unchecked_Conversion (F32, Unsigned_32);
    function Real_Of is new Ada.Unchecked_Conversion (Unsigned_32, F32);
 
-   function To_Bits (X : F32) return Unsigned_32 is (Bits_Of (X));
-   function From_Bits (B : Unsigned_32) return F32 is (Real_Of (B));
+   function To_Bits (X : F32) return Unsigned_32
+   is (Bits_Of (X));
+   function From_Bits (B : Unsigned_32) return F32
+   is (Real_Of (B));
 
    function Is_NaN (X : F32) return Boolean
    is ((To_Bits (X) and 16#7FFF_FFFF#) > 16#7F80_0000#);
 
    function Copy_Sign (X, Sign : F32) return F32
-   is (From_Bits ((To_Bits (X) and 16#7FFF_FFFF#) or (To_Bits (Sign) and 16#8000_0000#)));
+   is (From_Bits
+         ((To_Bits (X) and 16#7FFF_FFFF#)
+          or (To_Bits (Sign) and 16#8000_0000#)));
 
    function Sqrt (X : F32) return F32 is
    begin

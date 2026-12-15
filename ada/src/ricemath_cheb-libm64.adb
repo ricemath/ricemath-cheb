@@ -9,8 +9,10 @@ is
    function Bits_Of is new Ada.Unchecked_Conversion (F64, Unsigned_64);
    function Real_Of is new Ada.Unchecked_Conversion (Unsigned_64, F64);
 
-   function To_Bits (X : F64) return Unsigned_64 is (Bits_Of (X));
-   function From_Bits (B : Unsigned_64) return F64 is (Real_Of (B));
+   function To_Bits (X : F64) return Unsigned_64
+   is (Bits_Of (X));
+   function From_Bits (B : Unsigned_64) return F64
+   is (Real_Of (B));
 
    function Is_NaN (X : F64) return Boolean
    is ((To_Bits (X) and 16#7FFF_FFFF_FFFF_FFFF#) > 16#7FF0_0000_0000_0000#);

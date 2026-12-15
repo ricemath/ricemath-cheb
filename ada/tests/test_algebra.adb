@@ -95,6 +95,12 @@ package body Test_Algebra is
       Label : String;
       Suffix : String;
    package Tests is
+      procedure Replay_Algebra;
+      procedure Product_Of_Values;
+      procedure Replay_Monomial;
+   end Tests;
+
+   package body Tests is
       package A is new Ricemath_Cheb.Algebra (Real);
       use A;
 
@@ -107,8 +113,6 @@ package body Test_Algebra is
          end loop;
          return Result;
       end List;
-
-      function Wide (S : String) return Long_Float is (Num (S));
 
       --  |y - o| <= k * unit for each entry, in Long_Float.
       procedure Close (At_Row : String; Y : Vector; O, Unit : String; K : Long_Float) is

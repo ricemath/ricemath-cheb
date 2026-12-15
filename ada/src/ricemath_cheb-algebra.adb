@@ -9,6 +9,9 @@ is
    function Len (V : Vector) return Size_Type
    is (Size_Type (V'Length));
 
+   function Check_Values (Label : String; V : Vector) return Error;
+   procedure Multiply_X_In_Place (Output : in out Vector);
+
    --  Rust check_values: check_slice, then every value finite.
    function Check_Values (Label : String; V : Vector) return Error is
       Slice : constant Error := Check_Slice (Label, Len (V));

@@ -1,80 +1,16 @@
 with Ada.Numerics.Generic_Elementary_Functions;
-with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
-with Ada.Text_IO;
-with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Eigen;
+with Test_Algebra; use Test_Algebra;
 
 package body Test_Eigen is
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
-   type Fields is array (Positive range <>) of Unbounded_String;
-   function Split (S : String; Sep : Character) return Fields;
-   function Num (S : String) return Long_Float;
-   procedure Check (Ok : Boolean; Text : String);
-   function Rows (Path, Header : String) return Fields;
    procedure Test_F64 (T : in out Fixture);
    procedure Test_F32 (T : in out Fixture);
-   function Split (S : String; Sep : Character) return Fields is
-      Result : Fields (1 .. 1 + Ada.Strings.Fixed.Count (S, "" & Sep));
-      First  : Positive := S'First;
-      Index  : Positive := 1;
-   begin
-      for I in S'Range loop
-         if S (I) = Sep then
-            Result (Index) := To_Unbounded_String (S (First .. I - 1));
-            Index := Index + 1;
-            First := I + 1;
-         end if;
-      end loop;
-      Result (Index) := To_Unbounded_String (S (First .. S'Last));
-      return Result;
-   end Split;
-   function Num (S : String) return Long_Float is
-      E : constant Natural := Ada.Strings.Fixed.Index (S, "e");
-   begin
-      if E > 0 and then Ada.Strings.Fixed.Index (S, ".") = 0 then
-         return
-           Long_Float'Value (S (S'First .. E - 1) & ".0" & S (E .. S'Last));
-      end if;
-      return Long_Float'Value (S);
-   end Num;
-   procedure Check (Ok : Boolean; Text : String) is
-   begin
-      AUnit.Assertions.Assert (Ok, Text);
-   end Check;
-   function Label_Of (E : Error) return String
-   is (case E.Kind is
-         when Invalid_Input   => Names.To_String (E.Input_Name),
-         when Too_Large       => Names.To_String (E.Large_Name),
-         when Length_Mismatch => Names.To_String (E.Mismatch_Name),
-         when Slice_Too_Short => Names.To_String (E.Short_Name),
-         when Empty_Slice     => Names.To_String (E.Empty_Name),
-         when others          => "");
-   function Rows (Path, Header : String) return Fields is
-      File   : Ada.Text_IO.File_Type;
-      Result : Unbounded_String;
-   begin
-      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
-      while not Ada.Text_IO.End_Of_File (File) loop
-         declare
-            Line : constant String := Ada.Text_IO.Get_Line (File);
-         begin
-            if Line'Length > 0
-              and then Line (Line'First) /= '#'
-              and then (Header = ""
-                        or else Ada.Strings.Fixed.Index (Line, Header) /= 1)
-            then
-               Append (Result, Line & ASCII.LF);
-            end if;
-         end;
-      end loop;
-      Ada.Text_IO.Close (File);
-      return Split (Slice (Result, 1, Length (Result) - 1), ASCII.LF);
-   end Rows;
    generic
       type Real is digits <>;
       Label, Suffix : String;

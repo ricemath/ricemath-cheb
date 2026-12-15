@@ -12,12 +12,6 @@ package body Test_Algebra is
 
    package Caller is new AUnit.Test_Caller (Fixture);
 
-   type Fields is array (Positive range <>) of Unbounded_String;
-
-   function Split (S : String; Sep : Character) return Fields;
-   function Num (S : String) return Long_Float;
-   procedure Check (Ok : Boolean; Text : String);
-   function Rows (Path, Header : String) return Fields;
    procedure Test_F64 (T : in out Fixture);
    procedure Test_F32 (T : in out Fixture);
 

@@ -10,7 +10,7 @@ test_that("Given the C library, when points are asked, then the results are exac
 
 test_that("Given T2, when evaluated, then the result is 2 x^2 - 1", {
   expect_equal(eval_series(c(0, 0, 1), 0.5), -0.5, tolerance = 1e-15)
-  expect_equal(eval_series_on(c(0, 2), c(0, 0, 1), c(0.5, 1)), c(-0.5, 1), tolerance = 1e-15)
+  expect_equal(eval_series_on(c(0, 2), c(0, 0, 1), c(0.5, 1)), c(-0.5, -1), tolerance = 1e-15)
   expect_equal(eval_series(c(0, 0, 1), numeric()), numeric())
 })
 

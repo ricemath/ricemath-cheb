@@ -1,0 +1,11 @@
+Package: ricemathcheb
+Type: Package
+Title: Chebyshev Series from the ricemath-cheb Library
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre", "cph"))
+Description: Build, evaluate, differentiate, integrate and combine Chebyshev series. The package calls the ricemath-cheb C library.
+License: MIT + file LICENSE
+URL: https://github.com/ricemath/ricemath-cheb/tree/main/r
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

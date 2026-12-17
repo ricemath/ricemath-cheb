@@ -81,59 +81,37 @@
   d * d + 2 * d
 }
 
-#' @export
 chebyshev_points_first <- .points_like(0)
-#' @export
 chebyshev_points_second <- .points_like(1)
-#' @export
 barycentric_weights_first <- .points_like(2)
-#' @export
 barycentric_weights_second <- .points_like(3)
-#' @export
 clenshaw_curtis_weights <- .points_like(4)
-#' @export
 fejer_weights <- .points_like(5)
 
-#' @export
 values_to_coeffs <- .map_vec(10, "values")
-#' @export
 coeffs_to_values <- .map_vec(11, "coeffs")
-#' @export
 values_first_to_coeffs <- .map_vec(12, "values")
-#' @export
 coeffs_to_values_first <- .map_vec(13, "coeffs")
-#' @export
 series_multiply_x <- .map_vec(14, "coeffs", 1)
-#' @export
 series_from_monomial <- .map_vec(15, "a")
 
-#' @export
 series_to_monomial <- function(coeffs) {
   coeffs <- .num(coeffs, "coeffs")
   .call(52, x = coeffs, nout = length(coeffs), nwork = 2 * length(coeffs))$out
 }
 
-#' @export
 eval_series <- .point_eval(20)
-#' @export
 barycentric_eval <- .point_eval(21)
-#' @export
 barycentric_eval_first <- .point_eval(22)
-#' @export
 barycentric_derivative <- .point_eval(23)
-#' @export
 barycentric_derivative_first <- .point_eval(24)
-#' @export
 eval_series_on <- .interval_eval(30)
-#' @export
 derivative_at <- .interval_eval(31)
 
-#' @export
 definite_integral <- function(interval, coeffs) {
   .call(32, interval = .interval(interval), x = .num(coeffs, "coeffs"))$value
 }
 
-#' @export
 integral_between <- function(interval, coeffs, u, v) {
   u <- .num(u, "u")
   v <- .num(v, "v")
@@ -141,40 +119,34 @@ integral_between <- function(interval, coeffs, u, v) {
   .call(33, interval = .interval(interval), x = .num(coeffs, "coeffs"), sc = c(u, v))$value
 }
 
-#' @export
 derivative <- function(interval, coeffs) {
   coeffs <- .num(coeffs, "coeffs")
   .call(40, interval = .interval(interval), x = coeffs, nout = length(coeffs))$out
 }
 
-#' @export
 integral <- function(interval, coeffs) {
   coeffs <- .num(coeffs, "coeffs")
   .call(41, interval = .interval(interval), x = coeffs, nout = length(coeffs) + 1)$out
 }
 
-#' @export
 derivative_n <- function(interval, coeffs, m) {
   coeffs <- .num(coeffs, "coeffs")
   m <- .size(m, "m")
   .call(42, interval = .interval(interval), x = coeffs, m = m, nout = length(coeffs))$out
 }
 
-#' @export
 series_add <- function(a, b) {
   a <- .num(a, "a")
   b <- .num(b, "b")
   .call(50, x = a, y = b, nout = max(length(a), length(b)))$out
 }
 
-#' @export
 series_multiply <- function(a, b, n = length(a) + length(b) - 1) {
   a <- .num(a, "a")
   b <- .num(b, "b")
   .call(51, x = a, y = b, nout = .size(n, "n"))$out
 }
 
-#' @export
 series_quotient <- function(a, b, n = max(length(a), length(b))) {
   a <- .num(a, "a")
   b <- .num(b, "b")
@@ -182,7 +154,6 @@ series_quotient <- function(a, b, n = max(length(a), length(b))) {
   .call(53, x = a, y = b, nout = n, nwork = 2 * n)$out
 }
 
-#' @export
 series_compose <- function(f, g, n = max(1, (length(f) - 1) * (length(g) - 1) + 1)) {
   f <- .num(f, "f")
   g <- .num(g, "g")
@@ -190,7 +161,6 @@ series_compose <- function(f, g, n = max(1, (length(f) - 1) * (length(g) - 1) + 
   .call(54, x = f, y = g, nout = n, nwork = 2 * n)$out
 }
 
-#' @export
 roots <- function(interval, coeffs) {
   coeffs <- .num(coeffs, "coeffs")
   n <- min(length(coeffs), .work_cap)
@@ -198,7 +168,6 @@ roots <- function(interval, coeffs) {
   res$out[seq_len(res$count)]
 }
 
-#' @export
 series_extrema <- function(interval, coeffs) {
   coeffs <- .num(coeffs, "coeffs")
   res <- .call(61, interval = .interval(interval), x = coeffs, nout = 4,
@@ -206,7 +175,6 @@ series_extrema <- function(interval, coeffs) {
   stats::setNames(res$out, c("min_location", "min_value", "max_location", "max_value"))
 }
 
-#' @export
 hessenberg_eigenvalues <- function(h) {
   if (!is.matrix(h) || nrow(h) != ncol(h)) stop("`h` must be a square matrix", call. = FALSE)
   n <- nrow(h)
@@ -229,7 +197,6 @@ hessenberg_eigenvalues <- function(h) {
   values
 }
 
-#' @export
 from_fn <- function(f, interval, n) {
   interval <- .interval(interval)
   n <- .size(n, "n")
@@ -237,7 +204,6 @@ from_fn <- function(f, interval, n) {
   values_to_coeffs(values)
 }
 
-#' @export
 from_fn_adaptive <- function(f, interval, tol, capacity = .max_len) {
   interval <- .interval(interval)
   if (!is.numeric(tol) || length(tol) != 1L || !is.finite(tol) || tol <= 0 || tol >= 1) {
@@ -265,5 +231,4 @@ from_fn_adaptive <- function(f, interval, tol, capacity = .max_len) {
   .fail(6L, "no_convergence", "f", "no consecutive resolved sizes within the coefficient capacity")
 }
 
-#' @export
 cheb_version <- function() .Call(rmc_version)

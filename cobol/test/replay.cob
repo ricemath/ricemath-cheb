@@ -250,25 +250,86 @@ COMPARE-RESULT.
     END-IF.
 
 RUN-F64.
-    STRING "rm_cheb_" FUNCTION TRIM(F-ROUTINE) DELIMITED BY SIZE INTO SYM
     EVALUATE FUNCTION TRIM(F-ROUTINE)
-    WHEN "chebyshev_points_first" WHEN "chebyshev_points_second"
-    WHEN "barycentric_weights_first" WHEN "barycentric_weights_second"
-    WHEN "clenshaw_curtis_weights" WHEN "fejer_weights"
+    WHEN "chebyshev_points_first"
         COMPUTE LO ROUNDED = ARG-D(1)
         MOVE LO TO OUT-N
         SET P1 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LO
+        CALL "rm_cheb_chebyshev_points_first" USING BY VALUE P1 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "values_to_coeffs" WHEN "coeffs_to_values"
-    WHEN "values_first_to_coeffs" WHEN "coeffs_to_values_first"
+    WHEN "chebyshev_points_second"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_chebyshev_points_second" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_weights_first"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_barycentric_weights_first" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_weights_second"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_barycentric_weights_second" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "clenshaw_curtis_weights"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_clenshaw_curtis_weights" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "fejer_weights"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_fejer_weights" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_to_coeffs"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_values_to_coeffs" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_coeffs_to_values" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_first_to_coeffs"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_values_first_to_coeffs" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_first"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_coeffs_to_values_first" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "series_from_monomial"
         MOVE NA TO LA
         MOVE NA TO LO
         MOVE NA TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(1)
         SET P2 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_series_from_monomial" USING BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "series_multiply_x"
@@ -277,22 +338,57 @@ RUN-F64.
         MOVE LO TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(1)
         SET P2 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_series_multiply_x" USING BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "eval_series" WHEN "barycentric_eval" WHEN "barycentric_eval_first"
-    WHEN "barycentric_derivative" WHEN "barycentric_derivative_first"
+    WHEN "eval_series"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(2)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_eval_series" USING BY VALUE P1 BY VALUE LA
             BY VALUE ARG-D(1) BY REFERENCE OUT-D(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "eval_series_on" WHEN "derivative_at"
+    WHEN "barycentric_eval"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(2)
+        CALL "rm_cheb_barycentric_eval" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(1) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_eval_first"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(2)
+        CALL "rm_cheb_barycentric_eval_first" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(1) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_derivative"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(2)
+        CALL "rm_cheb_barycentric_derivative" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(1) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_derivative_first"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(2)
+        CALL "rm_cheb_barycentric_derivative_first" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(1) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series_on"
         COMPUTE LA = NA - 3
         MOVE 1 TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(4)
-        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+        CALL "rm_cheb_eval_series_on" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(3) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "derivative_at"
+        COMPUTE LA = NA - 3
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(4)
+        CALL "rm_cheb_derivative_at" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
             BY VALUE P1 BY VALUE LA
             BY VALUE ARG-D(3) BY REFERENCE OUT-D(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -302,7 +398,7 @@ RUN-F64.
         MOVE LO TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(3)
         SET P2 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+        CALL "rm_cheb_derivative" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
             BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -312,7 +408,7 @@ RUN-F64.
         MOVE LO TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(3)
         SET P2 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+        CALL "rm_cheb_integral" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
             BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -320,7 +416,7 @@ RUN-F64.
         COMPUTE LA = NA - 2
         MOVE 1 TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(3)
-        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+        CALL "rm_cheb_definite_integral" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
             BY VALUE P1 BY VALUE LA
             BY REFERENCE OUT-D(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -331,7 +427,7 @@ RUN-F64.
         COMPUTE MM ROUNDED = ARG-D(3)
         SET P1 TO ADDRESS OF ARG-D(4)
         SET P2 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+        CALL "rm_cheb_derivative_n" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
             BY VALUE P1 BY VALUE LA BY VALUE MM
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -339,7 +435,7 @@ RUN-F64.
         COMPUTE LA = NA - 4
         MOVE 1 TO OUT-N
         SET P1 TO ADDRESS OF ARG-D(5)
-        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+        CALL "rm_cheb_integral_between" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
             BY VALUE P1 BY VALUE LA
             BY VALUE ARG-D(3) BY VALUE ARG-D(4) BY REFERENCE OUT-D(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -353,11 +449,11 @@ RUN-F64.
         SET P1 TO ADDRESS OF ARG-D(2)
         SET P2 TO ADDRESS OF ARG-D(POS)
         SET P3 TO ADDRESS OF OUT-D(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_series_add" USING BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LB
             BY VALUE P3 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "series_multiply" WHEN "series_quotient" WHEN "series_compose"
+    WHEN "series_multiply"
         COMPUTE LO ROUNDED = ARG-D(1)
         COMPUTE NN ROUNDED = ARG-D(2)
         MOVE LO TO OUT-N
@@ -374,7 +470,7 @@ RUN-F64.
             SET P1 TO ADDRESS OF ARG-D(3)
             SET P2 TO ADDRESS OF ARG-D(POS)
             SET P3 TO ADDRESS OF OUT-D(1)
-            CALL SYM USING BY VALUE P1 BY VALUE LA
+            CALL "rm_cheb_series_multiply" USING BY VALUE P1 BY VALUE LA
                 BY VALUE P2 BY VALUE LB
                 BY VALUE P3 BY VALUE LO
                 BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -383,7 +479,71 @@ RUN-F64.
             SET P2 TO ADDRESS OF ARG-D(POS)
             SET P3 TO ADDRESS OF OUT-D(1)
             SET P4 TO ADDRESS OF WORK-D(1)
-            CALL SYM USING BY VALUE P1 BY VALUE LA
+            CALL "rm_cheb_series_multiply" USING BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LB
+                BY VALUE P3 BY VALUE LO
+                BY VALUE P4 BY VALUE LW
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        END-IF
+    WHEN "series_quotient"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        COMPUTE NN ROUNDED = ARG-D(2)
+        MOVE LO TO OUT-N
+        COMPUTE LW = 2 * LO
+        IF LO > 20000 OR LW > 70000 OR LO < 0
+            MOVE 0 TO RC
+            MOVE "N" TO RAN
+            EXIT PARAGRAPH
+        END-IF
+        MOVE NN TO LA
+        COMPUTE LB = NA - 2 - NN
+        COMPUTE POS = NN + 3
+        IF F-ROUTINE = "series_multiply"
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF ARG-D(POS)
+            SET P3 TO ADDRESS OF OUT-D(1)
+            CALL "rm_cheb_series_quotient" USING BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LB
+                BY VALUE P3 BY VALUE LO
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        ELSE
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF ARG-D(POS)
+            SET P3 TO ADDRESS OF OUT-D(1)
+            SET P4 TO ADDRESS OF WORK-D(1)
+            CALL "rm_cheb_series_quotient" USING BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LB
+                BY VALUE P3 BY VALUE LO
+                BY VALUE P4 BY VALUE LW
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        END-IF
+    WHEN "series_compose"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        COMPUTE NN ROUNDED = ARG-D(2)
+        MOVE LO TO OUT-N
+        COMPUTE LW = 2 * LO
+        IF LO > 20000 OR LW > 70000 OR LO < 0
+            MOVE 0 TO RC
+            MOVE "N" TO RAN
+            EXIT PARAGRAPH
+        END-IF
+        MOVE NN TO LA
+        COMPUTE LB = NA - 2 - NN
+        COMPUTE POS = NN + 3
+        IF F-ROUTINE = "series_multiply"
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF ARG-D(POS)
+            SET P3 TO ADDRESS OF OUT-D(1)
+            CALL "rm_cheb_series_compose" USING BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LB
+                BY VALUE P3 BY VALUE LO
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        ELSE
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF ARG-D(POS)
+            SET P3 TO ADDRESS OF OUT-D(1)
+            SET P4 TO ADDRESS OF WORK-D(1)
+            CALL "rm_cheb_series_compose" USING BY VALUE P1 BY VALUE LA
                 BY VALUE P2 BY VALUE LB
                 BY VALUE P3 BY VALUE LO
                 BY VALUE P4 BY VALUE LW
@@ -397,7 +557,7 @@ RUN-F64.
         SET P1 TO ADDRESS OF ARG-D(1)
         SET P2 TO ADDRESS OF OUT-D(1)
         SET P3 TO ADDRESS OF WORK-D(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_series_to_monomial" USING BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY VALUE P3 BY VALUE LW
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -418,11 +578,11 @@ RUN-F64.
         SET P1 TO ADDRESS OF H-D(1)
         SET P2 TO ADDRESS OF OUT-D(1)
         SET P3 TO ADDRESS OF OUT-D(POS)
-        CALL SYM USING BY VALUE P1 BY VALUE LA BY VALUE NN
+        CALL "rm_cheb_hessenberg_eigenvalues" USING BY VALUE P1 BY VALUE LA BY VALUE NN
             BY VALUE P2 BY VALUE NN BY VALUE DUMMY
             BY VALUE P3 BY VALUE NN
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "roots" WHEN "series_extrema"
+    WHEN "roots"
         COMPUTE LA = NA - 2
         COMPUTE DD = FUNCTION MIN(FUNCTION MAX(LA - 1, 0), 256)
         IF F-ROUTINE = "roots"
@@ -432,7 +592,7 @@ RUN-F64.
             SET P1 TO ADDRESS OF ARG-D(3)
             SET P2 TO ADDRESS OF OUT-D(1)
             SET P3 TO ADDRESS OF WORK-D(1)
-            CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            CALL "rm_cheb_roots" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
                 BY VALUE P1 BY VALUE LA
                 BY VALUE P2 BY VALUE LO
                 BY VALUE P3 BY VALUE LW
@@ -446,7 +606,37 @@ RUN-F64.
             SET P1 TO ADDRESS OF ARG-D(3)
             SET P2 TO ADDRESS OF OUT-D(1)
             SET P3 TO ADDRESS OF WORK-D(1)
-            CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            CALL "rm_cheb_roots" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+                BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LO
+                BY VALUE P3 BY VALUE LW
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        END-IF
+    WHEN "series_extrema"
+        COMPUTE LA = NA - 2
+        COMPUTE DD = FUNCTION MIN(FUNCTION MAX(LA - 1, 0), 256)
+        IF F-ROUTINE = "roots"
+            COMPUTE LO = FUNCTION MAX(DD, 1)
+            COMPUTE LW = FUNCTION MAX(DD * DD + 2 * DD, 1)
+            MOVE 0 TO CNT
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF OUT-D(1)
+            SET P3 TO ADDRESS OF WORK-D(1)
+            CALL "rm_cheb_series_extrema" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+                BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LO
+                BY VALUE P3 BY VALUE LW
+                BY REFERENCE CNT
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+            MOVE CNT TO OUT-N
+        ELSE
+            MOVE 4 TO LO
+            MOVE 4 TO OUT-N
+            COMPUTE LW = FUNCTION MAX(LA + DD * DD + 2 * DD, 1)
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF OUT-D(1)
+            SET P3 TO ADDRESS OF WORK-D(1)
+            CALL "rm_cheb_series_extrema" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
                 BY VALUE P1 BY VALUE LA
                 BY VALUE P2 BY VALUE LO
                 BY VALUE P3 BY VALUE LW
@@ -457,28 +647,89 @@ RUN-F64.
     END-EVALUATE.
 
 RUN-F32.
-    STRING "rm_cheb_" FUNCTION TRIM(F-ROUTINE) "_f32" DELIMITED BY SIZE INTO SYM
     PERFORM VARYING I FROM 1 BY 1 UNTIL I > NA
         MOVE ARG-D(I) TO ARG-F(I)
     END-PERFORM
     EVALUATE FUNCTION TRIM(F-ROUTINE)
-    WHEN "chebyshev_points_first" WHEN "chebyshev_points_second"
-    WHEN "barycentric_weights_first" WHEN "barycentric_weights_second"
-    WHEN "clenshaw_curtis_weights" WHEN "fejer_weights"
+    WHEN "chebyshev_points_first"
         COMPUTE LO ROUNDED = ARG-D(1)
         MOVE LO TO OUT-N
         SET P1 TO ADDRESS OF OUT-F(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LO
+        CALL "rm_cheb_chebyshev_points_first_f32" USING BY VALUE P1 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "values_to_coeffs" WHEN "coeffs_to_values"
-    WHEN "values_first_to_coeffs" WHEN "coeffs_to_values_first"
+    WHEN "chebyshev_points_second"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_chebyshev_points_second_f32" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_weights_first"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_barycentric_weights_first_f32" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_weights_second"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_barycentric_weights_second_f32" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "clenshaw_curtis_weights"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_clenshaw_curtis_weights_f32" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "fejer_weights"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_fejer_weights_f32" USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_to_coeffs"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_values_to_coeffs_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_coeffs_to_values_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_first_to_coeffs"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_values_first_to_coeffs_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_first"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL "rm_cheb_coeffs_to_values_first_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "series_from_monomial"
         MOVE NA TO LA
         MOVE NA TO LO
         MOVE NA TO OUT-N
         SET P1 TO ADDRESS OF ARG-F(1)
         SET P2 TO ADDRESS OF OUT-F(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_series_from_monomial_f32" USING BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "series_multiply_x"
@@ -487,24 +738,61 @@ RUN-F32.
         MOVE LO TO OUT-N
         SET P1 TO ADDRESS OF ARG-F(1)
         SET P2 TO ADDRESS OF OUT-F(1)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_series_multiply_x_f32" USING BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "eval_series" WHEN "barycentric_eval" WHEN "barycentric_eval_first"
-    WHEN "barycentric_derivative" WHEN "barycentric_derivative_first"
+    WHEN "eval_series"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
         SET P1 TO ADDRESS OF ARG-F(2)
-        CALL SYM USING BY VALUE P1 BY VALUE LA
+        CALL "rm_cheb_eval_series_f32" USING BY VALUE P1 BY VALUE LA
             BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
-    WHEN "eval_series_on" WHEN "derivative_at"
+    WHEN "barycentric_eval"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(2)
+        CALL "rm_cheb_barycentric_eval_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_eval_first"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(2)
+        CALL "rm_cheb_barycentric_eval_first_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_derivative"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(2)
+        CALL "rm_cheb_barycentric_derivative_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "barycentric_derivative_first"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(2)
+        CALL "rm_cheb_barycentric_derivative_first_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series_on"
         COMPUTE LA = NA - 3
         MOVE 1 TO OUT-N
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
         SET P1 TO ADDRESS OF ARG-F(4)
-        CALL SYM USING BY VALUE RM-IV32-PACKED
+        CALL "rm_cheb_eval_series_on_f32" USING BY VALUE RM-IV32-PACKED
+            BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(3) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "derivative_at"
+        COMPUTE LA = NA - 3
+        MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-IV32-A
+        MOVE ARG-F(2) TO RM-IV32-B
+        SET P1 TO ADDRESS OF ARG-F(4)
+        CALL "rm_cheb_derivative_at_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
             BY VALUE ARG-F(3) BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -516,7 +804,7 @@ RUN-F32.
         MOVE ARG-F(2) TO RM-IV32-B
         SET P1 TO ADDRESS OF ARG-F(3)
         SET P2 TO ADDRESS OF OUT-F(1)
-        CALL SYM USING BY VALUE RM-IV32-PACKED
+        CALL "rm_cheb_derivative_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -528,7 +816,7 @@ RUN-F32.
         MOVE ARG-F(2) TO RM-IV32-B
         SET P1 TO ADDRESS OF ARG-F(3)
         SET P2 TO ADDRESS OF OUT-F(1)
-        CALL SYM USING BY VALUE RM-IV32-PACKED
+        CALL "rm_cheb_integral_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
             BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
@@ -538,7 +826,7 @@ RUN-F32.
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
         SET P1 TO ADDRESS OF ARG-F(3)
-        CALL SYM USING BY VALUE RM-IV32-PACKED
+        CALL "rm_cheb_definite_integral_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
             BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC

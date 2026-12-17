@@ -158,6 +158,8 @@ def exceptions(text: str) -> tuple[int, list[str]]:
             original_body = original[expect.start(1) : expect.end(1)]
             if not re.search(r'\breason\s*=\s*"', original_body):
                 faults.append("expect attribute needs a reason")
+            elif "refactory clears it" in original_body:
+                faults.append("expect attribute needs a specific reason")
     return count, faults
 
 
@@ -364,6 +366,10 @@ def self_test() -> bool:
         ("#[cfg_attr(test, allow(dead_code))]", (0, ["allow attribute is forbidden"])),
         ("#[expect(dead_code)]", (1, ["expect attribute needs a reason"])),
         ('#[expect(dead_code, clippy::panic, reason = "test")]', (2, [])),
+        (
+            '#[expect(dead_code, reason = "refactory clears it")]',
+            (1, ["expect attribute needs a specific reason"]),
+        ),
         ('// #[allow(dead_code)]\nconst TEXT: &str = r#"#[allow(dead_code)]"#;', (0, [])),
         ("const QUOTE: char = '\"'; #[allow(dead_code)]", (0, ["allow attribute is forbidden"])),
     ]

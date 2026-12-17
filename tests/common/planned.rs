@@ -24,7 +24,7 @@
     expect(
         clippy::indexing_slicing,
         clippy::unwrap_used,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "outside tests only for examples/validation_report.rs; a bad fixture row must panic the replay"
     )
 )]
 use ricemath_cheb::{

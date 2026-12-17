@@ -21,10 +21,12 @@ my @cases = map { @{ decode_json($_) } } <DATA>;
         q{missing library names the variable and releases}
     );
 }
+
 # Skip when the C library is missing; the missing-library check above still runs.
 my $have_lib = eval { Math::RiceMath::Cheb::FFI::find_library() };
-plan( skip_all => 'ricemath-cheb-capi C library not found: set RICEMATH_CHEB_LIB to its full path; get it from https://github.com/ricemath/ricemath-cheb/releases' )
-    if !$have_lib;
+plan( skip_all =>
+        'ricemath-cheb-capi C library not found: set RICEMATH_CHEB_LIB to its full path; get it from https://github.com/ricemath/ricemath-cheb/releases'
+) if !$have_lib;
 for my $case (@cases) {
     my ( $name, $args, $outputs, $expected ) = @{$case};
     my $result = Math::RiceMath::Cheb->can($name)->( @{$args} );

@@ -243,7 +243,7 @@ COMPARE-RESULT.
     END-IF
     IF SAME-FLAG = "N"
         ADD 1 TO FAILURES
-        IF FAILURES <= 4000
+        IF FAILURES <= 10
             DISPLAY F-KIND " " FUNCTION TRIM(F-ROUTINE) " " FUNCTION TRIM(F-CASE)
                 ": status " KIND " want " WANT-STATUS " field " GOT-FIELD
         END-IF
@@ -744,57 +744,64 @@ RUN-F32.
     WHEN "eval_series"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(2)
         CALL "rm_cheb_eval_series_f32" USING BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "barycentric_eval"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(2)
         CALL "rm_cheb_barycentric_eval_f32" USING BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "barycentric_eval_first"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(2)
         CALL "rm_cheb_barycentric_eval_first_f32" USING BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "barycentric_derivative"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(2)
         CALL "rm_cheb_barycentric_derivative_f32" USING BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "barycentric_derivative_first"
         COMPUTE LA = NA - 1
         MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(2)
         CALL "rm_cheb_barycentric_derivative_first_f32" USING BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "eval_series_on"
         COMPUTE LA = NA - 3
         MOVE 1 TO OUT-N
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
+        MOVE ARG-F(3) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(4)
         CALL "rm_cheb_eval_series_on_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(3) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "derivative_at"
         COMPUTE LA = NA - 3
         MOVE 1 TO OUT-N
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
+        MOVE ARG-F(3) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(4)
         CALL "rm_cheb_derivative_at_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
-            BY VALUE ARG-F(3) BY REFERENCE OUT-F(1)
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1)
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "derivative"
         COMPUTE LA = NA - 2
@@ -802,6 +809,7 @@ RUN-F32.
         MOVE LO TO OUT-N
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
+        MOVE ARG-F(3) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(3)
         SET P2 TO ADDRESS OF OUT-F(1)
         CALL "rm_cheb_derivative_f32" USING BY VALUE RM-IV32-PACKED
@@ -814,6 +822,7 @@ RUN-F32.
         MOVE LO TO OUT-N
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
+        MOVE ARG-F(3) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(3)
         SET P2 TO ADDRESS OF OUT-F(1)
         CALL "rm_cheb_integral_f32" USING BY VALUE RM-IV32-PACKED
@@ -825,6 +834,7 @@ RUN-F32.
         MOVE 1 TO OUT-N
         MOVE ARG-F(1) TO RM-IV32-A
         MOVE ARG-F(2) TO RM-IV32-B
+        MOVE ARG-F(3) TO RM-F32-VALUE
         SET P1 TO ADDRESS OF ARG-F(3)
         CALL "rm_cheb_definite_integral_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA

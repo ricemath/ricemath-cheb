@@ -1073,7 +1073,7 @@ contains
         err%code = int(code)
         if (code == 0) return
         err%kind = int(c_kind(code))
-        err%position = max(int(code) / 256 - 1, 0)
+        err%position = int(code) / 256
         call copy_text(detail%field, err%field)
         call copy_text(detail%reason, err%reason)
         err%expected = detail%expected

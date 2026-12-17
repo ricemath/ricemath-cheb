@@ -22,3 +22,4 @@ Gate hit the 9 min foreground limit (no failure); rerunning in background.
 - 2026-12-17T15:46:32Z launcher: no commit for 60 s; 1450 s elapsed. Files changed so far: docs/worker-notes/demand-014439beabcf41e69a93c72bc01e9ea3.md, tests/common/mod.rs, tests/common/planned.rs, tests/common/seed.rs, tools/lint/check_lints.py.
 - 2026-12-17T15:47:34Z launcher: no commit for 61 s; 1513 s elapsed. Files changed so far: docs/worker-notes/demand-014439beabcf41e69a93c72bc01e9ea3.md, tests/common/mod.rs, tests/common/planned.rs, tests/common/seed.rs, tools/lint/check_lints.py.
 - 2026-12-17T15:48:36Z launcher: no commit for 61 s; 1574 s elapsed. Files changed so far: docs/worker-notes/demand-014439beabcf41e69a93c72bc01e9ea3.md, tests/common/mod.rs, tests/common/planned.rs, tests/common/seed.rs, tools/lint/check_lints.py.
+Gate run 2: every step up to XLL clang-tidy passed; waiting for the last steps (1000 s limit).

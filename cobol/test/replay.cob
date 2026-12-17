@@ -4,13 +4,20 @@
 *> RICEMATH_CHEB_RESULTS names the replay file. Callback routines (from_fn*) are not replayed.
 IDENTIFICATION DIVISION.
 PROGRAM-ID. replay.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT RESULTS ASSIGN TO DYNAMIC RESULTS-PATH ORGANIZATION IS LINE SEQUENTIAL.
 DATA DIVISION.
+FILE SECTION.
+FD RESULTS.
+01 LINE-REC            PIC X(70000).
 WORKING-STORAGE SECTION.
 COPY "RMCHEB-STATUS.cpy".
 COPY "RMCHEB-DETAIL.cpy".
 COPY "RMCHEB-TYPES.cpy".
 01 RESULTS-PATH        PIC X(4096).
-01 LINE-REC            PIC X(70000).
+01 F-R               PIC X(8).
 01 F-KIND              PIC X(8).
 01 F-ROUTINE           PIC X(48).
 01 F-CASE              PIC X(64).
@@ -38,6 +45,8 @@ COPY "RMCHEB-TYPES.cpy".
     05 WORK-D           USAGE COMP-2 OCCURS 70000.
 01 H-TABLE.
     05 H-D              USAGE COMP-2 OCCURS 66000.
+01 H-X-TABLE REDEFINES H-TABLE.
+    05 H-X              PIC X(8) OCCURS 66000.
 01 ARG-F-TABLE.
     05 ARG-F            USAGE COMP-1 OCCURS 4200.
 01 OUT-F-TABLE.
@@ -64,6 +73,10 @@ COPY "RMCHEB-TYPES.cpy".
 01 LW                  USAGE BINARY-DOUBLE SIGNED.
 01 CNT                 USAGE BINARY-DOUBLE UNSIGNED.
 01 OUT-N               USAGE BINARY-DOUBLE SIGNED.
+01 P1 USAGE POINTER.
+01 P2 USAGE POINTER.
+01 P3 USAGE POINTER.
+01 P4 USAGE POINTER.
 01 DUMMY               USAGE BINARY-DOUBLE SIGNED VALUE 0.
 01 YV                  USAGE COMP-2.
 01 YF                  USAGE COMP-1.
@@ -79,7 +92,7 @@ COPY "RMCHEB-TYPES.cpy".
 01 HI                  USAGE BINARY-LONG SIGNED.
 01 LOW                 USAGE BINARY-LONG SIGNED.
 01 BYTEV               USAGE BINARY-LONG SIGNED.
-01 CH                  PIC X.
+01 HCH                  PIC X.
 01 NIB                 USAGE BINARY-LONG SIGNED.
 01 SAME-FLAG           PIC X.
 01 GOT-FIELD           PIC X(32).
@@ -94,6 +107,443 @@ MAIN.
         DISPLAY "replay: SKIPPED, RICEMATH_CHEB_RESULTS is not set"
         STOP RUN
     END-IF
-    CALL "replay_file" USING RESULTS-PATH
+    OPEN INPUT RESULTS
+    PERFORM UNTIL EOF-FLAG = "Y"
+        READ RESULTS
+            AT END MOVE "Y" TO EOF-FLAG
+            NOT AT END PERFORM ONE-LINE
+        END-READ
+    END-PERFORM
+    CLOSE RESULTS
+    MOVE ROWS TO EDIT-N
+    DISPLAY "replay: " FUNCTION TRIM(EDIT-N) " cases, " WITH NO ADVANCING
+    MOVE FAILURES TO EDIT-N
+    DISPLAY FUNCTION TRIM(EDIT-N) " differences, " WITH NO ADVANCING
+    MOVE SKIPPED TO EDIT-N
+    DISPLAY FUNCTION TRIM(EDIT-N) " not replayed (callback routines and some f32 routines)"
+    IF ROWS NOT = EXPECTED-ROWS
+        DISPLAY "replay: the case count differs from END"
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    IF FAILURES NOT = 0
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    IF RETURN-CODE NOT = 0 AND RETURN-CODE NOT = 1
+        MOVE 1 TO RETURN-CODE
+    END-IF
     STOP RUN.
+
+ONE-LINE.
+    IF LINE-REC(1:4) = "END "
+        MOVE FUNCTION NUMVAL(LINE-REC(5:20)) TO EXPECTED-ROWS
+        EXIT PARAGRAPH
+    END-IF
+    MOVE SPACES TO F-R F-KIND F-ROUTINE F-CASE F-FN F-ARGS F-STATUS F-WANT F-FIELD
+    UNSTRING LINE-REC DELIMITED BY TAB INTO
+        F-R F-KIND F-ROUTINE F-CASE F-FN
+        F-ARGS COUNT IN C-ARGS F-STATUS F-WANT COUNT IN C-WANT F-FIELD
+    END-UNSTRING
+    ADD 1 TO ROWS
+    IF F-FIELD = "-"
+        MOVE SPACES TO F-FIELD
+    END-IF
+    MOVE FUNCTION NUMVAL(F-STATUS) TO WANT-STATUS
+    PERFORM DECODE-ARGS
+    PERFORM DECODE-WANT
+    MOVE "Y" TO RAN
+    MOVE SPACES TO SYM
+    IF F-KIND = "f32"
+        PERFORM RUN-F32
+    ELSE
+        PERFORM RUN-F64
+    END-IF
+    IF RAN = "N"
+        ADD 1 TO SKIPPED
+        EXIT PARAGRAPH
+    END-IF
+    PERFORM COMPARE-RESULT.
+
+*> The columns of the replay file are: R, kind, routine, case, test function, arguments, status, results, field.
+*> The first UNSTRING target takes the letter R and the second the kind (f64 or f32).
+
+HEX-VALUE.
+    COMPUTE NIB = FUNCTION ORD(HCH) - 1
+    IF NIB <= 57
+        SUBTRACT 48 FROM NIB
+    ELSE
+        SUBTRACT 87 FROM NIB
+    END-IF.
+
+DECODE-ARGS.
+    MOVE 0 TO NA
+    IF C-ARGS >= 16
+        COMPUTE NA = (C-ARGS + 1) / 17
+    END-IF
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > NA
+        PERFORM VARYING J FROM 0 BY 1 UNTIL J > 7
+            COMPUTE POS = 17 * (I - 1) + 2 * J + 1
+            MOVE F-ARGS(POS:1) TO HCH
+            PERFORM HEX-VALUE
+            MOVE NIB TO HI
+            MOVE F-ARGS(POS + 1:1) TO HCH
+            PERFORM HEX-VALUE
+            COMPUTE BYTEV = HI * 16 + NIB
+            MOVE FUNCTION CHAR(BYTEV + 1) TO ARG-X(I)(8 - J:1)
+        END-PERFORM
+    END-PERFORM.
+
+DECODE-WANT.
+    MOVE 0 TO NW
+    IF C-WANT >= 16
+        COMPUTE NW = (C-WANT + 1) / 17
+    END-IF
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > NW
+        PERFORM VARYING J FROM 0 BY 1 UNTIL J > 7
+            COMPUTE POS = 17 * (I - 1) + 2 * J + 1
+            MOVE F-WANT(POS:1) TO HCH
+            PERFORM HEX-VALUE
+            MOVE NIB TO HI
+            MOVE F-WANT(POS + 1:1) TO HCH
+            PERFORM HEX-VALUE
+            COMPUTE BYTEV = HI * 16 + NIB
+            MOVE FUNCTION CHAR(BYTEV + 1) TO WANT-X(I)(8 - J:1)
+        END-PERFORM
+    END-PERFORM.
+
+COMPARE-RESULT.
+    COMPUTE KIND = FUNCTION MOD(RC, 256)
+    MOVE "Y" TO SAME-FLAG
+    MOVE RM-DETAIL-FIELD TO GOT-FIELD
+    INSPECT GOT-FIELD REPLACING ALL LOW-VALUE BY SPACE
+    IF KIND NOT = WANT-STATUS
+        MOVE "N" TO SAME-FLAG
+    ELSE
+        IF WANT-STATUS NOT = 0
+            IF GOT-FIELD NOT = F-FIELD
+                MOVE "N" TO SAME-FLAG
+            END-IF
+        ELSE
+            IF OUT-N NOT = NW
+                MOVE "N" TO SAME-FLAG
+            ELSE
+                PERFORM VARYING I FROM 1 BY 1 UNTIL I > NW
+                    IF F-KIND = "f32"
+                        MOVE WANT-D(I) TO WANT-F(I)
+                        IF OUT-FX(I) NOT = WANT-FX(I)
+                            MOVE "N" TO SAME-FLAG
+                        END-IF
+                    ELSE
+                        IF OUT-X(I) NOT = WANT-X(I)
+                            MOVE "N" TO SAME-FLAG
+                        END-IF
+                    END-IF
+                END-PERFORM
+            END-IF
+        END-IF
+    END-IF
+    IF SAME-FLAG = "N"
+        ADD 1 TO FAILURES
+        IF FAILURES <= 10
+            DISPLAY F-KIND " " FUNCTION TRIM(F-ROUTINE) " " FUNCTION TRIM(F-CASE)
+                ": status " KIND " want " WANT-STATUS " field " GOT-FIELD
+        END-IF
+    END-IF.
+
+RUN-F64.
+    STRING "rm_cheb_" FUNCTION TRIM(F-ROUTINE) DELIMITED BY SIZE INTO SYM
+    EVALUATE FUNCTION TRIM(F-ROUTINE)
+    WHEN "chebyshev_points_first" WHEN "chebyshev_points_second"
+    WHEN "barycentric_weights_first" WHEN "barycentric_weights_second"
+    WHEN "clenshaw_curtis_weights" WHEN "fejer_weights"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_to_coeffs" WHEN "coeffs_to_values"
+    WHEN "values_first_to_coeffs" WHEN "coeffs_to_values_first"
+    WHEN "series_from_monomial"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "series_multiply_x"
+        MOVE NA TO LA
+        COMPUTE LO = NA + 1
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series" WHEN "barycentric_eval" WHEN "barycentric_eval_first"
+    WHEN "barycentric_derivative" WHEN "barycentric_derivative_first"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(2)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(1) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series_on" WHEN "derivative_at"
+        COMPUTE LA = NA - 3
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(4)
+        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(3) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "derivative"
+        COMPUTE LA = NA - 2
+        MOVE LA TO LO
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(3)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "integral"
+        COMPUTE LA = NA - 2
+        COMPUTE LO = NA - 1
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(3)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "definite_integral"
+        COMPUTE LA = NA - 2
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(3)
+        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA
+            BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "derivative_n"
+        COMPUTE LA = NA - 3
+        MOVE LA TO LO
+        MOVE LO TO OUT-N
+        COMPUTE MM ROUNDED = ARG-D(3)
+        SET P1 TO ADDRESS OF ARG-D(4)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA BY VALUE MM
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "integral_between"
+        COMPUTE LA = NA - 4
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(5)
+        CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-D(3) BY VALUE ARG-D(4) BY REFERENCE OUT-D(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "series_add"
+        COMPUTE NN ROUNDED = ARG-D(1)
+        MOVE NN TO LA
+        COMPUTE LB = NA - 1 - NN
+        COMPUTE LO = FUNCTION MAX(LA, LB)
+        MOVE LO TO OUT-N
+        COMPUTE POS = NN + 2
+        SET P1 TO ADDRESS OF ARG-D(2)
+        SET P2 TO ADDRESS OF ARG-D(POS)
+        SET P3 TO ADDRESS OF OUT-D(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LB
+            BY VALUE P3 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "series_multiply" WHEN "series_quotient" WHEN "series_compose"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        COMPUTE NN ROUNDED = ARG-D(2)
+        MOVE LO TO OUT-N
+        COMPUTE LW = 2 * LO
+        IF LO > 20000 OR LW > 70000 OR LO < 0
+            MOVE 0 TO RC
+            MOVE "N" TO RAN
+            EXIT PARAGRAPH
+        END-IF
+        MOVE NN TO LA
+        COMPUTE LB = NA - 2 - NN
+        COMPUTE POS = NN + 3
+        IF F-ROUTINE = "series_multiply"
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF ARG-D(POS)
+            SET P3 TO ADDRESS OF OUT-D(1)
+            CALL SYM USING BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LB
+                BY VALUE P3 BY VALUE LO
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        ELSE
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF ARG-D(POS)
+            SET P3 TO ADDRESS OF OUT-D(1)
+            SET P4 TO ADDRESS OF WORK-D(1)
+            CALL SYM USING BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LB
+                BY VALUE P3 BY VALUE LO
+                BY VALUE P4 BY VALUE LW
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        END-IF
+    WHEN "series_to_monomial"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        COMPUTE LW = 2 * NA
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        SET P3 TO ADDRESS OF WORK-D(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "hessenberg_eigenvalues"
+        COMPUTE NN ROUNDED = ARG-D(1)
+        COMPUTE LA = NA - 1
+        PERFORM VARYING I FROM 1 BY 1 UNTIL I > LA
+            COMPUTE POS = I + 1
+            MOVE ARG-X(POS) TO H-X(I)
+        END-PERFORM
+        IF NN < 0 OR NN > 2000
+            MOVE "N" TO RAN
+            EXIT PARAGRAPH
+        END-IF
+        COMPUTE OUT-N = 2 * NN
+        COMPUTE POS = NN + 1
+        *> DUMMY fills the sixth integer register: the C ABI puts the whole im slice on the stack.
+        SET P1 TO ADDRESS OF H-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        SET P3 TO ADDRESS OF OUT-D(POS)
+        CALL SYM USING BY VALUE P1 BY VALUE LA BY VALUE NN
+            BY VALUE P2 BY VALUE NN BY VALUE DUMMY
+            BY VALUE P3 BY VALUE NN
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "roots" WHEN "series_extrema"
+        COMPUTE LA = NA - 2
+        COMPUTE DD = FUNCTION MIN(FUNCTION MAX(LA - 1, 0), 256)
+        IF F-ROUTINE = "roots"
+            COMPUTE LO = FUNCTION MAX(DD, 1)
+            COMPUTE LW = FUNCTION MAX(DD * DD + 2 * DD, 1)
+            MOVE 0 TO CNT
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF OUT-D(1)
+            SET P3 TO ADDRESS OF WORK-D(1)
+            CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+                BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LO
+                BY VALUE P3 BY VALUE LW
+                BY REFERENCE CNT
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+            MOVE CNT TO OUT-N
+        ELSE
+            MOVE 4 TO LO
+            MOVE 4 TO OUT-N
+            COMPUTE LW = FUNCTION MAX(LA + DD * DD + 2 * DD, 1)
+            SET P1 TO ADDRESS OF ARG-D(3)
+            SET P2 TO ADDRESS OF OUT-D(1)
+            SET P3 TO ADDRESS OF WORK-D(1)
+            CALL SYM USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+                BY VALUE P1 BY VALUE LA
+                BY VALUE P2 BY VALUE LO
+                BY VALUE P3 BY VALUE LW
+                BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        END-IF
+    WHEN OTHER
+        MOVE "N" TO RAN
+    END-EVALUATE.
+
+RUN-F32.
+    STRING "rm_cheb_" FUNCTION TRIM(F-ROUTINE) "_f32" DELIMITED BY SIZE INTO SYM
+    PERFORM VARYING I FROM 1 BY 1 UNTIL I > NA
+        MOVE ARG-D(I) TO ARG-F(I)
+    END-PERFORM
+    EVALUATE FUNCTION TRIM(F-ROUTINE)
+    WHEN "chebyshev_points_first" WHEN "chebyshev_points_second"
+    WHEN "barycentric_weights_first" WHEN "barycentric_weights_second"
+    WHEN "clenshaw_curtis_weights" WHEN "fejer_weights"
+        COMPUTE LO ROUNDED = ARG-D(1)
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF OUT-F(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_to_coeffs" WHEN "coeffs_to_values"
+    WHEN "values_first_to_coeffs" WHEN "coeffs_to_values_first"
+    WHEN "series_from_monomial"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "series_multiply_x"
+        MOVE NA TO LA
+        COMPUTE LO = NA + 1
+        MOVE LO TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series" WHEN "barycentric_eval" WHEN "barycentric_eval_first"
+    WHEN "barycentric_derivative" WHEN "barycentric_derivative_first"
+        COMPUTE LA = NA - 1
+        MOVE 1 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-F(2)
+        CALL SYM USING BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(1) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series_on" WHEN "derivative_at"
+        COMPUTE LA = NA - 3
+        MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-IV32-A
+        MOVE ARG-F(2) TO RM-IV32-B
+        SET P1 TO ADDRESS OF ARG-F(4)
+        CALL SYM USING BY VALUE RM-IV32-PACKED
+            BY VALUE P1 BY VALUE LA
+            BY VALUE ARG-F(3) BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "derivative"
+        COMPUTE LA = NA - 2
+        MOVE LA TO LO
+        MOVE LO TO OUT-N
+        MOVE ARG-F(1) TO RM-IV32-A
+        MOVE ARG-F(2) TO RM-IV32-B
+        SET P1 TO ADDRESS OF ARG-F(3)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL SYM USING BY VALUE RM-IV32-PACKED
+            BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "integral"
+        COMPUTE LA = NA - 2
+        COMPUTE LO = NA - 1
+        MOVE LO TO OUT-N
+        MOVE ARG-F(1) TO RM-IV32-A
+        MOVE ARG-F(2) TO RM-IV32-B
+        SET P1 TO ADDRESS OF ARG-F(3)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        CALL SYM USING BY VALUE RM-IV32-PACKED
+            BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "definite_integral"
+        COMPUTE LA = NA - 2
+        MOVE 1 TO OUT-N
+        MOVE ARG-F(1) TO RM-IV32-A
+        MOVE ARG-F(2) TO RM-IV32-B
+        SET P1 TO ADDRESS OF ARG-F(3)
+        CALL SYM USING BY VALUE RM-IV32-PACKED
+            BY VALUE P1 BY VALUE LA
+            BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN OTHER
+        MOVE "N" TO RAN
+    END-EVALUATE.
+
 END PROGRAM replay.

@@ -9,3 +9,4 @@ All 5 Rust exceptions are needed (267 findings without them, via examples/valida
 - 2026-12-17T15:31:40Z launcher: no commit for 61 s; 558 s elapsed. Files changed so far: docs/worker-notes/demand-014439beabcf41e69a93c72bc01e9ea3.md, tests/common/mod.rs, tests/common/planned.rs, tests/common/seed.rs, tools/lint/check_lints.py.
 Gate hit the 9 min foreground limit (no failure); rerunning in background.
 - 2026-12-17T15:33:48Z launcher: no commit for 61 s; 686 s elapsed. Files changed so far: docs/worker-notes/demand-014439beabcf41e69a93c72bc01e9ea3.md, tests/common/mod.rs, tests/common/planned.rs, tests/common/seed.rs, tools/lint/check_lints.py.
+- 2026-12-17T15:34:52Z launcher: no commit for 61 s; 751 s elapsed. Files changed so far: docs/worker-notes/demand-014439beabcf41e69a93c72bc01e9ea3.md, tests/common/mod.rs, tests/common/planned.rs, tests/common/seed.rs, tools/lint/check_lints.py.

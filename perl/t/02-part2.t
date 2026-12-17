@@ -11,6 +11,7 @@ use FindBin qw($Bin);
 # Expected bits below come from one direct run of the Rust core in both precisions.
 use JSON::PP qw(decode_json);
 my @cases = map { @{ decode_json($_) } } <DATA>;
+
 # Skip when the C library is missing; 01-smoke.t checks the library-not-found error.
 my $have_lib = eval { Math::RiceMath::Cheb::FFI::find_library() };
 plan( skip_all =>

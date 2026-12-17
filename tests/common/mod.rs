@@ -17,7 +17,7 @@
     not(test),
     expect(
         clippy::panic,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "examples/validation_report.rs compiles this outside tests; a panic is how the fixture reader fails"
     )
 )]
 pub(crate) mod planned;

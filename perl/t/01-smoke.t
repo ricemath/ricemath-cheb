@@ -24,6 +24,16 @@ is( [ Math::RiceMath::Cheb::FFI::library_names('linux') ],
     like( "$error", qr/RICEMATH_CHEB_LIB/x,               'The message names the variable' );
     like( "$error", qr{ricemath/ricemath-cheb/releases}x, 'The message names the releases page' );
 }
+{
+    local $ENV{RICEMATH_CHEB_LIB} = '/missing/ricemath-cheb';
+    my $error = dies { Math::RiceMath::Cheb::FFI::instance() };
+    isa_ok( $error, ['Math::RiceMath::Cheb::Error::LibraryNotFound'] );
+    like(
+        "$error",
+        qr/RICEMATH_CHEB_LIB=.*releases/x,
+        'missing library names the variable and releases'
+    );
+}
 my $found = eval { Math::RiceMath::Cheb::FFI::find_library() };
 if ($found) {
     my @points = (0) x 3;
@@ -33,7 +43,9 @@ if ($found) {
     is( $value, 1, 'Given a constant series, when evaluated, then the value is 1' );
 }
 else {
-    diag 'No native library found: live FFI calls skipped';
+    diag 'Live FFI calls skipped: ricemath-cheb-capi C library not found: '
+        . 'set RICEMATH_CHEB_LIB to its full path; '
+        . 'get it from https://github.com/ricemath/ricemath-cheb/releases';
 }
 done_testing;
 1;

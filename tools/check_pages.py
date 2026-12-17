@@ -11,7 +11,7 @@ LANGS = [("Rust", "README.md"), ("Go", "go/README.md"), ("Python", "python/READM
          ("JavaScript and TypeScript", "wasm/js/README.md"), ("C", "docs/c-api.md"),
          ("R", "r/README.md"), ("Perl", "docs/perl.md"), ("Java (under construction)", "java"),
          ("Ada", "docs/ada.md"), ("Kotlin (under construction)", "kotlin"),
-         ("Fortran (under construction)", "fortran"), ("MATLAB and Octave", "docs/matlab.md"),
+         ("Fortran", "fortran/README.md"), ("MATLAB and Octave", "docs/matlab.md"),
          ("C# and .NET (under construction)", "csharp"), ("Excel", "docs/excel.md"),
          ("PHP (under construction)", "php"), ("Swift (under construction)", "swift"),
          ("Visual Basic (under construction)", "vb")]
@@ -27,7 +27,7 @@ MARK = "<!-- user-page -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
           "route X", "not yet published", "names no overlap"]
 PARTS = ["**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md"]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md"]
 SPECIAL = ("functions.md", "under-construction.md")
 
 

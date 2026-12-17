@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 const tools =
-  "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier gfortran fpm".split(
+  "c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier gfortran fpm".split(
     " ",
   );
 const targets = [
@@ -220,6 +220,7 @@ exit 73`,
     wine: /apt-get install .*\bwine\b/,
     "clang-tidy": /apt-get install .*\bclang-tidy\b/,
     cppcheck: /apt-get install .*\bcppcheck\b/,
+    cobc: /apt-get install .*\bgnucobol3\b/,
     mkoctfile: /apt-get install .*\boctave-dev\b/,
     "x86_64-w64-mingw32-gcc": /apt-get install .*\bgcc-mingw-w64-x86-64\b/,
   };

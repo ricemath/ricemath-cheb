@@ -21,7 +21,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
+for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -315,6 +315,9 @@ rm -rf "$go_alone"
 
 step "Fortran: build and tests with warnings as errors, fixture replay, example output (fortran/)"
 bash fortran/tools/check.sh
+
+step "COBOL: build and tests with GnuCOBOL, fixture replay, error cases, example output (cobol/)"
+bash cobol/tools/check.sh
 
 # Ada (ada/): each step prints one SKIPPED line when its tool is missing.
 ADA_OBJ=$PWD/target/ada

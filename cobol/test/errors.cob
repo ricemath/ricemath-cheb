@@ -1,0 +1,149 @@
+*> SPDX-License-Identifier: MIT OR Apache-2.0
+*> Given input that the C library rejects, when a function is called, then the caller gets a status
+*> and the process does not stop. The program ends with the line "errors: ok".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. errors.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY "RMCHEB-STATUS.cpy".
+COPY "RMCHEB-DETAIL.cpy".
+COPY "RMCHEB-TYPES.cpy".
+01 COEFFS-TABLE.
+    05 COEFFS             USAGE COMP-2 OCCURS 8.
+01 BIG-TABLE.
+    05 BIG                USAGE COMP-2 OCCURS 5000.
+01 OUT-V                  USAGE COMP-2.
+01 NAN-BYTES              PIC X(8) VALUE X"000000000000F87F".
+01 NAN-V REDEFINES NAN-BYTES USAGE COMP-2.
+01 P1                     USAGE POINTER.
+01 PNULL                  USAGE POINTER VALUE NULL.
+01 L3                     USAGE BINARY-DOUBLE SIGNED VALUE 3.
+01 L0                     USAGE BINARY-DOUBLE SIGNED VALUE 0.
+01 L5000                  USAGE BINARY-DOUBLE SIGNED VALUE 5000.
+01 L2                     USAGE BINARY-DOUBLE SIGNED VALUE 2.
+01 X-HALF                 USAGE COMP-2 VALUE 0.5.
+01 RC                     USAGE BINARY-LONG SIGNED.
+01 KIND                   USAGE BINARY-LONG SIGNED.
+01 POSITION-OF            USAGE BINARY-LONG SIGNED.
+01 CODE-IN                USAGE BINARY-LONG SIGNED.
+01 WANT-KIND              USAGE BINARY-LONG SIGNED.
+01 WANT-POS               USAGE BINARY-LONG SIGNED.
+01 WHAT                   PIC X(40).
+01 FAILURES               PIC 9(4) VALUE 0.
+01 TEXT-BUF               PIC X(64).
+01 TEXT-PTR               USAGE POINTER.
+LINKAGE SECTION.
+01 C-TEXT                 PIC X(64).
+
+PROCEDURE DIVISION.
+MAIN.
+    MOVE 1.0 TO COEFFS(1)
+    MOVE 2.0 TO COEFFS(2)
+    MOVE 3.0 TO COEFFS(3)
+
+    MOVE "null pointer with length 3" TO WHAT
+    SET P1 TO NULL
+    CALL "rm_cheb_eval_series" USING BY VALUE P1 BY VALUE L3 BY VALUE X-HALF
+        BY REFERENCE OUT-V BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    MOVE RM-CHEB-NULL-POINTER TO WANT-KIND
+    MOVE 0 TO WANT-POS
+    PERFORM CHECK-STATUS
+    IF RM-DETAIL-FIELD(1:6) NOT = "coeffs"
+        DISPLAY "errors: field is not coeffs: " RM-DETAIL-FIELD
+        ADD 1 TO FAILURES
+    END-IF
+
+    MOVE "empty series" TO WHAT
+    SET P1 TO ADDRESS OF COEFFS(1)
+    CALL "rm_cheb_eval_series" USING BY VALUE P1 BY VALUE L0 BY VALUE X-HALF
+        BY REFERENCE OUT-V BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    MOVE RM-CHEB-EMPTY-SLICE TO WANT-KIND
+    MOVE 0 TO WANT-POS
+    PERFORM CHECK-STATUS
+
+    MOVE "x is not a number" TO WHAT
+    CALL "rm_cheb_eval_series" USING BY VALUE P1 BY VALUE L3 BY VALUE NAN-V
+        BY REFERENCE OUT-V BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    MOVE RM-CHEB-INVALID-INPUT TO WANT-KIND
+    MOVE 1 TO WANT-POS
+    PERFORM CHECK-STATUS
+
+    MOVE "5000 points are too many" TO WHAT
+    SET P1 TO ADDRESS OF BIG(1)
+    CALL "rm_cheb_chebyshev_points_first" USING BY VALUE P1 BY VALUE L5000
+        BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    MOVE RM-CHEB-TOO-LARGE TO WANT-KIND
+    MOVE 0 TO WANT-POS
+    PERFORM CHECK-STATUS
+
+    MOVE "no detail struct, bad input" TO WHAT
+    CALL "rm_cheb_chebyshev_points_second" USING BY VALUE P1 BY VALUE L0
+        BY VALUE PNULL RETURNING RC
+    COMPUTE KIND = FUNCTION MOD(RC, 256)
+    IF KIND = 0
+        DISPLAY "errors: " FUNCTION TRIM(WHAT) ": status 0"
+        ADD 1 TO FAILURES
+    END-IF
+
+    MOVE "a good call returns 0" TO WHAT
+    SET P1 TO ADDRESS OF COEFFS(1)
+    CALL "rm_cheb_eval_series" USING BY VALUE P1 BY VALUE L3 BY VALUE X-HALF
+        BY REFERENCE OUT-V BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    MOVE 0 TO WANT-KIND
+    MOVE -1 TO WANT-POS
+    PERFORM CHECK-STATUS
+    IF OUT-V NOT = 0.5
+        DISPLAY "errors: eval_series gave a wrong value"
+        ADD 1 TO FAILURES
+    END-IF
+
+    MOVE "error_kind decodes a code" TO WHAT
+    MOVE 513 TO CODE-IN
+    CALL "rm_cheb_error_kind" USING BY VALUE CODE-IN RETURNING KIND
+    IF KIND NOT = 1
+        DISPLAY "errors: error_kind(513) is not 1"
+        ADD 1 TO FAILURES
+    END-IF
+
+    MOVE "error_kind_name gives text" TO WHAT
+    CALL "rm_cheb_error_kind_name" USING BY VALUE CODE-IN RETURNING TEXT-PTR
+    PERFORM SHOW-TEXT
+    IF TEXT-BUF(1:13) NOT = "invalid_input"
+        DISPLAY "errors: error_kind_name(513) is " TEXT-BUF
+        ADD 1 TO FAILURES
+    END-IF
+
+    CALL "rm_cheb_version" RETURNING TEXT-PTR
+    PERFORM SHOW-TEXT
+    IF TEXT-BUF = SPACES
+        DISPLAY "errors: the version text is empty"
+        ADD 1 TO FAILURES
+    END-IF
+
+    IF FAILURES = 0
+        DISPLAY "errors: ok"
+    ELSE
+        DISPLAY "errors: " FAILURES " failures"
+        MOVE 1 TO RETURN-CODE
+    END-IF
+    STOP RUN.
+
+CHECK-STATUS.
+    COMPUTE KIND = FUNCTION MOD(RC, 256)
+    COMPUTE POSITION-OF = RC / 256 - 1
+    IF KIND NOT = WANT-KIND
+        DISPLAY "errors: " FUNCTION TRIM(WHAT) ": kind " KIND " want " WANT-KIND
+        ADD 1 TO FAILURES
+    END-IF
+    IF WANT-KIND NOT = 0 AND POSITION-OF NOT = WANT-POS
+        DISPLAY "errors: " FUNCTION TRIM(WHAT) ": position " POSITION-OF " want " WANT-POS
+        ADD 1 TO FAILURES
+    END-IF.
+
+SHOW-TEXT.
+    SET ADDRESS OF C-TEXT TO TEXT-PTR
+    MOVE C-TEXT TO TEXT-BUF
+    INSPECT TEXT-BUF REPLACING ALL LOW-VALUE BY SPACE
+    UNSTRING C-TEXT DELIMITED BY LOW-VALUE INTO TEXT-BUF.
+
+END PROGRAM errors.

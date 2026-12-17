@@ -313,6 +313,9 @@ git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
   && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
 rm -rf "$go_alone"
 
+step "Fortran: build and tests with warnings as errors, fixture replay, example output (fortran/)"
+bash fortran/tools/check.sh
+
 # Ada (ada/): each step prints one SKIPPED line when its tool is missing.
 ADA_OBJ=$PWD/target/ada
 step "R: install the package from a copy of r/ and run the testthat tests"
@@ -323,9 +326,6 @@ cp -r r "$r_work/r"
 RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include" \
   R CMD INSTALL --no-docs --library="$r_work/lib" "$r_work/r"
 (cd r/tests/testthat && R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathcheb); res <- as.data.frame(test_dir(".", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(res$failed) == 0, sum(res$error) == 0)')
-
-step "Fortran: build and tests with warnings as errors, fixture replay, example output (fortran/)"
-bash fortran/tools/check.sh
 
 step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then

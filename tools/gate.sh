@@ -4,7 +4,7 @@
 # "GATE GREEN".
 set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
-export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
@@ -21,7 +21,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
+for tool in c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -315,6 +315,15 @@ rm -rf "$go_alone"
 
 # Ada (ada/): each step prints one SKIPPED line when its tool is missing.
 ADA_OBJ=$PWD/target/ada
+step "R: install the package from a copy of r/ and run the testthat tests"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is not installed"
+r_work=$(mktemp -d)
+mkdir -p "$r_work/lib"
+cp -r r "$r_work/r"
+RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include" \
+  R CMD INSTALL --no-docs --library="$r_work/lib" "$r_work/r"
+(cd r/tests/testthat && R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathcheb); res <- as.data.frame(test_dir(".", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(res$failed) == 0, sum(res$error) == 0)')
+
 step "Ada: build with warnings as errors (ada/)"
 if command -v gprbuild >/dev/null 2>&1; then
   gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ

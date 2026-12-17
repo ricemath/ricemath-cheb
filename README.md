@@ -1,12 +1,13 @@
 # ricemath-cheb
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-cheb/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-cheb/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-cheb/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-cheb/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-cheb/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-cheb/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-cheb/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-cheb/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-cheb/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-cheb/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-cheb/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-cheb/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-cheb/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-cheb/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/under-construction.md#vb)
 
 Many real problems need a smooth curve, for example the path of a heated metal bar or the load on a beam. A computer cannot store a whole curve. This library stores a curve as a short list of numbers. We call that list a Chebyshev series. From the list, you can read the curve at any point, find where it crosses zero, and find its slope and its area. Engineers and scientists use it when they know a function at some points and want fast, accurate answers between those points. Example: you measure the temperature of a bar at 9 places. The library turns the 9 readings into a series. Then it tells you the temperature at any place on the bar, and the place where it reaches 50 degrees.
 
 The crate has these features:
 
 - It works with Chebyshev points, coefficients, series evaluation, barycentric interpolation, adaptive approximation, derivatives, integrals, series sum and product, and real roots.
+- An Ada 2022 port is in `ada/`. Install it with `alr with ricemath_cheb`. See the [Ada page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/ada.md).
 - It is `no_std` (turn off the default `std` feature).
 - It allocates nothing.
 - It has no `unsafe` code.
@@ -49,14 +50,18 @@ use ricemath_cheb::{Interval, eval_series_on, from_fn_adaptive};
 This program gets a result. It approximates a function, reads it at one point and finds its area:
 
 ```rust
-use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
+use ricemath_cheb::{
+    Interval, definite_integral, eval_series_on, from_fn_adaptive,
+};
 
 fn main() -> Result<(), Box<dyn core::error::Error>> {
-    // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
+    // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it
+    // and integrate it.
     let iv = Interval::new(0.0_f64, 2.0)?;
     let mut coeffs = [0.0_f64; 33];
     let mut work = [0.0_f64; 33];
-    let len = from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work)?;
+    let len =
+        from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work)?;
     let series = coeffs.get(..len).ok_or("length")?;
     let y = eval_series_on(iv, series, 1.5)?;
     let area = definite_integral(iv, series)?;
@@ -82,10 +87,13 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     let iv = Interval::unit();
     let mut coeffs = [0.0_f64; 33];
     let mut work = [0.0_f64; 33];
-    // A tolerance of 2.0 is not allowed: it must be above 0 and below 1.
+    // A tolerance of 2.0 is not allowed: it must be above 0 and
+    // below 1.
     match from_fn_adaptive(|t| t, iv, 2.0, &mut coeffs, &mut work) {
         Ok(len) => println!("{len} coefficients"),
-        Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+        Err(Error::InvalidInput { name, reason }) => {
+            println!("bad input {name}: {reason}");
+        }
         Err(other) => return Err(other.into()),
     }
     Ok(())
@@ -105,29 +113,27 @@ Every function is generic over `f32` and `f64`. In the sections below, `T` stand
 `n` and `N` are slice lengths. "Unit interval" means the interval `[-1, 1]`. The limits are `MAX_LEN = 4097` and `MAX_ORDER = 256`.
 Each function name in this table links to its section.
 
-| Function | Returns (units) | Main inputs (units) | Note |
-|---|---|---|---|
-| [`chebyshev_points_first`](#chebyshev_points_first) | writes n points x_j in [-1, 1] (unit coordinate) | `out` slice, length n | Points of the first kind (Chebyshev-Gauss). |
-| [`chebyshev_points_second`](#chebyshev_points_second) | writes n points x_j in [-1, 1] (unit coordinate) | `out` slice, length n | Points of the second kind (Chebyshev-Lobatto, extrema). |
-| [`values_to_coeffs`](#values_to_coeffs) | writes n coefficients (same unit as the values) | `values` at second-kind points, `coeffs` | Direct O(n^2) transform. |
-| [`coeffs_to_values`](#coeffs_to_values) | writes n values (same unit as the coefficients) | `coeffs`, `values` | Values at second-kind points. |
-| [`values_first_to_coeffs`](#values_first_to_coeffs) | writes n coefficients (unit of the values) | `values` at first-kind points, `coeffs` | First-kind version of `values_to_coeffs`. |
-| [`coeffs_to_values_first`](#coeffs_to_values_first) | writes n values (unit of the coefficients) | `coeffs`, `values` | Values at first-kind points. |
-| [`eval_series`](#eval_series) | value p(x) (unit of the coefficients) | `coeffs`, `x` (unit coordinate) | Clenshaw evaluation on [-1, 1]. |
-| [`eval_series_on`](#eval_series_on) | value p(t) (unit of the coefficients) | `interval`, `coeffs`, `t` (interval coordinate) | Clenshaw evaluation on `[a, b]`. |
-| [`barycentric_weights_second`](#barycentric_weights_second) | writes n weights (no unit) | `out`, length n | Weights for second-kind points. |
-| [`barycentric_weights_first`](#barycentric_weights_first) | writes n weights (no unit) | `out`, length n | Weights for first-kind points. |
-| [`barycentric_eval`](#barycentric_eval) | interpolated value (unit of the values) | `values` at second-kind points, `x` (unit coordinate) | Barycentric Lagrange interpolation (Berrut and Trefethen 2004). |
-| [`barycentric_eval_first`](#barycentric_eval_first) | interpolated value (unit of the values) | `values` at first-kind points, `x` (unit coordinate) | First-kind version of `barycentric_eval`. |
-| [`from_fn`](#from_fn) | writes n coefficients (unit of f) | `f` (value), `interval` (coordinate unit), `coeffs`, `work` (length >= n) | Fixed-length construction from a function. |
-| [`from_fn_adaptive`](#from_fn_adaptive) | length L of the series (count) and coefficients (unit of f) | `f` (value), `interval` (coordinate unit), `tol` (0 < tol < 1), `coeffs` (>= 33), `work` | Sizes 17, 33, 65, ... until two sizes in a row are resolved to `tol`. May return `NoConvergence`. |
-| [`derivative`](#derivative) | writes N coefficients (unit of p per unit of t) | `interval`, `coeffs`, `out` (length N) | Derivative series on `[a, b]`. |
-| [`integral`](#integral) | writes N + 1 coefficients (unit of p times unit of t) | `interval`, `coeffs`, `out` (length N + 1) | Antiderivative series, zero at the left end. |
-| [`definite_integral`](#definite_integral) | one value (unit of p times unit of t) | `interval`, `coeffs` | Integral of p over `[a, b]`. |
-| [`series_add`](#series_add) | writes max(len a, len b) coefficients (unit of a and b) | `a`, `b` (same unit), `out` | Sum of two series. |
-| [`series_multiply`](#series_multiply) | writes product coefficients (unit of a times unit of b) | `a`, `b` (coefficient units), `out` | Product of two series, cut at the length of `out`. |
-| [`roots`](#roots) | count of real roots found; roots in interval coordinates | `interval`, `coeffs`, `out` (>= degree), `work` (>= d*d + 2*d) | Real roots in the interval by the colleague matrix. No promise for a double root. |
-| [`hessenberg_eigenvalues`](#hessenberg_eigenvalues) | writes n real and n imaginary parts (unit of h) | `h` (n*n entries, matrix unit, destroyed), `n`, `re`, `im` | Eigenvalues of an upper Hessenberg matrix (Francis QR). |
+- [`chebyshev_points_first`](#chebyshev_points_first): returns writes n points x_j in [-1, 1] (unit coordinate); inputs `out` slice, length n. Points of the first kind (Chebyshev-Gauss).
+- [`chebyshev_points_second`](#chebyshev_points_second): returns writes n points x_j in [-1, 1] (unit coordinate); inputs `out` slice, length n. Points of the second kind (Chebyshev-Lobatto, extrema).
+- [`values_to_coeffs`](#values_to_coeffs): returns writes n coefficients (same unit as the values); inputs `values` at second-kind points, `coeffs`. Direct O(n^2) transform.
+- [`coeffs_to_values`](#coeffs_to_values): returns writes n values (same unit as the coefficients); inputs `coeffs`, `values`. Values at second-kind points.
+- [`values_first_to_coeffs`](#values_first_to_coeffs): returns writes n coefficients (unit of the values); inputs `values` at first-kind points, `coeffs`. First-kind version of `values_to_coeffs`.
+- [`coeffs_to_values_first`](#coeffs_to_values_first): returns writes n values (unit of the coefficients); inputs `coeffs`, `values`. Values at first-kind points.
+- [`eval_series`](#eval_series): returns value p(x) (unit of the coefficients); inputs `coeffs`, `x` (unit coordinate). Clenshaw evaluation on [-1, 1].
+- [`eval_series_on`](#eval_series_on): returns value p(t) (unit of the coefficients); inputs `interval`, `coeffs`, `t` (interval coordinate). Clenshaw evaluation on `[a, b]`.
+- [`barycentric_weights_second`](#barycentric_weights_second): returns writes n weights (no unit); inputs `out`, length n. Weights for second-kind points.
+- [`barycentric_weights_first`](#barycentric_weights_first): returns writes n weights (no unit); inputs `out`, length n. Weights for first-kind points.
+- [`barycentric_eval`](#barycentric_eval): returns interpolated value (unit of the values); inputs `values` at second-kind points, `x` (unit coordinate). Barycentric Lagrange interpolation (Berrut and Trefethen 2004).
+- [`barycentric_eval_first`](#barycentric_eval_first): returns interpolated value (unit of the values); inputs `values` at first-kind points, `x` (unit coordinate). First-kind version of `barycentric_eval`.
+- [`from_fn`](#from_fn): returns writes n coefficients (unit of f); inputs `f` (value), `interval` (coordinate unit), `coeffs`, `work` (length >= n). Fixed-length construction from a function.
+- [`from_fn_adaptive`](#from_fn_adaptive): returns length L of the series (count) and coefficients (unit of f); inputs `f` (value), `interval` (coordinate unit), `tol` (0 < tol < 1), `coeffs` (>= 33), `work`. Sizes 17, 33, 65, ... until two sizes in a row are resolved to `tol`. May return `NoConvergence`.
+- [`derivative`](#derivative): returns writes N coefficients (unit of p per unit of t); inputs `interval`, `coeffs`, `out` (length N). Derivative series on `[a, b]`.
+- [`integral`](#integral): returns writes N + 1 coefficients (unit of p times unit of t); inputs `interval`, `coeffs`, `out` (length N + 1). Antiderivative series, zero at the left end.
+- [`definite_integral`](#definite_integral): returns one value (unit of p times unit of t); inputs `interval`, `coeffs`. Integral of p over `[a, b]`.
+- [`series_add`](#series_add): returns writes max(len a, len b) coefficients (unit of a and b); inputs `a`, `b` (same unit), `out`. Sum of two series.
+- [`series_multiply`](#series_multiply): returns writes product coefficients (unit of a times unit of b); inputs `a`, `b` (coefficient units), `out`. Product of two series, cut at the length of `out`.
+- [`roots`](#roots): returns count of real roots found; roots in interval coordinates; inputs `interval`, `coeffs`, `out` (>= degree), `work` (>= d*d + 2*d). Real roots in the interval by the colleague matrix. No promise for a double root.
+- [`hessenberg_eigenvalues`](#hessenberg_eigenvalues): returns writes n real and n imaginary parts (unit of h); inputs `h` (n*n entries, matrix unit, destroyed), `n`, `re`, `im`. Eigenvalues of an upper Hessenberg matrix (Francis QR).
 
 Guides with more examples:
 
@@ -147,14 +153,14 @@ Guides with more examples:
 - **Call:**
 
 ```rust
-pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error>
+pub fn chebyshev_points_first<T: Float>(
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `out` | `&mut [T]` | none (unit interval) | Empty slice. The function fills it with the n points. | length 1 to 4097 |
+  - `out` (`&mut [T]`): unit none (unit interval); limits length 1 to 4097. Empty slice. The function fills it with the n points.
 
 - **Result:** Nothing is returned. `out` holds n points x_j in [-1, 1], from -1 to 1, with the two ends not included. The points have no unit.
 
@@ -187,14 +193,14 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error>
+pub fn chebyshev_points_second<T: Float>(
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `out` | `&mut [T]` | none (unit interval) | Empty slice. The function fills it with the n points. | length 1 to 4097 |
+  - `out` (`&mut [T]`): unit none (unit interval); limits length 1 to 4097. Empty slice. The function fills it with the n points.
 
 - **Result:** Nothing is returned. `out` holds n points x_j in [-1, 1], from -1 to 1, with both ends included. The points have no unit.
 
@@ -227,15 +233,16 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
+pub fn values_to_coeffs<T: Float>(
+    values: &[T],
+    coeffs: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `values` | `&[T]` | unit of the function | Readings of the function at the second-kind points. | length 1 to 4097, each finite |
-| `coeffs` | `&mut [T]` | unit of the function | Empty slice. The function fills it. | same length as `values` |
+  - `values` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. Readings of the function at the second-kind points.
+  - `coeffs` (`&mut [T]`): unit unit of the function; limits same length as `values`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `coeffs` holds the n Chebyshev coefficients, in the unit of the values.
 
@@ -272,15 +279,16 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
+pub fn coeffs_to_values<T: Float>(
+    coeffs: &[T],
+    values: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `coeffs` | `&[T]` | unit of the function | The Chebyshev coefficients. | length 1 to 4097, each finite |
-| `values` | `&mut [T]` | unit of the function | Empty slice. The function fills it. | same length as `coeffs` |
+  - `coeffs` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. The Chebyshev coefficients.
+  - `values` (`&mut [T]`): unit unit of the function; limits same length as `coeffs`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `values` holds the readings of the series at the n second-kind points.
 
@@ -316,15 +324,16 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
+pub fn values_first_to_coeffs<T: Float>(
+    values: &[T],
+    coeffs: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `values` | `&[T]` | unit of the function | Readings of the function at the first-kind points. | length 1 to 4097, each finite |
-| `coeffs` | `&mut [T]` | unit of the function | Empty slice. The function fills it. | same length as `values` |
+  - `values` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. Readings of the function at the first-kind points.
+  - `coeffs` (`&mut [T]`): unit unit of the function; limits same length as `values`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `coeffs` holds the n Chebyshev coefficients, in the unit of the values.
 
@@ -363,15 +372,16 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
+pub fn coeffs_to_values_first<T: Float>(
+    coeffs: &[T],
+    values: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `coeffs` | `&[T]` | unit of the function | The Chebyshev coefficients. | length 1 to 4097, each finite |
-| `values` | `&mut [T]` | unit of the function | Empty slice. The function fills it. | same length as `coeffs` |
+  - `coeffs` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. The Chebyshev coefficients.
+  - `values` (`&mut [T]`): unit unit of the function; limits same length as `coeffs`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `values` holds the readings of the series at the n first-kind points.
 
@@ -412,10 +422,8 @@ pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error>
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `coeffs` | `&[T]` | unit of the function | The Chebyshev coefficients. | length 1 to 4097, each finite |
-| `x` | `T` | none (unit interval) | The place to read. | finite |
+  - `coeffs` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. The Chebyshev coefficients.
+  - `x` (`T`): unit none (unit interval); limits finite. The place to read.
 
 - **Result:** The value p(x) of the series, as `T`, in the unit of the coefficients.
 
@@ -450,16 +458,18 @@ p(0.5) = 0.25
 - **Call:**
 
 ```rust
-pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error>
+pub fn eval_series_on<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    t: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `interval` | `Interval<T>` | unit of t | The range `[a, b]` of the series. | made by `Interval::new` or `Interval::unit` |
-| `coeffs` | `&[T]` | unit of the function | The Chebyshev coefficients. | length 1 to 4097, each finite |
-| `t` | `T` | unit of the interval | The place to read. | finite |
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range `[a, b]` of the series.
+  - `coeffs` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. The Chebyshev coefficients.
+  - `t` (`T`): unit unit of the interval; limits finite. The place to read.
 
 - **Result:** The value p(t) of the series, as `T`, in the unit of the coefficients.
 
@@ -507,14 +517,14 @@ p(3) = 2.5
 - **Call:**
 
 ```rust
-pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error>
+pub fn barycentric_weights_second<T: Float>(
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `out` | `&mut [T]` | none | Empty slice. The function fills it with the n weights. | length 1 to 4097 |
+  - `out` (`&mut [T]`): unit none; limits length 1 to 4097. Empty slice. The function fills it with the n weights.
 
 - **Result:** Nothing is returned. `out` holds the n barycentric weights for the second-kind points. The weights have no unit.
 
@@ -547,14 +557,14 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error>
+pub fn barycentric_weights_first<T: Float>(
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `out` | `&mut [T]` | none | Empty slice. The function fills it with the n weights. | length 1 to 4097 |
+  - `out` (`&mut [T]`): unit none; limits length 1 to 4097. Empty slice. The function fills it with the n weights.
 
 - **Result:** Nothing is returned. `out` holds the n barycentric weights for the first-kind points. The weights have no unit.
 
@@ -587,15 +597,16 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error>
+pub fn barycentric_eval<T: Float>(
+    values: &[T],
+    x: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `values` | `&[T]` | unit of the function | Readings of the function at the second-kind points. | length 1 to 4097, each finite |
-| `x` | `T` | none (unit interval) | The place to read. | finite |
+  - `values` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. Readings of the function at the second-kind points.
+  - `x` (`T`): unit none (unit interval); limits finite. The place to read.
 
 - **Result:** The interpolated value at `x`, as `T`, in the unit of the values.
 
@@ -630,15 +641,16 @@ y = 0.25
 - **Call:**
 
 ```rust
-pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error>
+pub fn barycentric_eval_first<T: Float>(
+    values: &[T],
+    x: T,
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `values` | `&[T]` | unit of the function | Readings of the function at the first-kind points. | length 1 to 4097, each finite |
-| `x` | `T` | none (unit interval) | The place to read. | finite |
+  - `values` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. Readings of the function at the first-kind points.
+  - `x` (`T`): unit none (unit interval); limits finite. The place to read.
 
 - **Result:** The interpolated value at `x`, as `T`, in the unit of the values.
 
@@ -675,17 +687,20 @@ y = 0.250000
 - **Call:**
 
 ```rust
-pub fn from_fn<T: Float, F: FnMut(T) -> T>(f: F, interval: Interval<T>, coeffs: &mut [T], work: &mut [T]) -> Result<(), Error>
+pub fn from_fn<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    interval: Interval<T>,
+    coeffs: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(T) -> T` | t in the unit of the interval; result in the unit of the function | Your function. | must return a finite number |
-| `interval` | `Interval<T>` | unit of t | The range to cover. | made by `Interval::new` or `Interval::unit` |
-| `coeffs` | `&mut [T]` | unit of the function | Empty slice. The function fills it with the n coefficients. | length 1 to 4097 |
-| `work` | `&mut [T]` | unit of the function | Spare slice for the function. | length at least n |
+  - `f` (`FnMut(T) -> T`): unit t in the unit of the interval; result in the unit of the function; limits must return a finite number. Your function.
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range to cover.
+  - `coeffs` (`&mut [T]`): unit unit of the function; limits length 1 to 4097. Empty slice. The function fills it with the n coefficients.
+  - `work` (`&mut [T]`): unit unit of the function; limits length at least n. Spare slice for the function.
 
 - **Result:** Nothing is returned. `coeffs` holds the n Chebyshev coefficients of `f` on the interval.
 
@@ -723,18 +738,22 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(f: F, interval: Interval<T>, tol: T, coeffs: &mut [T], work: &mut [T]) -> Result<usize, Error>
+pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
+    f: F,
+    interval: Interval<T>,
+    tol: T,
+    coeffs: &mut [T],
+    work: &mut [T],
+) -> Result<usize, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `f` | `FnMut(T) -> T` | t in the unit of the interval; result in the unit of the function | Your function. | must return a finite number |
-| `interval` | `Interval<T>` | unit of t | The range to cover. | made by `Interval::new` or `Interval::unit` |
-| `tol` | `T` | unit of the function | The error that you accept. | finite, above 0 and below 1 |
-| `coeffs` | `&mut [T]` | unit of the function | Empty slice. The function fills the start of it. | length at least 33 |
-| `work` | `&mut [T]` | unit of the function | Spare slice for the function. | length at least the largest size that fits in `coeffs` |
+  - `f` (`FnMut(T) -> T`): unit t in the unit of the interval; result in the unit of the function; limits must return a finite number. Your function.
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range to cover.
+  - `tol` (`T`): unit unit of the function; limits finite, above 0 and below 1. The error that you accept.
+  - `coeffs` (`&mut [T]`): unit unit of the function; limits length at least 33. Empty slice. The function fills the start of it.
+  - `work` (`&mut [T]`): unit unit of the function; limits length at least the largest size that fits in `coeffs`. Spare slice for the function.
 
 - **Result:** The number of coefficients that it kept, as `usize` (a count). The coefficients are in the start of `coeffs`.
 
@@ -753,7 +772,13 @@ let interval = Interval::new(0.0_f64, 3.0)?;
 let mut coeffs = [0.0_f64; 65];
 let mut work = [0.0_f64; 65];
 // f(t) = sin(t) on [0, 3], to 1e-10.
-let len = from_fn_adaptive(f64::sin, interval, 1e-10, &mut coeffs, &mut work)?;
+let len = from_fn_adaptive(
+    f64::sin,
+    interval,
+    1e-10,
+    &mut coeffs,
+    &mut work,
+)?;
 println!("{len} coefficients");
 ```
 
@@ -772,16 +797,18 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn derivative<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error>
+pub fn derivative<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `interval` | `Interval<T>` | unit of t | The range of the series. | made by `Interval::new` or `Interval::unit` |
-| `coeffs` | `&[T]` | unit of p | The series. | length 1 to 4097, each finite |
-| `out` | `&mut [T]` | unit of p per unit of t | Empty slice. The function fills it. | same length as `coeffs` |
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range of the series.
+  - `coeffs` (`&[T]`): unit unit of p; limits length 1 to 4097, each finite. The series.
+  - `out` (`&mut [T]`): unit unit of p per unit of t; limits same length as `coeffs`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `out` holds the coefficients of the slope series. The last one is zero.
 
@@ -819,16 +846,18 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error>
+pub fn integral<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `interval` | `Interval<T>` | unit of t | The range of the series. | made by `Interval::new` or `Interval::unit` |
-| `coeffs` | `&[T]` | unit of p | The series. | length 1 to 4097, each finite |
-| `out` | `&mut [T]` | unit of p times unit of t | Empty slice. The function fills it. | length N + 1, where N is the length of `coeffs` |
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range of the series.
+  - `coeffs` (`&[T]`): unit unit of p; limits length 1 to 4097, each finite. The series.
+  - `out` (`&mut [T]`): unit unit of p times unit of t; limits length N + 1, where N is the length of `coeffs`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `out` holds the coefficients of the area series. Its value at the left end is zero.
 
@@ -866,15 +895,16 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error>
+pub fn definite_integral<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+) -> Result<T, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `interval` | `Interval<T>` | unit of t | The range of the series. | made by `Interval::new` or `Interval::unit` |
-| `coeffs` | `&[T]` | unit of p | The series. | length 1 to 4097, each finite |
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range of the series.
+  - `coeffs` (`&[T]`): unit unit of p; limits length 1 to 4097, each finite. The series.
 
 - **Result:** The area under p from `a` to `b`, as `T`, in the unit of p times the unit of t.
 
@@ -910,16 +940,18 @@ area = 0.666667
 - **Call:**
 
 ```rust
-pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
+pub fn series_add<T: Float>(
+    a: &[T],
+    b: &[T],
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[T]` | unit of the function | The first series. | length 1 to 4097, each finite |
-| `b` | `&[T]` | same unit as `a` | The second series. The lengths may differ. | length 1 to 4097, each finite |
-| `out` | `&mut [T]` | same unit as `a` | Empty slice. The function fills it. | length equal to the longer of `a` and `b` |
+  - `a` (`&[T]`): unit unit of the function; limits length 1 to 4097, each finite. The first series.
+  - `b` (`&[T]`): unit same unit as `a`; limits length 1 to 4097, each finite. The second series. The lengths may differ.
+  - `out` (`&mut [T]`): unit same unit as `a`; limits length equal to the longer of `a` and `b`. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `out` holds the coefficients of the sum.
 
@@ -956,16 +988,18 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error>
+pub fn series_multiply<T: Float>(
+    a: &[T],
+    b: &[T],
+    out: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[T]` | unit of a | The first series. | length 1 to 4097, each finite |
-| `b` | `&[T]` | unit of b | The second series. | length 1 to 4097, each finite |
-| `out` | `&mut [T]` | unit of a times unit of b | Empty slice. The function fills it. | length 1 to 4097; length len(a) + len(b) - 1 holds the whole product |
+  - `a` (`&[T]`): unit unit of a; limits length 1 to 4097, each finite. The first series.
+  - `b` (`&[T]`): unit unit of b; limits length 1 to 4097, each finite. The second series.
+  - `out` (`&mut [T]`): unit unit of a times unit of b; limits length 1 to 4097; length len(a) + len(b) - 1 holds the whole product. Empty slice. The function fills it.
 
 - **Result:** Nothing is returned. `out` holds the coefficients of the product. Terms that do not fit in `out` are dropped.
 
@@ -1002,17 +1036,20 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn roots<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T], work: &mut [T]) -> Result<usize, Error>
+pub fn roots<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<usize, Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `interval` | `Interval<T>` | unit of t | The range of the series. | made by `Interval::new` or `Interval::unit` |
-| `coeffs` | `&[T]` | unit of p | The series. | length 1 to 4097, each finite, not all zero; degree at most 256 |
-| `out` | `&mut [T]` | unit of t | Empty slice. The function fills the start of it. | length at least the degree d |
-| `work` | `&mut [T]` | none | Spare slice for the function. | length at least d * d + 2 * d |
+  - `interval` (`Interval<T>`): unit unit of t; limits made by `Interval::new` or `Interval::unit`. The range of the series.
+  - `coeffs` (`&[T]`): unit unit of p; limits length 1 to 4097, each finite, not all zero; degree at most 256. The series.
+  - `out` (`&mut [T]`): unit unit of t; limits length at least the degree d. Empty slice. The function fills the start of it.
+  - `work` (`&mut [T]`): unit none; limits length at least d * d + 2 * d. Spare slice for the function.
 
 - **Result:** The number of real roots found, as `usize` (a count). The roots are in the start of `out`, in rising order, in the unit of the interval.
 
@@ -1052,17 +1089,20 @@ Printed result:
 - **Call:**
 
 ```rust
-pub fn hessenberg_eigenvalues<T: Float>(h: &mut [T], n: usize, re: &mut [T], im: &mut [T]) -> Result<(), Error>
+pub fn hessenberg_eigenvalues<T: Float>(
+    h: &mut [T],
+    n: usize,
+    re: &mut [T],
+    im: &mut [T],
+) -> Result<(), Error>
 ```
 
 - **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `h` | `&mut [T]` | matrix unit | The n by n matrix, row by row. The function destroys it. | length n * n; entries on and above the first lower diagonal finite |
-| `n` | `usize` | count | The order of the matrix. | 1 to 256 |
-| `re` | `&mut [T]` | matrix unit | Empty slice. The function fills it with the real parts. | length n |
-| `im` | `&mut [T]` | matrix unit | Empty slice. The function fills it with the imaginary parts. | length n |
+  - `h` (`&mut [T]`): unit matrix unit; limits length n * n; entries on and above the first lower diagonal finite. The n by n matrix, row by row. The function destroys it.
+  - `n` (`usize`): unit count; limits 1 to 256. The order of the matrix.
+  - `re` (`&mut [T]`): unit matrix unit; limits length n. Empty slice. The function fills it with the real parts.
+  - `im` (`&mut [T]`): unit matrix unit; limits length n. Empty slice. The function fills it with the imaginary parts.
 
 - **Result:** Nothing is returned. `re` and `im` hold the n eigenvalues as real and imaginary parts.
 

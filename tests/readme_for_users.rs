@@ -28,15 +28,20 @@ macro_rules! println {
     ($($arg:tt)*) => { crate::say(format_args!($($arg)*)) };
 }
 
+#[rustfmt::skip] // README lines are at most 72 characters
 mod quick_result {
-    use ricemath_cheb::{Interval, definite_integral, eval_series_on, from_fn_adaptive};
+    use ricemath_cheb::{
+        Interval, definite_integral, eval_series_on, from_fn_adaptive,
+    };
 
     pub(crate) fn main() -> Result<(), Box<dyn core::error::Error>> {
-        // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it and integrate it.
+        // Approximate f(t) = t^2 on [0, 2] to 1e-12, then evaluate it
+        // and integrate it.
         let iv = Interval::new(0.0_f64, 2.0)?;
         let mut coeffs = [0.0_f64; 33];
         let mut work = [0.0_f64; 33];
-        let len = from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work)?;
+        let len =
+            from_fn_adaptive(|t| t * t, iv, 1e-12, &mut coeffs, &mut work)?;
         let series = coeffs.get(..len).ok_or("length")?;
         let y = eval_series_on(iv, series, 1.5)?;
         let area = definite_integral(iv, series)?;
@@ -46,6 +51,7 @@ mod quick_result {
     }
 }
 
+#[rustfmt::skip] // README lines are at most 72 characters
 mod quick_error {
     use ricemath_cheb::{Error, Interval, from_fn_adaptive};
 
@@ -53,10 +59,13 @@ mod quick_error {
         let iv = Interval::unit();
         let mut coeffs = [0.0_f64; 33];
         let mut work = [0.0_f64; 33];
-        // A tolerance of 2.0 is not allowed: it must be above 0 and below 1.
+        // A tolerance of 2.0 is not allowed: it must be above 0 and
+        // below 1.
         match from_fn_adaptive(|t| t, iv, 2.0, &mut coeffs, &mut work) {
             Ok(len) => println!("{len} coefficients"),
-            Err(Error::InvalidInput { name, reason }) => println!("bad input {name}: {reason}"),
+            Err(Error::InvalidInput { name, reason }) => {
+                println!("bad input {name}: {reason}");
+            }
             Err(other) => return Err(other.into()),
         }
         Ok(())
@@ -185,13 +194,20 @@ fn example_from_fn() -> Result<(), Box<dyn core::error::Error>> {
     Ok(())
 }
 
+#[rustfmt::skip] // README lines are at most 72 characters
 fn example_from_fn_adaptive() -> Result<(), Box<dyn core::error::Error>> {
     use ricemath_cheb::{Interval, from_fn_adaptive};
     let interval = Interval::new(0.0_f64, 3.0)?;
     let mut coeffs = [0.0_f64; 65];
     let mut work = [0.0_f64; 65];
     // f(t) = sin(t) on [0, 3], to 1e-10.
-    let len = from_fn_adaptive(f64::sin, interval, 1e-10, &mut coeffs, &mut work)?;
+    let len = from_fn_adaptive(
+        f64::sin,
+        interval,
+        1e-10,
+        &mut coeffs,
+        &mut work,
+    )?;
     println!("{len} coefficients");
     Ok(())
 }
@@ -414,7 +430,7 @@ fn each_function_has_a_full_section() -> Result<(), Box<dyn core::error::Error>>
         "- **In plain words:** ",
         "- **Call:**",
         "- **Inputs:**",
-        "| Name | Type | Unit | Meaning | Limits |",
+        "\n\n  - `",
         "- **Result:** ",
         "- **Errors:**",
         "- **Example:**",
@@ -502,6 +518,22 @@ fn links_are_absolute_or_inside_the_page() {
             let file = path.split('#').next().unwrap_or(path);
             let found = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
             assert!(found.exists(), "{target}");
+        }
+    }
+}
+
+/// The README is shown in a narrow column: no wide table and no long Rust line.
+#[test]
+fn readme_fits_a_narrow_column() {
+    let mut rust = false;
+    for line in README.lines() {
+        if let Some(language) = line.trim_start().strip_prefix("```") {
+            rust = language == "rust";
+        } else if rust {
+            assert!(line.chars().count() <= 72, "long line: {line}");
+        } else if line.trim_start().starts_with('|') {
+            let columns = line.trim().matches('|').count().saturating_sub(1);
+            assert!(columns < 4, "wide table: {line}");
         }
     }
 }

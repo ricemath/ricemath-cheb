@@ -1,0 +1,6 @@
+# The C library is built by cargo: cargo build --release -p ricemath-cheb-capi
+# RICEMATH_CHEB_DIR is the folder with libricemath_cheb_capi.a; RICEMATH_CHEB_INCLUDE has ricemath_cheb.h.
+RICEMATH_CHEB_DIR ?= $(CURDIR)/../../target/release
+RICEMATH_CHEB_INCLUDE ?= $(CURDIR)/../../capi/include
+PKG_CPPFLAGS = -I$(RICEMATH_CHEB_INCLUDE)
+PKG_LIBS = $(RICEMATH_CHEB_DIR)/libricemath_cheb_capi.a -ldl -lpthread -lm

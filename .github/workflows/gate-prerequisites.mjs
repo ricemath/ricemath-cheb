@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 const tools =
-  "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier".split(
+  "c++ cargo cc clang-tidy cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier".split(
     " ",
   );
 const targets = [
@@ -490,29 +490,44 @@ exit 73`,
       }
     });
   }
-  test("Given release.yml, when read, then it holds the organization token facts", () => {
-    const text = readFileSync(
-      new URL("./release.yml", import.meta.url),
-      "utf8",
-    );
-    assert.match(text, /^name: release$/m);
-    assert.match(text, /^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:\n {2}contents: read\n/m);
-    assert.doesNotMatch(text, /pull_request|workflow_dispatch|schedule|branches/);
-    assert.deepEqual(text.match(/secrets\.\w+/g), ["secrets.CARGO_REGISTRY_TOKEN"]);
+  const checkRelease = (text) => {
+    const need = (ok, msg) => assert.ok(ok, msg);
+    need(/^name: release$/m.test(text), "name");
+    need(/^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:\n {2}contents: read\n/m.test(text), "tag trigger and contents: read");
+    need(!/pull_request|workflow_dispatch|schedule|branches/.test(text), "tag trigger only");
+    need(!/id-token/.test(text), "no id-token");
+    need(!/crates-io-auth-action/.test(text), "no crates-io-auth-action");
+    need((text.match(/secrets\./g) || []).length === 1, "secrets. exactly once");
     const [check, publish] = text.split(/^ {2}publish-crate:$/m);
-    assert.ok(publish, "job publish-crate");
-    assert.doesNotMatch(check, /secrets\./);
-    assert.doesNotMatch(text, /id-token|crates-io-auth-action/);
-    assert.match(publish, /^ {4}needs: check$/m);
-    assert.match(publish, /^ {4}environment: crates-io$/m);
-    assert.match(check, /test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/);
-    assert.match(check, /cargo publish --dry-run --locked/);
-    assert.match(publish, /id: exists/);
-    assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-cheb/);
-    assert.equal(text.match(/if: steps\.exists\.outputs\.found == 'false'/g).length, 1);
-    assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}/);
+    need(publish, "job publish-crate");
+    need(/^ {4}needs: check$/m.test(publish), "needs: check");
+    need(/^ {4}environment: crates-io$/m.test(publish), "environment");
+    need(/test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/.test(check), "tag check");
+    need(/cargo publish --dry-run --locked/.test(check), "dry run");
+    need(/id: exists/.test(publish) && /index\.crates\.io\/ri\/ce\/ricemath-cheb/.test(publish), "version-exists step");
+    const step = publish.split(/^ {6}- /m).find((x) => /^run: cargo publish --locked$/m.test(x));
+    need(step, "cargo publish step");
+    need(/^ {8}if: steps\.exists\.outputs\.found == 'false'$/m.test(step), "found == 'false' condition");
+    need(/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/m.test(step), "token env in publish step");
+    need((step.match(/secrets\./g) || []).length === 1, "secret in publish step only");
     for (const line of text.split("\n").filter((line) => /^\s*(?:-\s*)?uses:/.test(line)))
-      assert.match(line, /@[a-f0-9]{40} # \S/);
+      need(/@[a-f0-9]{40} # \S/.test(line), "pinned action");
+  };
+  const releaseText = () =>
+    readFileSync(new URL("./release.yml", import.meta.url), "utf8");
+  test("Given release.yml, when read, then it publishes with the organisation token only", () => {
+    checkRelease(releaseText());
+  });
+  test("Given the token at job level or in a second step, when the check runs, then it fails", () => {
+    const text = releaseText();
+    const job = text.replace(
+      "    environment: crates-io\n",
+      "    environment: crates-io\n    env:\n      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n",
+    );
+    assert.notEqual(job, text);
+    assert.throws(() => checkRelease(job));
+    const second = text + "      - run: echo\n        env:\n          T: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
+    assert.throws(() => checkRelease(second));
   });
   test("Given the head, when wheels.yml is read, then it passes the PyPI publish check", () => {
     checkWheels(

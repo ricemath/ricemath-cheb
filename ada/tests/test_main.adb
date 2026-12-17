@@ -6,6 +6,12 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Cheb; use Ricemath_Cheb;
+with Test_Algebra;
+with Test_Calculus;
+with Test_Docs;
+with Test_Eigen;
+with Test_Points;
+with Test_Transform;
 
 procedure Test_Main is
    package Float_Interval is new Ricemath_Cheb.Interval (Float);
@@ -15,9 +21,23 @@ procedure Test_Main is
 
    package Caller is new AUnit.Test_Caller (Fixture);
 
+   procedure Check (Got, Want : String);
+   procedure Check_Size (Got, Want : Size_Type; Label : String);
+   function Cargo_Version return String;
+   procedure Test_Version (T : in out Fixture);
+   procedure Test_Texts (T : in out Fixture);
+   procedure Test_Constants (T : in out Fixture);
+   function Suite return AUnit.Test_Suites.Access_Test_Suite;
+
+   procedure Check_Size (Got, Want : Size_Type; Label : String) is
+   begin
+      AUnit.Assertions.Assert (Got = Want, Label);
+   end Check_Size;
+
    procedure Check (Got, Want : String) is
    begin
-      AUnit.Assertions.Assert (Got = Want, "got '" & Got & "', want '" & Want & "'");
+      AUnit.Assertions.Assert
+        (Got = Want, "got '" & Got & "', want '" & Want & "'");
    end Check;
 
    --  The version line of Cargo.toml, read from the repository root.
@@ -49,29 +69,46 @@ procedure Test_Main is
    procedure Test_Texts (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
-      Check (Display ((Kind => Invalid_Input, Input_Name => Name ("x"),
-                       Input_Reason => Name ("must be finite"))),
-             "invalid input x: must be finite");
-      Check (Display ((Kind => Too_Large, Large_Name => Name ("n"),
-                       Large_Value => 9, Large_Max => 8)),
-             "n = 9 is above the limit 8");
-      Check (Display ((Kind => Length_Mismatch, Mismatch_Name => Name ("coeffs"),
-                       Expected => 4, Found => 3)),
-             "slice coeffs has length 3, it must have length 4");
-      Check (Display ((Kind => Slice_Too_Short, Short_Name => Name ("work"),
-                       Needed => 4, Short_Found => 3)),
-             "slice work has length 3, it must have length 4 or more");
-      Check (Display ((Kind => Empty_Slice, Empty_Name => Name ("out"))),
-             "slice out is empty");
-      Check (Display ((Kind => No_Convergence, Conv_Reason => Name ("qr"))),
-             "no convergence: qr");
+      Check
+        (Display
+           ((Kind         => Invalid_Input,
+             Input_Name   => Name ("x"),
+             Input_Reason => Name ("must be finite"))),
+         "invalid input x: must be finite");
+      Check
+        (Display
+           ((Kind        => Too_Large,
+             Large_Name  => Name ("n"),
+             Large_Value => 9,
+             Large_Max   => 8)),
+         "n = 9 is above the limit 8");
+      Check
+        (Display
+           ((Kind          => Length_Mismatch,
+             Mismatch_Name => Name ("coeffs"),
+             Expected      => 4,
+             Found         => 3)),
+         "slice coeffs has length 3, it must have length 4");
+      Check
+        (Display
+           ((Kind        => Slice_Too_Short,
+             Short_Name  => Name ("work"),
+             Needed      => 4,
+             Short_Found => 3)),
+         "slice work has length 3, it must have length 4 or more");
+      Check
+        (Display ((Kind => Empty_Slice, Empty_Name => Name ("out"))),
+         "slice out is empty");
+      Check
+        (Display ((Kind => No_Convergence, Conv_Reason => Name ("qr"))),
+         "no convergence: qr");
    end Test_Texts;
 
    procedure Test_Constants (T : in out Fixture) is
       pragma Unreferenced (T);
    begin
-      AUnit.Assertions.Assert (Max_Len = 4097, "Max_Len");
-      AUnit.Assertions.Assert (Max_Order = 256, "Max_Order");
+      Check_Size (Max_Len, 4097, "Max_Len");
+      Check_Size (Max_Order, 256, "Max_Order");
       AUnit.Assertions.Assert
         (Float_Interval.Unit.A = -1.0 and then Float_Interval.Unit.B = 1.0,
          "Float unit interval");
@@ -84,9 +121,19 @@ procedure Test_Main is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create ("Version equals Cargo.toml", Test_Version'Access));
-      Result.Add_Test (Caller.Create ("Error texts equal the Rust text", Test_Texts'Access));
-      Result.Add_Test (Caller.Create ("Constants, Float and Long_Float", Test_Constants'Access));
+      Result.Add_Test
+        (Caller.Create ("Version equals Cargo.toml", Test_Version'Access));
+      Result.Add_Test
+        (Caller.Create ("Error texts equal the Rust text", Test_Texts'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("Constants, Float and Long_Float", Test_Constants'Access));
+      Result.Add_Test (Test_Algebra.Suite);
+      Result.Add_Test (Test_Calculus.Suite);
+      Result.Add_Test (Test_Docs.Suite);
+      Result.Add_Test (Test_Eigen.Suite);
+      Result.Add_Test (Test_Points.Suite);
+      Result.Add_Test (Test_Transform.Suite);
       return Result;
    end Suite;
 

@@ -7,7 +7,7 @@ package Ricemath_Cheb
   with SPARK_Mode => On
 is
    --  The version of the Rust crate (Cargo.toml).
-   Version : constant String := "0.1.2";
+   Version : constant String := "0.1.1";
 
    --  A length or an order, as the Rust usize (64 bits).
    type Size_Type is mod 2**64;

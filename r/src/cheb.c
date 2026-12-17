@@ -7,15 +7,6 @@
 
 #include "ricemath_cheb.h"
 
-typedef int32_t (*fn_out)(rm_cheb_slice_mut, rm_cheb_error_detail *);
-typedef int32_t (*fn_vec_out)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
-typedef int32_t (*fn_vec_x)(rm_cheb_slice, double, double *, rm_cheb_error_detail *);
-typedef int32_t (*fn_iv_x)(rm_cheb_interval, rm_cheb_slice, double, double *, rm_cheb_error_detail *);
-typedef int32_t (*fn_iv_vec_out)(rm_cheb_interval, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
-typedef int32_t (*fn_vec2_out)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
-typedef int32_t (*fn_vec2_out_work)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_slice_mut,
-                                    rm_cheb_error_detail *);
-
 static rm_cheb_slice in_slice(SEXP x) {
   rm_cheb_slice s;
   s.ptr = REAL(x);
@@ -36,14 +27,13 @@ static double *make(R_xlen_t n) {
   return p;
 }
 
-static SEXP named_list(SEXP status, SEXP out, SEXP value, SEXP count, const rm_cheb_error_detail *d) {
+static SEXP named_list(int st, SEXP out, double value, int count, const rm_cheb_error_detail *d) {
   const char *names[] = {"status", "out", "value", "count", "status_name", "field", "reason", ""};
   SEXP res = PROTECT(Rf_mkNamed(VECSXP, names));
-  SET_VECTOR_ELT(res, 0, status);
+  SET_VECTOR_ELT(res, 0, Rf_ScalarInteger(st));
   SET_VECTOR_ELT(res, 1, out);
-  SET_VECTOR_ELT(res, 2, value);
-  SET_VECTOR_ELT(res, 3, count);
-  int st = Rf_asInteger(status);
+  SET_VECTOR_ELT(res, 2, Rf_ScalarReal(value));
+  SET_VECTOR_ELT(res, 3, Rf_ScalarInteger(count));
   SET_VECTOR_ELT(res, 4, Rf_mkString(rm_cheb_status_name(st)));
   char field[33], reason[129];
   memcpy(field, d->field, 32);
@@ -120,7 +110,7 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
       SEXP both = PROTECT(Rf_allocVector(REALSXP, 2 * no));
       memcpy(REAL(both), out, (size_t)no * sizeof(double));
       memcpy(REAL(both) + no, im, (size_t)no * sizeof(double));
-      SEXP r = named_list(Rf_ScalarInteger(st), both, Rf_ScalarReal(NA_REAL), Rf_ScalarInteger(0), &d);
+      SEXP r = named_list(st, both, NA_REAL, 0, &d);
       UNPROTECT(1);
       return r;
     }
@@ -131,8 +121,7 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
 
   SEXP o = PROTECT(Rf_allocVector(REALSXP, no));
   if (no > 0) memcpy(REAL(o), out, (size_t)no * sizeof(double));
-  SEXP r = named_list(Rf_ScalarInteger(st), o, Rf_ScalarReal(has_value ? value : NA_REAL),
-                      Rf_ScalarInteger(has_count ? (int)count : 0), &d);
+  SEXP r = named_list(st, o, has_value ? value : NA_REAL, has_count ? (int)count : 0, &d);
   UNPROTECT(1);
   return r;
 }

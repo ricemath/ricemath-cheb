@@ -243,7 +243,7 @@ COMPARE-RESULT.
     END-IF
     IF SAME-FLAG = "N"
         ADD 1 TO FAILURES
-        IF FAILURES <= 10
+        IF FAILURES <= 4000
             DISPLAY F-KIND " " FUNCTION TRIM(F-ROUTINE) " " FUNCTION TRIM(F-CASE)
                 ": status " KIND " want " WANT-STATUS " field " GOT-FIELD
         END-IF

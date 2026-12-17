@@ -8,7 +8,6 @@ mkdir -p "$root/target/fortran"
 cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results > "$root/target/fortran/results.tsv"
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results -- --matlab-samples > "$root/target/fortran/samples.tsv"
-python3 -I fortran/tools/gen_module.py
 work=$(mktemp -d)
 cp -r fortran/fpm.toml fortran/src fortran/test fortran/example "$work/"
 cd "$work"

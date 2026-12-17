@@ -11,18 +11,7 @@ use FindBin qw($Bin);
 # Expected bits below come from one direct run of the Rust core in both precisions.
 use JSON::PP qw(decode_json);
 my @cases = map { @{ decode_json($_) } } <DATA>;
-{
-    local $ENV{RICEMATH_CHEB_LIB} = q{/missing/ricemath-cheb};
-    my $error = dies { Math::RiceMath::Cheb::FFI::instance() };
-    isa_ok( $error, [q{Math::RiceMath::Cheb::Error::LibraryNotFound}] );
-    like(
-        "$error",
-        qr/RICEMATH_CHEB_LIB=.*releases/x,
-        q{missing library names the variable and releases}
-    );
-}
-
-# Skip when the C library is missing; the missing-library check above still runs.
+# Skip when the C library is missing; 01-smoke.t checks the library-not-found error.
 my $have_lib = eval { Math::RiceMath::Cheb::FFI::find_library() };
 plan( skip_all =>
         'ricemath-cheb-capi C library not found: set RICEMATH_CHEB_LIB to its full path; get it from https://github.com/ricemath/ricemath-cheb/releases'

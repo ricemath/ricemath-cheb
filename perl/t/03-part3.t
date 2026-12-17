@@ -7,7 +7,7 @@ use Math::RiceMath::Cheb ();
 use FindBin              qw($Bin);
 use Math::RiceMath::Cheb::FFI;
 
-# Skip when the C library is missing; the missing-library check above still runs.
+# Skip when the C library is missing; 01-smoke.t checks the library-not-found error.
 my $have_lib = eval { Math::RiceMath::Cheb::FFI::find_library() };
 plan( skip_all =>
         'ricemath-cheb-capi C library not found: set RICEMATH_CHEB_LIB to its full path; get it from https://github.com/ricemath/ricemath-cheb/releases'

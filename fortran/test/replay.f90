@@ -109,6 +109,8 @@ contains
         real(c_double), allocatable :: work(:), second(:), h(:)
         real(c_double) :: y
         integer :: n, m, d, count
+        procedure(cheb_function), pointer :: cb
+        cb => sampled
         include "calls.inc"
     end subroutine
 
@@ -138,7 +140,9 @@ contains
         real(c_float), allocatable, intent(inout) :: work(:), second(:), h(:)
         real(c_float), intent(inout) :: y
         integer, intent(inout) :: n, m, d, count
-        include "calls32.inc"
+        procedure(cheb_function_f32), pointer :: cb
+        cb => sampled_f32
+        include "calls.inc"
     end subroutine
 
 end module replay_support

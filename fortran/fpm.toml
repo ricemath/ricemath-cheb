@@ -1,0 +1,12 @@
+name = "ricemath_cheb"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+copyright = "Copyright (c) 2026 Kevin J. Rice"
+description = "Chebyshev series routines: Fortran binding of the ricemath-cheb C library."
+
+[build]
+link = "ricemath_cheb_capi"
+
+[install]
+library = true

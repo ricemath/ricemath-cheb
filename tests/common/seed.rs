@@ -14,17 +14,11 @@
 //!   `|y - o| <= k * eps * (csum + dterm)`. Route S (`cos(k acos x)`) is checked by the
 //!   generator; route P is in `tests/clenshaw.rs`.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::indexing_slicing,
-        clippy::unwrap_used,
-        reason = "outside tests only for examples/validation_report.rs; a bad fixture row must panic the replay"
-    )
-)]
 use ricemath_cheb::{Error, Float, Interval, MAX_LEN};
 
-use super::{Table, eps, expect_error, finish, list, list_t, nan, num, within};
+use super::{
+    Table, eps, expect_error, field, finish, interval, list, list_t, nan, num, parse_usize, within,
+};
 
 /// One set of `points.tsv`: `n`, the points `x`, the weights `w` and the factor `k`.
 pub(crate) struct PointSet {
@@ -40,21 +34,22 @@ pub(crate) fn point_sets<T: Float>(kind: &str) -> (String, Vec<PointSet>) {
     let ix = t.index();
     let mut sets: Vec<PointSet> = Vec::new();
     for r in &t.rows {
-        if r[ix["kind"]] != kind {
+        if field(r, &ix, "kind") != kind {
             continue;
         }
-        let n: usize = r[ix["n"]].parse().unwrap();
+        let n = parse_usize(field(r, &ix, "n"));
         if sets.last().is_none_or(|s| s.n != n) {
             sets.push(PointSet {
                 n,
                 x: Vec::new(),
                 w: Vec::new(),
-                k: num(&r[ix["k"]]),
+                k: num(field(r, &ix, "k")),
             });
         }
-        let s = sets.last_mut().unwrap();
-        s.x.push(num(&r[ix["x"]]));
-        s.w.push(num(&r[ix["w"]]));
+        if let Some(s) = sets.last_mut() {
+            s.x.push(num(field(r, &ix, "x")));
+            s.w.push(num(field(r, &ix, "w")));
+        }
     }
     (t.name, sets)
 }
@@ -76,23 +71,26 @@ pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
             continue;
         }
         let y: Vec<f64> = y.iter().map(|v| v.to_f64()).collect();
-        for j in 0..s.n {
-            if !within((y[j] - s.x[j]).abs(), s.k * e) {
-                fails.push(format!("{at} j={j}: {} vs {}", y[j], s.x[j]));
+        for (j, ((&yj, &xj), &y_rev)) in y.iter().zip(&s.x).zip(y.iter().rev()).enumerate() {
+            if !within((yj - xj).abs(), s.k * e) {
+                fails.push(format!("{at} j={j}: {yj} vs {xj}"));
             }
-            if y[j].partial_cmp(&-y[s.n - 1 - j]) != Some(core::cmp::Ordering::Equal) {
+            if yj.partial_cmp(&-y_rev) != Some(core::cmp::Ordering::Equal) {
                 fails.push(format!("{at} j={j}: not symmetric"));
             }
-            if j > 0 && y[j] <= y[j - 1] {
-                fails.push(format!("{at} j={j}: not rising"));
+            if let Some(&prev) = j.checked_sub(1).and_then(|p| y.get(p)) {
+                if yj <= prev {
+                    fails.push(format!("{at} j={j}: not rising"));
+                }
             }
         }
-        if s.n % 2 == 1 && y[s.n / 2] != 0.0 {
+        if s.n % 2 == 1 && y.get(s.n / 2).copied() != Some(0.0) {
             fails.push(format!("{at}: middle point is not 0"));
         }
         if kind == "second"
             && s.n > 1
-            && (y[0].to_bits() != (-1.0_f64).to_bits() || y[s.n - 1].to_bits() != 1.0_f64.to_bits())
+            && (y.first().map(|v| v.to_bits()) != Some((-1.0_f64).to_bits())
+                || y.last().map(|v| v.to_bits()) != Some(1.0_f64.to_bits()))
         {
             fails.push(format!("{at}: ends are not -1 and 1"));
         }
@@ -123,7 +121,7 @@ pub(crate) struct CoeffRow {
 impl CoeffRow {
     /// The interval of the row in `T`.
     pub(crate) fn interval<T: Float>(&self) -> Interval<T> {
-        Interval::new(T::from_f64(self.a), T::from_f64(self.b)).unwrap()
+        interval(self.a, self.b)
     }
 
     /// A short label for failure lines.
@@ -139,24 +137,25 @@ impl CoeffRow {
 pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
     let t = Table::read::<T>("coeffs");
     let ix = t.index();
+    let kind_col = t.col("kind");
     let rows = t
         .rows
         .iter()
-        .filter(|r| r[t.col("kind")] == kind)
+        .filter(|r| r.get(kind_col).map(String::as_str) == Some(kind))
         .map(|r| CoeffRow {
-            function: r[ix["function"]].clone(),
-            a: num(&r[ix["a"]]),
-            b: num(&r[ix["b"]]),
-            kind: r[ix["kind"]].clone(),
-            n: r[ix["n"]].parse().unwrap(),
-            values: list(&r[ix["values"]]),
-            coeffs: coeffs_t::<f64>(&r[ix["coeffs"]]),
-            vscale: num(&r[ix["vscale"]]),
-            csum: num(&r[ix["csum"]]),
-            dscale: num(&r[ix["dscale"]]),
-            k_vc: num(&r[ix["k_vc"]]),
-            k_cv: num(&r[ix["k_cv"]]),
-            k_f: num(&r[ix["k_f"]]),
+            function: field(r, &ix, "function").to_string(),
+            a: num(field(r, &ix, "a")),
+            b: num(field(r, &ix, "b")),
+            kind: field(r, &ix, "kind").to_string(),
+            n: parse_usize(field(r, &ix, "n")),
+            values: list(field(r, &ix, "values")),
+            coeffs: coeffs_t::<f64>(field(r, &ix, "coeffs")),
+            vscale: num(field(r, &ix, "vscale")),
+            csum: num(field(r, &ix, "csum")),
+            dscale: num(field(r, &ix, "dscale")),
+            k_vc: num(field(r, &ix, "k_vc")),
+            k_cv: num(field(r, &ix, "k_cv")),
+            k_f: num(field(r, &ix, "k_f")),
         })
         .collect();
     (t.name, rows)
@@ -273,14 +272,14 @@ pub(crate) fn eval_rows<T: Float>() -> (String, Vec<EvalRow>) {
         .rows
         .iter()
         .map(|r| EvalRow {
-            set: r[ix["set"]].clone(),
-            a: num(&r[ix["a"]]),
-            b: num(&r[ix["b"]]),
-            t: num(&r[ix["t"]]),
-            coeffs: coeffs_t::<f64>(&r[ix["coeffs"]]),
-            o: num(&r[ix["o"]]),
-            bound_units: num(&r[ix["csum"]]) + num(&r[ix["dterm"]]),
-            k: num(&r[ix["k"]]),
+            set: field(r, &ix, "set").to_string(),
+            a: num(field(r, &ix, "a")),
+            b: num(field(r, &ix, "b")),
+            t: num(field(r, &ix, "t")),
+            coeffs: coeffs_t::<f64>(field(r, &ix, "coeffs")),
+            o: num(field(r, &ix, "o")),
+            bound_units: num(field(r, &ix, "csum")) + num(field(r, &ix, "dterm")),
+            k: num(field(r, &ix, "k")),
         })
         .collect();
     (t.name, rows)
@@ -296,7 +295,7 @@ pub(crate) fn replay_eval_on<T: Float, F: Fn(Interval<T>, &[T], T) -> Result<T, 
     let e = eps::<T>();
     let mut fails = Vec::new();
     for r in &rows {
-        let iv = Interval::new(T::from_f64(r.a), T::from_f64(r.b)).unwrap();
+        let iv = interval(r.a, r.b);
         let c: Vec<T> = r.coeffs.iter().map(|&x| T::from_f64(x)).collect();
         let at = format!("{file} {} [{}, {}] t={}", r.set, r.a, r.b, r.t);
         match f(iv, &c, T::from_f64(r.t)) {

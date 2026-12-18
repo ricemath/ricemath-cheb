@@ -13,13 +13,6 @@
 //!
 //! Each test target runs the shared replay checks so all helpers are used.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::panic,
-        reason = "examples/validation_report.rs compiles this outside tests; a panic is how the fixture reader fails"
-    )
-)]
 pub(crate) mod planned;
 pub(crate) mod seed;
 
@@ -27,7 +20,39 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
-use ricemath_cheb::{Error, Float};
+use ricemath_cheb::{Error, Float, Interval};
+
+/// Aborts the fixture replay with `msg` (panics in tests, exits non-zero in examples).
+#[cfg(test)]
+pub(crate) fn fail(msg: &str) -> ! {
+    panic!("{msg}");
+}
+
+/// Aborts the fixture replay with `msg` (panics in tests, exits non-zero in examples).
+#[cfg(not(test))]
+pub(crate) fn fail(msg: &str) -> ! {
+    let _ = std::io::Write::write_all(&mut std::io::stderr(), format!("{msg}\n").as_bytes());
+    std::process::exit(1);
+}
+
+/// Looks up a named column in a fixture row.
+pub(crate) fn field<'a>(row: &'a [String], ix: &HashMap<String, usize>, name: &str) -> &'a str {
+    ix.get(name)
+        .and_then(|&i| row.get(i))
+        .map_or_else(|| fail(&format!("missing column {name}")), String::as_str)
+}
+
+/// Parses an unsigned integer field of a fixture row.
+pub(crate) fn parse_usize(text: &str) -> usize {
+    text.parse()
+        .unwrap_or_else(|e| fail(&format!("bad usize {text:?}: {e}")))
+}
+
+/// Builds an [`Interval`] from fixture endpoints.
+pub(crate) fn interval<T: Float>(a: f64, b: f64) -> Interval<T> {
+    Interval::new(T::from_f64(a), T::from_f64(b))
+        .unwrap_or_else(|e| fail(&format!("bad interval [{a}, {b}]: {e:?}")))
+}
 
 /// One fixture file: the column names and the data rows (the header lines `#` are skipped).
 pub(crate) struct Table {
@@ -47,11 +72,12 @@ impl Table {
         let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", &name]
             .iter()
             .collect();
-        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let text =
+            fs::read_to_string(&path).unwrap_or_else(|e| fail(&format!("{}: {e}", path.display())));
         let mut lines = text.lines().filter(|l| !l.starts_with('#'));
         let columns: Vec<String> = lines
             .next()
-            .unwrap_or_else(|| panic!("{name}: no column line"))
+            .unwrap_or_else(|| fail(&format!("{name}: no column line")))
             .split('\t')
             .map(str::to_string)
             .collect();
@@ -74,7 +100,7 @@ impl Table {
         self.columns
             .iter()
             .position(|c| c == column)
-            .unwrap_or_else(|| panic!("{}: no column {column}", self.name))
+            .unwrap_or_else(|| fail(&format!("{}: no column {column}", self.name)))
     }
 
     /// A map from the column name to its index.
@@ -91,7 +117,7 @@ impl Table {
 pub(crate) fn num(field: &str) -> f64 {
     field
         .parse()
-        .unwrap_or_else(|e| panic!("bad number {field:?}: {e}"))
+        .unwrap_or_else(|e| fail(&format!("bad number {field:?}: {e}")))
 }
 
 /// A list field: comma-separated numbers, `-` is the empty list.
@@ -173,6 +199,6 @@ pub(crate) fn func<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => panic!("unknown function {name}"),
+        _ => fail(&format!("unknown function {name}")),
     }
 }

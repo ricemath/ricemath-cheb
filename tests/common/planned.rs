@@ -553,7 +553,7 @@ pub(crate) fn replay_eigen<
                 .iter()
                 .enumerate()
                 .zip(&used)
-                .filter(|(_, &u)| !u)
+                .filter(|&(_, &u)| !u)
                 .map(|((j, &g), _)| (j, (g.0 - re_i).hypot(g.1 - im_i)))
                 .min_by(|(_, dp), (_, dq)| dp.total_cmp(dq));
             let Some((best_idx, d)) = best else {

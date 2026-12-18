@@ -39,8 +39,7 @@ pub(crate) fn fail(msg: &str) -> ! {
 pub(crate) fn field<'a>(row: &'a [String], ix: &HashMap<String, usize>, name: &str) -> &'a str {
     ix.get(name)
         .and_then(|&i| row.get(i))
-        .map(String::as_str)
-        .unwrap_or_else(|| fail(&format!("missing column {name}")))
+        .map_or_else(|| fail(&format!("missing column {name}")), String::as_str)
 }
 
 /// Parses an unsigned integer field of a fixture row.

@@ -137,10 +137,11 @@ impl CoeffRow {
 pub(crate) fn coeff_rows<T: Float>(kind: &str) -> (String, Vec<CoeffRow>) {
     let t = Table::read::<T>("coeffs");
     let ix = t.index();
+    let kind_col = t.col("kind");
     let rows = t
         .rows
         .iter()
-        .filter(|r| field(r, &ix, "kind") == kind)
+        .filter(|r| r.get(kind_col).map(String::as_str) == Some(kind))
         .map(|r| CoeffRow {
             function: field(r, &ix, "function").to_string(),
             a: num(field(r, &ix, "a")),

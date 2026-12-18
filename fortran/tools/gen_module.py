@@ -84,8 +84,7 @@ def specific(name: str, spec: str, s: str) -> tuple[list[str], list[str]]:
             cdecl.append(f"integer(c_size_t), value :: {cdecl_name}")
             cargs.append(f"int({a}, c_size_t)")
         elif code == "cnt":
-            decl.append(f"integer, intent(out) :: {a}")
-            decl.append("integer(c_size_t) :: number")
+            decl.extend((f"integer, intent(out) :: {a}", "integer(c_size_t) :: number"))
             cdecl.append(f"integer(c_size_t), intent(inout) :: {cdecl_name}")
             cargs.append("number")
             pre.append("number = 0")

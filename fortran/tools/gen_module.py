@@ -45,9 +45,8 @@ ROUTINES = [
 ]
 
 
-def specific(name, spec, s):
+def specific(name: str, spec: str, s: str) -> tuple[list[str], list[str]]:
     """Return the C interface and the Fortran wrapper of one routine in one precision."""
-    bits = "32" if s else "64"
     real = "real(c_float)" if s else "real(c_double)"
     names, cargs, decl, cdecl, pre, post = [], [], [], [], [], []
     for item in spec.split():
@@ -91,21 +90,36 @@ def specific(name, spec, s):
             cargs.append("number")
             pre.append("number = 0")
             post.append(f"{a} = int(number)")
+    return _assemble(name, s, (names, cargs, decl, cdecl, pre, post))
+
+
+def _assemble(
+    name: str, s: str, parts: tuple[list[str], ...]
+) -> tuple[list[str], list[str]]:
+    """Join the collected pieces into the C interface and the Fortran wrapper."""
+    bits = "32" if s else "64"
+    names, cargs, decl, cdecl, pre, post = parts
     cnames = [c.split(":: ")[1] for c in cdecl] + ["detail"]
     cdecl.append("type(c_detail), intent(inout) :: detail")
     c_name = f"c_{name}{s}"
     if len(c_name) > 63:
         raise SystemExit("name too long: " + c_name)
-    interface = [f"function {c_name}({', &\n            '.join(cnames)}) &",
-                 f"        bind(c, name=\"rm_cheb_{name}{s}\") result(code)",
-                 "    import"] + ["    " + c for c in cdecl] + ["    integer(c_int32_t) :: code", f"end function {c_name}"]
-    args = names + ["err"]
+    joined = ", &\n            ".join(cnames)
+    interface = [
+        f"function {c_name}({joined}) &",
+        f'        bind(c, name="rm_cheb_{name}{s}") result(code)',
+        "    import",
+        *["    " + c for c in cdecl],
+        "    integer(c_int32_t) :: code",
+        f"end function {c_name}",
+    ]
+    args = [*names, "err"]
     wrapper = [f"subroutine {name}_r{bits}({', '.join(args)})"]
     wrapper += ["    " + d for d in decl]
     wrapper += ["    type(cheb_error), intent(out) :: err", "    type(c_detail) :: detail",
                 "    integer(c_int32_t) :: code"]
     wrapper += ["    " + p for p in pre]
-    call = ", &\n            ".join(cargs + ["detail"])
+    call = ", &\n            ".join([*cargs, "detail"])
     wrapper.append(f"    code = {c_name}({call})")
     wrapper += ["    " + p for p in post]
     wrapper += ["    call fill(err, code, detail)", f"end subroutine {name}_r{bits}"]
@@ -244,7 +258,8 @@ TAIL = """
 """
 
 
-def helpers(s, real):
+def helpers(s: str, real: str) -> str:
+    """Return the view and callback helpers of one precision."""
     return f"""
     function view{s}(x) result(s)
         {real}, intent(in), contiguous, target :: x(:)
@@ -265,11 +280,13 @@ def helpers(s, real):
 """
 
 
-def indent(lines, n):
+def indent(lines: list[str], n: int) -> str:
+    """Indent each line by n spaces and drop trailing blanks."""
     return "".join((" " * n + x).rstrip() + "\n" for x in "\n".join(lines).split("\n"))
 
 
-def main():
+def main() -> None:
+    """Write the Fortran module file."""
     generics, interfaces, wrappers = [], [], []
     for name, spec in ROUTINES:
         generics += [f"    public :: {name}", f"    interface {name}",
@@ -295,7 +312,8 @@ def main():
 """
     out = (HEAD + "\n" + "\n".join(generics) + "\n\n    interface\n" + support + "".join(interfaces)
            + "    end interface\n\ncontains\n" + TAIL + helpers("", "real(c_double)")
-           + helpers("_f32", "real(c_float)") + "\n" + "\n".join(wrappers) + "end module ricemath_cheb\n")
+           + helpers("_f32", "real(c_float)") + "\n" + "\n".join(wrappers)
+           + "end module ricemath_cheb\n")
     path = Path(__file__).resolve().parent.parent / "src" / "ricemath_cheb.f90"
     path.parent.mkdir(exist_ok=True)
     path.write_text(out, encoding="utf-8")

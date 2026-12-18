@@ -13,6 +13,13 @@
 //!
 //! Each test target runs the shared replay checks so all helpers are used.
 
+#![cfg_attr(
+    not(test),
+    expect(
+        clippy::panic,
+        reason = "examples/validation_report.rs compiles this outside tests; a panic is how the fixture reader fails"
+    )
+)]
 pub(crate) mod planned;
 pub(crate) mod seed;
 
@@ -21,12 +28,6 @@ use std::fs;
 use std::path::PathBuf;
 
 use ricemath_cheb::{Error, Float};
-
-/// Fails the replay with `message`: a bad fixture row must stop the run, and the panic payload
-/// is the message text, as with `panic!`.
-pub(crate) fn die(message: String) -> ! {
-    std::panic::panic_any(message)
-}
 
 /// One fixture file: the column names and the data rows (the header lines `#` are skipped).
 pub(crate) struct Table {
@@ -46,12 +47,11 @@ impl Table {
         let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), "tests", "fixtures", &name]
             .iter()
             .collect();
-        let text =
-            fs::read_to_string(&path).unwrap_or_else(|e| die(format!("{}: {e}", path.display())));
+        let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         let mut lines = text.lines().filter(|l| !l.starts_with('#'));
         let columns: Vec<String> = lines
             .next()
-            .unwrap_or_else(|| die(format!("{name}: no column line")))
+            .unwrap_or_else(|| panic!("{name}: no column line"))
             .split('\t')
             .map(str::to_string)
             .collect();
@@ -74,7 +74,7 @@ impl Table {
         self.columns
             .iter()
             .position(|c| c == column)
-            .unwrap_or_else(|| die(format!("{}: no column {column}", self.name)))
+            .unwrap_or_else(|| panic!("{}: no column {column}", self.name))
     }
 
     /// A map from the column name to its index.
@@ -91,7 +91,7 @@ impl Table {
 pub(crate) fn num(field: &str) -> f64 {
     field
         .parse()
-        .unwrap_or_else(|e| die(format!("bad number {field:?}: {e}")))
+        .unwrap_or_else(|e| panic!("bad number {field:?}: {e}"))
 }
 
 /// A list field: comma-separated numbers, `-` is the empty list.
@@ -173,6 +173,6 @@ pub(crate) fn func<T: Float>(name: &str) -> fn(T) -> T {
         "abs" => |t: T| t.abs(),
         "osc" => |t: T| (T::from_f64(6.0) * t).sin(),
         "nan" => |_: T| T::from_f64(f64::NAN),
-        _ => die(format!("unknown function {name}")),
+        _ => panic!("unknown function {name}"),
     }
 }

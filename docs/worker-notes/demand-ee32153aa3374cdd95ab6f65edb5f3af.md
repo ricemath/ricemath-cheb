@@ -6,3 +6,6 @@ Plan:
 3. Update `tools/lint/baseline.txt` to remove files reaching 0 exceptions and verify `python3 -I tools/lint/check_lints.py` and `tools/gate.sh` end with GATE GREEN.
 4. Commit frequently and verify `git diff` against base.
 - 2026-12-18T15:10:16Z launcher: no commit for 60 s; 91 s elapsed. Files changed so far: docs/worker-notes/demand-ee32153aa3374cdd95ab6f65edb5f3af.md.
+- Removed all 6 lint exceptions in `tests/common/mod.rs`, `tests/common/seed.rs`, `tests/common/planned.rs`, and `excel-xll/tests/harness.c`, and cleared `tools/lint/baseline.txt`.
+- `python3 -I tools/lint/check_lints.py` passes with 0 baseline exceptions; `cargo clippy --workspace --all-targets` (and `--all-features`) passes with `-D warnings`.
+- Next: verify XLL C lint, commit progress, and run full `tools/gate.sh`.

@@ -1,5 +1,4 @@
 # Only shrinks; a new exception adds its line in the same change.
-tests/common/mod.rs 1
 tests/common/planned.rs 2
 tests/common/seed.rs 2
 excel-xll/tests/harness.c 1

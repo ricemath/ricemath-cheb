@@ -78,10 +78,10 @@ pub(crate) fn replay_points<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
             if yj.partial_cmp(&-y_rev) != Some(core::cmp::Ordering::Equal) {
                 fails.push(format!("{at} j={j}: not symmetric"));
             }
-            if let Some(&prev) = j.checked_sub(1).and_then(|p| y.get(p))
-                && yj <= prev
-            {
-                fails.push(format!("{at} j={j}: not rising"));
+            if let Some(&prev) = j.checked_sub(1).and_then(|p| y.get(p)) {
+                if yj <= prev {
+                    fails.push(format!("{at} j={j}: not rising"));
+                }
             }
         }
         if s.n % 2 == 1 && y.get(s.n / 2).copied() != Some(0.0) {

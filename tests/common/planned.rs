@@ -19,21 +19,16 @@
 //! - [`replay_roots`]: `roots.tsv`: the count exactly, rising order, `|y_i - r_i| <= k *
 //!   unit_i`; error rows.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        clippy::indexing_slicing,
-        clippy::unwrap_used,
-        reason = "outside tests only for examples/validation_report.rs; a bad fixture row must panic the replay"
-    )
-)]
 use ricemath_cheb::{
     Error, Float, Interval, MAX_LEN, MAX_ORDER, chebyshev_points_first, chebyshev_points_second,
     eval_series_on,
 };
 
 use super::seed::{coeff_rows, compare_list, point_sets};
-use super::{Table, eps, expect_error, finish, func, list, list_t, nan, num, within};
+use super::{
+    Table, eps, expect_error, fail, field, finish, func, interval, list, list_t, nan, num,
+    parse_usize, within,
+};
 
 /// Replays the weights of every set of `kind` through `f(out)` (`barycentric_weights_first` or
 /// `barycentric_weights_second`); errors: empty (`EmptySlice` "out"), too long (`TooLarge`
@@ -52,10 +47,10 @@ pub(crate) fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
             fails.push(format!("{at}: error {err:?}"));
             continue;
         }
-        for j in 0..s.n {
-            let v = y[j].to_f64();
-            if !within((v - s.w[j]).abs(), s.k * e) {
-                fails.push(format!("{at} j={j}: {v} vs {}", s.w[j]));
+        for (j, (yj, &wj)) in y.iter().zip(&s.w).enumerate() {
+            let v = yj.to_f64();
+            if !within((v - wj).abs(), s.k * e) {
+                fails.push(format!("{at} j={j}: {v} vs {wj}"));
             }
             if (v < 0.0) != (j % 2 == 1) {
                 fails.push(format!("{at} j={j}: wrong sign"));
@@ -63,8 +58,8 @@ pub(crate) fn replay_weights<T: Float, F: Fn(&mut [T]) -> Result<(), Error>>(
         }
         if kind == "second"
             && s.n > 1
-            && (y[0].abs().to_f64().to_bits() != 0.5_f64.to_bits()
-                || y[s.n - 1].abs().to_f64().to_bits() != 0.5_f64.to_bits())
+            && (y.first().map(|v| v.abs().to_f64().to_bits()) != Some(0.5_f64.to_bits())
+                || y.last().map(|v| v.abs().to_f64().to_bits()) != Some(0.5_f64.to_bits()))
         {
             fails.push(format!("{at}: end weights are not 1/2"));
         }
@@ -89,32 +84,35 @@ pub(crate) fn replay_barycentric<T: Float, F: Fn(&[T], T) -> Result<T, Error>>(
     let mut fails = Vec::new();
     let mut count = 0;
     let mut last = String::new();
-    for r in t.rows.iter().filter(|r| r[ix["kind"]] == kind) {
+    for r in t.rows.iter().filter(|r| field(r, &ix, "kind") == kind) {
         count += 1;
-        let v: Vec<T> = list_t(&r[ix["values"]]);
-        let x = T::from_f64(num(&r[ix["x"]]));
-        let (o, lam, k) = (num(&r[ix["o"]]), num(&r[ix["lam"]]), num(&r[ix["k"]]));
-        let at = format!(
-            "{} {kind} {} n={} x={x}",
-            t.name,
-            r[ix["function"]],
-            v.len()
+        let v: Vec<T> = list_t(field(r, &ix, "values"));
+        let x = T::from_f64(num(field(r, &ix, "x")));
+        let (o, lam, k) = (
+            num(field(r, &ix, "o")),
+            num(field(r, &ix, "lam")),
+            num(field(r, &ix, "k")),
         );
+        let fname = field(r, &ix, "function");
+        let at = format!("{} {kind} {fname} n={} x={x}", t.name, v.len());
         match f(&v, x) {
             Ok(y) if within((y.to_f64() - o).abs(), k * e * lam) => {}
             other => fails.push(format!("{at}: {other:?} vs {o}")),
         }
-        let key = format!("{} {}", r[ix["function"]], v.len());
+        let key = format!("{fname} {}", v.len());
         if key != last {
             last = key;
             let mut xs = vec![T::ZERO; v.len()];
-            if kind == "second" {
-                chebyshev_points_second(&mut xs).unwrap();
+            let pts_res = if kind == "second" {
+                chebyshev_points_second(&mut xs)
             } else {
-                chebyshev_points_first(&mut xs).unwrap();
+                chebyshev_points_first(&mut xs)
+            };
+            if let Err(err) = pts_res {
+                fail(&format!("{at}: points error {err:?}"));
             }
-            for (j, &xj) in xs.iter().enumerate() {
-                if f(&v, xj) != Ok(v[j]) {
+            for (j, (&xj, &vj)) in xs.iter().zip(&v).enumerate() {
+                if f(&v, xj) != Ok(vj) {
                     fails.push(format!(
                         "{at}: at the point {j} the result is not values[{j}]"
                     ));
@@ -221,19 +219,17 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
     let mut fails = Vec::new();
     let mut replayed = 0_usize;
     for r in t.rows.iter().inspect(|_| replayed += 1) {
-        let name = r[ix["function"]].as_str();
-        let (a, b) = (num(&r[ix["a"]]), num(&r[ix["b"]]));
-        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
-        let tol = T::from_f64(num(&r[ix["tol"]]));
-        let cap = &r[ix["cap"]];
+        let name = field(r, &ix, "function");
+        let (a, b) = (num(field(r, &ix, "a")), num(field(r, &ix, "b")));
+        let iv = interval(a, b);
+        let tol_str = field(r, &ix, "tol");
+        let tol = T::from_f64(num(tol_str));
+        let cap = field(r, &ix, "cap");
         let (nc, nw) = match cap.split_once('/') {
-            Some((c, w)) => (c.parse::<usize>().unwrap(), w.parse::<usize>().unwrap()),
-            None => (cap.parse().unwrap(), cap.parse().unwrap()),
+            Some((c, w)) => (parse_usize(c), parse_usize(w)),
+            None => (parse_usize(cap), parse_usize(cap)),
         };
-        let at = format!(
-            "{} {name} [{a}, {b}] tol={} cap={cap}",
-            t.name, r[ix["tol"]]
-        );
+        let at = format!("{} {name} [{a}, {b}] tol={tol_str} cap={cap}", t.name);
         let f = func::<T>(name);
         let mut calls = 0_usize;
         let mut counted = |x: T| {
@@ -243,7 +239,7 @@ pub(crate) fn replay_adaptive<T: Float>(g: AdaptiveCall<'_, T>) -> usize {
         let mut c = vec![T::ZERO; nc];
         let mut w = vec![T::ZERO; nw];
         let res = g(&mut counted, iv, tol, &mut c, &mut w);
-        let err = r[ix["error"]].as_str();
+        let err = field(r, &ix, "error");
         if err == "NoConvergence" {
             if !matches!(res, Err(Error::NoConvergence { .. })) {
                 fails.push(format!("{at}: expected NoConvergence, got {res:?}"));
@@ -272,10 +268,10 @@ fn check_adaptive_row<T: Float>(
 ) {
     let (nc, calls) = capacity_and_calls;
     let ix = t.index();
-    let n_final: usize = r[ix["n_final"]].parse().unwrap();
-    let (lo, hi): (usize, usize) = (
-        r[ix["l_lo"]].parse().unwrap(),
-        r[ix["l_hi"]].parse().unwrap(),
+    let n_final = parse_usize(field(r, &ix, "n_final"));
+    let (lo, hi) = (
+        parse_usize(field(r, &ix, "l_lo")),
+        parse_usize(field(r, &ix, "l_hi")),
     );
     let len = match res {
         Ok(len) => len,
@@ -288,7 +284,9 @@ fn check_adaptive_row<T: Float>(
         fails.push(format!("{at}: length {len} not in [{lo}, {hi}]"));
         return;
     }
-    if c[len..].iter().any(|v| *v != T::ZERO) {
+    if c.get(len..)
+        .is_none_or(|tail| tail.iter().any(|v| *v != T::ZERO))
+    {
         fails.push(format!("{at}: entries after the length are not 0"));
     }
     let most: usize = adaptive_sizes(nc)
@@ -300,9 +298,18 @@ fn check_adaptive_row<T: Float>(
             "{at}: {calls} calls of f, expected {n_final} to {most}"
         ));
     }
-    let bound = num(&r[ix["bound"]]);
-    for (tp, ft) in list(&r[ix["ts"]]).into_iter().zip(list(&r[ix["fts"]])) {
-        match eval_series_on(iv, &c[..len], T::from_f64(tp)) {
+    let bound = num(field(r, &ix, "bound"));
+    let prefix = c.get(..len).unwrap_or_else(|| {
+        fail(&format!(
+            "{at}: length {len} exceeds coeffs len {}",
+            c.len()
+        ))
+    });
+    for (tp, ft) in list(field(r, &ix, "ts"))
+        .into_iter()
+        .zip(list(field(r, &ix, "fts")))
+    {
+        match eval_series_on(iv, prefix, T::from_f64(tp)) {
             Ok(y) if within((y.to_f64() - ft).abs(), bound) => {}
             other => fails.push(format!(
                 "{at} t={tp}: {other:?} vs {ft} (bound {bound:.3e})"
@@ -325,7 +332,7 @@ fn rows_of<T: Float>(
     let rows = t
         .rows
         .iter()
-        .filter(|r| r[ix["op"]] == op)
+        .filter(|r| field(r, &ix, "op") == op)
         .cloned()
         .collect();
     (t.name, rows, ix)
@@ -343,18 +350,15 @@ fn replay_calc<T: Float, F: Fn(Interval<T>, &[T], &mut [T]) -> Result<(), Error>
     let mut fails = Vec::new();
     let mut replayed = 0_usize;
     for r in rows.iter().inspect(|_| replayed += 1) {
-        let iv =
-            Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
-        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
+        let (a_str, b_str) = (field(r, &ix, "a"), field(r, &ix, "b"));
+        let iv = interval(num(a_str), num(b_str));
+        let c: Vec<T> = list_t(field(r, &ix, "coeffs"));
         let mut y = vec![T::ZERO; out_len(c.len())];
-        let at = format!(
-            "{file} {op} {} [{}, {}]",
-            r[ix["set"]], r[ix["a"]], r[ix["b"]]
-        );
+        let at = format!("{file} {op} {} [{a_str}, {b_str}]", field(r, &ix, "set"));
         match f(iv, &c, &mut y) {
             Ok(()) => {
-                let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
-                compare_list(&at, &y, &list(&r[ix["o"]]), bound, &mut fails);
+                let bound = num(field(r, &ix, "k")) * num(field(r, &ix, "unit"));
+                compare_list(&at, &y, &list(field(r, &ix, "o")), bound, &mut fails);
             }
             Err(e) => fails.push(format!("{at}: error {e:?}")),
         }
@@ -401,16 +405,19 @@ pub(crate) fn replay_definite<T: Float, F: Fn(Interval<T>, &[T]) -> Result<T, Er
     let mut fails = Vec::new();
     let mut replayed = 0_usize;
     for r in rows.iter().inspect(|_| replayed += 1) {
-        let iv =
-            Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
-        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
-        let o = list(&r[ix["o"]])[0];
-        let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
+        let (a_str, b_str) = (field(r, &ix, "a"), field(r, &ix, "b"));
+        let iv = interval(num(a_str), num(b_str));
+        let c: Vec<T> = list_t(field(r, &ix, "coeffs"));
+        let o = list(field(r, &ix, "o"))
+            .first()
+            .copied()
+            .unwrap_or_else(|| fail(&format!("{file}: empty o")));
+        let bound = num(field(r, &ix, "k")) * num(field(r, &ix, "unit"));
         match f(iv, &c) {
             Ok(y) if within((y.to_f64() - o).abs(), bound) => {}
             other => fails.push(format!(
-                "{file} {} [{}, {}]: {other:?} vs {o}",
-                r[ix["set"]], r[ix["a"]], r[ix["b"]]
+                "{file} {} [{a_str}, {b_str}]: {other:?} vs {o}",
+                field(r, &ix, "set")
             )),
         }
     }
@@ -429,14 +436,14 @@ fn replay_alg<T: Float, F: Fn(&[T], &[T], &mut [T]) -> Result<(), Error>>(
     let mut fails = Vec::new();
     let mut replayed = 0_usize;
     for r in rows.iter().inspect(|_| replayed += 1) {
-        let a: Vec<T> = list_t(&r[ix["a"]]);
-        let b: Vec<T> = list_t(&r[ix["b"]]);
-        let mut y = vec![T::ZERO; r[ix["out_len"]].parse().unwrap()];
-        let at = format!("{file} {op} {} out_len={}", r[ix["set"]], y.len());
+        let a: Vec<T> = list_t(field(r, &ix, "a"));
+        let b: Vec<T> = list_t(field(r, &ix, "b"));
+        let mut y = vec![T::ZERO; parse_usize(field(r, &ix, "out_len"))];
+        let at = format!("{file} {op} {} out_len={}", field(r, &ix, "set"), y.len());
         match f(&a, &b, &mut y) {
             Ok(()) => {
-                let bound = num(&r[ix["k"]]) * num(&r[ix["unit"]]);
-                compare_list(&at, &y, &list(&r[ix["o"]]), bound, &mut fails);
+                let bound = num(field(r, &ix, "k")) * num(field(r, &ix, "unit"));
+                compare_list(&at, &y, &list(field(r, &ix, "o")), bound, &mut fails);
             }
             Err(e) => fails.push(format!("{at}: error {e:?}")),
         }
@@ -511,17 +518,17 @@ pub(crate) fn replay_eigen<
     let mut fails = Vec::new();
     let mut replayed = 0_usize;
     for r in t.rows.iter().inspect(|_| replayed += 1) {
-        let n: usize = r[ix["n"]].parse().unwrap();
-        let mut h: Vec<T> = list_t(&r[ix["h"]]);
+        let n = parse_usize(field(r, &ix, "n"));
+        let mut h: Vec<T> = list_t(field(r, &ix, "h"));
         let (ore, oim, units) = (
-            list(&r[ix["re"]]),
-            list(&r[ix["im"]]),
-            list(&r[ix["units"]]),
+            list(field(r, &ix, "re")),
+            list(field(r, &ix, "im")),
+            list(field(r, &ix, "units")),
         );
-        let k = num(&r[ix["k"]]);
+        let k = num(field(r, &ix, "k"));
         let mut re = vec![T::ZERO; n];
         let mut im = vec![T::ZERO; n];
-        let at = format!("{} {} n={n}", t.name, r[ix["matrix"]]);
+        let at = format!("{} {} n={n}", t.name, field(r, &ix, "matrix"));
         if let Err(e) = f(&mut h, n, &mut re, &mut im) {
             fails.push(format!("{at}: error {e:?}"));
             continue;
@@ -531,32 +538,34 @@ pub(crate) fn replay_eigen<
             .zip(&im)
             .map(|(a, b)| (a.to_f64(), b.to_f64()))
             .collect();
-        for i in 1..n {
-            if got[i].0 < got[i - 1].0
-                || (got[i].0.partial_cmp(&got[i - 1].0) == Some(core::cmp::Ordering::Equal)
-                    && got[i].1 < got[i - 1].1)
+        for (i, pair) in got.windows(2).enumerate() {
+            let [prev, curr] = pair else { continue };
+            if curr.0 < prev.0
+                || (curr.0.partial_cmp(&prev.0) == Some(core::cmp::Ordering::Equal)
+                    && curr.1 < prev.1)
             {
-                fails.push(format!("{at}: output not sorted at {i}"));
+                fails.push(format!("{at}: output not sorted at {}", i + 1));
             }
         }
         let mut used = vec![false; n];
-        for i in 0..n {
-            let best = (0..n)
-                .filter(|&j| !used[j])
-                .min_by(|&p, &q| {
-                    let dp = (got[p].0 - ore[i]).hypot(got[p].1 - oim[i]);
-                    let dq = (got[q].0 - ore[i]).hypot(got[q].1 - oim[i]);
-                    dp.total_cmp(&dq)
-                })
-                .unwrap();
-            used[best] = true;
-            let d = (got[best].0 - ore[i]).hypot(got[best].1 - oim[i]);
-            if !within(d, k * units[i]) {
+        for (i, ((&re_i, &im_i), &unit_i)) in ore.iter().zip(&oim).zip(&units).enumerate() {
+            let best = got
+                .iter()
+                .enumerate()
+                .zip(&used)
+                .filter(|(_, &u)| !u)
+                .map(|((j, &g), _)| (j, (g.0 - re_i).hypot(g.1 - im_i)))
+                .min_by(|(_, dp), (_, dq)| dp.total_cmp(dq));
+            let Some((best_idx, d)) = best else {
+                fail(&format!("{at}: no unused eigenvalue at {i}"));
+            };
+            if let Some(u) = used.get_mut(best_idx) {
+                *u = true;
+            }
+            if !within(d, k * unit_i) {
                 fails.push(format!(
-                    "{at}: eigenvalue {i} ({}, {}) off by {d:.3e} (bound {:.3e})",
-                    ore[i],
-                    oim[i],
-                    k * units[i]
+                    "{at}: eigenvalue {i} ({re_i}, {im_i}) off by {d:.3e} (bound {:.3e})",
+                    k * unit_i
                 ));
             }
         }
@@ -624,37 +633,39 @@ pub(crate) fn replay_roots<
     let mut fails = Vec::new();
     let mut replayed = 0_usize;
     for r in t.rows.iter().inspect(|_| replayed += 1) {
-        let iv =
-            Interval::new(T::from_f64(num(&r[ix["a"]])), T::from_f64(num(&r[ix["b"]]))).unwrap();
-        let c: Vec<T> = list_t(&r[ix["coeffs"]]);
-        let d: usize = r[ix["deg"]].parse().unwrap();
+        let (a_str, b_str) = (field(r, &ix, "a"), field(r, &ix, "b"));
+        let iv = interval(num(a_str), num(b_str));
+        let c: Vec<T> = list_t(field(r, &ix, "coeffs"));
+        let d = parse_usize(field(r, &ix, "deg"));
         let mut out = vec![T::ZERO; d];
         let mut work = vec![T::ZERO; roots_work_len(d)];
-        let at = format!(
-            "{} {} [{}, {}]",
-            t.name, r[ix["set"]], r[ix["a"]], r[ix["b"]]
-        );
+        let at = format!("{} {} [{a_str}, {b_str}]", t.name, field(r, &ix, "set"));
         let res = f(iv, &c, &mut out, &mut work);
-        let err = r[ix["error"]].as_str();
+        let err = field(r, &ix, "error");
         if err != "-" {
             expect_error(&at, res, err, &mut fails);
             continue;
         }
-        let count: usize = r[ix["count"]].parse().unwrap();
+        let count = parse_usize(field(r, &ix, "count"));
         match res {
             Ok(m) if m == count => {
-                let (want, units) = (list(&r[ix["roots"]]), list(&r[ix["units"]]));
-                let k = num(&r[ix["k"]]);
-                for i in 0..m {
-                    if i > 0 && out[i] < out[i - 1] {
-                        fails.push(format!("{at}: roots not rising at {i}"));
+                let (want, units) = (list(field(r, &ix, "roots")), list(field(r, &ix, "units")));
+                let k = num(field(r, &ix, "k"));
+                let got = out
+                    .get(..m)
+                    .unwrap_or_else(|| fail(&format!("{at}: root count {m} exceeds out len {d}")));
+                for (i, ((&r_i, &want_i), &unit_i)) in got.iter().zip(&want).zip(&units).enumerate()
+                {
+                    if let Some(&prev) = i.checked_sub(1).and_then(|p| got.get(p)) {
+                        if r_i < prev {
+                            fails.push(format!("{at}: roots not rising at {i}"));
+                        }
                     }
-                    let y = out[i].to_f64();
-                    if !within((y - want[i]).abs(), k * units[i]) {
+                    let y = r_i.to_f64();
+                    if !within((y - want_i).abs(), k * unit_i) {
                         fails.push(format!(
-                            "{at}: root {i} {y} vs {} (bound {:.3e})",
-                            want[i],
-                            k * units[i]
+                            "{at}: root {i} {y} vs {want_i} (bound {:.3e})",
+                            k * unit_i
                         ));
                     }
                 }
@@ -678,7 +689,9 @@ pub(crate) fn replay_roots<
         &mut fails,
     );
     let mut big = vec![T::ZERO; MAX_ORDER + 2];
-    big[MAX_ORDER + 1] = one;
+    if let Some(last) = big.last_mut() {
+        *last = one;
+    }
     let d = MAX_ORDER + 1;
     expect_error(
         &t.name,

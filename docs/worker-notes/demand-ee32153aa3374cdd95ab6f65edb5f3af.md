@@ -9,3 +9,5 @@ Plan:
 - Removed all 6 lint exceptions in `tests/common/mod.rs`, `tests/common/seed.rs`, `tests/common/planned.rs`, and `excel-xll/tests/harness.c`, and cleared `tools/lint/baseline.txt`.
 - `python3 -I tools/lint/check_lints.py` passes with 0 baseline exceptions; `cargo clippy --workspace --all-targets` (and `--all-features`) passes with `-D warnings`.
 - Next: verify XLL C lint, commit progress, and run full `tools/gate.sh`.
+- XLL clang-tidy and cppcheck passed (`XLL LINT OK`).
+- Running full `nice -n 10 tools/gate.sh` to verify all Rust, C, JS, Python, Go, Perl, MATLAB, Excel, XLL, and lint checks.

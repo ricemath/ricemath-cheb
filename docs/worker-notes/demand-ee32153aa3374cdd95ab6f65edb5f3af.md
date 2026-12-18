@@ -1,0 +1,7 @@
+# Worker notes: demand-ee32153aa3374cdd95ab6f65edb5f3af
+
+Plan:
+1. Remove the 6 lint exceptions in `excel-xll/tests/harness.c`, `tests/common/mod.rs`, `tests/common/planned.rs`, and `tests/common/seed.rs`.
+2. Fix clippy and C lint warnings cleanly (keeping `examples/validation_report.rs` and all tests passing with identical behavior).
+3. Update `tools/lint/baseline.txt` to remove files reaching 0 exceptions and verify `python3 -I tools/lint/check_lints.py` and `tools/gate.sh` end with GATE GREEN.
+4. Commit frequently and verify `git diff` against base.

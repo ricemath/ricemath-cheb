@@ -58,7 +58,7 @@ for my $command ( [ $^X, 'Makefile.PL' ], [ $make, 'distcheck' ], [ $make, 'dist
         'The dist reports no missing or unlisted file'
     );
 }
-my @archives = glob 'Math-RiceMath-Cheb-v0.1.1.tar.gz';
+my @archives = glob 'Math-RiceMath-Cheb-v0.1.2.tar.gz';
 is( scalar @archives, 1, 'Given make dist, then one tarball exists' );
 if (@archives) {
     my $tar     = Archive::Tar->new( $archives[0], 1 );

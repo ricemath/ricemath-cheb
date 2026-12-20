@@ -482,9 +482,10 @@ fn release_notes_have_dates_and_the_footer_is_present() -> Result<(), Box<dyn co
     let notes = heading_at("## Release notes").ok_or("no Release notes")?;
     let help = heading_at("## Help").ok_or("no Help")?;
     let text = README.get(notes..help).ok_or("slice")?;
+    let newest = text.find("### 0.1.2 (2026-12-14)").ok_or("no 0.1.2")?;
     let new = text.find("### 0.1.1 (2026-12-08)").ok_or("no 0.1.1")?;
     let first = text.find("### 0.1.0 (2026-12-07)").ok_or("no 0.1.0")?;
-    assert!(new < first, "newest release first");
+    assert!(newest < new && new < first, "newest release first");
     assert!(text.contains("CHANGELOG.md"));
     assert!(README.contains("**[justanyone.com](https://justanyone.com)**"));
     assert!(README.contains("Copyright (c) 2026 Kevin J. Rice."));

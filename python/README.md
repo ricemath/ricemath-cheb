@@ -15,7 +15,7 @@ pip install pyrmathcheb
 - The package needs Python 3.11 or later.
 - A wheel has no runtime dependency and needs no compiler.
 - We build wheels for Linux (manylinux_2_28) on x86_64 and aarch64, for macOS on x86_64 and arm64, and for Windows on AMD64.
-- The current release is 0.1.1.
+- The current release is 0.1.2.
 
 Import the package with this line:
 
@@ -1159,6 +1159,11 @@ Read the [validation report](https://github.com/ricemath/ricemath-cheb/blob/main
 ## Release notes
 
 Newest first. Only changes that a Python user can see are here. Read the [full change log](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+
+### 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
 
 ### 0.1.1 (2026-12-11)
 

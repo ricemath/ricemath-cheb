@@ -32,7 +32,7 @@ console.log(cheb.version);
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 In a browser, serve `cheb.js` and `cheb.wasm` from the same folder. Then `load()` finds the file.

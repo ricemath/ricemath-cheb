@@ -1172,7 +1172,7 @@ The test compared the results of this package with the results of the Rust core 
 
 - The `ricemath.cheb` package for MATLAB and Octave is in this repository. No package registry holds it. Build it from a checkout.
 - It has 34 functions. Every function works in `double` and in `single`.
-- The Octave archive `ricemath-cheb-0.1.1.tar.gz` installs with `pkg install`.
+- The Octave archive `ricemath-cheb-0.1.2.tar.gz` installs with `pkg install`.
 
 The Rust, Python and JavaScript releases of this library are separate. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
@@ -1206,7 +1206,7 @@ pkg('install', '-local', archive);
 ```
 
 In a fresh session, use `pkg load ricemath-cheb`; remove with `pkg uninstall -local ricemath-cheb`.
-`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-cheb-0.1.1.tar.gz`.
+`build_pkg(out_dir, mex_file)` returns the absolute path to `ricemath-cheb-0.1.2.tar.gz`.
 Use an output folder outside the checkout. The temporary stage holds `matlab/src`, generated `+ricemath`,
 the MEX binary, DESCRIPTION, both licences, and an INDEX from `--list`. The stage is removed on return.
 Installation needs no Rust build. The package test checks both precisions in a temporary prefix, then removes it.

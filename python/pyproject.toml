@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathcheb"
-version = "0.1.1"
+version = "0.1.2"
 description = "Store a smooth curve as a short list of numbers, then read it, find its slope and area, and find its roots."
 keywords = ["chebyshev", "polynomial", "interpolation", "approximation", "numerical", "quadrature", "roots", "scientific computing"]
 readme = "README.md"

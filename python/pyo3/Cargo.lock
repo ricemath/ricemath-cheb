@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "pyrmathcheb-pyo3"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "pyo3",
  "ricemath-cheb",
@@ -117,7 +117,7 @@ dependencies = [
 
 [[package]]
 name = "ricemath-cheb"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libm",
 ]

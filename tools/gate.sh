@@ -396,9 +396,9 @@ cpan_out=$(mktemp -d)
 cp -R perl/. "$cpan_src/"
 cpan_lib="$PWD/target/release/libricemath_cheb_capi.so"
 (cd "$cpan_src" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.1.tar.gz" -C "$cpan_out"
-(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.1" && perl Makefile.PL && RICEMATH_CHEB_LIB="$cpan_lib" make test)
-(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.1" && grep -q '"bugtracker"' META.json && grep -q '"author"' META.json && grep -q 'ricemath/ricemath-cheb.git' META.json && grep -q '"meta-spec"' META.json)
+tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.2.tar.gz" -C "$cpan_out"
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.2" && perl Makefile.PL && RICEMATH_CHEB_LIB="$cpan_lib" make test)
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.2" && grep -q '"bugtracker"' META.json && grep -q '"author"' META.json && grep -q 'ricemath/ricemath-cheb.git' META.json && grep -q '"meta-spec"' META.json)
 
 step "Python: maturin wheel build, install and replay through the pyo3 module"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
@@ -416,7 +416,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
   WHEELS=$(find target/wheels -name '*.whl' | sort)
   if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
   case "$(basename "$WHEELS")" in
-    pyrmathcheb-0.1.1-cp311-abi3-*.whl) ;;
+    pyrmathcheb-0.1.2-cp311-abi3-*.whl) ;;
     *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
   esac
   python3 -m venv --clear --system-site-packages target/wheel-venv

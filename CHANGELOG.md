@@ -9,6 +9,16 @@ Changes after the last release. These tools are in this repository. No package r
 - Perl, MATLAB and Octave, and Excel wrappers. Build them from a checkout; see [docs/perl.md](docs/perl.md), [docs/matlab.md](docs/matlab.md) and [docs/excel-xll.md](docs/excel-xll.md).
 - Plain-language pages for every function in [docs/pages/functions.md](docs/pages/functions.md).
 
+## Python: `pyrmathcheb` 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
+## Rust: `ricemath-cheb` 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
 ## JavaScript and TypeScript: `@ricemath/cheb` 0.1.1 (2026-12-12)
 
 - First release on npm.

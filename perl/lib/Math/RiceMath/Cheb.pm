@@ -5,7 +5,7 @@ use warnings;
 
 use Exporter 'import';
 
-our $VERSION = 'v0.1.1';
+our $VERSION = 'v0.1.2';
 our @EXPORT_OK;
 use Symbol qw(qualify_to_ref);
 use Math::RiceMath::Cheb::FFI;
@@ -70,7 +70,7 @@ Math::RiceMath::Cheb - Chebyshev points, series, calculus, interpolation and roo
 
 =head1 VERSION
 
-Version v0.1.1.
+Version v0.1.2.
 
 =head1 SYNOPSIS
 

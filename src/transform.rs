@@ -318,12 +318,12 @@ fn radix<T: Float>(s: &mut [T], inverse: bool) {
     let sign = if inverse { 1.0 } else { -1.0 };
     let mut width = 2;
     while width <= n {
-        let angle = sign * 2.0 * core::f64::consts::PI / T::from_usize(width).to_f64();
+        let angle = sign * 2.0 * core::f64::consts::PI / f64::from_usize(width);
         let step = cis::<f64>(angle);
         let mut twiddle = (1.0, 0.0);
         for k in 0..width / 2 {
             if k % 32 == 0 {
-                twiddle = cis(angle * T::from_usize(k).to_f64());
+                twiddle = cis(angle * f64::from_usize(k));
             }
             let w = (T::from_f64(twiddle.0), T::from_f64(twiddle.1));
             for base in (k..n).step_by(width) {
@@ -347,8 +347,8 @@ fn chirp<T: Float>(j: usize, n: usize) -> (T, T) {
     let j = u64::try_from(j).unwrap_or_default();
     let r = j * j % u64::try_from(2 * n).unwrap_or(1);
     cis(
-        core::f64::consts::PI * T::from_usize(usize::try_from(r).unwrap_or_default()).to_f64()
-            / T::from_usize(n).to_f64(),
+        core::f64::consts::PI * f64::from_usize(usize::try_from(r).unwrap_or_default())
+            / f64::from_usize(n),
     )
 }
 fn fft<T: Float>(data: &mut [T], work: &mut [T]) {
@@ -426,9 +426,7 @@ fn fast<T: Float>(
                 v = v * T::HALF;
             }
             let w = if first {
-                cis::<T>(
-                    core::f64::consts::PI * T::from_usize(j).to_f64() / T::from_usize(l).to_f64(),
-                )
+                cis::<T>(core::f64::consts::PI * f64::from_usize(j) / f64::from_usize(l))
             } else {
                 (T::ONE, T::ZERO)
             };
@@ -443,9 +441,7 @@ fn fast<T: Float>(
         let mut v = get(data, 2 * k);
         if forward {
             if first {
-                let w = cis::<T>(
-                    -core::f64::consts::PI * T::from_usize(k).to_f64() / T::from_usize(l).to_f64(),
-                );
+                let w = cis::<T>(-core::f64::consts::PI * f64::from_usize(k) / f64::from_usize(l));
                 v = multiply(complex(data, k), w).0;
             }
             v = v / T::from_usize(m);
@@ -611,9 +607,7 @@ fn uncertainties<T: Float>(
         if first && forward {
             v = multiply(
                 complex(data, q % l),
-                cis::<T>(
-                    -core::f64::consts::PI * T::from_usize(q).to_f64() / T::from_usize(l).to_f64(),
-                ),
+                cis::<T>(-core::f64::consts::PI * f64::from_usize(q) / f64::from_usize(l)),
             )
             .0;
         }

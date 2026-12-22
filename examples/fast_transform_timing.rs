@@ -1,10 +1,17 @@
 //! Time the four direct and fast transforms; run with --release.
 use core::hint::black_box;
-use ricemath_cheb::{Error, Float, transform::*};
+use ricemath_cheb::{
+    Error, Float,
+    transform::{
+        coeffs_to_values, coeffs_to_values_fast, coeffs_to_values_first,
+        coeffs_to_values_first_fast, fast_work_len, values_first_to_coeffs,
+        values_first_to_coeffs_fast, values_to_coeffs, values_to_coeffs_fast,
+    },
+};
 use std::{io::Write, time::Instant};
 type Direct = fn(&[f64], &mut [f64]) -> Result<(), Error>;
 type Fast = fn(&[f64], &mut [f64], &mut [f64]) -> Result<(), Error>;
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let pairs: [(&str, Direct, Fast); 4] = [
         ("second forward", values_to_coeffs, values_to_coeffs_fast),
         (

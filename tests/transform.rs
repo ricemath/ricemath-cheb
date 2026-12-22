@@ -348,3 +348,29 @@ fn fast_large_round_trip() {
     check::<f64>();
     check::<f32>();
 }
+
+#[test]
+fn fast_limits_scratch_and_atomic_errors() {
+    use ricemath_cheb::{Error, transform::*};
+    assert!(fast_work_len::<f32>(FAST_MAX_LEN).is_ok());
+    assert!(matches!(
+        fast_work_len::<f64>(FAST_MAX_LEN + 1),
+        Err(Error::TooLarge { .. })
+    ));
+    assert!(fast_work_len::<f64>(0).is_err());
+    let mut out = [9.0; 2];
+    assert!(matches!(
+        values_to_coeffs_fast(&[1.0, 2.0], &mut out, &mut []),
+        Err(Error::SliceTooShort { name: "work", .. })
+    ));
+    assert_eq!(out, [9.0; 2]);
+    let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+    assert!(coeffs_to_values_fast(&[f64::NAN, 1.0], &mut out, &mut work).is_err());
+    assert!(values_first_to_coeffs_fast(&[1.0], &mut out, &mut work).is_err());
+    let mut u = [8.0; 2];
+    assert!(values_to_coeffs_fast_u(&[1.0, 2.0], &[-1.0], &mut out, &mut u, &mut work).is_err());
+    assert_eq!(out, [9.0; 2]);
+    assert_eq!(u, [8.0; 2]);
+    values_to_coeffs_fast_u(&[1.0, 2.0], &[0.0], &mut out, &mut u, &mut work).unwrap();
+    assert!(u.iter().all(|v| v.to_bits() == 0));
+}

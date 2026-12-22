@@ -119,7 +119,10 @@ fn fast_lengths_agree_with_direct() {
             fast(&v, &mut b, &mut work).unwrap();
             let scale = v.iter().map(|x| x.abs()).sum::<f64>().max(1.0);
             for (x, y) in a.iter().zip(&b) {
-                assert!((x-y).abs() < 256.0 * f64::EPSILON * scale * (n as f64).sqrt(), "n={n}: {x} {y}");
+                assert!(
+                    (x - y).abs() < 256.0 * f64::EPSILON * scale * (n as f64).sqrt(),
+                    "n={n}: {x} {y}"
+                );
             }
         }
     }

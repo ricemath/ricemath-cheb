@@ -131,3 +131,80 @@ mod tests {
         ));
     }
 }
+
+/// [`eval_series`] with the standard uncertainty from independent coefficient errors.
+/// # Usage
+/// `std_dev` is one finite nonnegative value or one per coefficient, in coefficient units.
+/// The result is `(value, standard_uncertainty)` in series units. The coordinate is exact.
+/// # Errors
+/// Invalid deviations name `std_dev`; other errors match [`eval_series`].
+/// # Examples
+/// ```
+/// assert!(ricemath_cheb::clenshaw::eval_series_u(&[1.0_f64], &[0.1], 0.0).is_ok());
+/// ```
+/// # See also
+/// [`eval_series`].
+pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, T), Error> {
+    crate::transform::check_std_dev(std_dev, coeffs.len())?;
+    let value = eval_series(coeffs, x)?;
+
+    let scale = std_dev.iter().fold(T::ZERO, |a, &b| a.max(b));
+    if scale == T::ZERO {
+        return Ok((value, T::ZERO));
+    }
+    let mut previous = T::ONE;
+    let mut current = x;
+    let mut variance = T::ZERO;
+    for j in 0..coeffs.len() {
+        let basis = if j == 0 { T::ONE } else { current };
+        let term = basis * (crate::transform::deviation(std_dev, j) / scale);
+        variance = variance + term * term;
+        if j != 0 {
+            let next = T::TWO * x * current - previous;
+            previous = current;
+            current = next;
+        }
+    }
+    Ok((value, scale * variance.sqrt()))
+}
+
+/// [`eval_series_on`] with the standard uncertainty from independent coefficient errors.
+/// # Usage
+/// `std_dev` is one finite nonnegative value or one per coefficient, in coefficient units.
+/// The result is `(value, standard_uncertainty)` in series units. The coordinate is exact.
+/// # Errors
+/// Invalid deviations name `std_dev`; other errors match [`eval_series_on`].
+/// # Examples
+/// ```
+/// assert!(ricemath_cheb::clenshaw::eval_series_on_u(ricemath_cheb::Interval::unit(), &[1.0_f64], &[0.1], 0.0).is_ok());
+/// ```
+/// # See also
+/// [`eval_series_on`].
+pub fn eval_series_on_u<T: Float>(
+    interval: Interval<T>,
+    coeffs: &[T],
+    std_dev: &[T],
+    t: T,
+) -> Result<(T, T), Error> {
+    crate::transform::check_std_dev(std_dev, coeffs.len())?;
+    let value = eval_series_on(interval, coeffs, t)?;
+    let x = interval.to_unit(t);
+    let scale = std_dev.iter().fold(T::ZERO, |a, &b| a.max(b));
+    if scale == T::ZERO {
+        return Ok((value, T::ZERO));
+    }
+    let mut previous = T::ONE;
+    let mut current = x;
+    let mut variance = T::ZERO;
+    for j in 0..coeffs.len() {
+        let basis = if j == 0 { T::ONE } else { current };
+        let term = basis * (crate::transform::deviation(std_dev, j) / scale);
+        variance = variance + term * term;
+        if j != 0 {
+            let next = T::TWO * x * current - previous;
+            previous = current;
+            current = next;
+        }
+    }
+    Ok((value, scale * variance.sqrt()))
+}

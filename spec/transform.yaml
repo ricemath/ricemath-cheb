@@ -3,12 +3,25 @@ name: transform
 module: transform
 status: implemented
 row: seed
-functions: [values_to_coeffs, coeffs_to_values, values_first_to_coeffs, coeffs_to_values_first]
+functions: [values_to_coeffs, coeffs_to_values, values_first_to_coeffs, coeffs_to_values_first, fast_work_len, values_to_coeffs_fast, values_first_to_coeffs_fast, coeffs_to_values_fast, coeffs_to_values_first_fast, values_to_coeffs_u, values_to_coeffs_fast_u, values_first_to_coeffs_u, values_first_to_coeffs_fast_u, coeffs_to_values_u, coeffs_to_values_fast_u, coeffs_to_values_first_u, coeffs_to_values_first_fast_u]
 signatures: |
   pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
   pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
   pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
   pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
+  pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error>
+  pub fn values_to_coeffs_fast<T: Float>(  input: &[T],  out: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn values_first_to_coeffs_fast<T: Float>(  input: &[T],  out: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn coeffs_to_values_fast<T: Float>(  input: &[T],  out: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn coeffs_to_values_first_fast<T: Float>(  input: &[T],  out: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn values_to_coeffs_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn values_to_coeffs_fast_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn values_first_to_coeffs_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn values_first_to_coeffs_fast_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn coeffs_to_values_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn coeffs_to_values_fast_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn coeffs_to_values_first_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
+  pub fn coeffs_to_values_first_fast_u<T: Float>(  input: &[T],  std_dev: &[T],  out: &mut [T],  uncertainty: &mut [T],  work: &mut [T], ) -> Result<(), Error>
 summary: "values at the n Chebyshev points (second or first kind, rising order) to the n coefficients of their interpolant, and back"
 fixture: coeffs.tsv all
 formula: "second kind, m = n - 1: c_k = (2/m) (-1)^k sum''_j f_j cos(pi r / m), r = (j k) mod 2m, sum'' halves j = 0 and j = m, then c_0 and c_m halved; first kind: c_k = (2/n) (-1)^k sum_j f_j cos(pi r / (2n)), r = k (2j+1) mod 4n, c_0 halved; back: the Clenshaw sum at each point. Direct O(n^2) sums, no FFT"
@@ -33,4 +46,7 @@ validation:
   - route: P
     what: "the round trip values -> coefficients -> values (tests/transform.rs)"
     test: tests/transform.rs
+fast_formula: "DCT-I uses an even extension of length 2(n-1); DCT-II and III use an even extension of length 2n with a half-grid phase. A radix-two DFT or Bluestein convolution evaluates the finite Fourier sum. cos(theta)^2 = (1 + cos(2theta))/2 gives exact linear variance sums for independent input errors. Standard deviations are scaled before squaring."
+fast_range: "fast forms accept 1 to 2^24 finite entries; fast_work_len gives scratch entries of T. Direct forms retain their original limit and bits. _u forms take one finite nonnegative deviation or one per input. Output uncertainty has input units. Deviations name std_dev on error."
+fast_validation: "tests/transform.rs: fast_fixtures_both_precisions (O and X), fast_lengths_agree_with_direct, fast_uncertainty_matches_squared_basis_and_bits, fast_large_round_trip (P). Run large tests in release mode for 2^20; debug mode caps at 2^12. The round-trip bound is 512 eps log2(n); comparison with direct sums uses 256 eps sum(abs(input)) sqrt(n)."
 types: [f32, f64]

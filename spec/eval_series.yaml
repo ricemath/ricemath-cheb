@@ -3,10 +3,12 @@ name: eval_series
 module: clenshaw
 status: implemented
 row: seed
-functions: [eval_series, eval_series_on]
+functions: [eval_series, eval_series_on, eval_series_u, eval_series_on_u]
 signatures: |
   pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error>
   pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error>
+  pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, T), Error>
+  pub fn eval_series_on_u<T: Float>(  interval: Interval<T>,  coeffs: &[T],  std_dev: &[T],  t: T, ) -> Result<(T, T), Error>
 summary: "sum_{k < N} c_k T_k(x) by the Clenshaw recurrence; on [a, b] with x = interval.to_unit(t)"
 fixture: eval.tsv all
 formula: "b_N = b_{N+1} = 0, b_k = c_k + 2 x b_{k+1} - b_{k+2} (k = N-1..1), p = c_0 + x b_1 - b_2"
@@ -31,4 +33,6 @@ validation:
   - route: P
     what: "T_n(cos s) = cos(n s) for unit series (tests/clenshaw.rs)"
     test: tests/clenshaw.rs
+uncertainty_formula: "Return (existing value, sqrt(sum_k (T_k(x) std_dev_k)^2)); coefficient errors are independent and x is exact. This is exact linear propagation, not a derivative approximation. One deviation broadcasts; invalid deviations name std_dev. Value bits and original limits remain unchanged."
+uncertainty_validation: "tests/clenshaw.rs: uncertainty_basis_and_errors checks independent cosine sums, zeros, value bits, broadcast, and input errors."
 types: [f32, f64]

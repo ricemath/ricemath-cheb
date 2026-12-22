@@ -116,8 +116,7 @@ fn fast_f32_direct_agreement() {
     }
 }
 
-#[test]
-fn fast_large_round_trip() {
+fn large_round_trip(first: bool) {
     let n = 1 << 20;
     let mut state = 17_u64;
     let c: Vec<f64> = (0..n)
@@ -131,18 +130,25 @@ fn fast_large_round_trip() {
     let mut v = vec![0.0; n];
     let mut back = v.clone();
     let mut w = vec![0.0; fast_work_len::<f64>(n).unwrap()];
-    for first in [true, false] {
-        if first {
-            coeffs_to_values_first_fast(&c, &mut v, &mut w).unwrap();
-            values_first_to_coeffs_fast(&v, &mut back, &mut w).unwrap();
-        } else {
-            coeffs_to_values_fast(&c, &mut v, &mut w).unwrap();
-            values_to_coeffs_fast(&v, &mut back, &mut w).unwrap();
-        }
-        for (x, y) in c.iter().zip(&back) {
-            assert!((x - y).abs() < 2e-10);
-        }
+    if first {
+        coeffs_to_values_first_fast(&c, &mut v, &mut w).unwrap();
+        values_first_to_coeffs_fast(&v, &mut back, &mut w).unwrap();
+    } else {
+        coeffs_to_values_fast(&c, &mut v, &mut w).unwrap();
+        values_to_coeffs_fast(&v, &mut back, &mut w).unwrap();
     }
+    for (x, y) in c.iter().zip(&back) {
+        assert!((x - y).abs() < 2e-10);
+    }
+}
+
+#[test]
+fn fast_large_round_trip_first() {
+    large_round_trip(true);
+}
+#[test]
+fn fast_large_round_trip_second() {
+    large_round_trip(false);
 }
 
 #[test]

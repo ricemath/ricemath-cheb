@@ -13,3 +13,4 @@ The gate stopped at Go lint because staticcheck used a read-only cache outside t
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
+The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.

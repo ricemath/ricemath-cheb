@@ -9,7 +9,7 @@ B = "https://github.com/ricemath/ricemath-cheb/blob/main/"
 U = B + "docs/pages/under-construction.md#"
 LANGS = [("Rust", "README.md"), ("Go", "go/README.md"), ("Python", "python/README.md"),
          ("JavaScript and TypeScript", "wasm/js/README.md"), ("C", "docs/c-api.md"),
-         ("R", "r/README.md"), ("Perl", "docs/perl.md"), ("Java (under construction)", "java"),
+         ("R", "r/README.md"), ("Perl", "docs/perl.md"), ("Java", "java/README.md"),
          ("Ada", "docs/ada.md"), ("Kotlin (under construction)", "kotlin"),
          ("Fortran", "fortran/README.md"), ("COBOL", "cobol/README.md"),
          ("MATLAB and Octave", "docs/matlab.md"),
@@ -28,7 +28,7 @@ MARK = "<!-- user-page -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
           "route X", "not yet published", "names no overlap"]
 PARTS = ["**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md"]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md"]
 SPECIAL = ("functions.md", "under-construction.md")
 
 

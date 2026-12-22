@@ -127,3 +127,191 @@ fn fast_lengths_agree_with_direct() {
         }
     }
 }
+
+#[test]
+fn fast_fixtures_both_precisions() {
+    use ricemath_cheb::{Float, transform::*};
+    fn check<T: Float>() {
+        for first in [false, true] {
+            let kind = if first { "first" } else { "second" };
+            common::seed::replay_values_to_coeffs::<T, _>(kind, |a, b| {
+                let mut work = vec![T::ZERO; fast_work_len::<T>(a.len())?];
+                if first {
+                    values_first_to_coeffs_fast(a, b, &mut work)
+                } else {
+                    values_to_coeffs_fast(a, b, &mut work)
+                }
+            });
+            common::seed::replay_coeffs_to_values::<T, _>(kind, |a, b| {
+                let mut work = vec![T::ZERO; fast_work_len::<T>(a.len())?];
+                if first {
+                    coeffs_to_values_first_fast(a, b, &mut work)
+                } else {
+                    coeffs_to_values_fast(a, b, &mut work)
+                }
+            });
+        }
+    }
+    check::<f64>();
+    check::<f32>();
+}
+
+#[test]
+fn fast_uncertainty_matches_squared_basis_and_bits() {
+    use ricemath_cheb::{Float, transform::*};
+    type U<T> = fn(&[T], &[T], &mut [T], &mut [T], &mut [T]) -> Result<(), ricemath_cheb::Error>;
+    fn check<T: Float>() {
+        let pairs: [(U<T>, bool, bool, bool); 8] = [
+            (values_to_coeffs_u, false, true, false),
+            (values_to_coeffs_fast_u, false, true, true),
+            (values_first_to_coeffs_u, true, true, false),
+            (values_first_to_coeffs_fast_u, true, true, true),
+            (coeffs_to_values_u, false, false, false),
+            (coeffs_to_values_fast_u, false, false, true),
+            (coeffs_to_values_first_u, true, false, false),
+            (coeffs_to_values_first_fast_u, true, false, true),
+        ];
+        for n in [1, 2, 3, 7, 16, 31] {
+            let input: Vec<T> = (0..n)
+                .map(|j| T::from_f64(libm::sin(T::from_usize(j).to_f64())))
+                .collect();
+            let mut out = vec![T::ZERO; n];
+            let mut u = out.clone();
+            let mut value = out.clone();
+            let mut work = vec![T::ZERO; fast_work_len::<T>(n).unwrap()];
+            for (run, first, forward, is_fast) in pairs {
+                for sd in [
+                    vec![T::from_f64(0.3)],
+                    (0..n)
+                        .map(|j| T::from_usize(j) / T::from_usize(n))
+                        .collect(),
+                    vec![T::ZERO; n],
+                ] {
+                    run(&input, &sd, &mut out, &mut u, &mut work).unwrap();
+                    match (first, forward, is_fast) {
+                        (false, true, false) => values_to_coeffs(&input, &mut value).unwrap(),
+                        (true, true, false) => values_first_to_coeffs(&input, &mut value).unwrap(),
+                        (false, false, false) => coeffs_to_values(&input, &mut value).unwrap(),
+                        (true, false, false) => coeffs_to_values_first(&input, &mut value).unwrap(),
+                        (false, true, true) => {
+                            values_to_coeffs_fast(&input, &mut value, &mut work).unwrap()
+                        }
+                        (true, true, true) => {
+                            values_first_to_coeffs_fast(&input, &mut value, &mut work).unwrap()
+                        }
+                        (false, false, true) => {
+                            coeffs_to_values_fast(&input, &mut value, &mut work).unwrap()
+                        }
+                        (true, false, true) => {
+                            coeffs_to_values_first_fast(&input, &mut value, &mut work).unwrap()
+                        }
+                    }
+                    for k in 0..n {
+                        assert_eq!(out[k].to_f64().to_bits(), value[k].to_f64().to_bits());
+                        let variance: f64 = (0..n)
+                            .map(|j| {
+                                let m = if first { n } else { n - 1 };
+                                let weight = if n == 1 {
+                                    1.0
+                                } else if forward {
+                                    let angle = core::f64::consts::PI
+                                        * (if first { (2 * j + 1) * k } else { 2 * j * k }) as f64
+                                        / (2 * m) as f64;
+                                    let h = if k == 0 || (!first && k == m) {
+                                        0.5
+                                    } else {
+                                        1.0
+                                    };
+                                    let w = if !first && (j == 0 || j == m) {
+                                        0.5
+                                    } else {
+                                        1.0
+                                    };
+                                    2.0 * h * w * libm::cos(angle) / m as f64
+                                } else {
+                                    let angle = core::f64::consts::PI
+                                        * (if first { (2 * k + 1) * j } else { 2 * k * j }) as f64
+                                        / (2 * m) as f64;
+                                    libm::cos(angle)
+                                };
+                                let sigma = sd[if sd.len() == 1 { 0 } else { j }].to_f64();
+                                (weight * sigma).powi(2)
+                            })
+                            .sum();
+                        assert!(
+                            (u[k].to_f64().powi(2) - variance).abs()
+                                < 512.0 * T::EPSILON.to_f64() * variance.max(1.0),
+                            "n={n} k={k}"
+                        );
+                    }
+                }
+                for sd in [
+                    vec![],
+                    vec![T::ZERO; n + 1],
+                    vec![T::from_f64(-1.0)],
+                    vec![T::INFINITY],
+                    vec![T::from_f64(f64::NAN)],
+                ] {
+                    let e = run(&input, &sd, &mut out, &mut u, &mut work).unwrap_err();
+                    assert!(matches!(
+                        e,
+                        ricemath_cheb::Error::InvalidInput {
+                            name: "std_dev",
+                            ..
+                        } | ricemath_cheb::Error::LengthMismatch {
+                            name: "std_dev",
+                            ..
+                        }
+                    ));
+                }
+            }
+        }
+    }
+    check::<f64>();
+    check::<f32>();
+}
+
+#[test]
+fn fast_large_round_trip() {
+    use ricemath_cheb::{Float, transform::*};
+    fn check<T: Float>() {
+        let largest = if cfg!(debug_assertions) { 12 } else { 20 };
+        for power in [10, 12, largest] {
+            let n = 1 << power;
+            let mut seed = 123_u32;
+            let c: Vec<T> = (0..n)
+                .map(|_| {
+                    seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    T::from_f64(f64::from(seed) / f64::from(u32::MAX) - 0.5)
+                })
+                .collect();
+            let mut v = vec![T::ZERO; n];
+            let mut back = v.clone();
+            let mut work = vec![T::ZERO; fast_work_len::<T>(n).unwrap()];
+            for first in [false, true] {
+                if first {
+                    coeffs_to_values_first_fast(&c, &mut v, &mut work).unwrap();
+                    values_first_to_coeffs_fast(&v, &mut back, &mut work).unwrap();
+                } else {
+                    coeffs_to_values_fast(&c, &mut v, &mut work).unwrap();
+                    values_to_coeffs_fast(&v, &mut back, &mut work).unwrap();
+                }
+                let error = c
+                    .iter()
+                    .zip(&back)
+                    .map(|(&a, &b)| (a - b).abs().to_f64())
+                    .fold(0.0, f64::max);
+                assert!(
+                    error < 512.0 * T::EPSILON.to_f64() * f64::from(power),
+                    "n={n} first={first}: {error}"
+                );
+                println!(
+                    "round trip n={n} first={first} bits={} max_error={error:e}",
+                    T::MANTISSA_DIGITS
+                );
+            }
+        }
+    }
+    check::<f64>();
+    check::<f32>();
+}

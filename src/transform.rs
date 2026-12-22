@@ -492,19 +492,14 @@ fn fast<T: Float>(
     Ok(())
 }
 
-/// Fast form of [`values_to_coeffs`] with caller scratch and no allocation.
+/// Fast cosine transform with caller scratch; no allocation.
 /// # Usage
-/// Inputs have 1 to 2^24 finite entries. Output has the same length.
-/// Use [`fast_work_len`] for scratch. Units are the input units.
-/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// Use 1 to 2^24 finite inputs and an output of the same length; units match the input.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Returns input, output length, or scratch length errors before writing.
+/// Invalid input, output, or scratch lengths return errors.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{values_to_coeffs_fast, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// values_to_coeffs_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`values_to_coeffs`], [`fast_work_len`].
 pub fn values_to_coeffs_fast<T: Float>(
@@ -515,19 +510,14 @@ pub fn values_to_coeffs_fast<T: Float>(
     fast(input, out, work, false, true)
 }
 
-/// Fast form of [`values_first_to_coeffs`] with caller scratch and no allocation.
+/// Fast cosine transform with caller scratch; no allocation.
 /// # Usage
-/// Inputs have 1 to 2^24 finite entries. Output has the same length.
-/// Use [`fast_work_len`] for scratch. Units are the input units.
-/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// Use 1 to 2^24 finite inputs and an output of the same length; units match the input.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Returns input, output length, or scratch length errors before writing.
+/// Invalid input, output, or scratch lengths return errors.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{values_first_to_coeffs_fast, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// values_first_to_coeffs_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`values_first_to_coeffs`], [`fast_work_len`].
 pub fn values_first_to_coeffs_fast<T: Float>(
@@ -538,19 +528,14 @@ pub fn values_first_to_coeffs_fast<T: Float>(
     fast(input, out, work, true, true)
 }
 
-/// Fast form of [`coeffs_to_values`] with caller scratch and no allocation.
+/// Fast cosine transform with caller scratch; no allocation.
 /// # Usage
-/// Inputs have 1 to 2^24 finite entries. Output has the same length.
-/// Use [`fast_work_len`] for scratch. Units are the input units.
-/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// Use 1 to 2^24 finite inputs and an output of the same length; units match the input.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Returns input, output length, or scratch length errors before writing.
+/// Invalid input, output, or scratch lengths return errors.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{coeffs_to_values_fast, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// coeffs_to_values_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`coeffs_to_values`], [`fast_work_len`].
 pub fn coeffs_to_values_fast<T: Float>(
@@ -561,19 +546,14 @@ pub fn coeffs_to_values_fast<T: Float>(
     fast(input, out, work, false, false)
 }
 
-/// Fast form of [`coeffs_to_values_first`] with caller scratch and no allocation.
+/// Fast cosine transform with caller scratch; no allocation.
 /// # Usage
-/// Inputs have 1 to 2^24 finite entries. Output has the same length.
-/// Use [`fast_work_len`] for scratch. Units are the input units.
-/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// Use 1 to 2^24 finite inputs and an output of the same length; units match the input.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Returns input, output length, or scratch length errors before writing.
+/// Invalid input, output, or scratch lengths return errors.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{coeffs_to_values_first_fast, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// coeffs_to_values_first_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`coeffs_to_values_first`], [`fast_work_len`].
 pub fn coeffs_to_values_first_fast<T: Float>(
@@ -657,11 +637,7 @@ fn uncertainties<T: Float>(
     }
     fft(data, scratch);
     for k in 0..n {
-        let q = if forward {
-            2 * k
-        } else {
-            2 * k + usize::from(first)
-        };
+        let q = 2 * k + usize::from(first && !forward);
         let mut v = complex(data, q % l).0;
         if first && forward {
             v = multiply(
@@ -689,19 +665,14 @@ fn uncertainties<T: Float>(
     }
 }
 
-/// [`values_to_coeffs`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`values_to_coeffs`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. Direct value limits remain 4097.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{values_to_coeffs_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// values_to_coeffs_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`values_to_coeffs`], [`fast_work_len`].
 pub fn values_to_coeffs_u<T: Float>(
@@ -719,21 +690,16 @@ pub fn values_to_coeffs_u<T: Float>(
     Ok(())
 }
 
-/// [`values_to_coeffs_fast`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`values_to_coeffs_fast`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{values_to_coeffs_fast_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// values_to_coeffs_fast_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
-/// [`values_to_coeffs_fast`], [`fast_work_len`].
+/// [`values_to_coeffs`], [`fast_work_len`].
 pub fn values_to_coeffs_fast_u<T: Float>(
     input: &[T],
     std_dev: &[T],
@@ -749,19 +715,14 @@ pub fn values_to_coeffs_fast_u<T: Float>(
     Ok(())
 }
 
-/// [`values_first_to_coeffs`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`values_first_to_coeffs`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. Direct value limits remain 4097.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{values_first_to_coeffs_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// values_first_to_coeffs_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`values_first_to_coeffs`], [`fast_work_len`].
 pub fn values_first_to_coeffs_u<T: Float>(
@@ -779,21 +740,16 @@ pub fn values_first_to_coeffs_u<T: Float>(
     Ok(())
 }
 
-/// [`values_first_to_coeffs_fast`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`values_first_to_coeffs_fast`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{values_first_to_coeffs_fast_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// values_first_to_coeffs_fast_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
-/// [`values_first_to_coeffs_fast`], [`fast_work_len`].
+/// [`values_first_to_coeffs`], [`fast_work_len`].
 pub fn values_first_to_coeffs_fast_u<T: Float>(
     input: &[T],
     std_dev: &[T],
@@ -809,19 +765,14 @@ pub fn values_first_to_coeffs_fast_u<T: Float>(
     Ok(())
 }
 
-/// [`coeffs_to_values`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`coeffs_to_values`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. Direct value limits remain 4097.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{coeffs_to_values_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// coeffs_to_values_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`coeffs_to_values`], [`fast_work_len`].
 pub fn coeffs_to_values_u<T: Float>(
@@ -839,21 +790,16 @@ pub fn coeffs_to_values_u<T: Float>(
     Ok(())
 }
 
-/// [`coeffs_to_values_fast`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`coeffs_to_values_fast`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{coeffs_to_values_fast_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// coeffs_to_values_fast_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
-/// [`coeffs_to_values_fast`], [`fast_work_len`].
+/// [`coeffs_to_values`], [`fast_work_len`].
 pub fn coeffs_to_values_fast_u<T: Float>(
     input: &[T],
     std_dev: &[T],
@@ -869,19 +815,14 @@ pub fn coeffs_to_values_fast_u<T: Float>(
     Ok(())
 }
 
-/// [`coeffs_to_values_first`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`coeffs_to_values_first`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. Direct value limits remain 4097.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{coeffs_to_values_first_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// coeffs_to_values_first_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
 /// [`coeffs_to_values_first`], [`fast_work_len`].
 pub fn coeffs_to_values_first_u<T: Float>(
@@ -899,21 +840,16 @@ pub fn coeffs_to_values_first_u<T: Float>(
     Ok(())
 }
 
-/// [`coeffs_to_values_first_fast`] with standard uncertainties for independent input errors.
+/// Standard uncertainties for independent input errors; values have the same bits as the value routine.
 /// # Usage
-/// `std_dev` has one finite nonnegative value, or one per input. `uncertainty`
-/// has the output length and units. Scratch uses [`fast_work_len`].
-/// The value result has the same bits as [`coeffs_to_values_first_fast`]; variances are exact linear propagation.
+/// Use one finite nonnegative `std_dev` or one per input; `uncertainty` has output length and units.
+/// Scratch uses [`fast_work_len`]. f32 arithmetic rounds in f32; angles use f64 libm.
 /// # Errors
-/// Invalid deviations name `std_dev`; other errors match the value routine.
+/// Invalid input, output, or scratch lengths return errors. Invalid deviations name `std_dev`.
 /// # Examples
-/// ```
-/// use ricemath_cheb::transform::{coeffs_to_values_first_fast_u, fast_work_len};
-/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
-/// coeffs_to_values_first_fast_u(&[1.0, 1.0], &[0.1], &mut [0.0; 2], &mut [0.0; 2], &mut work).unwrap();
-/// ```
+/// See `tests/transform.rs` for checked calls with both node kinds.
 /// # See also
-/// [`coeffs_to_values_first_fast`], [`fast_work_len`].
+/// [`coeffs_to_values_first`], [`fast_work_len`].
 pub fn coeffs_to_values_first_fast_u<T: Float>(
     input: &[T],
     std_dev: &[T],

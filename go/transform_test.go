@@ -128,3 +128,144 @@ func TestValuesToCoeffsOnePointAndErrors(t *testing.T) {
 		t.Errorf("empty: %v", err)
 	}
 }
+
+func TestFastDirectAgreement(t *testing.T) {
+	fastAgreement[float64](t)
+	fastAgreement[float32](t)
+}
+
+func fastAgreement[T Float](t *testing.T) {
+	t.Helper()
+	pairs := []struct {
+		fast    func([]T, []T, []T) error
+		direct  func([]T, []T) error
+		forward bool
+	}{
+		{ValuesToCoeffsFast[T], ValuesToCoeffs[T], true},
+		{ValuesFirstToCoeffsFast[T], ValuesFirstToCoeffs[T], true},
+		{CoeffsToValuesFast[T], CoeffsToValues[T], false},
+		{CoeffsToValuesFirstFast[T], CoeffsToValuesFirst[T], false},
+	}
+	for n := 1; n <= 201; n++ {
+		size := n
+		if n == 201 {
+			size = 4097
+		}
+		input := make([]T, size)
+		for j := range input {
+			input[j] = T(float64(j*37%101)/101 - 0.5)
+		}
+		count, err := FastWorkLen[T](size)
+		if err != nil {
+			t.Fatal(err)
+		}
+		work := make([]T, count)
+		a, b := make([]T, size), make([]T, size)
+		for _, pair := range pairs {
+			if err := pair.direct(input, a); err != nil {
+				t.Fatal(err)
+			}
+			if err := pair.fast(input, b, work); err != nil {
+				t.Fatal(err)
+			}
+			bound := 2e-7
+			if pair.forward {
+				bound = 2e-11
+			}
+			if is32[T]() {
+				bound = 0.1
+				if pair.forward {
+					bound = 1e-4
+				}
+			}
+			for j, x := range a {
+				if math.Abs(float64(x-b[j])) > bound {
+					t.Fatalf("n=%d index=%d: %g vs %g bound %g", size, j, x, b[j], bound)
+				}
+			}
+		}
+	}
+}
+
+func TestFastLargeRoundTrip(t *testing.T) {
+	const n = 1 << 20
+	state := uint64(17)
+	c := make([]float64, n)
+	for j := range c {
+		state = state*6364136223846793005 + 1
+		c[j] = float64(uint32(state>>32))/float64(math.MaxUint32) - 0.5
+	}
+	v, back := make([]float64, n), make([]float64, n)
+	count, err := FastWorkLen[float64](n)
+	if err != nil {
+		t.Fatal(err)
+	}
+	work := make([]float64, count)
+	for _, first := range []bool{true, false} {
+		toValues, toCoeffs := CoeffsToValuesFast[float64], ValuesToCoeffsFast[float64]
+		if first {
+			toValues, toCoeffs = CoeffsToValuesFirstFast[float64], ValuesFirstToCoeffsFast[float64]
+		}
+		if err := toValues(c, v, work); err != nil {
+			t.Fatal(err)
+		}
+		if err := toCoeffs(v, back, work); err != nil {
+			t.Fatal(err)
+		}
+		for j, x := range c {
+			if math.Abs(x-back[j]) > 2e-10 {
+				t.Fatalf("index=%d error=%g", j, math.Abs(x-back[j]))
+			}
+		}
+	}
+}
+
+func TestFastLimitsAndErrors(t *testing.T) {
+	large := make([]float32, FastMaxLen+1)
+	for _, f := range []func([]float32, []float32, []float32) error{ValuesToCoeffsFast[float32], ValuesFirstToCoeffsFast[float32], CoeffsToValuesFast[float32], CoeffsToValuesFirstFast[float32]} {
+		out := []float32{7}
+		if err := f(large, out, nil); !errors.Is(err, ErrTooLarge) {
+			t.Fatal(err)
+		}
+		if err := f(nil, out, nil); !errors.Is(err, ErrEmptySlice) {
+			t.Fatal(err)
+		}
+		if err := f([]float32{float32(math.NaN())}, out, nil); !errors.Is(err, ErrInvalidInput) {
+			t.Fatal(err)
+		}
+		if err := f([]float32{1, 2}, out, nil); !errors.Is(err, ErrLengthMismatch) {
+			t.Fatal(err)
+		}
+		if err := f([]float32{1}, out, nil); !errors.Is(err, ErrSliceTooShort) {
+			t.Fatal(err)
+		}
+		if out[0] != 7 {
+			t.Fatal("error changed output")
+		}
+		count, err := FastWorkLen[float32](1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		work := make([]float32, count+1)
+		work[count] = 9
+		if err := f([]float32{-2}, out, work[:count]); err != nil {
+			t.Fatal(err)
+		}
+		if out[0] != -2 || work[count] != 9 {
+			t.Fatal("singleton or scratch tail")
+		}
+	}
+	for _, f := range []func([]float32, []float32) error{ValuesToCoeffs[float32], ValuesFirstToCoeffs[float32], CoeffsToValues[float32], CoeffsToValuesFirst[float32]} {
+		if err := f(make([]float32, 4098), nil); !errors.Is(err, ErrTooLarge) {
+			t.Fatal(err)
+		}
+	}
+	for _, n := range []int{0, FastMaxLen + 1} {
+		if _, err := FastWorkLen[float32](n); err == nil {
+			t.Fatal("accepted length", n)
+		}
+	}
+	if _, err := FastWorkLen[float32](FastMaxLen); err != nil {
+		t.Fatal(err)
+	}
+}

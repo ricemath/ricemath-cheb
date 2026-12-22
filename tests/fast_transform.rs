@@ -88,7 +88,7 @@ fn fast_large_round_trip() {
     let mut state = 17_u64;
     let c: Vec<f64> = (0..n)
         .map(|_| {
-            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
             f64::from(u32::try_from(state >> 32).unwrap()) / f64::from(u32::MAX) - 0.5
         })
         .collect();
@@ -107,4 +107,63 @@ fn fast_large_round_trip() {
             assert!((x - y).abs() < 2e-10);
         }
     }
+}
+
+#[test]
+fn fast_limits_and_errors() {
+    use ricemath_cheb::Error;
+    let big = vec![0.0_f32; FAST_MAX_LEN + 1];
+    for f in [
+        values_to_coeffs_fast::<f32>,
+        values_first_to_coeffs_fast,
+        coeffs_to_values_fast,
+        coeffs_to_values_first_fast,
+    ] {
+        let mut out = [7.0];
+        assert!(matches!(
+            f(&big, &mut out, &mut []),
+            Err(Error::TooLarge {
+                max: FAST_MAX_LEN,
+                ..
+            })
+        ));
+        assert!(matches!(
+            f(&[], &mut out, &mut []),
+            Err(Error::EmptySlice { .. })
+        ));
+        assert!(matches!(
+            f(&[f32::NAN], &mut out, &mut []),
+            Err(Error::InvalidInput { .. })
+        ));
+        assert!(matches!(
+            f(&[1.0, 2.0], &mut out, &mut []),
+            Err(Error::LengthMismatch { .. })
+        ));
+        assert!(matches!(
+            f(&[1.0], &mut out, &mut []),
+            Err(Error::SliceTooShort { .. })
+        ));
+        assert_eq!(out, [7.0]);
+        let count = fast_work_len::<f32>(1).unwrap();
+        let mut work = vec![0.0; count + 1];
+        *work.last_mut().unwrap() = 9.0;
+        f(&[-2.0], &mut out, work.get_mut(..count).unwrap()).unwrap();
+        assert_eq!(out, [-2.0]);
+        assert_eq!(work.last(), Some(&9.0));
+    }
+    let direct_big = vec![0.0_f32; 4098];
+    for f in [
+        values_to_coeffs::<f32>,
+        values_first_to_coeffs,
+        coeffs_to_values,
+        coeffs_to_values_first,
+    ] {
+        assert!(matches!(
+            f(&direct_big, &mut []),
+            Err(Error::TooLarge { max: 4097, .. })
+        ));
+    }
+    assert!(fast_work_len::<f64>(0).is_err());
+    assert!(fast_work_len::<f64>(FAST_MAX_LEN + 1).is_err());
+    assert!(fast_work_len::<f64>(FAST_MAX_LEN).is_ok());
 }

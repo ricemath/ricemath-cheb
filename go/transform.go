@@ -200,10 +200,12 @@ func fftRadix[T Float](s []T, inverse bool) {
 		}
 	}
 }
+
 func fftChirp[T Float](j, n int) fftPair[T] {
 	r := uint64(j) * uint64(j) % uint64(2*n)
 	return fftCis[T](-math.Pi * float64(r) / float64(n))
 }
+
 func fftRun[T Float](s, work []T) {
 	n := len(s) / 2
 	if n&(n-1) == 0 {
@@ -233,6 +235,7 @@ func fftRun[T Float](s, work []T) {
 		fftPut(s, j, fftMul(fftGet(a, j), fftChirp[T](j, n)))
 	}
 }
+
 func fastTransform[T Float](input, out, work []T, first, forward bool) error {
 	if err := fastLen(len(input)); err != nil {
 		return err

@@ -101,16 +101,15 @@ fn shared_helpers_replay_the_core() {
 #[test]
 fn fast_lengths_agree_with_direct() {
     use ricemath_cheb::transform::*;
+    type Direct = fn(&[f64], &mut [f64]) -> Result<(), ricemath_cheb::Error>;
+    type Fast = fn(&[f64], &mut [f64], &mut [f64]) -> Result<(), ricemath_cheb::Error>;
     for n in (1..=200).chain([4097]) {
         let v: Vec<f64> = (0..n)
             .map(|j| libm::sin(f64::from(u32::try_from(j).unwrap()) * 1.7))
             .collect();
         let mut a = vec![0.0; n];
         let mut b = a.clone();
-        let mut work = vec![0.0; fast_work_len::<f64>(n).unwrap()];
-        type Direct = fn(&[f64], &mut [f64]) -> Result<(), ricemath_cheb::Error>;
-        type Fast = fn(&[f64], &mut [f64], &mut [f64]) -> Result<(), ricemath_cheb::Error>;
-        let pairs: [(Direct, Fast); 4] = [
+        let mut work = vec![0.0; fast_work_len::<f64>(n).unwrap()];        let pairs: [(Direct, Fast); 4] = [
             (values_to_coeffs, values_to_coeffs_fast),
             (values_first_to_coeffs, values_first_to_coeffs_fast),
             (coeffs_to_values, coeffs_to_values_fast),
@@ -150,16 +149,16 @@ fn fast_fixtures_both_precisions() {
                     let mut out = vec![T::ZERO; row.n];
                     match (first, forward) {
                         (false, true) => {
-                            values_to_coeffs_fast(&input, &mut out, &mut work).unwrap()
+                            values_to_coeffs_fast(&input, &mut out, &mut work).unwrap();
                         }
                         (true, true) => {
-                            values_first_to_coeffs_fast(&input, &mut out, &mut work).unwrap()
+                            values_first_to_coeffs_fast(&input, &mut out, &mut work).unwrap();
                         }
                         (false, false) => {
-                            coeffs_to_values_fast(&input, &mut out, &mut work).unwrap()
+                            coeffs_to_values_fast(&input, &mut out, &mut work).unwrap();
                         }
                         (true, false) => {
-                            coeffs_to_values_first_fast(&input, &mut out, &mut work).unwrap()
+                            coeffs_to_values_first_fast(&input, &mut out, &mut work).unwrap();
                         }
                     }
                     let (expected, bound) = if forward {
@@ -218,11 +217,9 @@ fn expected_variance<T: ricemath_cheb::Float>(
         .sum()
 }
 
-#[test]
-fn fast_uncertainty_matches_squared_basis_and_bits() {
-    use ricemath_cheb::{Float, transform::*};
+fn check_uncertainty<T: ricemath_cheb::Float>() {
+    use ricemath_cheb::transform::*;
     type U<T> = fn(&[T], &[T], &mut [T], &mut [T], &mut [T]) -> Result<(), ricemath_cheb::Error>;
-    fn check<T: Float>() {
         let pairs: [(U<T>, bool, bool, bool); 8] = [
             (values_to_coeffs_u, false, true, false),
             (values_to_coeffs_fast_u, false, true, true),
@@ -256,16 +253,16 @@ fn fast_uncertainty_matches_squared_basis_and_bits() {
                         (false, false, false) => coeffs_to_values(&input, &mut value).unwrap(),
                         (true, false, false) => coeffs_to_values_first(&input, &mut value).unwrap(),
                         (false, true, true) => {
-                            values_to_coeffs_fast(&input, &mut value, &mut work).unwrap()
+                            values_to_coeffs_fast(&input, &mut value, &mut work).unwrap();
                         }
                         (true, true, true) => {
-                            values_first_to_coeffs_fast(&input, &mut value, &mut work).unwrap()
+                            values_first_to_coeffs_fast(&input, &mut value, &mut work).unwrap();
                         }
                         (false, false, true) => {
-                            coeffs_to_values_fast(&input, &mut value, &mut work).unwrap()
+                            coeffs_to_values_fast(&input, &mut value, &mut work).unwrap();
                         }
                         (true, false, true) => {
-                            coeffs_to_values_first_fast(&input, &mut value, &mut work).unwrap()
+                            coeffs_to_values_first_fast(&input, &mut value, &mut work).unwrap();
                         }
                     }
                     for k in 0..n {
@@ -299,9 +296,10 @@ fn fast_uncertainty_matches_squared_basis_and_bits() {
                 }
             }
         }
-    }
-    check::<f64>();
-    check::<f32>();
+#[test]
+fn fast_uncertainty_matches_squared_basis_and_bits() {
+    check_uncertainty::<f64>();
+    check_uncertainty::<f32>();
 }
 
 #[test]

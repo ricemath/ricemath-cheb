@@ -118,3 +118,11 @@ rows without a dependency run in parallel without conflicts.
 - Route X: there is no independent Chebyshev package on the generator machine other than numpy (chebfun
   and chebpy are not installed). numpy.polynomial.chebyshev and numpy.linalg are a coarse float64 check
   only, and a second calculation (route S) in mpmath or sympy is the independent route.
+
+## Fast transform addition
+
+The separate `_fast` Rust transforms now accept up to 2^24 entries with caller
+scratch. The private FFT uses radix two and Bluestein convolution. The direct
+routines keep their code, bits, and 4097 limit. Transform and series evaluation
+`_u` forms give standard uncertainties for independent input errors. See
+`docs/fast-transforms.md` for formulas, measured crossings, and tests through 2^20.

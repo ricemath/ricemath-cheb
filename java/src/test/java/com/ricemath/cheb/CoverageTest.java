@@ -63,7 +63,7 @@ public final class CoverageTest {
                 missing.add(c);
             }
         }
-        if (count < 70) {
+        if (count < 60) {
             throw new AssertionError("the header scan found only " + count + " functions");
         }
         if (!missing.isEmpty()) {

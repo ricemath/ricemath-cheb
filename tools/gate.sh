@@ -319,7 +319,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 go_alone=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
+git archive --format=tar -o "$go_alone/go.tar" HEAD go
+tar -xf "$go_alone/go.tar" -C "$go_alone"
 (cd "$go_alone/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 \
   && test "$(go list -m)" = ricemath.com/cheb \
   && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)

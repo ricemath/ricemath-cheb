@@ -13,7 +13,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 
 const tools =
-  "c++ cargo cc clang-tidy java javac javadoc cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc eslint prettier gfortran fpm".split(
+  "c++ cargo cc clang-tidy java javac javadoc cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier gfortran fpm".split(
     " ",
   );
 const targets = [
@@ -153,6 +153,17 @@ exit 73`,
     );
   }
 
+  test("Given gate prerequisites, when the harness runs, then it stubs every required tool", () => {
+    const required = script.match(/^for tool in ([^;]+); do$/m)[1].split(/\s+/);
+    const harness = tools.filter((tool) => !["eslint", "prettier"].includes(tool));
+    assert.deepEqual([...harness].sort(), [...required].sort());
+  });
+  test("Given a clean build, when Java tests run, then the C library is built first", () => {
+    const build = script.indexOf('step "C library: release build"');
+    const java = script.indexOf('step "Java:');
+    assert.ok(build >= 0 && java > build, "Java needs the C release library");
+    assert.match(script.slice(build, java), /cargo build[^\n]+--release -p ricemath-cheb-capi/);
+  });
   for (const tool of tools) {
     test(`Given missing ${tool}, when the gate runs, then it fails before cargo`, () => {
       failure(

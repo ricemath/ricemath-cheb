@@ -5,6 +5,7 @@ use Carp qw(croak);
 use Test2::V0;
 use File::Temp qw(tempdir);
 use File::Spec;
+use Symbol  qw(qualify_to_ref);
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
 use Math::RiceMath::Cheb::FFI;
@@ -21,14 +22,11 @@ for my $file ( $own, $other ) {
 sub fake {
     my (%arg) = @_;
     {
-        no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Remove the fake method between cases.
-        delete ${'Alien::RiceMath::'}{library_for};
-    }
-    {
-        no warnings 'redefine';    ## no critic (TestingAndDebugging::ProhibitNoWarnings) -- Replace the fake methods between cases.
-        *Alien::RiceMath::dynamic_libs
+        no strict 'refs';          ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Replace fake methods between cases.
+        no warnings 'redefine';    ## no critic (TestingAndDebugging::ProhibitNoWarnings) -- Replace fake methods between cases.
+        *{ qualify_to_ref('Alien::RiceMath::dynamic_libs') }
             = $arg{dies} ? sub { croak "boom\n" } : sub { @{ $arg{libs} } };
-        *Alien::RiceMath::library_for = $arg{for} if $arg{for};
+        *{ qualify_to_ref('Alien::RiceMath::library_for') } = $arg{for} if $arg{for};
     }
     return;
 }

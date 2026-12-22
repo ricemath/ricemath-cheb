@@ -272,3 +272,211 @@ mod tests {
         );
     }
 }
+
+/// Largest input of a fast transform. Direct routines keep their own limit.
+pub const FAST_MAX_LEN: usize = 1 << 24;
+
+fn fast_len(n: usize) -> Result<(), Error> {
+    if n == 0 { return Err(Error::EmptySlice { name: "input" }); }
+    if n > FAST_MAX_LEN { return Err(Error::TooLarge { name: "input", value: n, max: FAST_MAX_LEN }); }
+    Ok(())
+}
+
+/// Scratch count for any fast transform or its uncertainty form.
+/// # Usage
+/// Reserve this many entries of `T` for inputs of length `n` (1 to 2^24).
+/// # Errors
+/// Returns a length error for zero or more than 2^24 entries.
+/// # Examples
+/// ```
+/// assert!(ricemath_cheb::transform::fast_work_len::<f64>(16).unwrap() >= 32);
+/// ```
+/// # See also
+/// [`values_to_coeffs_fast`].
+pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
+    fast_len(n)?;
+    let l = 2 * n;
+    Ok(2 * l + 4 * (2 * l - 1).next_power_of_two())
+}
+
+// All callers bound indices by the FFT length or the checked output length.
+fn get<T: Float>(s: &[T], i: usize) -> T { s.get(i).copied().unwrap_or(T::ZERO) }
+fn put<T: Float>(s: &mut [T], i: usize, x: T) { if let Some(v) = s.get_mut(i) { *v = x; } }
+fn cis<T: Float>(angle: f64) -> (T, T) {
+    (T::from_f64(libm::cos(angle)), T::from_f64(libm::sin(angle)))
+}
+fn multiply<T: Float>(a: (T,T), b: (T,T)) -> (T,T) { (a.0*b.0-a.1*b.1, a.0*b.1+a.1*b.0) }
+fn complex<T: Float>(s: &[T], j: usize) -> (T,T) { (get(s,2*j),get(s,2*j+1)) }
+fn store<T: Float>(s: &mut [T], j: usize, v: (T,T)) { put(s,2*j,v.0); put(s,2*j+1,v.1); }
+
+// Iterative radix two DFT. Restart the twiddle recurrence every 32 steps.
+fn radix<T: Float>(s: &mut [T], inverse: bool) {
+    let n = s.len()/2;
+    let mut j = 0;
+    for i in 1..n {
+        let mut bit = n/2;
+        while j & bit != 0 { j ^= bit; bit /= 2; }
+        j ^= bit;
+        if i < j { s.swap(2*i,2*j); s.swap(2*i+1,2*j+1); }
+    }
+    let sign = if inverse { 1.0 } else { -1.0 };
+    let mut width = 2;
+    while width <= n {
+        let angle = sign * 2.0 * core::f64::consts::PI / T::from_usize(width).to_f64();
+        let step = cis::<f64>(angle);
+        let mut twiddle = (1.0,0.0);
+        for k in 0..width/2 {
+            if k % 32 == 0 { twiddle = cis(angle*T::from_usize(k).to_f64()); }
+            let w = (T::from_f64(twiddle.0),T::from_f64(twiddle.1));
+            for base in (k..n).step_by(width) {
+                let a = complex(s,base);
+                let b = multiply(complex(s,base+width/2),w);
+                store(s,base,(a.0+b.0,a.1+b.1));
+                store(s,base+width/2,(a.0-b.0,a.1-b.1));
+            }
+            twiddle = multiply(twiddle,step);
+        }
+        width *= 2;
+    }
+    if inverse { let scale = T::from_usize(n); for v in s { *v = *v / scale; } }
+}
+fn chirp<T: Float>(j: usize, n: usize) -> (T,T) {
+    let j = u64::try_from(j).unwrap_or_default();
+    let r = j*j % u64::try_from(2*n).unwrap_or(1);
+    cis(core::f64::consts::PI * T::from_usize(usize::try_from(r).unwrap_or_default()).to_f64() / T::from_usize(n).to_f64())
+}
+fn fft<T: Float>(data: &mut [T], work: &mut [T]) {
+    let n = data.len()/2;
+    if n.is_power_of_two() { radix(data,false); return; }
+    let m = (2*n-1).next_power_of_two();
+    let (a, rest) = work.split_at_mut(2*m);
+    let (b, _) = rest.split_at_mut(2*m);
+    a.fill(T::ZERO); b.fill(T::ZERO);
+    for j in 0..n {
+        let w = chirp(j,n);
+        store(a,j,multiply(complex(data,j),(w.0,-w.1)));
+        store(b,j,w);
+        if j != 0 { store(b,m-j,w); }
+    }
+    radix(a,false); radix(b,false);
+    for j in 0..m { store(a,j,multiply(complex(a,j),complex(b,j))); }
+    radix(a,true);
+    for j in 0..n { let w = chirp(j,n); store(data,j,multiply(complex(a,j),(w.0,-w.1))); }
+}
+fn fast_check<T: Float>(input: &[T], out: &[T], work: &[T]) -> Result<(), Error> {
+    fast_len(input.len())?;
+    if input.iter().any(|v| !v.is_finite()) { return Err(Error::InvalidInput { name: "input", reason: "must be finite" }); }
+    check_len("out",out.len(),input.len())?;
+    crate::error::check_min_len("work",work.len(),fast_work_len::<T>(input.len())?)
+}
+fn fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T], first: bool, forward: bool) -> Result<(), Error> {
+    fast_check(input,out,work)?;
+    let n = input.len();
+    if n == 1 { out.copy_from_slice(input); return Ok(()); }
+    let m = if first { n } else { n-1 };
+    let l = 2*m;
+    let (data, scratch) = work.split_at_mut(2*l);
+    data.fill(T::ZERO);
+    for j in 0..n {
+        let mut v = get(input,j);
+        if forward {
+            store(data,j,(v,T::ZERO));
+            if first { store(data,l-1-j,(v,T::ZERO)); }
+            else if j != 0 && j != m { store(data,l-j,(v,T::ZERO)); }
+        } else {
+            if j % 2 == 1 { v = -v; }
+            if j != 0 && (first || j != m) { v = v*T::HALF; }
+            let w = if first { cis::<T>(core::f64::consts::PI*T::from_usize(j).to_f64()/T::from_usize(l).to_f64()) } else { (T::ONE,T::ZERO) };
+            store(data,j,(v*w.0,-v*w.1));
+            if j != 0 && (first || j != m) { store(data,l-j,(v*w.0,v*w.1)); }
+        }
+    }
+    fft(data,scratch);
+    for k in 0..n {
+        let mut v = get(data,2*k);
+        if forward {
+            if first { let w = cis::<T>(-core::f64::consts::PI*T::from_usize(k).to_f64()/T::from_usize(l).to_f64()); v = multiply(complex(data,k),w).0; }
+            v = v/T::from_usize(m);
+            if k == 0 || (!first && k == m) { v = v*T::HALF; }
+            if k % 2 == 1 { v = -v; }
+        }
+        put(out,k,v);
+    }
+    Ok(())
+}
+
+/// Fast form of [`values_to_coeffs`] with caller scratch and no allocation.
+/// # Usage
+/// Inputs have 1 to 2^24 finite entries. Output has the same length.
+/// Use [`fast_work_len`] for scratch. Units are the input units.
+/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// # Errors
+/// Returns input, output length, or scratch length errors before writing.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{values_to_coeffs_fast, fast_work_len};
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// values_to_coeffs_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
+/// ```
+/// # See also
+/// [`values_to_coeffs`], [`fast_work_len`].
+pub fn values_to_coeffs_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
+    fast(input,out,work,false,true)
+}
+
+/// Fast form of [`values_first_to_coeffs`] with caller scratch and no allocation.
+/// # Usage
+/// Inputs have 1 to 2^24 finite entries. Output has the same length.
+/// Use [`fast_work_len`] for scratch. Units are the input units.
+/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// # Errors
+/// Returns input, output length, or scratch length errors before writing.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{values_first_to_coeffs_fast, fast_work_len};
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// values_first_to_coeffs_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
+/// ```
+/// # See also
+/// [`values_first_to_coeffs`], [`fast_work_len`].
+pub fn values_first_to_coeffs_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
+    fast(input,out,work,true,true)
+}
+
+/// Fast form of [`coeffs_to_values`] with caller scratch and no allocation.
+/// # Usage
+/// Inputs have 1 to 2^24 finite entries. Output has the same length.
+/// Use [`fast_work_len`] for scratch. Units are the input units.
+/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// # Errors
+/// Returns input, output length, or scratch length errors before writing.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{coeffs_to_values_fast, fast_work_len};
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// coeffs_to_values_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
+/// ```
+/// # See also
+/// [`coeffs_to_values`], [`fast_work_len`].
+pub fn coeffs_to_values_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
+    fast(input,out,work,false,false)
+}
+
+/// Fast form of [`coeffs_to_values_first`] with caller scratch and no allocation.
+/// # Usage
+/// Inputs have 1 to 2^24 finite entries. Output has the same length.
+/// Use [`fast_work_len`] for scratch. Units are the input units.
+/// Both float types use their own arithmetic; twiddle angles use libm in f64.
+/// # Errors
+/// Returns input, output length, or scratch length errors before writing.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{coeffs_to_values_first_fast, fast_work_len};
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// coeffs_to_values_first_fast(&[1.0, 1.0], &mut [0.0; 2], &mut work).unwrap();
+/// ```
+/// # See also
+/// [`coeffs_to_values_first`], [`fast_work_len`].
+pub fn coeffs_to_values_first_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error> {
+    fast(input,out,work,true,false)
+}

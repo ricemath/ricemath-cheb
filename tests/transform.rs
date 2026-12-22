@@ -106,12 +106,15 @@ fn fast_lengths_agree_with_direct() {
         let mut a = vec![0.0; n];
         let mut b = a.clone();
         let mut work = vec![0.0; fast_work_len::<f64>(n).unwrap()];
-        for (direct, fast) in [
-            (values_to_coeffs::<f64> as fn(&[f64], &mut [f64]) -> _, values_to_coeffs_fast::<f64> as fn(&[f64], &mut [f64], &mut [f64]) -> _),
+        type Direct = fn(&[f64], &mut [f64]) -> Result<(), ricemath_cheb::Error>;
+        type Fast = fn(&[f64], &mut [f64], &mut [f64]) -> Result<(), ricemath_cheb::Error>;
+        let pairs: [(Direct, Fast); 4] = [
+            (values_to_coeffs, values_to_coeffs_fast),
             (values_first_to_coeffs, values_first_to_coeffs_fast),
             (coeffs_to_values, coeffs_to_values_fast),
             (coeffs_to_values_first, coeffs_to_values_first_fast),
-        ] {
+        ];
+        for (direct, fast) in pairs {
             direct(&v, &mut a).unwrap();
             fast(&v, &mut b, &mut work).unwrap();
             let scale = v.iter().map(|x| x.abs()).sum::<f64>().max(1.0);

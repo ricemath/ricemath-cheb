@@ -40,3 +40,19 @@ test('Given built wheels, when tested, then both replay routes use the cheb fixt
   for (const image of ['manylinux2014_i686', 'musllinux_1_2_aarch64', 'windows-11-arm']) assert.ok(text.includes(image));
   assert.match(text, /url: https:\/\/pypi.org\/p\/pyrmathcheb/);
 });
+
+
+test('Given the pinned source copies, when adapted, then platform jobs and wheel matrices stay intact', () => {
+  const source = (name) => read(`../../docs/sources/ci-template/${name}`);
+  const adapt = (text) => text.replaceAll('ricemath-roots', 'ricemath-cheb')
+    .replaceAll('ricemath_roots', 'ricemath_cheb')
+    .replaceAll('pyrmathroots', 'pyrmathcheb')
+    .replaceAll('LIB_REPLAY_EXAMPLE: catalog_results', 'LIB_REPLAY_EXAMPLE: fixture_results');
+  for (const name of ['release-ci.yml', 'c-release.yml']) assert.equal(read(name), adapt(source(name)), name);
+  const matrix = (text) => text.split('      matrix:')[1].split('    steps:')[0];
+  assert.equal(matrix(read('wheels.yml')), matrix(source('wheels.yml')));
+  const wheels = read('wheels.yml');
+  assert.match(wheels, /RUSTUP_TOOLCHAIN=stable/);
+  assert.match(wheels, /RUSTUP_TOOLCHAIN: stable/);
+  assert.equal((wheels.match(/-m maturin build --release --locked --out ../g) ?? []).length, 2);
+});

@@ -1,0 +1,541 @@
+#!/usr/bin/env bash
+# The gate: every check of the repository. Run from anywhere: nice -n 10 tools/gate.sh
+# Offline on purpose: nothing here may reach the network. The last line of a green run is
+# "GATE GREEN".
+set -euo pipefail
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+cd "$(dirname "$0")/.."
+export CARGO_NET_OFFLINE=true
+J="-j 2"
+
+fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
+require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+require_target() {
+  local installed
+  installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
+  case $'\n'"$installed"$'\n' in
+    *$'\n'"$1"$'\n'*) ;;
+    *) fail "required Rust target $1 is not installed (rustup target add $1)" ;;
+  esac
+}
+
+for tool in c++ cargo cc clang-tidy java javac javadoc cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
+  require_tool "$tool"
+done
+for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
+  require_target "$target"
+done
+perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
+perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
+require_tool eslint
+require_tool prettier
+[ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "required JavaScript package @types/node is not installed"
+[ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required JavaScript package typescript-eslint is not installed"
+cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
+cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy is not installed"
+
+step() { printf '\n== %s\n' "$*"; }
+
+step "gate prerequisite regression tests"
+node --test .github/workflows/gate-prerequisites.mjs
+
+step "workflow actions are pinned by full commit hash"
+node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflows
+
+step "PyPI publish job in wheels.yml"
+node .github/workflows/gate-prerequisites.mjs --check-wheels .github/workflows/wheels.yml
+
+step "workflow action pins: no known-bad pypi pin, every uses: ref is a full commit sha"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
+step "npm workflow: manual runs dry-run only, publish only on an npm-v tag from environment npm"
+python3 -I tools/check_npm_workflow.py --self-test
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+
+step "Python package version equals the crate version"
+python3 -I tools/check_versions.py
+python3 -I tools/check_versions.py --self-test
+
+step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
+rm -rf target/java
+mkdir -p target/java/classes target/java/test
+javac -Xlint:all -Werror --release 22 -d target/java/classes java/src/main/java/com/ricemath/cheb/*.java
+javac -Xlint:all -Werror --release 22 -cp target/java/classes -d target/java/test java/src/test/java/com/ricemath/cheb/*.java
+for jt in CoverageTest ErrorTest ReplayTest ThreadTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp target/java/classes:target/java/test "com.ricemath.cheb.$jt"
+done
+javadoc -Xdoclint:all -Werror -quiet --release 22 -d target/java/doc -sourcepath java/src/main/java com.ricemath.cheb
+
+step "user pages: plain words, footer and Languages line"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'PY'
+import json
+import re
+from pathlib import Path
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("release files: " + message)
+
+
+# Read the scalar fields used by the seed CFF form, without a YAML dependency.
+citation = Path("CITATION.cff").read_text(encoding="utf-8")
+fields = {}
+for line in citation.splitlines():
+    match = re.fullmatch(r"(?:\s*-\s*)?\s*([\w-]+):\s*(.*?)\s*", line)
+    if match:
+        key, value = match.groups()
+        fields.setdefault(key, []).append(value)
+
+require(fields.get("cff-version") == ["1.2.0"], "CFF version must be 1.2.0")
+require(fields.get("license") == ['"MIT OR Apache-2.0"'], "CFF license must be MIT OR Apache-2.0")
+for key in ("orcid", "doi", "date-released"):
+    require(all(value == '""' for value in fields.get(key, [])), "CFF " + key + " must be empty")
+titles = fields.get("title", [])
+require(len(titles) == 1, "CFF must have one title")
+title = titles[0]
+if title.startswith('"'):
+    title = json.loads(title)
+elif title.startswith("'") and title.endswith("'"):
+    title = title[1:-1].replace("''", "'")
+require(bool(title), "CFF title must not be empty")
+
+zenodo = json.loads(Path(".zenodo.json").read_text(encoding="utf-8"))
+require(isinstance(zenodo, dict), "Zenodo metadata must be an object")
+require(zenodo.get("title") == title, "titles must match")
+require(zenodo.get("license") == "MIT OR Apache-2.0", "Zenodo license must be MIT OR Apache-2.0")
+for key in ("doi", "publication_date"):
+    require(zenodo.get(key) == "", "Zenodo " + key + " must be empty")
+creators = zenodo.get("creators")
+require(isinstance(creators, list) and bool(creators), "Zenodo must have creators")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "", "creator orcid must be empty")
+PY
+
+step "crates.io package: file list and size"
+python3 -I - <<'PY'
+import os
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+# Files outside src/, tests/ and examples/ that a test under tests/ reads (Cargo.toml `include`).
+EXTRA = (
+    "docs/guide/add-and-multiply-series.md", "docs/guide/approximate-function-adaptive.md",
+    "docs/guide/barycentric-interpolation.md", "docs/guide/chebyshev-coefficients-from-values.md",
+    "docs/guide/chebyshev-points.md", "docs/guide/derivative-and-integral-of-series.md",
+    "docs/guide/evaluate-chebyshev-series-clenshaw.md", "docs/guide/index.md",
+    "docs/guide/real-roots-of-series.md", "docs/c-api.md", "docs/excel-xll.md", "docs/go.md",
+    "docs/matlab.md", "docs/perl.md", "docs/python.md", "docs/wasm.md", "docs/sverif/report.md",
+    "docs/sverif/dod.md", "docs/sverif/followups.md", "docs/mutants/5-eigen-float.md",
+    "docs/mutants/6-float-algebra.md", "docs/validation-report.json", "tools/lint/baseline.txt",
+    "tools/lint/check_fn_docs.py", "tools/lint/check_lints.py", "tools/lint/ruff.toml",
+    "tools/lint/ruff-baseline.toml", "tools/oracle/gen_fixtures.py", "tools/oracle/funcs.py",
+    "tools/oracle/README.md", "tools/check_fixtures.py", "tools/check_specs.py", "PLAN.md",
+    "spec/algebra.yaml", "spec/barycentric.yaml", "spec/calculus.yaml",
+    "spec/chebyshev_points.yaml", "spec/eval_series.yaml", "spec/from_fn_adaptive.yaml",
+    "spec/from_fn.yaml", "spec/hessenberg_eigenvalues.yaml", "spec/roots.yaml",
+    "spec/transform.yaml",
+)
+ALLOWED = {
+    "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json", "README.md",
+    "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md", "CHANGELOG.md", "CITATION.cff",
+    *EXTRA,
+}
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+result = subprocess.run(
+    ["cargo", "package", "--list", "--allow-dirty", "--offline"],
+    capture_output=True, text=True, check=False,
+)
+if result.returncode != 0:
+    raise SystemExit("crates.io package: cargo package --list failed:\n" + result.stderr)
+paths = [line for line in result.stdout.splitlines() if line]
+for path in paths:
+    if path not in ALLOWED and not path.startswith(("src/", "tests/", "examples/")):
+        raise SystemExit("crates.io package: path not allowed in the package: " + path)
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit("crates.io package: required path missing from the package: " + path)
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = os.path.getsize(archive)
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, more than {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PY
+
+step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
+python3 -I tools/check_fixtures.py
+
+step "each public routine is in a spec, each spec names a routine module (standard-library check)"
+python3 -I tools/check_specs.py
+
+step "public functions have Usage, Examples, See also, and Errors for Result"
+python3 -I tools/lint/check_fn_docs.py
+
+step "cargo fmt --check"
+cargo fmt --all --check
+
+step "cargo clippy -D warnings"
+cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
+
+step "lint standard v1"
+python3 -I tools/lint/check_lints.py
+python3 -I tools/lint/check_lints.py --self-test
+step "C lint v1"
+C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
+if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+else
+  W="-Wall -Wextra -Wpedantic -Werror"
+  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
+  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
+  if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
+  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC
+  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES
+fi
+step "JavaScript lint v1"
+JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
+if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"
+else
+  for f in $JS_FILES; do node --check "$f"; done
+fi
+if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python: package name prefix is pyrmath"
+a='py''rm'; b='PY''RM'
+if [ -n "$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/' || true)" ]; then
+  echo "old Python name prefix: rename to pyrmath"; exit 1
+fi
+step "Python lint v1"
+ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
+step "shell lint v1"
+for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
+
+step "cargo test"
+cargo test --offline --locked $J --workspace
+
+step "validation report matches docs/validation-report.json"
+mkdir -p target
+cargo run --offline --locked $J --example validation_report -- target/validation-report.json
+cmp target/validation-report.json docs/validation-report.json
+
+step "cargo test --no-default-features (no_std mode on the host)"
+cargo test --offline --locked $J --no-default-features
+
+step "cargo doc, warnings are errors"
+RUSTDOCFLAGS="-D warnings" cargo doc --offline --locked $J --workspace --no-deps
+
+step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
+cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
+
+step "C library: release build"
+cargo build --offline --locked $J --release -p ricemath-cheb-capi
+mkdir -p target/capi
+
+step "C library: C99 smoke test"
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/capi/smoke
+target/capi/smoke
+
+step "C library: header is valid C++11"
+printf '#include "ricemath_cheb.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+
+step "C library: example of docs/c-api.md, static and shared library, output as in the document"
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/capi/example
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_cheb_capi -lm -o target/capi/example-shared
+awk '
+  /^<!-- expected output of capi\/examples\/example.c -->$/ { marker = 1; next }
+  marker && /^```text$/ { block = 1; next }
+  block && /^```$/ { exit }
+  block { print }
+' docs/c-api.md > target/capi/example.expected
+test -s target/capi/example.expected
+target/capi/example > target/capi/example.actual
+diff -u target/capi/example.expected target/capi/example.actual
+LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "WebAssembly: module builds; types check and fixture replay under Node, same bits as the native build (f64 and f32)"
+cargo build --offline --locked $J --release --target wasm32-unknown-unknown -p ricemath-cheb-wasm
+mkdir -p target/wasm
+cp target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm target/wasm/ricemath_cheb_wasm.wasm
+node wasm/tests/check-types.mjs target/wasm/ricemath_cheb_wasm.wasm
+cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results > target/wasm/fixture_results.tsv
+node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm < target/wasm/fixture_results.tsv
+RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" node --test wasm/tests/readme.mjs
+
+step "WebAssembly: example of docs/wasm.md, output as in the document"
+node wasm/js/example.mjs target/wasm/ricemath_cheb_wasm.wasm > target/wasm/example.actual
+awk '
+  /^<!-- expected output of wasm\/js\/example.mjs -->$/ { marker = 1; next }
+  marker && /^```text$/ { block = 1; next }
+  block && /^```$/ { exit }
+  block { print }
+' docs/wasm.md > target/wasm/example.expected
+test -s target/wasm/example.expected
+diff -u target/wasm/example.expected target/wasm/example.actual
+
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+export RICEMATH_REPO_TESTS=1
+step "Go: build, vet, standard library only (go/)"
+test ! -e go/go.sum
+! grep -q '^require' go/go.mod
+(cd go && go build ./... && go vet -tags ricemath_capi ./...)
+for f in go/testdata/fixtures/*.tsv; do
+  cmp "$f" "tests/fixtures/${f##*/}" || { echo "fixture copy differs: $f and tests/fixtures/${f##*/}"; exit 1; }
+done
+step "Go: gofumpt -l and goimports -l print nothing"
+for tool in gofumpt goimports; do
+  out=$("$tool" -l go)
+  if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
+done
+step "Go: staticcheck and golangci-lint"
+(cd go && staticcheck -tags ricemath_capi ./...)
+(cd go && golangci-lint run --build-tags ricemath_capi ./...)
+step "Go: tests with the race detector, benchmarks once"
+(cd go && CGO_ENABLED=1 go test -tags ricemath_capi -race -count=1 ./... && CGO_ENABLED=1 go test -tags ricemath_capi -run '^$' -bench . -benchtime 1x ./...)
+step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
+for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+  (cd go && CGO_ENABLED=0 GOOS=${pair%/*} GOARCH=${pair#*/} go build ./...)
+done
+(cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
+step "Go: the module alone (a copy of go/ outside the repository)"
+go_alone=$(mktemp -d)
+git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
+(cd "$go_alone/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 \
+  && test "$(go list -m)" = ricemath.com/cheb \
+  && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)
+rm -rf "$go_alone"
+
+step "Fortran: build and tests with warnings as errors, fixture replay, example output (fortran/)"
+bash fortran/tools/check.sh
+
+step "COBOL: build and tests with GnuCOBOL, fixture replay, error cases, example output (cobol/)"
+bash cobol/tools/check.sh
+
+# Ada (ada/): each step prints one SKIPPED line when its tool is missing.
+ADA_OBJ=$PWD/target/ada
+step "R: install the package from a copy of r/ and run the testthat tests"
+Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is not installed"
+r_work=$(mktemp -d)
+mkdir -p "$r_work/lib"
+cp -r r "$r_work/r"
+RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include" \
+  R CMD INSTALL --no-docs --library="$r_work/lib" "$r_work/r"
+(cd r/tests/testthat && R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathcheb); res <- as.data.frame(test_dir(".", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(res$failed) == 0, sum(res$error) == 0)')
+
+step "Ada: build with warnings as errors (ada/)"
+if command -v gprbuild >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
+else
+  echo "SKIPPED: gprbuild"
+fi
+step "Ada: gnatformat --check"
+if command -v gnatformat >/dev/null 2>&1; then
+  gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
+else
+  echo "SKIPPED: gnatformat"
+fi
+step "Ada: gnatcheck"
+if command -v gnatcheck >/dev/null 2>&1; then
+  gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from=ada/gnatcheck.rules
+else
+  echo "SKIPPED: gnatcheck"
+fi
+step "Ada: gnatprove level 2, silver (SPARK units)"
+if command -v gnatprove >/dev/null 2>&1; then
+  gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
+else
+  echo "SKIPPED: gnatprove"
+fi
+step "Ada: AUnit tests for Float and Long_Float"
+if command -v gprbuild >/dev/null 2>&1 && gprls -P aunit >/dev/null 2>&1; then
+  gprbuild -q -P ada/ricemath_cheb.gpr --implicit-with=aunit -XRICEMATH_TESTS=yes -XRICEMATH_OBJ=$ADA_OBJ
+  "$ADA_OBJ"_tests/test_main
+else
+  echo "SKIPPED: aunit"
+fi
+
+perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $(perl_files); do
+  perl -Iperl/lib -c "$f"
+done
+for f in $(perl_files | grep '\.pm$'); do
+  podchecker -warnings -warnings "$f"
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+perlcritic --profile perl/.perlcriticrc $(perl_files)
+bad=$(grep -nE '## *no critic' $(perl_files) | grep -vE '## *no critic *\([A-Za-z:]+\) -- .+' || true)
+if [ -n "$bad" ]; then
+  echo "no critic without a named policy and a reason:"; echo "$bad"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+for f in $(perl_files); do
+  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+done
+
+step "Perl: tests under prove"
+cargo build --offline --locked $J --release -p ricemath-cheb-capi
+mkdir -p target/perl
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/perl/fixture_results.tsv
+RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" RICEMATH_CHEB_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+
+step "Perl: standalone CPAN tarball test outside the repository"
+cpan_src=$(mktemp -d)
+cpan_out=$(mktemp -d)
+cp -R perl/. "$cpan_src/"
+cpan_lib="$PWD/target/release/libricemath_cheb_capi.so"
+(cd "$cpan_src" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.2.tar.gz" -C "$cpan_out"
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.2" && perl Makefile.PL && RICEMATH_CHEB_LIB="$cpan_lib" make test)
+(cd "$cpan_out/Math-RiceMath-Cheb-v0.1.2" && grep -q '"bugtracker"' META.json && grep -q '"author"' META.json && grep -q 'ricemath/ricemath-cheb.git' META.json && grep -q '"meta-spec"' META.json)
+
+step "Python: maturin wheel build, install and replay through the pyo3 module"
+command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
+{
+  cmp python/LICENSE-MIT LICENSE-MIT
+  cmp python/LICENSE-APACHE LICENSE-APACHE
+  rm -rf target/wheels target/wheel-run python/pyrmathcheb/_lib
+  mkdir -p target/wheels target/wheel-run python/pyrmathcheb/_lib
+  # The ctypes layer of the wheel loads the C library from pyrmathcheb/_lib/: copy it there for the build only.
+  cargo build --offline --locked $J --release -p ricemath-cheb-capi
+  cp target/release/libricemath_cheb_capi.so python/pyrmathcheb/_lib/
+  (cd python && CARGO_TARGET_DIR=../target/pyo3 nice -n 10 maturin build --quiet --release --offline --locked $J --out ../target/wheels) \
+    || { rm -rf python/pyrmathcheb/_lib; exit 1; }
+  rm -rf python/pyrmathcheb/_lib
+  WHEELS=$(find target/wheels -name '*.whl' | sort)
+  if [ "$(printf '%s\n' "$WHEELS" | grep -c .)" != 1 ]; then echo "expected exactly one wheel: $WHEELS"; exit 1; fi
+  case "$(basename "$WHEELS")" in
+    pyrmathcheb-0.1.2-cp311-abi3-*.whl) ;;
+    *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
+  esac
+  python3 -m venv --clear --system-site-packages target/wheel-venv
+  target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
+  cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
+  # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own modules.
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
+    PYRMATHCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
+  grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmathcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
+  grep -q '^backend: pyrmathcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH PYRMATHCHEB_WHEEL="../../$WHEELS" PYRMATHCHEB_ROOT=../.. \
+    timeout 60 ../wheel-venv/bin/python ../../python/tests/test_pyo3_wheel.py)
+}
+
+step "Python: pyo3 package (python/pyo3): outside the root workspace, fmt, build, clippy, error class tests"
+PYO3_TOML=python/pyo3/Cargo.toml
+cargo metadata --offline --locked --no-deps --format-version 1 | python3 -I -c '
+import json, sys
+names = [p["name"] for p in json.load(sys.stdin)["packages"]]
+if "pyrmathcheb-pyo3" in names:
+    raise SystemExit("the root workspace includes python/pyo3: " + " ".join(names))
+'
+cargo fmt --manifest-path "$PYO3_TOML" --check
+cargo build --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3
+cargo clippy --offline --locked $J --manifest-path "$PYO3_TOML" --target-dir target/pyo3 --all-targets -- -D warnings
+cargo build --offline --locked $J --release -p ricemath-cheb-capi
+env -u PYTHONPATH PYRMATHCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+  RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
+  timeout 60 python3 python/tests/test_pyo3_errors.py
+env -u PYTHONPATH PYRMATHCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo3.so" \
+  RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
+  timeout 60 python3 python/tests/test_pyo3_parity.py
+
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+bad=$(grep -rnE 'mh:ignore_style|pragma Justify' matlab --include='*.m' | grep -vE 'mh:ignore_style +-- +.+|pragma Justify\([^)]*, *"[^"]+" *, *"[^"]+"\)' || true)
+if [ -n "$bad" ]; then echo "lint exception without a reason:"; echo "$bad"; exit 1; fi
+for t in mh_style mh_lint mh_metric; do
+  if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
+done
+
+step "MATLAB: MEX gateway C lint"
+M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"; M_SYS="$(mkoctfile -p OCTINCLUDEDIR)"
+M_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
+gcc -std=c99 $M_W $M_INC -isystem "$M_SYS" -c matlab/src/mex_core.c -o /dev/null
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$M_SYS"
+# Check the C API of mex.h; do not select its C++ API configurations.
+cppcheck --error-exitcode=1 --enable=warning,style,performance,portability --inline-suppr --std=c99 --language=c -U__cplusplus -q $M_INC -I "$M_SYS" matlab/src/mex_core.c
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+cargo build --offline --locked $J --release -p ricemath-cheb-capi
+mkdir -p target/matlab
+CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_cheb_mex.mex
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/matlab/fixture_results.tsv
+# test_pkg rejects a package folder in the source tree; give Octave a temporary folder outside it.
+OCT_TMP="${TMPDIR:-/tmp}"
+case "$(realpath -m "$OCT_TMP")/" in "$PWD"/*) OCT_TMP="$(mktemp -d /tmp/ricemath-octave.XXXXXX)" ;; esac
+TMPDIR="$OCT_TMP" RICEMATH_CHEB_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ]; then
+  node excel/tools/addin.mjs functions-json --check
+else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+
+step "Excel: tsc --strict --noEmit"
+tsc -p excel/tsconfig.json --noEmit
+tsc --strict --noEmit --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+bad=$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line +[@a-zA-Z0-9_/-]+(, *[@a-zA-Z0-9_/-]+)* -- +[^[:space:]].*' || true)
+if [ -n "$bad" ]; then echo "eslint-disable without named rules and a reason:"; echo "$bad"; exit 1; fi
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ]; then
+  node excel/tools/addin.mjs check-manifest
+else echo "SKIPPED: excel/manifest.xml is not present"; fi
+
+step "Excel: custom functions under Node over the wasm module"
+RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" RICEMATH_CHEB_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ]; then
+  node excel/tools/addin.mjs build target/excel/dist
+else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Icapi/include -Iexcel-xll/src"
+step "XLL: capi static library (windows-gnu)"
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-cheb-capi
+step "XLL: cross build with -Werror"
+mkdir -p target/xll
+NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-cheb-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+XLL_LIB="target/$XLL_TARGET/release/libricemath_cheb_capi.a"
+# Keep the GCC runtime in each binary so Excel and Wine need no compiler DLL.
+$XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_cheb.xll
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+step "XLL: clang-tidy and cppcheck"
+XLL_SYS=$($XLL_CC -print-sysroot)/include
+if [ ! -f "$XLL_SYS/windows.h" ]; then XLL_SYS=/usr/x86_64-w64-mingw32/include; fi
+clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_SYS"
+cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+step "XLL: UDF harness under wine"
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/xll/fixture_results.tsv
+WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_cheb.xll target/xll/fixture_results.tsv tests/fixtures
+
+printf '\nGATE GREEN\n'

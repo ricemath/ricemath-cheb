@@ -109,7 +109,8 @@ fn fast_lengths_agree_with_direct() {
             .collect();
         let mut a = vec![0.0; n];
         let mut b = a.clone();
-        let mut work = vec![0.0; fast_work_len::<f64>(n).unwrap()];        let pairs: [(Direct, Fast); 4] = [
+        let mut work = vec![0.0; fast_work_len::<f64>(n).unwrap()];
+        let pairs: [(Direct, Fast); 4] = [
             (values_to_coeffs, values_to_coeffs_fast),
             (values_first_to_coeffs, values_first_to_coeffs_fast),
             (coeffs_to_values, coeffs_to_values_fast),
@@ -220,82 +221,84 @@ fn expected_variance<T: ricemath_cheb::Float>(
 fn check_uncertainty<T: ricemath_cheb::Float>() {
     use ricemath_cheb::transform::*;
     type U<T> = fn(&[T], &[T], &mut [T], &mut [T], &mut [T]) -> Result<(), ricemath_cheb::Error>;
-        let pairs: [(U<T>, bool, bool, bool); 8] = [
-            (values_to_coeffs_u, false, true, false),
-            (values_to_coeffs_fast_u, false, true, true),
-            (values_first_to_coeffs_u, true, true, false),
-            (values_first_to_coeffs_fast_u, true, true, true),
-            (coeffs_to_values_u, false, false, false),
-            (coeffs_to_values_fast_u, false, false, true),
-            (coeffs_to_values_first_u, true, false, false),
-            (coeffs_to_values_first_fast_u, true, false, true),
-        ];
-        for n in [1, 2, 3, 7, 16, 31] {
-            let input: Vec<T> = (0..n)
-                .map(|j| T::from_f64(libm::sin(T::from_usize(j).to_f64())))
-                .collect();
-            let mut out = vec![T::ZERO; n];
-            let mut u = out.clone();
-            let mut value = out.clone();
-            let mut work = vec![T::ZERO; fast_work_len::<T>(n).unwrap()];
-            for (run, first, forward, is_fast) in pairs {
-                for sd in [
-                    vec![T::from_f64(0.3)],
-                    (0..n)
-                        .map(|j| T::from_usize(j) / T::from_usize(n))
-                        .collect(),
-                    vec![T::ZERO; n],
-                ] {
-                    run(&input, &sd, &mut out, &mut u, &mut work).unwrap();
-                    match (first, forward, is_fast) {
-                        (false, true, false) => values_to_coeffs(&input, &mut value).unwrap(),
-                        (true, true, false) => values_first_to_coeffs(&input, &mut value).unwrap(),
-                        (false, false, false) => coeffs_to_values(&input, &mut value).unwrap(),
-                        (true, false, false) => coeffs_to_values_first(&input, &mut value).unwrap(),
-                        (false, true, true) => {
-                            values_to_coeffs_fast(&input, &mut value, &mut work).unwrap();
-                        }
-                        (true, true, true) => {
-                            values_first_to_coeffs_fast(&input, &mut value, &mut work).unwrap();
-                        }
-                        (false, false, true) => {
-                            coeffs_to_values_fast(&input, &mut value, &mut work).unwrap();
-                        }
-                        (true, false, true) => {
-                            coeffs_to_values_first_fast(&input, &mut value, &mut work).unwrap();
-                        }
+    let pairs: [(U<T>, bool, bool, bool); 8] = [
+        (values_to_coeffs_u, false, true, false),
+        (values_to_coeffs_fast_u, false, true, true),
+        (values_first_to_coeffs_u, true, true, false),
+        (values_first_to_coeffs_fast_u, true, true, true),
+        (coeffs_to_values_u, false, false, false),
+        (coeffs_to_values_fast_u, false, false, true),
+        (coeffs_to_values_first_u, true, false, false),
+        (coeffs_to_values_first_fast_u, true, false, true),
+    ];
+    for n in [1, 2, 3, 7, 16, 31] {
+        let input: Vec<T> = (0..n)
+            .map(|j| T::from_f64(libm::sin(T::from_usize(j).to_f64())))
+            .collect();
+        let mut out = vec![T::ZERO; n];
+        let mut u = out.clone();
+        let mut value = out.clone();
+        let mut work = vec![T::ZERO; fast_work_len::<T>(n).unwrap()];
+        for (run, first, forward, is_fast) in pairs {
+            for sd in [
+                vec![T::from_f64(0.3)],
+                (0..n)
+                    .map(|j| T::from_usize(j) / T::from_usize(n))
+                    .collect(),
+                vec![T::ZERO; n],
+            ] {
+                run(&input, &sd, &mut out, &mut u, &mut work).unwrap();
+                match (first, forward, is_fast) {
+                    (false, true, false) => values_to_coeffs(&input, &mut value).unwrap(),
+                    (true, true, false) => values_first_to_coeffs(&input, &mut value).unwrap(),
+                    (false, false, false) => coeffs_to_values(&input, &mut value).unwrap(),
+                    (true, false, false) => coeffs_to_values_first(&input, &mut value).unwrap(),
+                    (false, true, true) => {
+                        values_to_coeffs_fast(&input, &mut value, &mut work).unwrap();
                     }
-                    for k in 0..n {
-                        assert_eq!(out[k].to_f64().to_bits(), value[k].to_f64().to_bits());
-                        let variance = expected_variance(n, k, &sd, first, forward);
-                        assert!(
-                            (u[k].to_f64().powi(2) - variance).abs()
-                                < 512.0 * T::EPSILON.to_f64() * variance.max(1.0),
-                            "n={n} k={k}"
-                        );
+                    (true, true, true) => {
+                        values_first_to_coeffs_fast(&input, &mut value, &mut work).unwrap();
+                    }
+                    (false, false, true) => {
+                        coeffs_to_values_fast(&input, &mut value, &mut work).unwrap();
+                    }
+                    (true, false, true) => {
+                        coeffs_to_values_first_fast(&input, &mut value, &mut work).unwrap();
                     }
                 }
-                for sd in [
-                    vec![],
-                    vec![T::ZERO; n + 1],
-                    vec![T::from_f64(-1.0)],
-                    vec![T::INFINITY],
-                    vec![T::from_f64(f64::NAN)],
-                ] {
-                    let e = run(&input, &sd, &mut out, &mut u, &mut work).unwrap_err();
-                    assert!(matches!(
-                        e,
-                        ricemath_cheb::Error::InvalidInput {
-                            name: "std_dev",
-                            ..
-                        } | ricemath_cheb::Error::LengthMismatch {
-                            name: "std_dev",
-                            ..
-                        }
-                    ));
+                for k in 0..n {
+                    assert_eq!(out[k].to_f64().to_bits(), value[k].to_f64().to_bits());
+                    let variance = expected_variance(n, k, &sd, first, forward);
+                    assert!(
+                        (u[k].to_f64().powi(2) - variance).abs()
+                            < 512.0 * T::EPSILON.to_f64() * variance.max(1.0),
+                        "n={n} k={k}"
+                    );
                 }
             }
+            for sd in [
+                vec![],
+                vec![T::ZERO; n + 1],
+                vec![T::from_f64(-1.0)],
+                vec![T::INFINITY],
+                vec![T::from_f64(f64::NAN)],
+            ] {
+                let e = run(&input, &sd, &mut out, &mut u, &mut work).unwrap_err();
+                assert!(matches!(
+                    e,
+                    ricemath_cheb::Error::InvalidInput {
+                        name: "std_dev",
+                        ..
+                    } | ricemath_cheb::Error::LengthMismatch {
+                        name: "std_dev",
+                        ..
+                    }
+                ));
+            }
         }
+    }
+}
+
 #[test]
 fn fast_uncertainty_matches_squared_basis_and_bits() {
     check_uncertainty::<f64>();

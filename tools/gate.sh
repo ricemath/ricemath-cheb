@@ -21,7 +21,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
+for tool in c++ cargo cc clang-tidy java javac javadoc cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -237,6 +237,18 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-cheb-capi
+
+step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
+mkdir -p target/java
+JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
+mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
+javac -Xlint:all -Werror --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
+javac -Xlint:all -Werror --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
+for jt in CoverageTest ErrorTest ReplayTest ThreadTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp "$JAVA_BUILD/classes":"$JAVA_BUILD/test" "com.ricemath.cheb.$jt"
+done
+javadoc -Xdoclint:all -Werror -quiet --release 22 -d "$JAVA_BUILD/doc" -sourcepath java/src/main/java com.ricemath.cheb
+
 mkdir -p target/capi
 
 step "C library: C99 smoke test"
@@ -307,7 +319,8 @@ done
 (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 step "Go: the module alone (a copy of go/ outside the repository)"
 go_alone=$(mktemp -d)
-git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
+git archive --format=tar -o "$go_alone/go.tar" HEAD go
+tar -xf "$go_alone/go.tar" -C "$go_alone"
 (cd "$go_alone/go" && unset RICEMATH_REPO_TESTS && export CGO_ENABLED=0 \
   && test "$(go list -m)" = ricemath.com/cheb \
   && go build ./... && go vet ./... && go test -count=1 ./... && go mod tidy -diff)

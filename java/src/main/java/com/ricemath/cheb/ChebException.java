@@ -6,17 +6,28 @@ import java.util.OptionalLong;
 
 /** The error that a routine throws when the C library rejects its input. */
 public final class ChebException extends RuntimeException {
+    /** The version of the serial form. */
     private static final long serialVersionUID = 1L;
 
+    /** The value of kind. */
     private final ErrorKind kind;
+    /** The value of argumentPosition. */
     private final int argumentPosition;
+    /** The value of field. */
     private final String field;
+    /** The value of reason. */
     private final String reason;
+    /** The value of set. */
     private final int set;
+    /** The value of expected. */
     private final long expected;
+    /** The value of found. */
     private final long found;
+    /** The value of index. */
     private final long index;
+    /** The value of expectedValue. */
     private final double expectedValue;
+    /** The value of foundValue. */
     private final double foundValue;
 
     ChebException(ErrorKind kind, int argumentPosition, String field, String reason, int set,

@@ -76,6 +76,27 @@ sub first_in {
     return;
 }
 
+sub alien_library {
+    my ($names) = @_;
+    my %want = map { ( $_ => 1 ) } @{$names};
+    my $fits = sub {
+        my ($path) = @_;
+        return defined $path && !ref $path && -f $path && $want{ ( File::Spec->splitpath($path) )[2] };
+    };
+    my $found = eval {
+        require Alien::RiceMath;
+        if ( Alien::RiceMath->can(q{library_for}) ) {
+            my $path = Alien::RiceMath->library_for(q{ricemath_cheb_capi});
+            return $path if $fits->($path);
+        }
+        for my $path ( Alien::RiceMath->dynamic_libs ) {
+            return $path if $fits->($path);
+        }
+        return;
+    };
+    return $found;
+}
+
 sub find_library {
     my ($os)  = @_;
     my @names = library_names($os);
@@ -86,8 +107,7 @@ sub find_library {
             message => "C library missing: RICEMATH_CHEB_LIB=$env does not exist; "
                 . "expected $names[0]; prebuilt archives: $releases" );
     }
-    my $alien = eval { require Alien::RiceMath; [ Alien::RiceMath->dynamic_libs ] };
-    my $found = $alien ? ( grep {-f} @{$alien} )[0] : undef;
+    my $found = alien_library( \@names );
     return $found if $found;
     $found = first_in(
         [ map { File::Spec->catdir( $_, q{auto/share/dist/Math-RiceMath-Cheb} ) } @INC ], \@names );

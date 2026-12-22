@@ -21,3 +21,4 @@ The gate rerun continues with a writable cache. The seven Alien assertions and c
 The gate passed Ada and reached Perl. Its exact perltidy comparison found formatting differences in the retained loader code. Applied perltidy to FFI.pm; check the full Perl gate block before the next full run.
 - 2026-12-22T19:22:13Z launcher: no commit for 60 s; 935 s elapsed. Files changed so far: .github/workflows/gate-prerequisites.mjs, AGENTS.md, README.md, cobol/README.md, docs/ada.md, docs/c-api.md, docs/excel.md, docs/matlab.md, docs/pages/functions.md, docs/pages/under-construction.md, docs/perl.md, docs/worker-notes/demand-fefac8d1f88f48a0821fef0bad7093d9.md.
 The full gate continues after the loader formatting fix. Perl syntax, POD, lint, formatting, and replay checks passed in the focused gate block.
+The full gate continues after the loader formatting fix. Perl syntax, POD, lint, formatting, and replay checks passed in the focused gate block.

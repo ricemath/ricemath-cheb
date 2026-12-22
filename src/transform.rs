@@ -279,7 +279,10 @@ pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
 // All callers bound indices by the FFT length or the checked output length.
 #[inline(always)]
 fn get<T: Float>(s: &[T], i: usize) -> T {
-    s.get(i).copied().unwrap_or(T::ZERO)
+    match s.get(i) {
+        Some(&x) => x,
+        None => T::ZERO,
+    }
 }
 #[inline(always)]
 fn put<T: Float>(s: &mut [T], i: usize, x: T) {

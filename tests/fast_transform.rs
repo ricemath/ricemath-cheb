@@ -2,33 +2,50 @@
 mod common;
 use ricemath_cheb::transform::*;
 
+fn replay_fast<T: ricemath_cheb::Float>() {
+    for kind in ["first", "second"] {
+        let (_, rows) = common::seed::coeff_rows::<T>(kind);
+        let mut fails = Vec::new();
+        for r in rows {
+            let mut w = vec![T::ZERO; fast_work_len::<T>(r.n).unwrap()];
+            let v: Vec<T> = r.values.iter().map(|&x| T::from_f64(x)).collect();
+            let c: Vec<T> = r.coeffs.iter().map(|&x| T::from_f64(x)).collect();
+            let mut out = vec![T::ZERO; r.n];
+            if kind == "first" {
+                values_first_to_coeffs_fast(&v, &mut out, &mut w).unwrap();
+            } else {
+                values_to_coeffs_fast(&v, &mut out, &mut w).unwrap();
+            }
+            let scale = <f64 as ricemath_cheb::Float>::from_usize(r.n).sqrt() * common::eps::<T>();
+            common::seed::compare_list(
+                &r.label(),
+                &out,
+                &r.coeffs,
+                r.k_vc * scale * r.vscale,
+                &mut fails,
+            );
+            if kind == "first" {
+                coeffs_to_values_first_fast(&c, &mut out, &mut w).unwrap();
+            } else {
+                coeffs_to_values_fast(&c, &mut out, &mut w).unwrap();
+            }
+            common::seed::compare_list(
+                &r.label(),
+                &out,
+                &r.values,
+                r.k_cv * scale * r.csum,
+                &mut fails,
+            );
+        }
+        common::finish(kind, &fails);
+    }
+}
 #[test]
 fn fast_fixtures() {
-    for kind in ["first", "second"] {
-        let first = kind == "first";
-        assert_eq!(
-            common::seed::replay_values_to_coeffs::<f64, _>(kind, |v, c| {
-                let mut w = vec![0.0; fast_work_len::<f64>(v.len())?];
-                if first {
-                    values_first_to_coeffs_fast(v, c, &mut w)
-                } else {
-                    values_to_coeffs_fast(v, c, &mut w)
-                }
-            }),
-            32
-        );
-        assert_eq!(
-            common::seed::replay_coeffs_to_values::<f64, _>(kind, |c, v| {
-                let mut w = vec![0.0; fast_work_len::<f64>(c.len())?];
-                if first {
-                    coeffs_to_values_first_fast(c, v, &mut w)
-                } else {
-                    coeffs_to_values_fast(c, v, &mut w)
-                }
-            }),
-            32
-        );
-    }
+    replay_fast::<f64>();
+    replay_fast::<f32>();
+    common::seed::seed_helpers_replay_the_core();
+    common::planned::planned_helpers_replay_the_core();
 }
 
 #[test]

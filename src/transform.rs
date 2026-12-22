@@ -242,37 +242,6 @@ pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Resul
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{coeffs_to_values, values_first_to_coeffs, values_to_coeffs};
-    use crate::error::Error;
-
-    #[test]
-    fn one_point_and_errors() {
-        let mut c = [0.0_f32];
-        values_to_coeffs(&[2.0], &mut c).unwrap();
-        assert_eq!(c, [2.0]);
-        values_first_to_coeffs(&[-2.0], &mut c).unwrap();
-        assert_eq!(c, [-2.0]);
-        assert_eq!(
-            values_to_coeffs(&[1.0_f64, 2.0], &mut [0.0]),
-            Err(Error::LengthMismatch {
-                name: "coeffs",
-                expected: 2,
-                found: 1
-            })
-        );
-        assert!(matches!(
-            coeffs_to_values(&[f64::NAN], &mut [0.0]),
-            Err(Error::InvalidInput { name: "coeffs", .. })
-        ));
-        assert_eq!(
-            values_to_coeffs::<f64>(&[], &mut []),
-            Err(Error::EmptySlice { name: "values" })
-        );
-    }
-}
-
 /// Largest input of a fast transform. Direct routines keep their own limit.
 pub const FAST_MAX_LEN: usize = 1 << 24;
 
@@ -417,13 +386,7 @@ fn fft<T: Float>(s: &mut [T], scratch: &mut [T]) {
     }
 }
 
-fn fast_transform<T: Float>(
-    input: &[T],
-    out: &mut [T],
-    work: &mut [T],
-    first: bool,
-    forward: bool,
-) -> Result<(), Error> {
+fn fast_check<T: Float>(input: &[T], out: &[T], work: &[T], forward: bool) -> Result<(), Error> {
     fast_len(input.len())?;
     let (iname, oname) = if forward {
         ("values", "coeffs")
@@ -447,6 +410,17 @@ fn fast_transform<T: Float>(
             found: work.len(),
         });
     }
+    Ok(())
+}
+
+fn fast_transform<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+    first: bool,
+    forward: bool,
+) -> Result<(), Error> {
+    fast_check(input, out, work, forward)?;
     let n = input.len();
     if n == 1 {
         put(out, 0, get(input, 0));
@@ -601,4 +575,35 @@ pub fn coeffs_to_values_first_fast<T: Float>(
     work: &mut [T],
 ) -> Result<(), Error> {
     fast_transform(input, out, work, true, false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{coeffs_to_values, values_first_to_coeffs, values_to_coeffs};
+    use crate::error::Error;
+
+    #[test]
+    fn one_point_and_errors() {
+        let mut c = [0.0_f32];
+        values_to_coeffs(&[2.0], &mut c).unwrap();
+        assert_eq!(c, [2.0]);
+        values_first_to_coeffs(&[-2.0], &mut c).unwrap();
+        assert_eq!(c, [-2.0]);
+        assert_eq!(
+            values_to_coeffs(&[1.0_f64, 2.0], &mut [0.0]),
+            Err(Error::LengthMismatch {
+                name: "coeffs",
+                expected: 2,
+                found: 1
+            })
+        );
+        assert!(matches!(
+            coeffs_to_values(&[f64::NAN], &mut [0.0]),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert_eq!(
+            values_to_coeffs::<f64>(&[], &mut []),
+            Err(Error::EmptySlice { name: "values" })
+        );
+    }
 }

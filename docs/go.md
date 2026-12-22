@@ -89,6 +89,20 @@ All numeric routines return an error, with `nil` on success. Check the error bef
 | `from_fn` | `FromFn` | N coefficients in U from f(t), t in V |
 | `from_fn_adaptive` | `FromFnAdaptive` | Chopped length L and coefficients in U |
 
+The fast transforms use an FFT. `ValuesToCoeffsFast` and
+`CoeffsToValuesFast` use second-kind nodes. `ValuesFirstToCoeffsFast` and
+`CoeffsToValuesFirstFast` use first-kind nodes. Node order, units, and
+coefficient normalization match the direct functions.
+Call `FastWorkLen[T](n)` for the scratch count and pass three disjoint slices.
+Input and output lengths must match, from 1 through `FastMaxLen` (2^24).
+All input entries must be finite. The functions return a length error for an
+invalid input size, an input error for a nonfinite value, a length mismatch
+for the output, or a short-slice error for work. Errors precede output writes.
+The direct functions keep their 4097 limit and their arithmetic.
+The FFT uses radix two or Bluestein convolution. It allocates no memory.
+The large f64 round trip test uses coefficients in [-0.5,0.5] and an
+absolute error bound of 2e-10. Float32 uses single precision arithmetic.
+
 ## Errors
 
 Use `errors.Is(err, sentinel)` to test the kind, also through wrapped errors. Use `errors.As(err, &detail)` to read fields. The detail variable has a pointer type, for example `var detail *cheb.EmptySliceError`. These six concrete types implement `error` and match their own sentinel. There is no global error state.

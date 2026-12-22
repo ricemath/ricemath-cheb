@@ -91,16 +91,22 @@ fn fast_f32_direct_agreement() {
         let mut a = vec![0.0; n];
         let mut b = a.clone();
         let mut w = vec![0.0; fast_work_len::<f32>(n).unwrap()];
-        for (direct, fast, forward) in [
-            (
-                values_to_coeffs::<f32> as fn(&[f32], &mut [f32]) -> _,
-                values_to_coeffs_fast::<f32> as fn(&[f32], &mut [f32], &mut [f32]) -> _,
-                true,
-            ),
-            (values_first_to_coeffs, values_first_to_coeffs_fast, true),
-            (coeffs_to_values, coeffs_to_values_fast, false),
-            (coeffs_to_values_first, coeffs_to_values_first_fast, false),
-        ] {
+        type Direct = fn(&[f32], &mut [f32]) -> Result<(), ricemath_cheb::Error>;
+        type Fast = fn(&[f32], &mut [f32], &mut [f32]) -> Result<(), ricemath_cheb::Error>;
+        let direct: [Direct; 4] = [
+            values_to_coeffs,
+            values_first_to_coeffs,
+            coeffs_to_values,
+            coeffs_to_values_first,
+        ];
+        let fast: [Fast; 4] = [
+            values_to_coeffs_fast,
+            values_first_to_coeffs_fast,
+            coeffs_to_values_fast,
+            coeffs_to_values_first_fast,
+        ];
+        for (i, (direct, fast)) in direct.into_iter().zip(fast).enumerate() {
+            let forward = i < 2;
             direct(&v, &mut a).unwrap();
             fast(&v, &mut b, &mut w).unwrap();
             let nf = f64::from(u32::try_from(n).unwrap());

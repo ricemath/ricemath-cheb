@@ -277,14 +277,12 @@ pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
 }
 
 // All callers bound indices by the FFT length or the checked output length.
-#[inline(always)]
 fn get<T: Float>(s: &[T], i: usize) -> T {
     match s.get(i) {
         Some(&x) => x,
         None => T::ZERO,
     }
 }
-#[inline(always)]
 fn put<T: Float>(s: &mut [T], i: usize, x: T) {
     if let Some(v) = s.get_mut(i) {
         *v = x;
@@ -296,15 +294,12 @@ fn cis<T: Float>(angle: f64) -> (T, T) {
         T::from_f64(Float::sin(angle)),
     )
 }
-#[inline(always)]
 fn multiply<T: Float>(a: (T, T), b: (T, T)) -> (T, T) {
     (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
 }
-#[inline(always)]
 fn complex<T: Float>(s: &[T], j: usize) -> (T, T) {
     (get(s, 2 * j), get(s, 2 * j + 1))
 }
-#[inline(always)]
 fn store<T: Float>(s: &mut [T], j: usize, v: (T, T)) {
     put(s, 2 * j, v.0);
     put(s, 2 * j + 1, v.1);
@@ -331,16 +326,23 @@ fn radix<T: Float>(s: &mut [T], inverse: bool) {
         let angle = (if inverse { 2.0 } else { -2.0 }) * core::f64::consts::PI
             / <f64 as Float>::from_usize(len);
         let step = cis::<T>(angle);
-        for base in (0..n).step_by(len) {
+        for block in s.chunks_exact_mut(2 * len) {
+            let (left, right) = block.split_at_mut(len);
             let mut tw = (T::ONE, T::ZERO);
-            for k in 0..len / 2 {
+            for (k, (a, b)) in left
+                .chunks_exact_mut(2)
+                .zip(right.chunks_exact_mut(2))
+                .enumerate()
+            {
                 if k % 32 == 0 {
                     tw = cis(angle * <f64 as Float>::from_usize(k));
                 }
-                let a = complex(s, base + k);
-                let b = multiply(complex(s, base + k + len / 2), tw);
-                store(s, base + k, (a.0 + b.0, a.1 + b.1));
-                store(s, base + k + len / 2, (a.0 - b.0, a.1 - b.1));
+                if let ([ar, ai], [br, bi]) = (a, b) {
+                    let re = *br * tw.0 - *bi * tw.1;
+                    let im = *br * tw.1 + *bi * tw.0;
+                    (*br, *bi) = (*ar - re, *ai - im);
+                    (*ar, *ai) = (*ar + re, *ai + im);
+                }
                 tw = multiply(tw, step);
             }
         }

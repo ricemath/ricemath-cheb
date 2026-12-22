@@ -260,6 +260,13 @@ func fastCheck[T Float](input, out, work []T, forward bool) error {
 	return nil
 }
 
+func fftPhase[T Float](first bool, k, l int) fftPair[T] {
+	if first {
+		return fftCis[T](-math.Pi * float64(k) / float64(l))
+	}
+	return fftPair[T]{1, 0}
+}
+
 func fastTransform[T Float](input, out, work []T, first, forward bool) error {
 	if err := fastCheck(input, out, work, forward); err != nil {
 		return err
@@ -293,10 +300,7 @@ func fastTransform[T Float](input, out, work []T, first, forward bool) error {
 			if !endpoint {
 				x = T(x * 0.5)
 			}
-			phase := fftPair[T]{1, 0}
-			if first {
-				phase = fftCis[T](-math.Pi * float64(k) / float64(l))
-			}
+			phase := fftPhase[T](first, k, l)
 			c := fftPair[T]{T(x * phase.re), T(x * phase.im)}
 			fftPut(s, k, c)
 			if k > 0 && !endpoint {
@@ -309,10 +313,9 @@ func fastTransform[T Float](input, out, work []T, first, forward bool) error {
 	for k := range out {
 		c := fftGet(s, k)
 		if forward {
-			phase := fftPair[T]{1, 0}
+			phase := fftPhase[T](first, k, l)
 			den := n - 1
 			if first {
-				phase = fftCis[T](-math.Pi * float64(k) / float64(l))
 				den = n
 			}
 			v := fftMul(c, phase).re / T(den)

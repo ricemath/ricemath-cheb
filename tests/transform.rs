@@ -183,6 +183,41 @@ fn fast_fixtures_both_precisions() {
     check::<f32>();
 }
 
+fn expected_variance<T: ricemath_cheb::Float>(
+    n: usize,
+    k: usize,
+    sd: &[T],
+    first: bool,
+    forward: bool,
+) -> f64 {
+    let m = if first { n } else { n - 1 };
+    (0..n)
+        .map(|j| {
+            let weight = if n == 1 {
+                1.0
+            } else {
+                let (a, b) = if forward { (j, k) } else { (k, j) };
+                let r = if first { (2 * a + 1) * b } else { 2 * a * b };
+                let mut w = libm::cos(
+                    core::f64::consts::PI * T::from_usize(r).to_f64()
+                        / T::from_usize(2 * m).to_f64(),
+                );
+                if forward {
+                    w *= 2.0 / T::from_usize(m).to_f64();
+                    if k == 0 || (!first && k == m) {
+                        w *= 0.5;
+                    }
+                    if !first && (j == 0 || j == m) {
+                        w *= 0.5;
+                    }
+                }
+                w
+            };
+            (weight * sd[if sd.len() == 1 { 0 } else { j }].to_f64()).powi(2)
+        })
+        .sum()
+}
+
 #[test]
 fn fast_uncertainty_matches_squared_basis_and_bits() {
     use ricemath_cheb::{Float, transform::*};
@@ -235,38 +270,7 @@ fn fast_uncertainty_matches_squared_basis_and_bits() {
                     }
                     for k in 0..n {
                         assert_eq!(out[k].to_f64().to_bits(), value[k].to_f64().to_bits());
-                        let variance: f64 = (0..n)
-                            .map(|j| {
-                                let m = if first { n } else { n - 1 };
-                                let weight = if n == 1 {
-                                    1.0
-                                } else if forward {
-                                    let angle = core::f64::consts::PI
-                                        * (if first { (2 * j + 1) * k } else { 2 * j * k })
-                                            .to_f64()
-                                        / (2 * m).to_f64();
-                                    let h = if k == 0 || (!first && k == m) {
-                                        0.5
-                                    } else {
-                                        1.0
-                                    };
-                                    let w = if !first && (j == 0 || j == m) {
-                                        0.5
-                                    } else {
-                                        1.0
-                                    };
-                                    2.0 * h * w * libm::cos(angle) / m.to_f64()
-                                } else {
-                                    let angle = core::f64::consts::PI
-                                        * (if first { (2 * k + 1) * j } else { 2 * k * j })
-                                            .to_f64()
-                                        / (2 * m).to_f64();
-                                    libm::cos(angle)
-                                };
-                                let sigma = sd[if sd.len() == 1 { 0 } else { j }].to_f64();
-                                (weight * sigma).powi(2)
-                            })
-                            .sum();
+                        let variance = expected_variance(n, k, &sd, first, forward);
                         assert!(
                             (u[k].to_f64().powi(2) - variance).abs()
                                 < 512.0 * T::EPSILON.to_f64() * variance.max(1.0),

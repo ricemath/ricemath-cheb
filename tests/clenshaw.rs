@@ -58,10 +58,7 @@ fn uncertainty_basis_and_errors() {
                 let (value, u) = eval_series_u(&c, &sd, x).unwrap();
                 assert_eq!(
                     value.to_f64().to_bits(),
-                    ricemath_cheb::eval_series(&c, x)
-                        .unwrap()
-                        .to_f64()
-                        .to_bits()
+                    eval_series(&c, x).unwrap().to_f64().to_bits()
                 );
                 let variance: f64 = (0..3)
                     .map(|j| {
@@ -77,10 +74,7 @@ fn uncertainty_basis_and_errors() {
                 let (value, u) = eval_series_on_u(iv, &c, &sd, t).unwrap();
                 assert_eq!(
                     value.to_f64().to_bits(),
-                    ricemath_cheb::eval_series_on(iv, &c, t)
-                        .unwrap()
-                        .to_f64()
-                        .to_bits()
+                    eval_series_on(iv, &c, t).unwrap().to_f64().to_bits()
                 );
                 assert!((u.to_f64().powi(2) - variance).abs() < 128.0 * T::EPSILON.to_f64());
             }

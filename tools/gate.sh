@@ -59,16 +59,6 @@ step "Python package version equals the crate version"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
 
-step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
-rm -rf target/java
-mkdir -p target/java/classes target/java/test
-javac -Xlint:all -Werror --release 22 -d target/java/classes java/src/main/java/com/ricemath/cheb/*.java
-javac -Xlint:all -Werror --release 22 -cp target/java/classes -d target/java/test java/src/test/java/com/ricemath/cheb/*.java
-for jt in CoverageTest ErrorTest ReplayTest ThreadTest; do
-  java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp target/java/classes:target/java/test "com.ricemath.cheb.$jt"
-done
-javadoc -Xdoclint:all -Werror -quiet --release 22 -d target/java/doc -sourcepath java/src/main/java com.ricemath.cheb
-
 step "user pages: plain words, footer and Languages line"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
@@ -247,6 +237,18 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-cheb-capi
+
+step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
+mkdir -p target/java
+JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
+mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
+javac -Xlint:all -Werror --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
+javac -Xlint:all -Werror --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
+for jt in CoverageTest ErrorTest ReplayTest ThreadTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp "$JAVA_BUILD/classes":"$JAVA_BUILD/test" "com.ricemath.cheb.$jt"
+done
+javadoc -Xdoclint:all -Werror -quiet --release 22 -d "$JAVA_BUILD/doc" -sourcepath java/src/main/java com.ricemath.cheb
+
 mkdir -p target/capi
 
 step "C library: C99 smoke test"

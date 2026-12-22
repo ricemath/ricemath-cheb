@@ -92,6 +92,8 @@ if (process.argv[2] === "--check-workflows") {
     process.exitCode = 1;
   }
 } else {
+  await import("./platform-template.test.mjs");
+
   function runGate({
     missingTool,
     missingTarget,
@@ -259,15 +261,13 @@ exit 73`,
       /\bhave(?:_go)?\(\)|xll_ready|CGO_ENABLED=0 go test/,
     );
   });
-  test("Given release CI, when read, then setup and tests precede the plain gate command", () => {
-    const workflow = readFileSync(
-      new URL("./release-ci.yml", import.meta.url),
-      "utf8",
-    );
-    assert.match(
-      workflow,
-      /run: bash \.github\/workflows\/gate-setup\.sh\n\s+- run: node --test \.github\/workflows\/gate-prerequisites\.mjs\n\s+- run: nice -n 10 tools\/gate\.sh\n/,
-    );
+  test("Given release CI, when read, then the template platform jobs run", () => {
+    const workflow = readFileSync(new URL("./release-ci.yml", import.meta.url), "utf8");
+    for (const job of ["native", "musl", "emulated"])
+      assert.ok(workflow.includes(`\n  ${job}:`), job);
+    assert.match(workflow, /tags: \['v\*'\]/);
+    assert.match(workflow, /workflow_dispatch:/);
+    assert.match(workflow, /cargo test --release --locked --workspace/);
     checkWorkflowPins(resolve(".github/workflows"));
   });
   test("Given the gate targets, when toolchain settings are read, then local and CI builds use the same version and targets", () => {
@@ -276,7 +276,7 @@ exit 73`,
       "utf8",
     );
     const workflow = readFileSync(
-      new URL("./release-ci.yml", import.meta.url),
+      new URL("./ci.yml", import.meta.url),
       "utf8",
     );
     const version = workflow.match(/toolchain: ([\d.]+)/)[1];

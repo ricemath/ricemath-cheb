@@ -83,6 +83,40 @@ fn fast_direct_agreement() {
 }
 
 #[test]
+fn fast_f32_direct_agreement() {
+    for n in (1..=200).chain([4097]) {
+        let v: Vec<f32> = (0..n)
+            .map(|j| f32::from(u16::try_from(j * 37 % 101).unwrap()) / 101.0 - 0.5)
+            .collect();
+        let mut a = vec![0.0; n];
+        let mut b = a.clone();
+        let mut w = vec![0.0; fast_work_len::<f32>(n).unwrap()];
+        for (direct, fast, forward) in [
+            (
+                values_to_coeffs::<f32> as fn(&[f32], &mut [f32]) -> _,
+                values_to_coeffs_fast::<f32> as fn(&[f32], &mut [f32], &mut [f32]) -> _,
+                true,
+            ),
+            (values_first_to_coeffs, values_first_to_coeffs_fast, true),
+            (coeffs_to_values, coeffs_to_values_fast, false),
+            (coeffs_to_values_first, coeffs_to_values_first_fast, false),
+        ] {
+            direct(&v, &mut a).unwrap();
+            fast(&v, &mut b, &mut w).unwrap();
+            let nf = f64::from(u32::try_from(n).unwrap());
+            let bound = if forward {
+                1e-4
+            } else {
+                256.0 * f64::from(f32::EPSILON) * nf * 0.5 * nf.sqrt()
+            };
+            for (x, y) in a.iter().zip(&b) {
+                assert!(f64::from((x - y).abs()) <= bound, "n={n}: {x} {y}");
+            }
+        }
+    }
+}
+
+#[test]
 fn fast_large_round_trip() {
     let n = 1 << 20;
     let mut state = 17_u64;

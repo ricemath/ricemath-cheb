@@ -173,7 +173,7 @@ func fastAgreement[T Float](t *testing.T) {
 				bound = 2e-11
 			}
 			if is32[T]() {
-				bound = 0.25
+				bound = 256 * float64(epsilon[T]()) * float64(size) * 0.5 * math.Sqrt(float64(size))
 				if pair.forward {
 					bound = 1e-4
 				}

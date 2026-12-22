@@ -11,3 +11,4 @@ The full gate is still running. The complete Perl suite passed 653 assertions in
 The full gate is still running. The complete Perl suite passed 653 assertions in five seconds with Alien absent and the library path set.
 The gate stopped at Go lint because staticcheck used a read-only cache outside the checkout. Rerun with XDG_CACHE_HOME under target; this needs no repository configuration change.
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
+The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.

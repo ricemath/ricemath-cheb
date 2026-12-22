@@ -88,7 +88,9 @@ fn fast_large_round_trip() {
     let mut state = 17_u64;
     let c: Vec<f64> = (0..n)
         .map(|_| {
-            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
             f64::from(u32::try_from(state >> 32).unwrap()) / f64::from(u32::MAX) - 0.5
         })
         .collect();
@@ -151,6 +153,11 @@ fn fast_limits_and_errors() {
         assert_eq!(out, [-2.0]);
         assert_eq!(work.last(), Some(&9.0));
     }
+}
+
+#[test]
+fn direct_limit_stays_4097() {
+    use ricemath_cheb::Error;
     let direct_big = vec![0.0_f32; 4098];
     for f in [
         values_to_coeffs::<f32>,

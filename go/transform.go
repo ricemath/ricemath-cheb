@@ -202,6 +202,7 @@ func fftRadix[T Float](s []T, inverse bool) {
 }
 
 func fftChirp[T Float](j, n int) fftPair[T] {
+	//nolint:gosec // Checked transform lengths keep both operands in 0..2^26.
 	r := uint64(j) * uint64(j) % uint64(2*n)
 	return fftCis[T](-math.Pi * float64(r) / float64(n))
 }
@@ -236,7 +237,7 @@ func fftRun[T Float](s, work []T) {
 	}
 }
 
-func fastTransform[T Float](input, out, work []T, first, forward bool) error {
+func fastCheck[T Float](input, out, work []T, forward bool) error {
 	if err := fastLen(len(input)); err != nil {
 		return err
 	}
@@ -254,6 +255,13 @@ func fastTransform[T Float](input, out, work []T, first, forward bool) error {
 	}
 	needed, _ := FastWorkLen[T](len(input))
 	if err := checkMinLen("work", len(work), needed); err != nil {
+		return err
+	}
+	return nil
+}
+
+func fastTransform[T Float](input, out, work []T, first, forward bool) error {
+	if err := fastCheck(input, out, work, forward); err != nil {
 		return err
 	}
 	n := len(input)

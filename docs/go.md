@@ -93,7 +93,7 @@ The fast transforms use an FFT. `ValuesToCoeffsFast` and
 `CoeffsToValuesFast` use second-kind nodes. `ValuesFirstToCoeffsFast` and
 `CoeffsToValuesFirstFast` use first-kind nodes. Node order, units, and
 coefficient normalization match the direct functions.
-Call `FastWorkLen[T](n)` for the scratch count and pass three disjoint slices.
+Call `FastWorkLen` as `FastWorkLen[T](n)` for the scratch count and pass three disjoint slices.
 Input and output lengths must match, from 1 through `FastMaxLen` (2^24).
 All input entries must be finite. The functions return a length error for an
 invalid input size, an input error for a nonfinite value, a length mismatch

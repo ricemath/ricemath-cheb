@@ -277,9 +277,11 @@ pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
 }
 
 // All callers bound indices by the FFT length or the checked output length.
+#[inline(always)]
 fn get<T: Float>(s: &[T], i: usize) -> T {
     s.get(i).copied().unwrap_or(T::ZERO)
 }
+#[inline(always)]
 fn put<T: Float>(s: &mut [T], i: usize, x: T) {
     if let Some(v) = s.get_mut(i) {
         *v = x;
@@ -291,12 +293,15 @@ fn cis<T: Float>(angle: f64) -> (T, T) {
         T::from_f64(Float::sin(angle)),
     )
 }
+#[inline(always)]
 fn multiply<T: Float>(a: (T, T), b: (T, T)) -> (T, T) {
     (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
 }
+#[inline(always)]
 fn complex<T: Float>(s: &[T], j: usize) -> (T, T) {
     (get(s, 2 * j), get(s, 2 * j + 1))
 }
+#[inline(always)]
 fn store<T: Float>(s: &mut [T], j: usize, v: (T, T)) {
     put(s, 2 * j, v.0);
     put(s, 2 * j + 1, v.1);

@@ -18,3 +18,4 @@ The gate rerun continues with a writable cache. The seven Alien assertions and c
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
 The gate rerun continues with a writable cache. The seven Alien assertions and complete Perl suite passed before this run.
+The gate passed Ada and reached Perl. Its exact perltidy comparison found formatting differences in the retained loader code. Applied perltidy to FFI.pm; check the full Perl gate block before the next full run.

@@ -78,10 +78,11 @@ sub first_in {
 
 sub alien_library {
     my ($names) = @_;
-    my %want = map { ( $_ => 1 ) } @{$names};
-    my $fits = sub {
+    my %want    = map { ( $_ => 1 ) } @{$names};
+    my $fits    = sub {
         my ($path) = @_;
-        return defined $path && !ref $path && -f $path && $want{ ( File::Spec->splitpath($path) )[2] };
+        return
+            defined $path && !ref $path && -f $path && $want{ ( File::Spec->splitpath($path) )[2] };
     };
     my $found = eval {
         require Alien::RiceMath;

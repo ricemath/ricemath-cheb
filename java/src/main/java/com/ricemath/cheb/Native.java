@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 /** Finds and loads the C library. */
+@SuppressWarnings("restricted")
 final class Native {
     static final String PROPERTY = "ricemath.cheb.lib";
     static final String ENVIRONMENT = "RICEMATH_CHEB_LIB";

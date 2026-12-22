@@ -9,7 +9,6 @@ import java.util.function.DoubleUnaryOperator;
  * keeps nothing after it, so the methods are safe to call from more than one thread.
  */
 @SuppressWarnings("restricted")
-@SuppressWarnings("restricted")
 public final class Cheb {
     private Cheb() {
     }
@@ -20,7 +19,7 @@ public final class Cheb {
      * @return the version
      */
     public static String version() {
-        try (java.lang.foreign.Arena arena = java.lang.foreign.Arena.ofConfined()) {
+        try {
             MemorySegment fn = Native.lookup().find("rm_cheb_version")
                     .orElseThrow(() -> new UnsatisfiedLinkError("Symbol not found: rm_cheb_version"));
             MemorySegment p = (MemorySegment) java.lang.foreign.Linker.nativeLinker().downcallHandle(fn,

@@ -7,7 +7,8 @@ fn public_function_docs_reject_missing_sections() {
     let output = match Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py", "--self-test"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .output() {
+        .output()
+    {
         Ok(result) => result,
         Err(error) => {
             eprintln!("SKIP: python3 cannot start: {error}");
@@ -27,7 +28,8 @@ fn public_function_docs_pass_on_crate() {
     let status = match Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .status() {
+        .status()
+    {
         Ok(result) => result,
         Err(error) => {
             eprintln!("SKIP: python3 cannot start: {error}");

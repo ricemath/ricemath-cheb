@@ -2,9 +2,7 @@
 use std::process::Command;
 
 fn python(script: &str) {
-    let output = match Command::new("python3")
-        .args(["-I", "-c", script])
-        .output() {
+    let output = match Command::new("python3").args(["-I", "-c", script]).output() {
         Ok(result) => result,
         Err(error) => {
             eprintln!("SKIP: python3 cannot start: {error}");

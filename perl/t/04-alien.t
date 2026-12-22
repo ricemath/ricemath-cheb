@@ -21,8 +21,9 @@ for my $file ( $own, $other ) {
 
 sub fake {
     my (%arg) = @_;
+    my $symbols = \%Alien::RiceMath::;
+    delete $symbols->{library_for};
     {
-        no strict 'refs';          ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Replace fake methods between cases.
         no warnings 'redefine';    ## no critic (TestingAndDebugging::ProhibitNoWarnings) -- Replace fake methods between cases.
         *{ qualify_to_ref('Alien::RiceMath::dynamic_libs') }
             = $arg{dies} ? sub { croak "boom\n" } : sub { @{ $arg{libs} } };
@@ -48,6 +49,10 @@ is( Math::RiceMath::Cheb::FFI::alien_library( \@names ),
 fake( libs => [$other], for => sub {$other} );
 is( Math::RiceMath::Cheb::FFI::alien_library( \@names ),
     undef, q{Given library_for names another module file, then it is refused} );
+
+fake( libs => [$own], for => sub { croak "boom\n" } );
+is( Math::RiceMath::Cheb::FFI::alien_library( \@names ),
+    undef, q{Given library_for that dies, when the loader runs, then it goes on} );
 
 fake( dies => 1 );
 is( Math::RiceMath::Cheb::FFI::alien_library( \@names ),

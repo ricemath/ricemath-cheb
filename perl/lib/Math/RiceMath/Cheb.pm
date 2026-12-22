@@ -93,7 +93,7 @@ This module calculates Chebyshev points, series and interpolation values. It bui
 
 =head1 INSTALLATION
 
-Install the prebuilt C<ricemath-cheb-capi> shared library from L<https://github.com/ricemath/ricemath-cheb/releases>. Put it in a system library directory, or set C<RICEMATH_CHEB_LIB> to its full path. Then run C<cpanm Math::RiceMath::Cheb>. Use Perl 5.20 or later and FFI::Platypus 2.00 or later. In a checkout, the loader can use the library under C<target/release>. See L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md> for the local build steps.
+Run C<cpanm Math::RiceMath::Cheb>. It installs the C library through L<Alien::RiceMath>. To use another build, set C<RICEMATH_CHEB_LIB> to the full path of the shared library, or put the prebuilt C<ricemath-cheb-capi> library from L<https://github.com/ricemath/ricemath-cheb/releases> in a system library directory. Use Perl 5.20 or later and FFI::Platypus 2.00 or later. In a checkout, the loader can use the library under C<target/release>. See L<https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md> for the local build steps.
 
 =head1 EXPORTS
 

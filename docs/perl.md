@@ -16,7 +16,7 @@ cpanm Math::RiceMath::Cheb
 
 The module is on [MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Cheb).
 
-The module needs the C library `libricemath_cheb_capi`. Download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
+`cpanm` installs the C library `libricemath_cheb_capi` through Alien::RiceMath. To use another build, download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
 
 - Set `RICEMATH_CHEB_LIB` to the full path of the library file.
 - Or install the library in a system directory, so the loader finds it.
@@ -1316,7 +1316,7 @@ This section is for maintainers.
 
 ### Why this route
 
-FFI::Platypus calls the shared C library without a Perl extension build. It is the only runtime dependency of this binding. The Rust core supplies the numeric routines through [the C API](https://github.com/ricemath/ricemath-cheb/blob/main/docs/c-api.md). The binding copies Perl arrays into C arrays. On success, it copies writable arrays back. Each call has its own result, error detail, and callback storage. For equal input bits and callback values, the results have the Rust core bits. The `_f32` forms round inputs and callback results to C `float`.
+FFI::Platypus calls the shared C library without a Perl extension build. The runtime dependencies are FFI::Platypus and Alien::RiceMath. The Rust core supplies the numeric routines through [the C API](https://github.com/ricemath/ricemath-cheb/blob/main/docs/c-api.md). The binding copies Perl arrays into C arrays. On success, it copies writable arrays back. Each call has its own result, error detail, and callback storage. For equal input bits and callback values, the results have the Rust core bits. The `_f32` forms round inputs and callback results to C `float`.
 
 ### Library loading
 

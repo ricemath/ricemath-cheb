@@ -16,7 +16,7 @@ cpanm Math::RiceMath::Cheb
 
 The module is on [MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Cheb).
 
-The module needs the C library `libricemath_cheb_capi`. Download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
+`cpanm` installs the C library `libricemath_cheb_capi` through Alien::RiceMath. To use another build, download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
 
 - Set `RICEMATH_CHEB_LIB` to the full path of the library file.
 - Or install the library in a system directory, so the loader finds it.

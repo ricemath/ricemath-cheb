@@ -6,3 +6,4 @@ The six Alien tests pass, but perlcritic rejects the new test file. Fixed its pa
 The Alien test now passes perlcritic and all six assertions. Used core Symbol references to avoid strict overrides. Corrected the stale runtime dependency sentence in docs/perl.md. The gate is still building.
 Added a library_for exception case; all seven focused assertions pass with lint clean. The first complete Perl run needed RICEMATH_CHEB_RESULTS for replay, so I am generating it with the existing Rust example. Alien::RiceMath is absent on this machine.
 All Perl source files pass perlcritic. Generated the replay results and restarted the complete Perl suite with both required variables. No loader or prerequisite change was needed beyond the retained implementation.
+The full gate is still running. The complete Perl suite passed 653 assertions in five seconds with Alien absent and the library path set.

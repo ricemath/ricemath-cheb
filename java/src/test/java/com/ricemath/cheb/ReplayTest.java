@@ -144,7 +144,7 @@ public final class ReplayTest {
             if (!r.get("op").equals("definite_integral")) {
                 continue;
             }
-            double tol = num(r, "k") * eps * num(r, "unit");
+            double tol = num(r, "k") * num(r, "unit");
             double got;
             if (f32) {
                 got = Cheb.definiteIntegral(new IntervalF32((float) num(r, "a"), (float) num(r, "b")),

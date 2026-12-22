@@ -286,7 +286,10 @@ fn put<T: Float>(s: &mut [T], i: usize, x: T) {
     }
 }
 fn cis<T: Float>(angle: f64) -> (T, T) {
-    (T::from_f64(libm::cos(angle)), T::from_f64(libm::sin(angle)))
+    (
+        T::from_f64(Float::cos(angle)),
+        T::from_f64(Float::sin(angle)),
+    )
 }
 fn multiply<T: Float>(a: (T, T), b: (T, T)) -> (T, T) {
     (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)

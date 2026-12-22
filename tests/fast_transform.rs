@@ -84,6 +84,9 @@ fn fast_direct_agreement() {
 
 #[test]
 fn fast_f32_direct_agreement() {
+    type Direct = fn(&[f32], &mut [f32]) -> Result<(), ricemath_cheb::Error>;
+    type Fast = fn(&[f32], &mut [f32], &mut [f32]) -> Result<(), ricemath_cheb::Error>;
+
     for n in (1..=200).chain([4097]) {
         let v: Vec<f32> = (0..n)
             .map(|j| f32::from(u16::try_from(j * 37 % 101).unwrap()) / 101.0 - 0.5)
@@ -91,8 +94,6 @@ fn fast_f32_direct_agreement() {
         let mut a = vec![0.0; n];
         let mut b = a.clone();
         let mut w = vec![0.0; fast_work_len::<f32>(n).unwrap()];
-        type Direct = fn(&[f32], &mut [f32]) -> Result<(), ricemath_cheb::Error>;
-        type Fast = fn(&[f32], &mut [f32], &mut [f32]) -> Result<(), ricemath_cheb::Error>;
         let direct: [Direct; 4] = [
             values_to_coeffs,
             values_first_to_coeffs,

@@ -102,36 +102,6 @@ pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Re
     Ok(clenshaw(coeffs, interval.to_unit(t)))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{eval_series, eval_series_on};
-    use crate::error::Error;
-    use crate::interval::Interval;
-
-    #[test]
-    fn values_and_errors() {
-        assert_eq!(eval_series(&[2.5_f32], 0.3), Ok(2.5));
-        assert_eq!(eval_series(&[0.0_f64, 0.0, 0.0, 1.0], -1.0), Ok(-1.0));
-        assert_eq!(
-            eval_series::<f64>(&[], 0.0),
-            Err(Error::EmptySlice { name: "coeffs" })
-        );
-        assert!(matches!(
-            eval_series(&[1.0_f64, f64::NAN], 0.0),
-            Err(Error::InvalidInput { name: "coeffs", .. })
-        ));
-        assert!(matches!(
-            eval_series(&[1.0_f32], f32::INFINITY),
-            Err(Error::InvalidInput { name: "x", .. })
-        ));
-        let iv = Interval::new(-3.0_f64, -2.5).unwrap();
-        assert!(matches!(
-            eval_series_on(iv, &[1.0], f64::NAN),
-            Err(Error::InvalidInput { name: "t", .. })
-        ));
-    }
-}
-
 /// [`eval_series`] with the standard uncertainty from independent coefficient errors.
 /// # Usage
 /// `std_dev` is one finite nonnegative value or one per coefficient, in coefficient units.
@@ -207,4 +177,34 @@ pub fn eval_series_on_u<T: Float>(
         }
     }
     Ok((value, scale * variance.sqrt()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{eval_series, eval_series_on};
+    use crate::error::Error;
+    use crate::interval::Interval;
+
+    #[test]
+    fn values_and_errors() {
+        assert_eq!(eval_series(&[2.5_f32], 0.3), Ok(2.5));
+        assert_eq!(eval_series(&[0.0_f64, 0.0, 0.0, 1.0], -1.0), Ok(-1.0));
+        assert_eq!(
+            eval_series::<f64>(&[], 0.0),
+            Err(Error::EmptySlice { name: "coeffs" })
+        );
+        assert!(matches!(
+            eval_series(&[1.0_f64, f64::NAN], 0.0),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert!(matches!(
+            eval_series(&[1.0_f32], f32::INFINITY),
+            Err(Error::InvalidInput { name: "x", .. })
+        ));
+        let iv = Interval::new(-3.0_f64, -2.5).unwrap();
+        assert!(matches!(
+            eval_series_on(iv, &[1.0], f64::NAN),
+            Err(Error::InvalidInput { name: "t", .. })
+        ));
+    }
 }

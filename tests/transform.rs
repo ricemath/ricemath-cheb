@@ -102,7 +102,9 @@ fn shared_helpers_replay_the_core() {
 fn fast_lengths_agree_with_direct() {
     use ricemath_cheb::transform::*;
     for n in (1..=200).chain([4097]) {
-        let v: Vec<f64> = (0..n).map(|j| libm::sin(j as f64 * 1.7)).collect();
+        let v: Vec<f64> = (0..n)
+            .map(|j| libm::sin(f64::from(u32::try_from(j).unwrap()) * 1.7))
+            .collect();
         let mut a = vec![0.0; n];
         let mut b = a.clone();
         let mut work = vec![0.0; fast_work_len::<f64>(n).unwrap()];
@@ -120,7 +122,11 @@ fn fast_lengths_agree_with_direct() {
             let scale = v.iter().map(|x| x.abs()).sum::<f64>().max(1.0);
             for (x, y) in a.iter().zip(&b) {
                 assert!(
-                    (x - y).abs() < 256.0 * f64::EPSILON * scale * (n as f64).sqrt(),
+                    (x - y).abs()
+                        < 256.0
+                            * f64::EPSILON
+                            * scale
+                            * (f64::from(u32::try_from(n).unwrap())).sqrt(),
                     "n={n}: {x} {y}"
                 );
             }
@@ -133,23 +139,44 @@ fn fast_fixtures_both_precisions() {
     use ricemath_cheb::{Float, transform::*};
     fn check<T: Float>() {
         for first in [false, true] {
-            let kind = if first { "first" } else { "second" };
-            common::seed::replay_values_to_coeffs::<T, _>(kind, |a, b| {
-                let mut work = vec![T::ZERO; fast_work_len::<T>(a.len())?];
-                if first {
-                    values_first_to_coeffs_fast(a, b, &mut work)
-                } else {
-                    values_to_coeffs_fast(a, b, &mut work)
+            let (_, rows) = common::seed::coeff_rows::<T>(if first { "first" } else { "second" });
+            for row in rows {
+                let mut work = vec![T::ZERO; fast_work_len::<T>(row.n).unwrap()];
+                for forward in [false, true] {
+                    let input: Vec<T> = (if forward { &row.values } else { &row.coeffs })
+                        .iter()
+                        .map(|&v| T::from_f64(v))
+                        .collect();
+                    let mut out = vec![T::ZERO; row.n];
+                    match (first, forward) {
+                        (false, true) => {
+                            values_to_coeffs_fast(&input, &mut out, &mut work).unwrap()
+                        }
+                        (true, true) => {
+                            values_first_to_coeffs_fast(&input, &mut out, &mut work).unwrap()
+                        }
+                        (false, false) => {
+                            coeffs_to_values_fast(&input, &mut out, &mut work).unwrap()
+                        }
+                        (true, false) => {
+                            coeffs_to_values_first_fast(&input, &mut out, &mut work).unwrap()
+                        }
+                    }
+                    let (expected, bound) = if forward {
+                        (&row.coeffs, row.k_vc * row.vscale)
+                    } else {
+                        (&row.values, row.k_cv * row.csum)
+                    };
+                    for (actual, expected) in out.iter().zip(expected) {
+                        assert!(
+                            (actual.to_f64() - expected).abs()
+                                <= bound
+                                    * T::EPSILON.to_f64()
+                                    * T::from_usize(row.n).to_f64().sqrt()
+                        );
+                    }
                 }
-            });
-            common::seed::replay_coeffs_to_values::<T, _>(kind, |a, b| {
-                let mut work = vec![T::ZERO; fast_work_len::<T>(a.len())?];
-                if first {
-                    coeffs_to_values_first_fast(a, b, &mut work)
-                } else {
-                    coeffs_to_values_fast(a, b, &mut work)
-                }
-            });
+            }
         }
     }
     check::<f64>();
@@ -215,8 +242,9 @@ fn fast_uncertainty_matches_squared_basis_and_bits() {
                                     1.0
                                 } else if forward {
                                     let angle = core::f64::consts::PI
-                                        * (if first { (2 * j + 1) * k } else { 2 * j * k }) as f64
-                                        / (2 * m) as f64;
+                                        * (if first { (2 * j + 1) * k } else { 2 * j * k })
+                                            .to_f64()
+                                        / (2 * m).to_f64();
                                     let h = if k == 0 || (!first && k == m) {
                                         0.5
                                     } else {
@@ -227,11 +255,12 @@ fn fast_uncertainty_matches_squared_basis_and_bits() {
                                     } else {
                                         1.0
                                     };
-                                    2.0 * h * w * libm::cos(angle) / m as f64
+                                    2.0 * h * w * libm::cos(angle) / m.to_f64()
                                 } else {
                                     let angle = core::f64::consts::PI
-                                        * (if first { (2 * k + 1) * j } else { 2 * k * j }) as f64
-                                        / (2 * m) as f64;
+                                        * (if first { (2 * k + 1) * j } else { 2 * k * j })
+                                            .to_f64()
+                                        / (2 * m).to_f64();
                                     libm::cos(angle)
                                 };
                                 let sigma = sd[if sd.len() == 1 { 0 } else { j }].to_f64();

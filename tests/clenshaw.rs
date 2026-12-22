@@ -65,7 +65,9 @@ fn uncertainty_basis_and_errors() {
                 );
                 let variance: f64 = (0..3)
                     .map(|j| {
-                        let basis = libm::cos(f64::from(j as u32) * libm::acos(x.to_f64()));
+                        let basis = libm::cos(
+                            f64::from(u32::try_from(j).unwrap()) * libm::acos(x.to_f64()),
+                        );
                         (basis * sd[if sd.len() == 1 { 0 } else { j }].to_f64()).powi(2)
                     })
                     .sum();

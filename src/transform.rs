@@ -242,37 +242,6 @@ pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Resul
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{coeffs_to_values, values_first_to_coeffs, values_to_coeffs};
-    use crate::error::Error;
-
-    #[test]
-    fn one_point_and_errors() {
-        let mut c = [0.0_f32];
-        values_to_coeffs(&[2.0], &mut c).unwrap();
-        assert_eq!(c, [2.0]);
-        values_first_to_coeffs(&[-2.0], &mut c).unwrap();
-        assert_eq!(c, [-2.0]);
-        assert_eq!(
-            values_to_coeffs(&[1.0_f64, 2.0], &mut [0.0]),
-            Err(Error::LengthMismatch {
-                name: "coeffs",
-                expected: 2,
-                found: 1
-            })
-        );
-        assert!(matches!(
-            coeffs_to_values(&[f64::NAN], &mut [0.0]),
-            Err(Error::InvalidInput { name: "coeffs", .. })
-        ));
-        assert_eq!(
-            values_to_coeffs::<f64>(&[], &mut []),
-            Err(Error::EmptySlice { name: "values" })
-        );
-    }
-}
-
 /// Largest input of a fast transform. Direct routines keep their own limit.
 pub const FAST_MAX_LEN: usize = 1 << 24;
 
@@ -863,4 +832,35 @@ pub fn coeffs_to_values_first_fast_u<T: Float>(
     coeffs_to_values_first_fast(input, out, work)?;
     uncertainties(std_dev, uncertainty, work, true, false);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{coeffs_to_values, values_first_to_coeffs, values_to_coeffs};
+    use crate::error::Error;
+
+    #[test]
+    fn one_point_and_errors() {
+        let mut c = [0.0_f32];
+        values_to_coeffs(&[2.0], &mut c).unwrap();
+        assert_eq!(c, [2.0]);
+        values_first_to_coeffs(&[-2.0], &mut c).unwrap();
+        assert_eq!(c, [-2.0]);
+        assert_eq!(
+            values_to_coeffs(&[1.0_f64, 2.0], &mut [0.0]),
+            Err(Error::LengthMismatch {
+                name: "coeffs",
+                expected: 2,
+                found: 1
+            })
+        );
+        assert!(matches!(
+            coeffs_to_values(&[f64::NAN], &mut [0.0]),
+            Err(Error::InvalidInput { name: "coeffs", .. })
+        ));
+        assert_eq!(
+            values_to_coeffs::<f64>(&[], &mut []),
+            Err(Error::EmptySlice { name: "values" })
+        );
+    }
 }

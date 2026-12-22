@@ -351,13 +351,14 @@ fn radix<T: Float>(s: &mut [T], inverse: bool) {
     }
     let mut len = 2;
     while len <= n {
-        let angle = (if inverse { 2.0 } else { -2.0 }) * core::f64::consts::PI / len as f64;
+        let angle = (if inverse { 2.0 } else { -2.0 }) * core::f64::consts::PI
+            / <f64 as Float>::from_usize(len);
         let step = cis::<T>(angle);
         for base in (0..n).step_by(len) {
             let mut tw = (T::ONE, T::ZERO);
             for k in 0..len / 2 {
                 if k % 32 == 0 {
-                    tw = cis(angle * k as f64);
+                    tw = cis(angle * <f64 as Float>::from_usize(k));
                 }
                 let a = complex(s, base + k);
                 let b = multiply(complex(s, base + k + len / 2), tw);
@@ -379,7 +380,10 @@ fn radix<T: Float>(s: &mut [T], inverse: bool) {
 fn chirp<T: Float>(j: usize, n: usize) -> (T, T) {
     // u64 avoids overflow at the maximum length on 32-bit targets.
     let r = (j as u64 * j as u64) % (2 * n) as u64;
-    cis(-core::f64::consts::PI * r as f64 / n as f64)
+    cis(
+        -core::f64::consts::PI * f64::from(u32::try_from(r).unwrap_or(0))
+            / <f64 as Float>::from_usize(n),
+    )
 }
 
 // Bluestein: jk = (j^2 + k^2 - (j-k)^2)/2 gives a convolution.
@@ -465,7 +469,10 @@ fn fast_transform<T: Float>(
             let endpoint = k == 0 || (!first && k == n - 1);
             let x = if endpoint { x } else { x * T::HALF };
             let phase = if first {
-                cis::<T>(-core::f64::consts::PI * k as f64 / l as f64)
+                cis::<T>(
+                    -core::f64::consts::PI * <f64 as Float>::from_usize(k)
+                        / <f64 as Float>::from_usize(l),
+                )
             } else {
                 (T::ONE, T::ZERO)
             };
@@ -481,7 +488,10 @@ fn fast_transform<T: Float>(
         let c = complex(s, k);
         if forward {
             let phase = if first {
-                cis::<T>(-core::f64::consts::PI * k as f64 / l as f64)
+                cis::<T>(
+                    -core::f64::consts::PI * <f64 as Float>::from_usize(k)
+                        / <f64 as Float>::from_usize(l),
+                )
             } else {
                 (T::ONE, T::ZERO)
             };

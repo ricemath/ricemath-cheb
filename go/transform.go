@@ -119,7 +119,7 @@ func CoeffsToValuesFirst[T Float](coeffs, values []T) error {
 	return nil
 }
 
-// FastMaxLen is the largest fast transform input. Direct functions keep MaxLen.
+// FastMaxLen is the largest fast transform input. Direct functions keep the 4097 limit.
 const FastMaxLen = 1 << 24
 
 func fastLen(n int) error {

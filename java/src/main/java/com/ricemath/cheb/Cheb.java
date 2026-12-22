@@ -8,6 +8,8 @@ import java.util.function.DoubleUnaryOperator;
  * {@link ChebException} when the C library rejects the input. Each call uses its own memory and
  * keeps nothing after it, so the methods are safe to call from more than one thread.
  */
+@SuppressWarnings("restricted")
+@SuppressWarnings("restricted")
 public final class Cheb {
     private Cheb() {
     }
@@ -981,7 +983,7 @@ public final class Cheb {
      */
     public static void fromFn(FloatUnaryOperator f, IntervalF32 interval, float[] coeffs, float[] work) {
         try (Frame fr = new Frame()) {
-            fr.call("rm_cheb_from_fn_f32", fr.callback(f), fr.nullPointer(), fr.interval(interval), fr.sliceMut(coeffs), fr.sliceMut(work));
+            fr.call("rm_cheb_from_fn_f32", fr.callbackF32(f), fr.nullPointer(), fr.interval(interval), fr.sliceMut(coeffs), fr.sliceMut(work));
         }
     }
 
@@ -1020,7 +1022,7 @@ public final class Cheb {
     public static int fromFnAdaptive(FloatUnaryOperator f, IntervalF32 interval, float tol, float[] coeffs, float[] work) {
         try (Frame fr = new Frame()) {
             Frame.Arg o = fr.outSize();
-            fr.call("rm_cheb_from_fn_adaptive_f32", fr.callback(f), fr.nullPointer(), fr.interval(interval), fr.value(tol), fr.sliceMut(coeffs), fr.sliceMut(work), o);
+            fr.call("rm_cheb_from_fn_adaptive_f32", fr.callbackF32(f), fr.nullPointer(), fr.interval(interval), fr.value(tol), fr.sliceMut(coeffs), fr.sliceMut(work), o);
             return fr.readSize(o);
         }
     }

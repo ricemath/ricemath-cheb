@@ -25,6 +25,7 @@ import java.util.function.DoubleUnaryOperator;
  * The memory of one call: a confined arena, the error detail, and the copy back of the output
  * arrays. A frame belongs to one thread and closes at the end of the call.
  */
+@SuppressWarnings("restricted")
 final class Frame implements AutoCloseable {
     /** One argument of a C call: its layout and its value. */
     record Arg(MemoryLayout layout, Object value) {
@@ -146,7 +147,7 @@ final class Frame implements AutoCloseable {
                 FunctionDescriptor.of(JAVA_DOUBLE, JAVA_DOUBLE, ADDRESS), arena));
     }
 
-    Arg callback(FloatUnaryOperator op) {
+    Arg callbackF32(FloatUnaryOperator op) {
         Objects.requireNonNull(op, "f");
         MethodHandle target = bind("up32", MethodType.methodType(float.class, FloatUnaryOperator.class,
                 float.class, MemorySegment.class), op);

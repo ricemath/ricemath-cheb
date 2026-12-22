@@ -9,3 +9,4 @@ All Perl source files pass perlcritic. Generated the replay results and restarte
 The full gate is still running. The complete Perl suite passed 653 assertions in five seconds with Alien absent and the library path set.
 The full gate is still running. The complete Perl suite passed 653 assertions in five seconds with Alien absent and the library path set.
 The full gate is still running. The complete Perl suite passed 653 assertions in five seconds with Alien absent and the library path set.
+The gate stopped at Go lint because staticcheck used a read-only cache outside the checkout. Rerun with XDG_CACHE_HOME under target; this needs no repository configuration change.

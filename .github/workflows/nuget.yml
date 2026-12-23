@@ -1,0 +1,162 @@
+name: NuGet
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Same build matrix as c-release.yml. A manual start builds and tests only.
+# The runners hold the .NET 10 SDK. The package has no dependency.
+env:
+  LIB_CAPI_PACKAGE: ricemath-cheb-capi
+  CARGO_BUILD_JOBS: '2'
+  GIT_CONFIG_COUNT: '2'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  CARGO_TERM_COLOR: never
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+
+concurrency:
+  group: nuget-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            rid: linux-x64
+            file: libricemath_cheb_capi.so
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            rid: linux-arm64
+            file: libricemath_cheb_capi.so
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            rid: osx-x64
+            file: libricemath_cheb_capi.dylib
+          - target: aarch64-apple-darwin
+            os: macos-15
+            rid: osx-arm64
+            file: libricemath_cheb_capi.dylib
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            rid: win-x64
+            file: ricemath_cheb_capi.dll
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: ${{ matrix.target }}
+      - name: Fetch locked dependencies before the offline build
+        run: cargo fetch --locked --target "$TARGET"
+      - name: Build the C library
+        run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
+      - name: Stage the library under runtimes/<rid>/native/
+        run: |
+          mkdir -p "stage/runtimes/${{ matrix.rid }}/native"
+          cp "target/$TARGET/release/${{ matrix.file }}" "stage/runtimes/${{ matrix.rid }}/native/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.rid }}
+          path: stage/runtimes
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: target/csharp/native/runtimes
+      - name: Check the tag, the version and the platform set
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          csproj=$(sed -n 's|^ *<Version>\(.*\)</Version>|\1|p' csharp/src/RiceMath.Cheb.csproj)
+          test "$version" = "$csproj"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then test "${GITHUB_REF_NAME#v}" = "$version"; fi
+          for p in linux-x64 linux-arm64 osx-x64 osx-arm64 win-x64; do
+            ls target/csharp/native/runtimes/$p/native/* > /dev/null
+          done
+      - name: Pack
+        run: dotnet pack csharp/src/RiceMath.Cheb.csproj -c Release -warnaserror -p:NativeDir="$PWD/target/csharp/native" -o target/nuget
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nupkg
+          path: target/nuget/RiceMath.Cheb.*.nupkg
+          if-no-files-found: error
+
+  replay:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: target/nuget
+      - name: Run the C# replay from the package, with no library variable
+        run: |
+          unset RICEMATH_CHEB_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
+          export CHEB_PACKAGE_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          export NUGET_PACKAGES="$PWD/target/csharp/nuget-packages"
+          dotnet restore csharp/package-tests/RiceMath.Cheb.PackageTests.csproj --source "$PWD/target/nuget"
+          dotnet build csharp/package-tests/RiceMath.Cheb.PackageTests.csproj --no-restore -warnaserror
+          dotnet target/csharp/RiceMath.Cheb.PackageTests/bin/Debug/net10.0/RiceMath.Cheb.PackageTests.dll
+
+  publish:
+    needs: replay
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: nuget
+    permissions:
+      contents: read
+    env:
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    steps:
+      - name: Stop with a clear message when the secret is not set
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::NuGet publish stopped. The secret NUGET_API_KEY is not set in the environment nuget."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nupkg
+          path: target/nuget
+      - name: Push, unless the version is already on NuGet
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          url="https://api.nuget.org/v3-flatcontainer/ricemath.cheb/${version}/ricemath.cheb.nuspec"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+          if [ "$code" = 200 ]; then
+            echo "Version $version is already on NuGet. Nothing to do."
+            exit 0
+          fi
+          dotnet nuget push "target/nuget/RiceMath.Cheb.${version}.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

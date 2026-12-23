@@ -77,10 +77,11 @@ def _make(name: str, suffix: str) -> Callable[..., float | None]:
         holders: dict[str, ctypes.Array[ctypes.c_double]] = {}
         converted: list[object] = []
         result = scalar()
+        uncertainty = scalar()
         count = ctypes.c_size_t()
         for pname, kind in params:
             if kind == "O":
-                converted.append(ctypes.byref(result))
+                converted.append(ctypes.byref(uncertainty if pname == "out_std" else result))
             elif kind == "C":
                 converted.append(ctypes.byref(count))
             else:
@@ -93,6 +94,8 @@ def _make(name: str, suffix: str) -> Callable[..., float | None]:
                     given[pname][index] = value
         if has_count:
             return count.value
+        if any(pname == "out_std" for pname, _ in params):
+            return result.value, uncertainty.value
         return result.value if has_result else None
 
     call.__name__ = call.__qualname__ = f"{name}{suffix}"
@@ -120,6 +123,15 @@ _PART2 = {
     "integral_between": "interval:I coeffs:S u:V v:V out:O",
     "clenshaw_curtis_weights": "out:M",
     "fejer_weights": "out:M",
+    "values_to_coeffs_fast": "values:S coeffs:M work:M",
+    "values_first_to_coeffs_fast": "values:S coeffs:M work:M",
+    "coeffs_to_values_fast": "coeffs:S values:M work:M",
+    "coeffs_to_values_first_fast": "coeffs:S values:M work:M",
+    "values_to_coeffs_u": "values:S std_dev:S coeffs:M coeffs_std:M",
+    "coeffs_to_values_u": "coeffs:S std_dev:S values:M values_std:M",
+    "eval_series_u": "coeffs:S std_dev:S x:V out:O out_std:O",
+    "amplitude_phase": "re:V re_std:V im:V im_std:V out:M",
+    "fast_work_len": "n:N out:C",
 }
 #: Callback functions: the C arguments between `ctx` and `detail`.
 _CALLBACKS = {
@@ -219,3 +231,31 @@ FUNCTIONS.update(
         for suffix in PRECISIONS
     }
 )
+
+
+def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
+    """Add optional independent sample uncertainties to an existing call."""
+    plain = FUNCTIONS[name + suffix]
+    uncertain = FUNCTIONS[name + "_u" + suffix]
+
+    def call(*args: Any, std_dev: Any = None, **kwargs: Any) -> Any:
+        if std_dev is None:
+            return plain(*args, **kwargs)
+        given = inspect.signature(plain).bind(*args, **kwargs).arguments
+        values = given["coeffs" if name != "values_to_coeffs" else "values"]
+        sigma = [std_dev] if isinstance(std_dev, (int, float)) else std_dev
+        if name == "eval_series":
+            return uncertain(values, sigma, given["x"])
+        output = given["coeffs" if name == "values_to_coeffs" else "values"]
+        std = [0.0] * len(output)
+        uncertain(values, sigma, output, std)
+        return std
+
+    call.__name__ = name + suffix
+    call.__doc__ = "Independent sample errors. With std_dev, return output standard uncertainties."
+    return call
+
+
+for _suffix in PRECISIONS:
+    for _name in ("values_to_coeffs", "coeffs_to_values", "eval_series"):
+        FUNCTIONS[_name + _suffix] = _optional_uncertainty(_name, _suffix)

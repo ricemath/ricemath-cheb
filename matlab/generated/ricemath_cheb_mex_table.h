@@ -142,12 +142,12 @@ static int32_t rm_call_coeffs_to_values_first_fast_f(const rm_args *a, void *out
 static int32_t rm_call_coeffs_to_values_u_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_coeffs_to_values_u((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){out, a->nout}, d);
+    return rm_cheb_coeffs_to_values_u((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->imag, a->nout}, d);
 }
 static int32_t rm_call_coeffs_to_values_u_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_coeffs_to_values_u_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+    return rm_cheb_coeffs_to_values_u_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->imag, a->nout}, d);
 }
 static int32_t rm_call_definite_integral_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
@@ -212,22 +212,22 @@ static int32_t rm_call_eval_series_on_f(const rm_args *a, void *out,
 static int32_t rm_call_eval_series_u_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_eval_series_u((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (double)a->x[0], out, out, d);
+    return rm_cheb_eval_series_u((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (double)a->x[0], out, a->imag, d);
 }
 static int32_t rm_call_eval_series_u_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_eval_series_u_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (float)a->x[0], out, out, d);
+    return rm_cheb_eval_series_u_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (float)a->x[0], out, a->imag, d);
 }
 static int32_t rm_call_fast_work_len_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_fast_work_len(a->z[0], out, d);
+    return rm_cheb_fast_work_len(a->z[0], a->count, d);
 }
 static int32_t rm_call_fast_work_len_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_fast_work_len_f32(a->z[0], out, d);
+    return rm_cheb_fast_work_len_f32(a->z[0], a->count, d);
 }
 static int32_t rm_call_fejer_weights_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
@@ -422,15 +422,15 @@ static int32_t rm_call_values_to_coeffs_fast_f(const rm_args *a, void *out,
 static int32_t rm_call_values_to_coeffs_u_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_values_to_coeffs_u((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){out, a->nout}, d);
+    return rm_cheb_values_to_coeffs_u((rm_cheb_slice){a->v[0], a->nv[0]}, (rm_cheb_slice){a->v[1], a->nv[1]}, (rm_cheb_slice_mut){out, a->nout}, (rm_cheb_slice_mut){a->imag, a->nout}, d);
 }
 static int32_t rm_call_values_to_coeffs_u_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_values_to_coeffs_u_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){out, a->nout}, d);
+    return rm_cheb_values_to_coeffs_u_f32((rm_cheb_slice_f32){a->v[0], a->nv[0]}, (rm_cheb_slice_f32){a->v[1], a->nv[1]}, (rm_cheb_slice_mut_f32){out, a->nout}, (rm_cheb_slice_mut_f32){a->imag, a->nout}, d);
 }
 static const rm_entry rm_table[] = {
-    {"amplitude_phase", "SSSS", 1, rm_call_amplitude_phase_d, rm_call_amplitude_phase_f},
+    {"amplitude_phase", "SSSS", 12, rm_call_amplitude_phase_d, rm_call_amplitude_phase_f},
     {"barycentric_derivative", "VS", 0, rm_call_barycentric_derivative_d, rm_call_barycentric_derivative_f},
     {"barycentric_derivative_first", "VS", 0, rm_call_barycentric_derivative_first_d, rm_call_barycentric_derivative_first_f},
     {"barycentric_eval", "VS", 0, rm_call_barycentric_eval_d, rm_call_barycentric_eval_f},
@@ -444,15 +444,15 @@ static const rm_entry rm_table[] = {
     {"coeffs_to_values_fast", "V", 1, rm_call_coeffs_to_values_fast_d, rm_call_coeffs_to_values_fast_f},
     {"coeffs_to_values_first", "V", 1, rm_call_coeffs_to_values_first_d, rm_call_coeffs_to_values_first_f},
     {"coeffs_to_values_first_fast", "V", 1, rm_call_coeffs_to_values_first_fast_d, rm_call_coeffs_to_values_first_fast_f},
-    {"coeffs_to_values_u", "VV", 1, rm_call_coeffs_to_values_u_d, rm_call_coeffs_to_values_u_f},
+    {"coeffs_to_values_u", "VV", 10, rm_call_coeffs_to_values_u_d, rm_call_coeffs_to_values_u_f},
     {"definite_integral", "IV", 0, rm_call_definite_integral_d, rm_call_definite_integral_f},
     {"derivative", "IV", 1, rm_call_derivative_d, rm_call_derivative_f},
     {"derivative_at", "IVS", 0, rm_call_derivative_at_d, rm_call_derivative_at_f},
     {"derivative_n", "IVN", 1, rm_call_derivative_n_d, rm_call_derivative_n_f},
     {"eval_series", "VS", 0, rm_call_eval_series_d, rm_call_eval_series_f},
     {"eval_series_on", "IVS", 0, rm_call_eval_series_on_d, rm_call_eval_series_on_f},
-    {"eval_series_u", "VVS", 1, rm_call_eval_series_u_d, rm_call_eval_series_u_f},
-    {"fast_work_len", "N", 1, rm_call_fast_work_len_d, rm_call_fast_work_len_f},
+    {"eval_series_u", "VVS", 11, rm_call_eval_series_u_d, rm_call_eval_series_u_f},
+    {"fast_work_len", "N", 13, rm_call_fast_work_len_d, rm_call_fast_work_len_f},
     {"fejer_weights", "N", 4, rm_call_fejer_weights_d, rm_call_fejer_weights_f},
     {"from_fn", "FIN", 7, rm_call_from_fn_d, rm_call_from_fn_f},
     {"from_fn_adaptive", "FISN", 8, rm_call_from_fn_adaptive_d, rm_call_from_fn_adaptive_f},
@@ -472,5 +472,5 @@ static const rm_entry rm_table[] = {
     {"values_first_to_coeffs_fast", "V", 1, rm_call_values_first_to_coeffs_fast_d, rm_call_values_first_to_coeffs_fast_f},
     {"values_to_coeffs", "V", 1, rm_call_values_to_coeffs_d, rm_call_values_to_coeffs_f},
     {"values_to_coeffs_fast", "V", 1, rm_call_values_to_coeffs_fast_d, rm_call_values_to_coeffs_fast_f},
-    {"values_to_coeffs_u", "VV", 1, rm_call_values_to_coeffs_u_d, rm_call_values_to_coeffs_u_f},
+    {"values_to_coeffs_u", "VV", 10, rm_call_values_to_coeffs_u_d, rm_call_values_to_coeffs_u_f},
 };

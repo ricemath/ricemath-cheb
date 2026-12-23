@@ -3,8 +3,8 @@ use core::error::Error;
 use ricemath_cheb::{Float, Interval};
 use ricemath_cheb_capi::error_status;
 use ricemath_cheb_wasm::{
-    call, error_record, set_host_stand_in, test_function, Fault, FUNCTION_NAMES,
-    TEST_FUNCTION_NAMES,
+    FUNCTION_NAMES, Fault, TEST_FUNCTION_NAMES, call, error_record, set_host_stand_in,
+    test_function,
 };
 use std::io::Write;
 use std::process::ExitCode;
@@ -88,7 +88,7 @@ fn coeffs_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
         let args = vec![row.number::<T>("a")?, row.number::<T>("b")?, row.raw("n")?];
         calls.push((19, args));
     }
-    calls.extend(new_calls::<T>(
+    calls.extend(new_calls(
         first,
         &row.list::<T>("values")?,
         &row.list::<T>("coeffs")?,
@@ -98,7 +98,7 @@ fn coeffs_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
 
 /// Calls of the fast transforms and the `_u` functions (ids 34 to 42), on the inputs of a
 /// stored row. The uncertainty of each sample is derived from the sample: |x| * 2^-10.
-fn new_calls<T: Float>(first: bool, values: &[f64], coeffs: &[f64]) -> Outcome<Vec<Call>> {
+fn new_calls(first: bool, values: &[f64], coeffs: &[f64]) -> Outcome<Vec<Call>> {
     let sd = |x: &[f64]| {
         x.iter()
             .map(|v| v.abs() * 2f64.powi(-10))
@@ -267,11 +267,7 @@ struct Replay {
 
 impl Replay {
     fn kind(&self) -> &'static str {
-        if self.suffix.is_empty() {
-            "f64"
-        } else {
-            "f32"
-        }
+        if self.suffix.is_empty() { "f64" } else { "f32" }
     }
 
     fn report(&mut self, message: &str) -> Outcome<()> {

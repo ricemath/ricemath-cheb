@@ -253,7 +253,10 @@ func fastCheck[T Float](input, out, work []T, forward bool) error {
 	if err := checkLen(oname, len(out), len(input)); err != nil {
 		return err
 	}
-	needed, _ := FastWorkLen[T](len(input))
+	needed, err := FastWorkLen[T](len(input))
+	if err != nil {
+		return err
+	}
 	if err := checkMinLen("work", len(work), needed); err != nil {
 		return err
 	}

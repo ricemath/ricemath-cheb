@@ -14,13 +14,18 @@ export function numbers(field: string): number[] {
     return view.getFloat64(0);
   });
 }
-export async function results(): Promise<string[][]> {
-  const path = process.env.RICEMATH_CHEB_RESULTS;
-  assert.ok(path, "RICEMATH_CHEB_RESULTS must name the native results file");
+async function resultFile(path: string): Promise<string[][]> {
   const lines = (await readFile(path, "utf8")).trimEnd().split("\n");
   const end = lines.pop();
   assert.equal(end, `END ${String(lines.length)}`);
   return lines.map((line: string): string[] => line.split("\t"));
+}
+export async function results(): Promise<string[][]> {
+  const path = process.env.RICEMATH_CHEB_RESULTS;
+  assert.ok(path, "RICEMATH_CHEB_RESULTS must name the native results file");
+  const second = process.env.RICEMATH_CHEB_UNCERTAINTY_RESULTS;
+  assert.ok(second, "RICEMATH_CHEB_UNCERTAINTY_RESULTS must name the second native results file");
+  return [...(await resultFile(path)), ...(await resultFile(second))];
 }
 export async function fixture(at: string): Promise<string[]> {
   const [file, row] = at.split(":");

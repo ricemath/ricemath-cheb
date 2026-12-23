@@ -536,7 +536,7 @@ if [ -f excel/manifest.xml ]; then
 else echo "SKIPPED: excel/manifest.xml is not present"; fi
 
 step "Excel: custom functions under Node over the wasm module"
-RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" RICEMATH_CHEB_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" RICEMATH_CHEB_RESULTS="$PWD/target/wasm/fixture_results.tsv" RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/target/wasm/fixture_results_u.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
 
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then

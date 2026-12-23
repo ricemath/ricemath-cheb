@@ -4,6 +4,8 @@ use crate::error::{Error, MAX_LEN, check_finite, check_min_len, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
 
+/// Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs.
+///
 /// Constructs a chopped Chebyshev series of `f` on `interval` and returns its length `L`.
 ///
 /// The sizes are `n = 17, 33, 65, ...`, with `n_next = 2 n - 1`, up to the largest size
@@ -51,6 +53,10 @@ use crate::interval::Interval;
 /// assert!((coeffs[0] - 0.5).abs() < 1e-12);
 /// assert!((coeffs[2] - 0.5).abs() < 1e-12);
 /// ```
+///
+/// # How it fits
+///
+/// Use it when you do not know how many terms you need. Read only `coeffs[..L]` afterwards, with [`eval_series_on`](fn@crate::eval_series_on), [`roots`](fn@crate::roots) or [`definite_integral`](fn@crate::definite_integral). Use [`from_fn`](fn@crate::from_fn) when you know the length. Method: [polynomial interpolation](https://en.wikipedia.org/wiki/Polynomial_interpolation).
 ///
 /// # See also
 ///

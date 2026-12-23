@@ -25,6 +25,8 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
     if j % 2 == 0 { magnitude } else { -magnitude }
 }
 
+/// Gives you the fixed weights for n second-kind points. Use them to read a curve between its samples.
+///
 /// Writes the second-kind weights for `n = out.len()` points.
 ///
 /// `w_j = (-1)^j`, with each end halved when `n > 1`. For `n = 1`, `w_0 = 1`.
@@ -58,6 +60,10 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// assert_eq!(w, [0.5, -1.0, 0.5]);
 /// ```
 ///
+/// # How it fits
+///
+/// [`barycentric_eval`](fn@crate::barycentric_eval) computes these weights by itself, so you need this call only to look at them. [`barycentric_weights_first`](fn@crate::barycentric_weights_first) is the first-kind version. Method: [barycentric interpolation](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form).
+///
 /// # See also
 ///
 /// - [`barycentric_weights_first`](fn@crate::barycentric_weights_first): weights of the first-kind points
@@ -72,6 +78,8 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
     Ok(())
 }
 
+/// Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples.
+///
 /// Writes the first-kind weights for `n = out.len()` points.
 ///
 /// `w_j = (-1)^j sin(pi (2j+1) / (2n))`.
@@ -99,6 +107,10 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 /// barycentric_weights_first(&mut w).unwrap();
 /// assert_eq!(w, [1.0]);
 /// ```
+///
+/// # How it fits
+///
+/// [`barycentric_eval_first`](fn@crate::barycentric_eval_first) computes them by itself. See [`barycentric_weights_second`](fn@crate::barycentric_weights_second) for the other kind. Method: [barycentric interpolation](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form).
 ///
 /// # See also
 ///
@@ -141,6 +153,8 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
     Ok(numerator / denominator)
 }
 
+/// Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points.
+///
 /// Evaluates the interpolant of `values` at the second-kind Chebyshev points.
 ///
 /// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
@@ -177,6 +191,10 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// assert_eq!(barycentric_eval(&[2.0_f64, 5.0, 7.0], -1.0), Ok(2.0));
 /// ```
 ///
+/// # How it fits
+///
+/// Take the values at the points from [`chebyshev_points_second`](fn@crate::chebyshev_points_second). Use [`eval_series`](fn@crate::eval_series) if you hold coefficients, and [`barycentric_eval_first`](fn@crate::barycentric_eval_first) for first-kind points. Method: [barycentric interpolation](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form).
+///
 /// # See also
 ///
 /// - [`barycentric_eval_first`](fn@crate::barycentric_eval_first): the same for first-kind points
@@ -186,6 +204,8 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, false)
 }
 
+/// Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.
+///
 /// Evaluates the interpolant of `values` at the first-kind Chebyshev points.
 ///
 /// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
@@ -216,6 +236,10 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// use ricemath_cheb::barycentric_eval_first;
 /// assert_eq!(barycentric_eval_first(&[2.0_f32, 5.0, 7.0], 0.0), Ok(5.0));
 /// ```
+///
+/// # How it fits
+///
+/// Take the values at the points from [`chebyshev_points_first`](fn@crate::chebyshev_points_first). See [`barycentric_eval`](fn@crate::barycentric_eval) for second-kind points. Method: [barycentric interpolation](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form).
 ///
 /// # See also
 ///

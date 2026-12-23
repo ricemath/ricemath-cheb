@@ -13,6 +13,8 @@ use crate::error::{Error, check_finite, check_min_len, check_slice, prefix_mut};
 use crate::float::Float;
 use crate::interval::Interval;
 
+/// Builds a series from a function that you can call. Use it when you know how many terms you want.
+///
 /// Writes the `n = coeffs.len()` coefficients of the interpolant of `f` on `interval`.
 ///
 /// Samples `f` at the `n` mapped Chebyshev points of the second kind, in rising order.
@@ -54,6 +56,10 @@ use crate::interval::Interval;
 /// from_fn(|t| t, Interval::new(0.0, 2.0).unwrap(), &mut coeffs, &mut work).unwrap();
 /// assert_eq!(coeffs, [1.0, 1.0]);
 /// ```
+///
+/// # How it fits
+///
+/// Use [`from_fn_adaptive`](fn@crate::from_fn_adaptive) when you do not know n. Check the result with [`eval_series_on`](fn@crate::eval_series_on). Use [`values_to_coeffs`](fn@crate::values_to_coeffs) if you already hold the readings. Method: [polynomial interpolation](https://en.wikipedia.org/wiki/Polynomial_interpolation).
 ///
 /// # See also
 ///

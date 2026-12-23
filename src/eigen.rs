@@ -16,6 +16,8 @@ struct Reflector<T: Float> {
     len: usize,
 }
 
+/// Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
+///
 /// All eigenvalues of a real `n` by `n` upper Hessenberg matrix.
 ///
 /// `h` is row major (`h[i * n + j]` is row `i`, column `j`) and is overwritten. The routine
@@ -67,6 +69,10 @@ struct Reflector<T: Float> {
 /// assert_eq!(re, [0.0, 0.0]);
 /// assert_eq!(im, [-1.0, 1.0]);
 /// ```
+///
+/// # How it fits
+///
+/// [`roots`](fn@crate::roots) calls it for you with the matrix of a series. Call it yourself only when you already have a table in Hessenberg form. Method: [QR algorithm](https://en.wikipedia.org/wiki/QR_algorithm).
 ///
 /// # See also
 ///

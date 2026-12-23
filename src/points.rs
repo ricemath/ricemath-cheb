@@ -42,6 +42,8 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
     }
 }
 
+/// Gives you the places where you should read a function, when you want n points that stay inside the interval. Use it before you sample a function.
+///
 /// Writes the `n = out.len()` Chebyshev points of the first kind,
 /// `x_j = -cos(pi (2j+1) / (2n))`, in rising order.
 ///
@@ -76,6 +78,10 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
 /// assert_eq!(x[0], -x[2]);
 /// ```
 ///
+/// # How it fits
+///
+/// Call it before you read your function. Then pass the readings to [`values_first_to_coeffs`](fn@crate::values_first_to_coeffs) or [`barycentric_eval_first`](fn@crate::barycentric_eval_first). Use [`chebyshev_points_second`](fn@crate::chebyshev_points_second) when you need the ends. Method: [Chebyshev nodes](https://en.wikipedia.org/wiki/Chebyshev_nodes).
+///
 /// # See also
 ///
 /// - [`chebyshev_points_second`] includes the ends for lengths above 1.
@@ -90,6 +96,8 @@ pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     Ok(())
 }
 
+/// Gives you the places where you should read a function, when you want n points that include both ends of the interval. Use it before you sample a function.
+///
 /// Writes the `n = out.len()` Chebyshev points of the second kind,
 /// `x_j = -cos(pi j / (n-1))`, in rising order (`n = 1`: the one point 0).
 ///
@@ -119,6 +127,10 @@ pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// assert_eq!((x[0], x[2], x[4]), (-1.0, 0.0, 1.0));
 /// assert_eq!(x[1], -x[3]);
 /// ```
+///
+/// # How it fits
+///
+/// This is the usual first call. Read your function at these points, then call [`values_to_coeffs`](fn@crate::values_to_coeffs) or [`barycentric_eval`](fn@crate::barycentric_eval), or let [`from_fn`](fn@crate::from_fn) do the steps. Use [`Interval::from_unit`](fn@crate::Interval::from_unit) to move the points onto your own range. Method: [Chebyshev nodes](https://en.wikipedia.org/wiki/Chebyshev_nodes).
 ///
 /// # See also
 ///

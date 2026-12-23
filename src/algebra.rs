@@ -11,6 +11,8 @@
 use crate::error::{Error, check_len, check_slice, check_values};
 use crate::float::Float;
 
+/// Adds two series. Use it when you add two curves that live on the same interval.
+///
 /// Writes the sum of the series `a` and `b` into `out`.
 ///
 /// `out_k = a_k + b_k`. The shorter series is padded with 0. `out` has length
@@ -46,6 +48,10 @@ use crate::float::Float;
 /// assert_eq!(s, [4.0, 2.0, 4.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// Check the result with [`eval_series`](fn@crate::eval_series). Use [`series_multiply`](fn@crate::series_multiply) for a product.
+///
 /// # See also
 ///
 /// - [`series_multiply`](fn@crate::series_multiply): product instead of sum
@@ -62,6 +68,8 @@ pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error
     Ok(())
 }
 
+/// Multiplies two series. Use it when you multiply two curves that live on the same interval.
+///
 /// Writes the first `out.len()` coefficients of the product of the series `a` and `b`.
 ///
 /// The identity is `T_i T_j = (T_{i+j} + T_{|i-j|}) / 2`. The routine sets `out` to 0.
@@ -101,6 +109,10 @@ pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error
 /// series_multiply(&[0.0, 1.0], &[0.0, 1.0], &mut p).unwrap();
 /// assert_eq!(p, [0.5, 0.0, 0.5]);
 /// ```
+///
+/// # How it fits
+///
+/// Give `out` the length a + b - 1 to keep every term. [`series_add`](fn@crate::series_add) adds the same kind of series. You can also sample a product with [`from_fn`](fn@crate::from_fn). Method: [Chebyshev polynomials](https://en.wikipedia.org/wiki/Chebyshev_polynomials).
 ///
 /// # See also
 ///

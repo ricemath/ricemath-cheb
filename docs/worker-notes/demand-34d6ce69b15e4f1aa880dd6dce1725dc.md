@@ -10,3 +10,4 @@ Excel lint, types, metadata, and manifest checks pass. The gate passed its sourc
 The add-in build and prettier check pass. All final dispatch tests pass. The full gate passed the large fast-transform tests and continues through the Rust suite.
 The full Rust, C, and native WebAssembly suites passed. The gate is checking reports and the remaining language bindings. No source changes are needed.
 The default-feature suites and validation report passed. The gate is now running the no_std host suite before the binding checks.
+The no_std tests continue without a failure. I am waiting for the full gate; the Excel code and focused checks are complete.

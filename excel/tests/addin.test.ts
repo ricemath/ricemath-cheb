@@ -22,7 +22,11 @@ await test("Given JSDoc, when checked, then 38 scalar and matrix functions match
   assert.equal(run(root, "functions-json", "--check").status, 0);
   const text = read(resolve(root, "excel/generated/functions.json"));
   const metadata = JSON.parse(text) as {
-    functions: { id: string; result: { dimensionality: string }; parameters: { name: string; optional?: boolean }[] }[];
+    functions: {
+      id: string;
+      result: { dimensionality: string };
+      parameters: { name: string; optional?: boolean }[];
+    }[];
   };
   assert.equal(metadata.functions.length, 38);
   assert.ok(metadata.functions.some((fn): boolean => fn.result.dimensionality === "matrix"));

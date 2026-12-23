@@ -41,19 +41,29 @@ function binaryArguments(name: string, a: number[]): Argument[] {
     name === "series_add" ? Math.max(n, right.length) : (a[0] ?? 0),
   ];
 }
-function argumentsFor(name: string, a: number[]): Argument[] {
+function newArguments(name: string, a: number[]): Argument[] | undefined {
   const range = (values: number[]): number[][] => [values];
-  const iv = range(a.slice(0, 2));
-  if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name))
-    return binaryArguments(name, a);
   if (name === "fast_work_len") return [a[0] ?? 0];
   if (name === "amplitude_phase") return [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0];
   if (name.endsWith("_u")) {
     const evalSeries = name === "eval_series_u";
     const offset = evalSeries ? 2 : 1;
     const n = a[offset - 1] ?? 0;
-    return [range(a.slice(offset, offset + n)), evalSeries ? (a[0] ?? 0) : n, range(a.slice(offset + n))];
+    return [
+      range(a.slice(offset, offset + n)),
+      evalSeries ? (a[0] ?? 0) : n,
+      range(a.slice(offset + n)),
+    ];
   }
+  return undefined;
+}
+function argumentsFor(name: string, a: number[]): Argument[] {
+  const range = (values: number[]): number[][] => [values];
+  const extra = newArguments(name, a);
+  if (extra) return extra;
+  const iv = range(a.slice(0, 2));
+  if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name))
+    return binaryArguments(name, a);
   if (name === "hessenberg_eigenvalues") return [range(a.slice(1)), a[0] ?? 0];
   if (name === "derivative_n") return [iv, range(a.slice(3)), a[2] ?? 0, a.length - 3];
   if (["eval_series_on", "derivative_at"].includes(name)) return [iv, range(a.slice(3)), a[2] ?? 0];

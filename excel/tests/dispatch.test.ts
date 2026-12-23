@@ -79,8 +79,14 @@ await test("Given scalar or zero std_dev, when propagated, then values keep thei
   for (const transform of [values_to_coeffs, coeffs_to_values]) {
     const plain = transform(values, 3).flat();
     const zero = transform(values, 3, [[0]]);
-    assert.deepEqual(zero.map((row): number => row[0] ?? NaN), plain);
-    assert.deepEqual(zero.map((row): number => row[1] ?? NaN), [0, 0, 0]);
+    assert.deepEqual(
+      zero.map((row): number => row[0] ?? NaN),
+      plain,
+    );
+    assert.deepEqual(
+      zero.map((row): number => row[1] ?? NaN),
+      [0, 0, 0],
+    );
     assert.deepEqual(transform(values, 3, [[0.1]]), transform(values, 3, [[0.1, 0.1, 0.1]]));
   }
   assert.deepEqual(eval_series(values, 0.5, [[0]]), [[eval_series(values, 0.5), 0]]);

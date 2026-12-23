@@ -64,7 +64,9 @@ function cell(formula: string, run: () => number | number[][]): string {
 export function report(): string {
   const lines = [
     cell("=CHEB.CHEBYSHEV_POINTS_SECOND(3)", (): number[][] => chebyshev_points_second(3)),
-    cell("=CHEB.EVAL_SERIES({1.5,2,0.5},0.5)", (): number | number[][] => eval_series([[1.5, 2, 0.5]], 0.5)),
+    cell("=CHEB.EVAL_SERIES({1.5,2,0.5},0.5)", (): number | number[][] =>
+      eval_series([[1.5, 2, 0.5]], 0.5),
+    ),
     cell("=CHEB.DEFINITE_INTEGRAL({0,2},{1.5,2,0.5})", (): number =>
       definite_integral([[0, 2]], [[1.5, 2, 0.5]]),
     ),

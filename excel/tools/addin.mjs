@@ -41,10 +41,21 @@ function metadata() {
             ?.slice(7 + name.length)
             .trim();
           if (!text) fail(`${id}: missing @param ${name} text`);
-          return { name, description: text, ...shape(type), ...(optional ? { optional: true } : {}) };
+          return {
+            name,
+            description: text,
+            ...shape(type),
+            ...(optional ? { optional: true } : {}),
+          };
         });
       if (functions.some((fn) => fn.id === id)) fail(`${id}: duplicate id`);
-      functions.push({ id, name: id, description, parameters, result: shape(result.includes("|") ? "number[][]" : result) });
+      functions.push({
+        id,
+        name: id,
+        description,
+        parameters,
+        result: shape(result.includes("|") ? "number[][]" : result),
+      });
     }
   }
   if (!functions.length) fail("No custom functions found");

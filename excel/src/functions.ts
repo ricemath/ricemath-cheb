@@ -18,7 +18,10 @@ function length(out: number, expected?: number, max = 4097): number {
   return out;
 }
 function uncertainColumn(result: { value: Float64Array; std: Float64Array }): number[][] {
-  return Array.from(result.value, (value: number, i: number): number[] => [value, result.std[i] ?? NaN]);
+  return Array.from(result.value, (value: number, i: number): number[] => [
+    value,
+    result.std[i] ?? NaN,
+  ]);
 }
 function column(values: Float64Array): number[][] {
   return Array.from(values, (value: number): number[] => [value]);
@@ -304,7 +307,11 @@ export function barycentric_weights_second(out: number): number[][] {
  * @param std_dev Optional coefficient standard uncertainties: one cell or one per coefficient; finite, not negative. Independent errors.
  * @returns Scalar value, or one row [value, standard uncertainty], in input units.
  */
-export function eval_series(coeffs: number[][], x: number, std_dev?: number[][]): number | number[][] {
+export function eval_series(
+  coeffs: number[][],
+  x: number,
+  std_dev?: number[][],
+): number | number[][] {
   return call(() => {
     if (std_dev === undefined) return engine().f64.evalSeries(coeffs.flat(), x);
     const result = engine().f64.evalSeries(coeffs.flat(), x, std_dev.flat());
@@ -359,7 +366,11 @@ export function barycentric_derivative_first(values: number[][], x: number): num
  * @param std_dev Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.
  * @returns A value column, or rows [value, standard uncertainty], in input units.
  */
-export function values_to_coeffs(values: number[][], out: number, std_dev?: number[][]): number[][] {
+export function values_to_coeffs(
+  values: number[][],
+  out: number,
+  std_dev?: number[][],
+): number[][] {
   return call(() => {
     const v = values.flat();
     length(out, v.length);
@@ -376,7 +387,11 @@ export function values_to_coeffs(values: number[][], out: number, std_dev?: numb
  * @param std_dev Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.
  * @returns A value column, or rows [value, standard uncertainty], in input units.
  */
-export function coeffs_to_values(coeffs: number[][], out: number, std_dev?: number[][]): number[][] {
+export function coeffs_to_values(
+  coeffs: number[][],
+  out: number,
+  std_dev?: number[][],
+): number[][] {
   return call(() => {
     const v = coeffs.flat();
     length(out, v.length);
@@ -487,7 +502,12 @@ export function fast_work_len(n: number): number {
  * @param im_std Standard uncertainty of the imaginary part, in the unit of re; finite, not negative.
  * @returns One row: amplitude, its uncertainty, phase in radians, its uncertainty. The two parts are independent.
  */
-export function amplitude_phase(re: number, re_std: number, im: number, im_std: number): number[][] {
+export function amplitude_phase(
+  re: number,
+  re_std: number,
+  im: number,
+  im_std: number,
+): number[][] {
   return call(() => {
     const r = engine().f64.amplitudePhase(re, re_std, im, im_std);
     return [[r.amp, r.ampStd, r.phase, r.phaseStd]];

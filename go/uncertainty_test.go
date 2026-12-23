@@ -42,7 +42,9 @@ func TestUncertaintyVariancesMatchDirectSumAndValuesKeepBits(t *testing.T) {
 	if err := ValuesToCoeffsU(v, s, c, cs); err != nil {
 		t.Fatal(err)
 	}
-	_ = ValuesToCoeffs(v, c0)
+	if err := ValuesToCoeffs(v, c0); err != nil {
+		t.Fatal(err)
+	}
 	want := uncDirect(t, ValuesToCoeffs[float64], s)
 	for k := range c {
 		if math.Float64bits(c[k]) != math.Float64bits(c0[k]) || !uncClose(cs[k], math.Sqrt(want[k])) {
@@ -53,7 +55,9 @@ func TestUncertaintyVariancesMatchDirectSumAndValuesKeepBits(t *testing.T) {
 	if err := CoeffsToValuesU(v, s, y, ys); err != nil {
 		t.Fatal(err)
 	}
-	_ = CoeffsToValues(v, y0)
+	if err := CoeffsToValues(v, y0); err != nil {
+		t.Fatal(err)
+	}
 	want = uncDirect(t, CoeffsToValues[float64], s)
 	for k := range y {
 		if math.Float64bits(y[k]) != math.Float64bits(y0[k]) || !uncClose(ys[k], math.Sqrt(want[k])) {
@@ -62,7 +66,10 @@ func TestUncertaintyVariancesMatchDirectSumAndValuesKeepBits(t *testing.T) {
 	}
 	for _, x := range []float64{-1, -0.3, 0, 0.77, 1} {
 		val, sd, err := EvalSeriesU(v, s, x)
-		ref, _ := EvalSeries(v, x)
+		ref, refErr := EvalSeries(v, x)
+		if refErr != nil {
+			t.Fatal(refErr)
+		}
 		if err != nil || math.Float64bits(val) != math.Float64bits(ref) {
 			t.Fatalf("eval value x=%v", x)
 		}
@@ -70,7 +77,10 @@ func TestUncertaintyVariancesMatchDirectSumAndValuesKeepBits(t *testing.T) {
 		for k := range v {
 			e := make([]float64, uncN)
 			e[k] = 1
-			r, _ := EvalSeries(e, x)
+			r, err := EvalSeries(e, x)
+			if err != nil {
+				t.Fatal(err)
+			}
 			variance += (r * s[k]) * (r * s[k])
 		}
 		if !uncClose(sd, math.Sqrt(variance)) {
@@ -122,7 +132,11 @@ func TestUncertaintyZeroStdDevGivesZero(t *testing.T) {
 	if err := CoeffsToValuesU(v, zero, o, os); err != nil {
 		t.Fatal(err)
 	}
-	if _, sd, _ := EvalSeriesU(v, []float64{0}, 0.3); sd != 0 {
+	_, sd, err := EvalSeriesU(v, []float64{0}, 0.3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sd != 0 {
 		t.Fatal("eval not zero")
 	}
 }

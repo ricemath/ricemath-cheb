@@ -57,6 +57,9 @@ await test("Given the Excel page, when each example runs through the add-in code
   assert.ok(path, "RICEMATH_CHEB_WASM must name the wasm module");
   setEngine(await load(await readFile(path)));
   const page = await readFile(new URL("../../docs/excel.md", import.meta.url), "utf8");
+  for (const name of Object.keys(functions)) {
+    assert.ok(page.includes(`### \`${name.toUpperCase()}\``), `missing section for ${name}`);
+  }
   const pairs = [...page.matchAll(/```excel\n([^`]*)\n```\s*```text\n([^`]*)\n```/g)];
   assert.ok(pairs.length >= 30, "too few examples on the page");
   for (const pair of pairs) {

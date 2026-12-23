@@ -4,6 +4,12 @@ import { test } from "node:test";
 import { ChebError, load, STATUS } from "../../wasm/js/cheb.js";
 import { call, engine, setEngine, setErrorFactory } from "../src/engine.ts";
 import {
+  amplitude_phase,
+  values_to_coeffs_fast,
+  coeffs_to_values_fast,
+  values_first_to_coeffs_fast,
+  coeffs_to_values_first_fast,
+  fast_work_len,
   values_to_coeffs,
   coeffs_to_values,
   eval_series,
@@ -90,6 +96,29 @@ await test("Given scalar or zero std_dev, when propagated, then values keep thei
     assert.deepEqual(transform(values, 3, [[0.1]]), transform(values, 3, [[0.1, 0.1, 0.1]]));
   }
   assert.deepEqual(eval_series(values, 0.5, [[0]]), [[eval_series(values, 0.5), 0]]);
+});
+await test("Given fast transforms above the direct limit, when called, then the wrapper bits and limits are kept", (): void => {
+  const input = [Array<number>(4098).fill(1)];
+  const transforms = [
+    [values_to_coeffs_fast, cheb.f64.valuesToCoeffsFast],
+    [values_first_to_coeffs_fast, cheb.f64.valuesFirstToCoeffsFast],
+    [coeffs_to_values_fast, cheb.f64.coeffsToValuesFast],
+    [coeffs_to_values_first_fast, cheb.f64.coeffsToValuesFirstFast],
+  ] as const;
+  for (const [binding, wrapper] of transforms) {
+    assert.deepEqual(binding(input, 4098).flat(), Array.from(wrapper(input.flat())));
+    assert.throws((): unknown => binding([[1]], 2), /#VALUE!.*out/);
+    assert.throws((): unknown => binding([[NaN]], 1), /#NUM!/);
+  }
+  assert.equal(fast_work_len(4098), cheb.f64.fastWorkLen(4098));
+  for (const n of [0, 1.5, Infinity, 16777217]) {
+    assert.throws((): unknown => fast_work_len(n), /#NUM!/);
+  }
+});
+await test("Given a complex reading within its uncertainty, when amplitude and phase run, then an input error replaces a number", (): void => {
+  assert.throws((): unknown => amplitude_phase(0, 0, 0, 0), /#NUM!/);
+  assert.throws((): unknown => amplitude_phase(1, 2, 0, 0), /#NUM!/);
+  assert.throws((): unknown => amplitude_phase(3, -1, 4, 0), /#NUM!/);
 });
 await test("error mapping and custom factory preserve other exceptions", (): void => {
   const other = new Error("other");

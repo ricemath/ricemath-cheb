@@ -44,7 +44,7 @@ function binaryArguments(name: string, a: number[]): Argument[] {
 function newArguments(name: string, a: number[]): Argument[] | undefined {
   const range = (values: number[]): number[][] => [values];
   if (name === "fast_work_len") return [a[0] ?? 0];
-  if (name === "amplitude_phase") return [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0];
+  if (name === "amplitude_phase") return a;
   if (name.endsWith("_u")) {
     const evalSeries = name === "eval_series_u";
     const offset = evalSeries ? 2 : 1;

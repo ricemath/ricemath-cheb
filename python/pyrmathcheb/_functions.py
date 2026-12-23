@@ -26,7 +26,7 @@ def _convert(
     pname: str,
     kind: str,
     given: Mapping[str, Any],
-    scalar: type,
+    scalar: type[ctypes.c_double] | type[ctypes.c_float],
     holders: dict[str, ctypes.Array[Any]],
 ) -> object:
     """Convert one input argument. An array is copied to a C array kept in `holders`."""
@@ -259,7 +259,7 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
             inspect.Parameter("std_dev", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=None),
         ]
     )
-    setattr(call, "__signature__", signature)
+    call.__signature__ = signature  # type: ignore[attr-defined]
     call.__name__ = call.__qualname__ = name + suffix
     return call
 

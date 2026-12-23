@@ -18,3 +18,4 @@ Staticcheck and golangci-lint passed with the writable cache. The gate now runs 
 The Go race-test step is still running without a reported failure. I will wait for the full gate result.
 The Go race tests and cross builds passed. The standalone Go module test is running next.
 Standalone Go, Fortran, COBOL, and R checks passed. The gate reached Ada checks; no source fix is needed so far.
+Ada and Perl checks passed. The Python wheel checks passed, and the gate is in the PyO3 validation step.

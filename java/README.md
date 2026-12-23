@@ -8,7 +8,41 @@ The Java package `com.ricemath.cheb` calls the C library `ricemath_cheb_capi`. I
 
 ## Install
 
-Java has no release on a package server yet. Build the C library and the package from a checkout:
+The jar on Maven Central holds the C library for each platform. You install no C library. Add one dependency (the version is the version of the release):
+
+Maven:
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-cheb</artifactId>
+  <version>0.1.2</version>
+</dependency>
+```
+
+Gradle (Groovy):
+
+```groovy
+implementation 'com.ricemath:ricemath-cheb:0.1.2'
+```
+
+Gradle (Kotlin):
+
+```kotlin
+implementation("com.ricemath:ricemath-cheb:0.1.2")
+```
+
+Platforms in the jar (`native/<os>-<arch>/`):
+
+- `linux-x86_64`
+- `linux-aarch64`
+- `macos-x86_64`
+- `macos-aarch64`
+- `windows-x86_64`
+
+The loader copies the file of your platform to a private temporary folder, loads it, and removes it when the process ends. On any other platform the error names the platform and the property `ricemath.cheb.lib`; set the property to your own build of the C library.
+
+To build the C library and the package from a checkout instead:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-cheb

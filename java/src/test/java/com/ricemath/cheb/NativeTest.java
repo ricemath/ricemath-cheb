@@ -25,6 +25,16 @@ public final class NativeTest {
         String m = Native.missingMessage("plan9-mips", Native.fileName());
         check(m.contains("plan9-mips"), "message names the platform");
         check(m.contains(Native.PROPERTY), "message names the property");
+        if ("Plan9".equals(System.getProperty("os.name"))) {
+            try {
+                Native.lookup();
+                throw new AssertionError("the loader found a library on Plan9");
+            } catch (UnsatisfiedLinkError e) {
+                String text = String.valueOf(e.getMessage());
+                check(text.contains("plan9-mips"), "loader error names the platform: " + text);
+                check(text.contains(Native.PROPERTY), "loader error names the property: " + text);
+            }
+        }
         System.out.println("NativeTest ok");
     }
 }

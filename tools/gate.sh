@@ -244,9 +244,29 @@ JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
 mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
 javac -Xlint:all -Werror --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
 javac -Xlint:all -Werror --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
-for jt in CoverageTest ErrorTest ReplayTest ThreadTest; do
+for jt in CoverageTest ErrorTest ReplayTest ThreadTest NativeTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp "$JAVA_BUILD/classes":"$JAVA_BUILD/test" "com.ricemath.cheb.$jt"
 done
+
+step "Java: jar for this platform, replay from the jar with no library property and no library path, pom.xml"
+JAR_ROOT="$JAVA_BUILD/jarroot"
+JAR_PLATFORM="linux-$(uname -m | sed 's/arm64/aarch64/')"
+mkdir -p "$JAR_ROOT/native/$JAR_PLATFORM"
+cp target/release/libricemath_cheb_capi.so "$JAR_ROOT/native/$JAR_PLATFORM/"
+cp -r "$JAVA_BUILD/classes/." "$JAR_ROOT/"
+jar --create --file "$JAVA_BUILD/ricemath-cheb.jar" -C "$JAR_ROOT" .
+env -u RICEMATH_CHEB_LIB -u LD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp "$JAVA_BUILD/ricemath-cheb.jar":"$JAVA_BUILD/test" com.ricemath.cheb.ReplayTest
+# a platform that the jar does not hold: the error names the platform and the property
+java -Dos.name=Plan9 -Dos.arch=mips --enable-native-access=ALL-UNNAMED -cp "$JAVA_BUILD/ricemath-cheb.jar":"$JAVA_BUILD/test" com.ricemath.cheb.NativeTest
+POM_VERSION=$(sed -n 's|^  <version>\(.*\)</version>|\1|p' java/pom.xml)
+CARGO_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+[ "$POM_VERSION" = "$CARGO_VERSION" ] || fail "java/pom.xml version $POM_VERSION differs from Cargo.toml version $CARGO_VERSION"
+for tag in groupId artifactId name description url licenses developers scm; do
+  grep -q "<$tag>" java/pom.xml || fail "java/pom.xml has no <$tag>"
+done
+grep -q "maven-source-plugin" java/pom.xml && grep -q "maven-javadoc-plugin" java/pom.xml || fail "java/pom.xml lacks the source or javadoc jar"
+if grep -q "<dependencies>" java/pom.xml; then fail "java/pom.xml must have no dependency"; fi
+node -e 'const s=require("fs").readFileSync("java/pom.xml","utf8");const t=[];for(const m of s.replace(/<!--[\s\S]*?-->/g,"").matchAll(/<(\/?)([A-Za-z][\w.-]*)[^>]*?(\/?)>/g)){if(m[3])continue;if(m[1]){if(t.pop()!==m[2]){console.error("pom.xml not well formed at "+m[2]);process.exit(1)}}else t.push(m[2])}if(t.length){process.exit(1)}' || fail "java/pom.xml is not well formed"
 javadoc -Xdoclint:all -Werror -quiet --release 22 -d "$JAVA_BUILD/doc" -sourcepath java/src/main/java com.ricemath.cheb
 
 mkdir -p target/capi

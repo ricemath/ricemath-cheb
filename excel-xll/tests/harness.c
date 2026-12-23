@@ -21,6 +21,11 @@ static const char *const ids[] = {
 #undef UDF
 };
 static const char *const types[] = {
+#define TYPE_fast "QQB$"
+#define TYPE_uncertain "QQQB$"
+#define TYPE_ueval "QQQB$"
+#define TYPE_amplitude "QBBBB$"
+#define TYPE_length "QB$"
 #define TYPE_binary "QQQB$"
 #define TYPE_unary "QQB$"
 #define TYPE_work "QQB$"
@@ -147,6 +152,11 @@ typedef XLOPER12 *(WINAPI *T_total)(double, double, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *T_nth)(double, double, XLOPER12 *, double, double);
 typedef T_nth T_between;
 #define INV_points fn(v[0])
+#define INV_fast fn(&a, (double)na)
+#define INV_uncertain fn(&a, &b, (double)na)
+#define INV_ueval fn(&a, &b, v[0])
+#define INV_amplitude fn(v[0], v[1], v[2], v[3])
+#define INV_length fn(v[0])
 #define INV_unary fn(&a, (double)na + (strcmp(name, "series_multiply_x") == 0 ? 1 : 0))
 #define INV_work fn(&a, (double)na)
 #define INV_eigen fn(&a, v[0])
@@ -175,8 +185,8 @@ static SIZE_T input_start(const char *name)
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
 {
     SIZE_T start = input_start(name); SIZE_T na; SIZE_T nb = 0;
-    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0) {
-        start = strcmp(name, "series_add") == 0 ? 1U : 2U;
+    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 || strcmp(name, "eval_series_u") == 0) {
+        start = strcmp(name, "series_add") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 ? 1U : 2U;
         if (n < start || !(v[start - 1] >= 0 && v[start - 1] <= (double)(n - start))) { return NULL; }
         na = (SIZE_T)v[start - 1]; nb = n - start - na;
     } else { if (n < start) { return NULL; } na = n - start; }
@@ -226,12 +236,12 @@ static int fields_of(char *line, char **fields)
 static int replay(HMODULE module, const char *path)
 {
     FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results file: %s\n", path); return 1; }
-    static char line[1200000]; SIZE_T total = 0; SIZE_T checked = 0; SIZE_T skipped = 0; SIZE_T differences = 0; int ended = 0;
+    static char line[1200000]; SIZE_T total = 0; SIZE_T checked = 0; SIZE_T skipped = 0; SIZE_T differences = 0; SIZE_T segment = 0; int ended = 0;
     while (fgets(line, sizeof line, file) != NULL) {
-        if (strncmp(line, "END ", 4) == 0) { ended = !ended && strtoull(line + 4, NULL, 10) == total; break; }
+        if (strncmp(line, "END ", 4) == 0) { if (strtoull(line + 4, NULL, 10) != segment) { ++differences; } ended = 1; segment = 0; continue; }
         char *fields[9];
         if (!fields_of(line, fields)) { ++differences; continue; }
-        ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
+        ended = 0; ++segment; ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
         SIZE_T before = skipped; int bad = replay_line(module, fields, &skipped); if (before == skipped) { ++checked; }
         if (bad && differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[2], fields[3]); }
     }

@@ -10,8 +10,8 @@
 #include <string.h>
 
 static ExcelCallback excel;
-static _Thread_local XLOPER12 result, cells[4098];
-static _Thread_local double values[4098], scratch[66048];
+static _Thread_local XLOPER12 result, cells[8194];
+static _Thread_local double values[8194], scratch[66048];
 typedef int32_t (*BinaryCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 typedef int32_t (*UnaryCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }
@@ -105,6 +105,61 @@ static XLOPER12 *eigen(XLOPER12 *a, double count)
     SIZE_T n = (SIZE_T)count;
     return finish(rm_cheb_hessenberg_eigenvalues((rm_cheb_slice_mut){matrix, len}, n, (rm_cheb_slice_mut){values, n}, (rm_cheb_slice_mut){values + n, n}, NULL), 2 * n);
 }
+typedef int32_t (*FastCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_slice_mut, rm_cheb_error_detail *);
+typedef int32_t (*UncertainCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_slice_mut, rm_cheb_error_detail *);
+static XLOPER12 *fast(FastCore core, XLOPER12 *a, double count)
+{
+    OUTPUT; INPUT; size_t nw = 0;
+    int32_t status = rm_cheb_fast_work_len(len, &nw, NULL);
+    if (status != 0) { return finish(status, 0); }
+    return finish(core(in, out, (rm_cheb_slice_mut){scratch, nw}, NULL), out.len);
+}
+static XLOPER12 *uncertain(UncertainCore core, XLOPER12 *a, XLOPER12 *b, double count)
+{
+    if (!valid_length(count, 4097)) { return error(xlerrNum); }
+    INPUT; double sigma[4097]; SIZE_T ns = 0;
+    int code_s = read_array(b, sigma, &ns, 4097);
+    if (code_s != 0) { return error(code_s); }
+    SIZE_T n = (SIZE_T)count;
+    return finish(core(in, (rm_cheb_slice){sigma, ns}, (rm_cheb_slice_mut){values, n}, (rm_cheb_slice_mut){values + n, n}, NULL), 2 * n);
+}
+static XLOPER12 *ueval(XLOPER12 *a, XLOPER12 *b, double x)
+{
+    INPUT; double sigma[4097]; SIZE_T ns = 0;
+    int code_s = read_array(b, sigma, &ns, 4097);
+    if (code_s != 0) { return error(code_s); }
+    return finish(rm_cheb_eval_series_u(in, (rm_cheb_slice){sigma, ns}, x, values, values + 1, NULL), 2);
+}
+static XLOPER12 *amplitude(double re, double rs, double im, double is)
+{
+    return finish(rm_cheb_amplitude_phase(re, rs, im, is, (rm_cheb_slice_mut){values, 4}, NULL), 4);
+}
+static XLOPER12 *length(double n)
+{
+    if (!valid_length(n, 16777216)) { return error(xlerrNum); }
+    size_t nw = 0; int32_t status = rm_cheb_fast_work_len((size_t)n, &nw, NULL);
+    values[0] = (double)nw; return scalar(status);
+}
+#define DECL_fast(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
+#define CALL_fast(name) fast(rm_cheb_##name, a, count)
+#define TYPE_fast "QQB$"
+#define ARGS_fast "values,out"
+#define DECL_uncertain(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double count)
+#define CALL_uncertain(name) uncertain(rm_cheb_##name, a, b, count)
+#define TYPE_uncertain "QQQB$"
+#define ARGS_uncertain "values,std_dev,out"
+#define DECL_ueval(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double x)
+#define CALL_ueval(name) ueval(a, b, x)
+#define TYPE_ueval "QQQB$"
+#define ARGS_ueval "coeffs,std_dev,x"
+#define DECL_amplitude(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double re, double rs, double im, double is)
+#define CALL_amplitude(name) amplitude(re, rs, im, is)
+#define TYPE_amplitude "QBBBB$"
+#define ARGS_amplitude "re,re_std,im,im_std"
+#define DECL_length(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double n)
+#define CALL_length(name) length(n)
+#define TYPE_length "QB$"
+#define ARGS_length "n"
 #define DECL_binary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double count)
 #define DECL_unary(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
 #define CALL_binary(name) binary(rm_cheb_##name, a, b, count)

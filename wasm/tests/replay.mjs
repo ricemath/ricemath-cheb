@@ -16,12 +16,11 @@ try {
   let count = 0, end;
   for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
     if (line.startsWith("END ")) {
-      assert.equal(end, undefined, "duplicate END");
+      // Two outputs may follow each other: the default one, then `--uncertainty-cases`.
       assert.match(line, /^END [0-9]+$/);
-      end = Number(line.slice(4));
+      end = (end ?? 0) + Number(line.slice(4));
       continue;
     }
-    assert.equal(end, undefined, "record after END");
     const fields = line.split("\t");
     assert.equal(fields.length, 9, "record field count");
     const [tag, type, name, at, test, encoded, wanted, results, input] = fields;

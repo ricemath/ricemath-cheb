@@ -299,7 +299,8 @@ mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm target/wasm/ricemath_cheb_wasm.wasm
 node wasm/tests/check-types.mjs target/wasm/ricemath_cheb_wasm.wasm
 cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results > target/wasm/fixture_results.tsv
-node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm < target/wasm/fixture_results.tsv
+cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > target/wasm/fixture_results_u.tsv
+cat target/wasm/fixture_results.tsv target/wasm/fixture_results_u.tsv | node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm
 RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"

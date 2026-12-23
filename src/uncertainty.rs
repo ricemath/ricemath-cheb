@@ -191,16 +191,15 @@ pub fn coeffs_to_values_u<T: Float>(
 pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, T), Error> {
     let value = eval_series(coeffs, x)?;
     check_std(std_dev, coeffs.len())?;
-    let (mut t0, mut t1) = (T::ONE, x);
+    // tk is T_k(x), tn is T_(k+1)(x).
+    let (mut tk, mut tn) = (T::ONE, x);
     let mut s2 = T::ZERO;
     for k in 0..coeffs.len() {
-        let t = if k == 0 { t0 } else { t1 } * sd(std_dev, k);
+        let t = tk * sd(std_dev, k);
         s2 = s2 + t * t;
-        if k >= 1 {
-            let t2 = T::TWO * x * t1 - t0;
-            t0 = t1;
-            t1 = t2;
-        }
+        let next = T::TWO * x * tn - tk;
+        tk = tn;
+        tn = next;
     }
     Ok((value, s2.sqrt()))
 }

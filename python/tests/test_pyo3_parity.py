@@ -211,7 +211,7 @@ def test_stubs() -> None:
     for name, node in stubs.items():
         params = inspect.signature(getattr(NATIVE, name)).parameters
         assert [a.arg for a in node.args.args] == list(params), name
-        assert not node.args.defaults, name
+        assert len(node.args.defaults) == sum(p.default is not inspect.Parameter.empty for p in params.values()), name
         assert not node.args.kwonlyargs, name
 
 

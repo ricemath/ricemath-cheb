@@ -37,9 +37,7 @@ if _BACKEND is None:
 else:
     _BACKEND_NAME = _BACKEND.__name__
     globals().update({name: getattr(_BACKEND, name) for name in _CLASS_NAMES})
-    globals().update(
-        {name: getattr(_BACKEND, name, function) for name, function in FUNCTIONS.items()}
-    )
+    globals().update({name: getattr(_BACKEND, name) for name in FUNCTIONS})
 
 __version__ = LIB.rm_cheb_version().decode()
 __all__ = list(_CLASS_NAMES)

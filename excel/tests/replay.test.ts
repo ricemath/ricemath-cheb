@@ -58,9 +58,10 @@ function newArguments(name: string, a: number[]): Argument[] | undefined {
   return undefined;
 }
 function argumentsFor(name: string, a: number[]): Argument[] {
+  return newArguments(name, a) ?? baseArguments(name, a);
+}
+function baseArguments(name: string, a: number[]): Argument[] {
   const range = (values: number[]): number[][] => [values];
-  const extra = newArguments(name, a);
-  if (extra) return extra;
   const iv = range(a.slice(0, 2));
   if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name))
     return binaryArguments(name, a);

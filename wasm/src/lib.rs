@@ -155,7 +155,7 @@ fn count(value: usize) -> u32 {
     u32::from_le_bytes(low)
 }
 /// The function number is the index in this list.
-pub const FUNCTION_NAMES: [&CStr; 34] = [
+pub const FUNCTION_NAMES: [&CStr; 43] = [
     c"chebyshev_points_first",
     c"chebyshev_points_second",
     c"eval_series",
@@ -190,6 +190,15 @@ pub const FUNCTION_NAMES: [&CStr; 34] = [
     c"series_extrema",
     c"series_quotient",
     c"series_compose",
+    c"values_to_coeffs_fast",
+    c"values_first_to_coeffs_fast",
+    c"coeffs_to_values_fast",
+    c"coeffs_to_values_first_fast",
+    c"values_to_coeffs_u",
+    c"coeffs_to_values_u",
+    c"eval_series_u",
+    c"amplitude_phase",
+    c"fast_work_len",
 ];
 /// A malformed call has this status code.
 pub const RM_CHEB_WASM_BAD_CALL: i32 = 100;
@@ -217,7 +226,10 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     let fixed = match function {
         0..=2 | 8..=11 | 15 | 17 | 27..=30 => 1,
         3 | 24 | 25 => 3,
-        4..=7 | 21..=23 => 0,
+        4..=7 | 21..=23 | 34..=37 => 0,
+        38 | 39 | 42 => 1,
+        40 => 2,
+        41 => 4,
         12..=14 | 16 | 18 | 31..=33 => 2,
         19 | 26 => 4,
         20 => 6,
@@ -231,6 +243,8 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
     match function {
         0 | 1 | 8 | 9 => call_points(function, args, &mut result)?,
         4..=7 => call_transform(function, &a, &mut result)?,
+        34..=37 => call_fast(function, &a, &mut result)?,
+        38..=42 => call_uncertain(function, args, &a, &mut result)?,
         12..=14 | 18 => call_calculus_roots(function, &a, &mut result)?,
         15 | 16 => call_binary_algebra(function, args, &a, &mut result)?,
         21 | 22 => call_monomial_from(function, &a, &mut result)?,
@@ -256,6 +270,67 @@ fn call_points<T: Float>(function: u32, args: &[f64], result: &mut Vec<T>) -> Re
         8 => b::barycentric_weights_first(result),
         _ => b::barycentric_weights_second(result),
     }?;
+    Ok(())
+}
+
+fn call_fast<T: Float>(function: u32, a: &[T], result: &mut Vec<T>) -> Result<(), Fault> {
+    result.resize(a.len(), T::ZERO);
+    let mut work = vec![T::ZERO; t::fast_work_len::<T>(a.len()).unwrap_or(0)];
+    match function {
+        34 => t::values_to_coeffs_fast(a, result, &mut work),
+        35 => t::values_first_to_coeffs_fast(a, result, &mut work),
+        36 => t::coeffs_to_values_fast(a, result, &mut work),
+        _ => t::coeffs_to_values_first_fast(a, result, &mut work),
+    }?;
+    Ok(())
+}
+
+/// Functions 38 to 42. The `std_dev` list follows the samples; the result holds the output and then its uncertainty.
+fn call_uncertain<T: Float>(
+    function: u32,
+    args: &[f64],
+    a: &[T],
+    result: &mut Vec<T>,
+) -> Result<(), Fault> {
+    use ricemath_cheb::uncertainty as u;
+    match function {
+        38 | 39 => {
+            let n = whole(at(args, 0)?, 16_777_216)?;
+            let rest = tail(a, 1)?;
+            if n > rest.len() {
+                return Err(Fault::BadCall("n exceeds the list length"));
+            }
+            let (x, sd) = rest.split_at(n);
+            let mut out = vec![T::ZERO; n];
+            let mut out_std = vec![T::ZERO; n];
+            if function == 38 {
+                u::values_to_coeffs_u(x, sd, &mut out, &mut out_std)?;
+            } else {
+                u::coeffs_to_values_u(x, sd, &mut out, &mut out_std)?;
+            }
+            result.extend(out);
+            result.extend(out_std);
+        }
+        40 => {
+            let n = whole(at(args, 1)?, 16_777_216)?;
+            let rest = tail(a, 2)?;
+            if n > rest.len() {
+                return Err(Fault::BadCall("n exceeds the list length"));
+            }
+            let (c, sd) = rest.split_at(n);
+            let (v, s) = u::eval_series_u(c, sd, at(a, 0)?)?;
+            result.push(v);
+            result.push(s);
+        }
+        41 => {
+            let r = u::amplitude_phase(at(a, 0)?, at(a, 1)?, at(a, 2)?, at(a, 3)?)?;
+            result.extend([r.0, r.1, r.2, r.3]);
+        }
+        _ => {
+            let n = whole(at(args, 0)?, 16_777_216)?;
+            result.push(T::from_f64(t::fast_work_len::<T>(n)? as f64));
+        }
+    }
     Ok(())
 }
 
@@ -954,11 +1029,11 @@ mod tests {
     }
     #[test]
     fn names_and_version() {
-        assert_eq!(FUNCTION_NAMES.len(), 34);
+        assert_eq!(FUNCTION_NAMES.len(), 43);
         assert_eq!(FUNCTION_NAMES[0], c"chebyshev_points_first");
         assert_eq!(FUNCTION_NAMES[20], c"from_fn_adaptive");
-        assert_eq!(rm_cheb_wasm_function_count(), 34);
-        assert_eq!(rm_cheb_wasm_function_name(34), 0);
+        assert_eq!(rm_cheb_wasm_function_count(), 43);
+        assert_eq!(rm_cheb_wasm_function_name(43), 0);
         assert_eq!(status_name(100), c"bad_call".as_ptr());
         assert_eq!(
             // SAFETY: the C library returns a static zero-terminated version string.

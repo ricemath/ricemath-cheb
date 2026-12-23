@@ -1,3 +1,5 @@
+/** A result with the standard uncertainty of each output (the errors of the samples are independent). */
+export interface Uncertain { value: Float64Array; std: Float64Array }
 export const STATUS: {
   readonly OK: 0;
   readonly INVALID_INPUT: 1;
@@ -40,7 +42,15 @@ export interface Functions {
   chebyshevPointsFirst(n: number): Float64Array;
   chebyshevPointsSecond(n: number): Float64Array;
   valuesToCoeffs(values: ArrayLike<number>): Float64Array;
+  valuesToCoeffs(values: ArrayLike<number>, stdDev: number | ArrayLike<number>): Uncertain;
   coeffsToValues(coeffs: ArrayLike<number>): Float64Array;
+  coeffsToValues(coeffs: ArrayLike<number>, stdDev: number | ArrayLike<number>): Uncertain;
+  valuesToCoeffsFast(values: ArrayLike<number>): Float64Array;
+  valuesFirstToCoeffsFast(values: ArrayLike<number>): Float64Array;
+  coeffsToValuesFast(coeffs: ArrayLike<number>): Float64Array;
+  coeffsToValuesFirstFast(coeffs: ArrayLike<number>): Float64Array;
+  fastWorkLen(n: number): number;
+  amplitudePhase(re: number, reStd: number, im: number, imStd: number): { amp: number; ampStd: number; phase: number; phaseStd: number };
   valuesFirstToCoeffs(values: ArrayLike<number>): Float64Array;
   coeffsToValuesFirst(coeffs: ArrayLike<number>): Float64Array;
   barycentricWeightsFirst(n: number): Float64Array;
@@ -66,6 +76,7 @@ export interface Functions {
   fromFn(fn: (value: number) => number, a: number, b: number, n: number): Float64Array;
   fromFnAdaptive(fn: (value: number) => number, a: number, b: number, tol: number, cap?: number): Float64Array;
   evalSeries(coeffs: ArrayLike<number>, x: number): number;
+  evalSeries(coeffs: ArrayLike<number>, x: number, stdDev: number | ArrayLike<number>): { value: number; std: number };
   evalSeriesOn(a: number, b: number, coeffs: ArrayLike<number>, t: number): number;
   barycentricEval(values: ArrayLike<number>, x: number): number;
   barycentricEvalFirst(values: ArrayLike<number>, x: number): number;

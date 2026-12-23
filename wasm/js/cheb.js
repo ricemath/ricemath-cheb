@@ -101,8 +101,14 @@ export class ChebError extends Error {
  *   call: (name: string, args: Nums, fn?: Host) => Float64Array,
  *   chebyshevPointsFirst: (n: number) => Float64Array,
  *   chebyshevPointsSecond: (n: number) => Float64Array,
- *   valuesToCoeffs: (values: Nums) => Float64Array,
- *   coeffsToValues: (coeffs: Nums) => Float64Array,
+ *   valuesToCoeffs: (values: Nums, stdDev?: Nums | number) => Float64Array | Uncertain,
+ *   coeffsToValues: (coeffs: Nums, stdDev?: Nums | number) => Float64Array | Uncertain,
+ *   valuesToCoeffsFast: (values: Nums) => Float64Array,
+ *   valuesFirstToCoeffsFast: (values: Nums) => Float64Array,
+ *   coeffsToValuesFast: (coeffs: Nums) => Float64Array,
+ *   coeffsToValuesFirstFast: (coeffs: Nums) => Float64Array,
+ *   fastWorkLen: (n: number) => number,
+ *   amplitudePhase: (re: number, reStd: number, im: number, imStd: number) => {amp: number, ampStd: number, phase: number, phaseStd: number},
  *   valuesFirstToCoeffs: (values: Nums) => Float64Array,
  *   coeffsToValuesFirst: (coeffs: Nums) => Float64Array,
  *   barycentricWeightsFirst: (n: number) => Float64Array,
@@ -127,7 +133,7 @@ export class ChebError extends Error {
  *   roots: (a: number, b: number, coeffs: Nums) => Float64Array,
  *   fromFn: (fn: Host, a: number, b: number, n: number) => Float64Array,
  *   fromFnAdaptive: (fn: Host, a: number, b: number, tol: number, cap?: number) => Float64Array,
- *   evalSeries: (coeffs: Nums, x: number) => number,
+ *   evalSeries: (coeffs: Nums, x: number, stdDev?: Nums | number) => number | {value: number, std: number},
  *   evalSeriesOn: (a: number, b: number, coeffs: Nums, t: number) => number,
  *   barycentricEval: (values: Nums, x: number) => number,
  *   barycentricEvalFirst: (values: Nums, x: number) => number,
@@ -255,6 +261,29 @@ function callWasm(wasm, slot, names, kind, name, args, fn) {
   }
 }
 
+/** @typedef {{value: Float64Array, std: Float64Array}} Uncertain */
+
+/**
+ * @param {number | ArrayLike<number>} stdDev one value for all samples, or one for each sample
+ * @returns {number[]}
+ */
+function stdList(stdDev) {
+  return typeof stdDev === "number" ? [stdDev] : Array.from(stdDev);
+}
+
+/**
+ * Run a `_u` function: the argument list is the sample count, the samples and the std_dev list.
+ * @param {Api["call"]} call
+ * @param {string} name
+ * @param {number[]} x
+ * @param {number | ArrayLike<number>} stdDev
+ * @returns {Uncertain}
+ */
+function withStd(call, name, x, stdDev) {
+  const out = call(name, [x.length, ...x, ...stdList(stdDev)]);
+  return { value: out.slice(0, x.length), std: out.slice(x.length) };
+}
+
 /**
  * @param {Raw} wasm
  * @param {Slot} slot
@@ -274,8 +303,21 @@ function functions(wasm, slot, names, kind) {
     call,
     chebyshevPointsFirst: (n) => call("chebyshev_points_first", [n]),
     chebyshevPointsSecond: (n) => call("chebyshev_points_second", [n]),
-    valuesToCoeffs: (values) => call("values_to_coeffs", Array.from(values)),
-    coeffsToValues: (coeffs) => call("coeffs_to_values", Array.from(coeffs)),
+    valuesToCoeffs: (values, stdDev) => stdDev === undefined
+      ? call("values_to_coeffs", Array.from(values))
+      : withStd(call, "values_to_coeffs_u", Array.from(values), stdDev),
+    coeffsToValues: (coeffs, stdDev) => stdDev === undefined
+      ? call("coeffs_to_values", Array.from(coeffs))
+      : withStd(call, "coeffs_to_values_u", Array.from(coeffs), stdDev),
+    valuesToCoeffsFast: (values) => call("values_to_coeffs_fast", Array.from(values)),
+    valuesFirstToCoeffsFast: (values) => call("values_first_to_coeffs_fast", Array.from(values)),
+    coeffsToValuesFast: (coeffs) => call("coeffs_to_values_fast", Array.from(coeffs)),
+    coeffsToValuesFirstFast: (coeffs) => call("coeffs_to_values_first_fast", Array.from(coeffs)),
+    fastWorkLen: (n) => one("fast_work_len", [n]),
+    amplitudePhase: (re, reStd, im, imStd) => {
+      const r = call("amplitude_phase", [re, reStd, im, imStd]);
+      return { amp: r[0], ampStd: r[1], phase: r[2], phaseStd: r[3] };
+    },
     valuesFirstToCoeffs: (values) => call("values_first_to_coeffs", Array.from(values)),
     coeffsToValuesFirst: (coeffs) => call("coeffs_to_values_first", Array.from(coeffs)),
     barycentricWeightsFirst: (n) => call("barycentric_weights_first", [n]),
@@ -308,7 +350,12 @@ function functions(wasm, slot, names, kind) {
     roots: (a, b, coeffs) => call("roots", [a, b, ...Array.from(coeffs)]),
     fromFn: (fn, a, b, n) => call("from_fn", [a, b, n], fn),
     fromFnAdaptive: (fn, a, b, tol, cap = 4097) => call("from_fn_adaptive", [a, b, tol, cap, cap], fn),
-    evalSeries: (coeffs, x) => one("eval_series", [x, ...Array.from(coeffs)]),
+    evalSeries: (coeffs, x, stdDev) => {
+      if (stdDev === undefined) return one("eval_series", [x, ...Array.from(coeffs)]);
+      const c = Array.from(coeffs);
+      const r = call("eval_series_u", [x, c.length, ...c, ...stdList(stdDev)]);
+      return { value: r[0], std: r[1] };
+    },
     evalSeriesOn: (a, b, coeffs, t) => one("eval_series_on", [a, b, t, ...Array.from(coeffs)]),
     barycentricEval: (values, x) => one("barycentric_eval", [x, ...Array.from(values)]),
     barycentricEvalFirst: (values, x) => one("barycentric_eval_first", [x, ...Array.from(values)]),

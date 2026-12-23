@@ -141,6 +141,8 @@ procedure Test_Main is
 
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
 
+   use type AUnit.Status;
+
    Reporter : AUnit.Reporter.Text.Text_Reporter;
    Result   : AUnit.Status;
 begin

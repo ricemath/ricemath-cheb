@@ -363,6 +363,11 @@ static XLOPER12 case_a;
 #define TEST_between(name) VERIFY(name, case_bt, 8, rm_cheb_##name(case_interval, case_input, 0, 2, case_output, NULL), 1)
 #define TEST_eigen(name) do { double h[] = {1, 0, 0, 2}; VERIFY(name, case_eig, 5, rm_cheb_##name((rm_cheb_slice_mut){h, 4}, 2, (rm_cheb_slice_mut){case_output, 2}, (rm_cheb_slice_mut){case_output + 2, 2}, NULL), 4); } while (0)
 #define TEST_root(name) do { SIZE_T n = 0; VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, 256}, (rm_cheb_slice_mut){case_work, 66048}, &n, NULL), n); } while (0)
+#define TEST_fast(name) do { size_t nw = 0; check(rm_cheb_fast_work_len(4, &nw, NULL) == 0); VERIFY(name, case_expected, 4, rm_cheb_##name(case_input, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_work, nw}, NULL), 4); } while (0)
+#define TEST_uncertain(name) do { const double args[] = {4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 6, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_output + 4, 4}, NULL), 8); } while (0)
+#define TEST_ueval(name) do { const double args[] = {0.25, 4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 7, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, 0.25, case_output, case_output + 1, NULL), 2); } while (0)
+#define TEST_amplitude(name) do { const double args[] = {3, 0.1, 4, 0.1}; VERIFY(name, args, 4, rm_cheb_##name(3, 0.1, 4, 0.1, (rm_cheb_slice_mut){case_output, 4}, NULL), 4); } while (0)
+#define TEST_length(name) do { size_t nw = 0; check(rm_cheb_fast_work_len(4, &nw, NULL) == 0); case_output[0] = (double)nw; check(same(invoke(module, #name, case_point, 1), case_output, 1, 0)); } while (0)
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF

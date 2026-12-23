@@ -47,7 +47,13 @@ function argumentsFor(name: string, a: number[]): Argument[] {
   if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name))
     return binaryArguments(name, a);
   if (name === "fast_work_len") return [a[0] ?? 0];
-  if (name === "amplitude_phase") return [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0];
+  if (name === "amplitude_phase") return [a[0] ?? 0, a[2] ?? 0, a[1] ?? 0, a[3] ?? 0];
+  if (name.endsWith("_u")) {
+    const evalSeries = name === "eval_series_u";
+    const offset = evalSeries ? 2 : 1;
+    const n = a[offset - 1] ?? 0;
+    return [range(a.slice(offset, offset + n)), evalSeries ? (a[0] ?? 0) : n, range(a.slice(offset + n))];
+  }
   if (name === "hessenberg_eigenvalues") return [range(a.slice(1)), a[0] ?? 0];
   if (name === "derivative_n") return [iv, range(a.slice(3)), a[2] ?? 0, a.length - 3];
   if (["eval_series_on", "derivative_at"].includes(name)) return [iv, range(a.slice(3)), a[2] ?? 0];
@@ -80,7 +86,7 @@ await test("Given native results, every f64 member has a binding and every bound
     assert.equal(tag, "R");
     if (type !== "f64") continue;
     assert.ok(name && at && encoded !== undefined && expected !== undefined);
-    const binding = bindings[name];
+    const binding = bindings[name.endsWith("_u") ? name.slice(0, -2) : name];
     if (!binding) {
       unbound++;
       continue;
@@ -103,7 +109,7 @@ await test("Given native results, every f64 member has a binding and every bound
       const flat =
         typeof value === "number"
           ? [value]
-          : name === "hessenberg_eigenvalues"
+          : name === "hessenberg_eigenvalues" || name.endsWith("_u")
             ? [
                 ...value.map((r: number[]): number => r[0] ?? NaN),
                 ...value.map((r: number[]): number => r[1] ?? NaN),
@@ -112,6 +118,9 @@ await test("Given native results, every f64 member has a binding and every bound
       assert.deepEqual(flat.map(bits), numbers(expected).map(bits), `${name} ${at}`);
     }
     count++;
+  }
+  for (const name of ["values_to_coeffs_u", "coeffs_to_values_u", "eval_series_u"]) {
+    assert.ok(covered.has(name), `no uncertainty R line for ${name}`);
   }
   for (const name of Object.keys(bindings)) assert.ok(covered.has(name), `no R line for ${name}`);
   console.log(

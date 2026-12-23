@@ -4,6 +4,7 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- C# package `RiceMath.Cheb` in `csharp/`, with the C library for five platforms. The workflow `.github/workflows/nuget.yml` builds it. Nothing is published yet; see [csharp/README.md](csharp/README.md).
 - C library in `capi/`: a static and a shared library with the header `capi/include/ricemath_cheb.h`. Every routine works in `f64` and `f32`. Build it from a checkout; see [docs/c-api.md](docs/c-api.md).
 - Go package in `go/`. `go get` does not work yet. Build it from a checkout; see [docs/go.md](docs/go.md).
 - Perl, MATLAB and Octave, and Excel wrappers. Build them from a checkout; see [docs/perl.md](docs/perl.md), [docs/matlab.md](docs/matlab.md) and [docs/excel-xll.md](docs/excel-xll.md).

@@ -238,7 +238,7 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
     plain = FUNCTIONS[name + suffix]
     uncertain = FUNCTIONS[name + "_u" + suffix]
 
-    def call(*args: Any, std_dev: Any = None, **kwargs: Any) -> Any:
+    def call(*args: object, std_dev: object = None, **kwargs: object) -> object:
         if std_dev is None:
             return plain(*args, **kwargs)
         given = inspect.signature(plain).bind(*args, **kwargs).arguments
@@ -251,6 +251,10 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
         uncertain(values, sigma, output, std)
         return std
 
+    call.__signature__ = inspect.signature(plain).replace(  # type: ignore[attr-defined]
+        parameters=[*inspect.signature(plain).parameters.values(),
+                    inspect.Parameter("std_dev", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=None)]
+    )
     call.__name__ = name + suffix
     call.__doc__ = "Independent sample errors. With std_dev, return output standard uncertainties."
     return call

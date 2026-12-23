@@ -142,6 +142,11 @@ static int replay(HMODULE module, const char *path);
 typedef XLOPER12 *(WINAPI *T_points)(double);
 typedef Unary T_unary;
 typedef Unary T_work;
+typedef Unary T_fast;
+typedef Binary T_uncertain;
+typedef Binary T_ueval;
+typedef T_points T_length;
+typedef XLOPER12 *(WINAPI *T_amplitude)(double, double, double, double);
 typedef Unary T_eigen;
 typedef Binary T_binary;
 typedef XLOPER12 *(WINAPI *T_eval)(XLOPER12 *, double);
@@ -386,7 +391,7 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-    check(sizeof ids / sizeof ids[0] == 27);
+    check(sizeof ids / sizeof ids[0] == 36);
     check_registration();
     failures += docs_check(module);
     failures += coverage(module);
@@ -417,6 +422,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 36 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

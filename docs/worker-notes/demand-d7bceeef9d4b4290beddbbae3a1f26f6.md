@@ -11,3 +11,4 @@ The gate passed Rust, Java, C, and WebAssembly. Staticcheck failed because its d
 The second gate run uses a writable cache. I will retain the same tests and wait for the full result.
 The second run still passes. It is repeating the large Rust tests before it reaches the Go cache check.
 The workspace tests passed again. The gate continues through validation and no_std checks with no source edits.
+The validation report matches. The second no_std run is in the large transform tests; no failure is reported.

@@ -33,6 +33,22 @@ macro_rules! twin {
     };
 }
 
+/// Make two functions with optional independent sample uncertainties.
+macro_rules! twin_optional {
+    ($inner:ident => $f64:ident, $f32:ident ($($arg:ident),*)) => {
+        #[pyfunction]
+        #[pyo3(signature = ($($arg),*, std_dev=None))]
+        fn $f64(py: Python<'_>, $($arg: &Bound<'_, PyAny>),*, std_dev: Option<&Bound<'_, PyAny>>) -> PyResult<Py<PyAny>> {
+            $inner::<f64>(py, $($arg),*, std_dev)
+        }
+        #[pyfunction]
+        #[pyo3(signature = ($($arg),*, std_dev=None))]
+        fn $f32(py: Python<'_>, $($arg: &Bound<'_, PyAny>),*, std_dev: Option<&Bound<'_, PyAny>>) -> PyResult<Py<PyAny>> {
+            $inner::<f32>(py, $($arg),*, std_dev)
+        }
+    };
+}
+
 /// Add the named functions to the module.
 macro_rules! add_all {
     ($m:ident, $($name:ident),* $(,)?) => {
@@ -42,6 +58,7 @@ macro_rules! add_all {
 
 mod functions;
 mod native;
+mod uncertainty;
 
 /// A scalar type of the module: `f64` for the plain names, `f32` for the names with `_f32`.
 pub trait Scalar: Element + ricemath_cheb::Float + Copy + Send + Sync + 'static {
@@ -426,5 +443,6 @@ fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(raise_core, m)?)?;
     native::register(m)?;
     functions::register(m)?;
+    uncertainty::register(m)?;
     Ok(())
 }

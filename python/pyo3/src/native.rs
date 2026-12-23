@@ -65,7 +65,11 @@ fn eval_series_t<T: Scalar>(
     py: Python<'_>,
     coeffs: &Bound<'_, PyAny>,
     x: &Bound<'_, PyAny>,
+    std_dev: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Py<PyAny>> {
+    if let Some(sd) = std_dev {
+        return crate::uncertainty::eval_optional::<T>(py, coeffs, x, sd);
+    }
     let c = read::<T>(coeffs)?;
     let x = value::<T>(x)?;
     run_value(py, &["coeffs", "x", "out"], || {
@@ -168,7 +172,7 @@ fn hessenberg_t<T: Scalar>(
 
 twin!(points_first => chebyshev_points_first, chebyshev_points_first_f32 (out));
 twin!(points_second => chebyshev_points_second, chebyshev_points_second_f32 (out));
-twin!(eval_series_t => eval_series, eval_series_f32 (coeffs, x));
+twin_optional!(eval_series_t => eval_series, eval_series_f32 (coeffs, x));
 twin!(eval_series_on_t => eval_series_on, eval_series_on_f32 (interval, coeffs, t));
 twin!(derivative_t => derivative, derivative_f32 (interval, coeffs, out));
 twin!(integral_t => integral, integral_f32 (interval, coeffs, out));

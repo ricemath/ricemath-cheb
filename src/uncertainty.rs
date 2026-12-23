@@ -82,7 +82,9 @@ pub fn values_to_coeffs_u<T: Float>(
     check_std(std_dev, n)?;
     check_len("coeffs_std", coeffs_std.len(), n)?;
     if n == 1 {
-        coeffs_std[0] = sd(std_dev, 0);
+        if let Some(o) = coeffs_std.first_mut() {
+            *o = sd(std_dev, 0);
+        }
         return Ok(());
     }
     let m = n - 1;
@@ -144,7 +146,9 @@ pub fn coeffs_to_values_u<T: Float>(
     check_std(std_dev, n)?;
     check_len("values_std", values_std.len(), n)?;
     if n == 1 {
-        values_std[0] = sd(std_dev, 0);
+        if let Some(o) = values_std.first_mut() {
+            *o = sd(std_dev, 0);
+        }
         return Ok(());
     }
     let m = n - 1;

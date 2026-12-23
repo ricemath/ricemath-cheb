@@ -1,4 +1,4 @@
-//! Given std_dev values, when each `_u` function runs, then the variances match the direct sum of
+//! Given `std_dev` values, when each `_u` function runs, then the variances match the direct sum of
 //! squares of the kernel, the values keep their bits, and invalid input is an error.
 
 use ricemath_cheb::uncertainty::{
@@ -12,13 +12,13 @@ fn data() -> ([f64; N], [f64; N]) {
     let mut v = [0.0; N];
     let mut s = [0.0; N];
     for i in 0..N {
-        v[i] = ((i * 7 + 3) % 11) as f64 / 5.0 - 1.0;
-        s[i] = 0.01 * (i as f64 + 1.0);
+        v[i] = f64::from(u8::try_from((i * 7 + 3) % 11).unwrap_or(0)) / 5.0 - 1.0;
+        s[i] = 0.01 * f64::from(u8::try_from(i).unwrap_or(0) + 1);
     }
     (v, s)
 }
 
-/// Direct sum of squares: the kernel column j is the response to the unit vector e_j.
+/// Direct sum of squares: the kernel column j is the response to the unit vector `e_j`.
 fn direct(f: fn(&[f64], &mut [f64]) -> Result<(), Error>, s: &[f64]) -> [f64; N] {
     let mut var = [0.0; N];
     for j in 0..N {

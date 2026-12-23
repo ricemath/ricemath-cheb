@@ -15,3 +15,4 @@ The validation report matches. The second no_std run is in the large transform t
 - 2026-12-23T05:35:17Z launcher: no commit for 60 s; 744 s elapsed. Files changed so far: docs/worker-notes/demand-d7bceeef9d4b4290beddbbae3a1f26f6.md.
 Both Rust modes passed again, as did Java and C. The gate continues through the language bindings and will retry Staticcheck with the writable cache.
 Staticcheck and golangci-lint passed with the writable cache. The gate now runs the Go race tests and benchmarks.
+The Go race-test step is still running without a reported failure. I will wait for the full gate result.

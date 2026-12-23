@@ -8,7 +8,23 @@ The assembly `RiceMath.Cheb` (target `net10.0`) calls the C library `ricemath_ch
 
 ## Install
 
-Build the C library once (`cargo build --release -p ricemath-cheb-capi`), then reference `RiceMath.Cheb.csproj` from your project. Tell the assembly where the C library is with the environment variable `RICEMATH_CHEB_LIB`. Set it to the full path of the file (`libricemath_cheb_capi.so` on Linux, `libricemath_cheb_capi.dylib` on macOS, `ricemath_cheb_capi.dll` on Windows). If the variable is not set, the assembly looks for the library of the package, then in the system search path. If none works, the error message names the variable and the file name.
+```text
+dotnet add package RiceMath.Cheb
+```
+
+The package holds the C library. You install no other file. The package has no dependency.
+
+The package holds the C library for these platforms:
+
+- `linux-x64`
+- `linux-arm64`
+- `osx-x64`
+- `osx-arm64`
+- `win-x64`
+
+The package has no library for `win-arm64`, because the release workflows do not build that platform. On that platform, build the C library yourself and set the environment variable `RICEMATH_CHEB_LIB`.
+
+To use your own build, build the C library (`cargo build --release -p ricemath-cheb-capi`) and set `RICEMATH_CHEB_LIB` to the full path of the file (`libricemath_cheb_capi.so` on Linux, `libricemath_cheb_capi.dylib` on macOS, `ricemath_cheb_capi.dll` on Windows). The variable has priority. If the variable is not set, the assembly looks for the library of the package, then in the system search path. If none works, the error message names the variable and the file name.
 
 ## Quick start
 

@@ -279,6 +279,91 @@ dotnet format csharp/src/RiceMath.Cheb.csproj --verify-no-changes --no-restore
 dotnet format csharp/tests/RiceMath.Cheb.Tests.csproj --verify-no-changes --no-restore
 RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" dotnet target/csharp/RiceMath.Cheb.Tests/bin/Debug/net10.0/RiceMath.Cheb.Tests.dll
 
+step "C#: NuGet package with the C library of this platform, replay against the package (no library variable)"
+case "$(uname -m)" in
+  x86_64) cs_rid=linux-x64 ;;
+  aarch64) cs_rid=linux-arm64 ;;
+  *) fail "no NuGet runtime id for $(uname -m)" ;;
+esac
+cs_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+[ -n "$cs_version" ] || fail "no version in Cargo.toml"
+cs_native="$PWD/target/csharp/native"
+rm -rf "$cs_native" target/nuget target/csharp/nuget-packages
+mkdir -p "$cs_native/runtimes/$cs_rid/native" target/nuget
+cp target/release/libricemath_cheb_capi.so "$cs_native/runtimes/$cs_rid/native/"
+dotnet pack csharp/src/RiceMath.Cheb.csproj -c Release -warnaserror -p:NativeDir="$cs_native" -o target/nuget
+cs_package="target/nuget/RiceMath.Cheb.$cs_version.nupkg"
+[ -f "$cs_package" ] || fail "the package $cs_package is not built: the csproj version is not $cs_version"
+python3 -I - "$cs_package" "$cs_version" "$cs_rid" <<'PY'
+import re
+import sys
+import zipfile
+
+path, version, rid = sys.argv[1:]
+with zipfile.ZipFile(path) as z:
+    names = z.namelist()
+    nuspec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode("utf-8")
+for tag, want in (
+    ("id", "RiceMath.Cheb"),
+    ("version", version),
+    ("license", "MIT OR Apache-2.0"),
+    ("readme", "README.md"),
+    ("projectUrl", "https://ricemath.com/"),
+):
+    if not re.search(r"<%s[^>]*>%s</%s>" % (tag, re.escape(want), tag), nuspec):
+        raise SystemExit("gate: ERROR: package metadata <%s> is not %s" % (tag, want))
+if not re.search(r"<repository [^>]*url=\"https://github.com/ricemath/ricemath-cheb\"", nuspec):
+    raise SystemExit("gate: ERROR: package metadata has no repository url")
+if "<dependency " in nuspec:
+    raise SystemExit("gate: ERROR: the package has a dependency")
+for need in ("README.md", "lib/net10.0/RiceMath.Cheb.dll", "lib/net10.0/RiceMath.Cheb.xml",
+             "runtimes/%s/native/libricemath_cheb_capi.so" % rid):
+    if need not in names:
+        raise SystemExit("gate: ERROR: the package has no file " + need)
+PY
+export NUGET_PACKAGES="$PWD/target/csharp/nuget-packages"
+export CHEB_PACKAGE_VERSION="$cs_version"
+dotnet restore csharp/package-tests/RiceMath.Cheb.PackageTests.csproj --source "$PWD/target/nuget"
+dotnet build csharp/package-tests/RiceMath.Cheb.PackageTests.csproj --no-restore -warnaserror
+dotnet format csharp/package-tests/RiceMath.Cheb.PackageTests.csproj --verify-no-changes --no-restore
+(unset RICEMATH_CHEB_LIB LD_LIBRARY_PATH; dotnet target/csharp/RiceMath.Cheb.PackageTests/bin/Debug/net10.0/RiceMath.Cheb.PackageTests.dll)
+unset NUGET_PACKAGES CHEB_PACKAGE_VERSION
+
+step "NuGet workflow: only a v tag publishes, from environment nuget"
+python3 -I - .github/workflows/nuget.yml <<'PY'
+import re
+import sys
+from pathlib import Path
+
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+problems = []
+if not re.search(r"^    tags: \['v\*'\]$", text, re.M):
+    problems.append("the push trigger must be tags: ['v*']")
+if re.search(r"^  (pull_request|schedule)", text, re.M):
+    problems.append("only a tag push and a manual start may run the workflow")
+for number, line in enumerate(text.splitlines(), start=1):
+    match = re.match(r"^\s*(?:-\s*)?uses:\s*(\S+)", line)
+    if match:
+        target = match.group(1)
+        if not re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", target):
+            problems.append("line %d: action is not pinned to a full commit id: %s" % (number, target))
+        if target.startswith("ricemath/") or ".github/workflows/" in target:
+            problems.append("line %d: uses names a workflow of another repository: %s" % (number, target))
+publish = text.split("\n  publish:\n")[-1] if "\n  publish:\n" in text else ""
+if not publish:
+    problems.append("no job publish")
+else:
+    if "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')" not in publish:
+        problems.append("publish must run only on a v tag push")
+    if not re.search(r"^    environment: nuget$", publish, re.M):
+        problems.append("publish must use the environment nuget")
+before = text.split("\n  publish:\n")[0]
+if re.search(r"dotnet nuget push", before):
+    problems.append("only the publish job may push")
+if problems:
+    raise SystemExit("gate: ERROR: nuget.yml: " + "; ".join(problems))
+PY
+
 mkdir -p target/capi
 
 step "C library: C99 smoke test"

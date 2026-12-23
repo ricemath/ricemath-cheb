@@ -91,16 +91,8 @@ function replay_record(f, samples, detail)
             args = {sample_function(f{5}, f{2}, samples), a(1:2), double(a(3))};
         case 'from_fn_adaptive'
             args = {sample_function(f{5}, f{2}, samples), a(1:2), a(3), double(a(4)), double(a(5))};
-        case {'values_to_coeffs_u', 'coeffs_to_values_u'}
-            n = double(a(1));
-            args = {a(2:1 + n), a(2 + n:end)};
-        case 'eval_series_u'
-            n = double(a(2));
-            args = {a(3:2 + n), a(3 + n:end), a(1)};
-        case 'amplitude_phase'
-            args = {a(1), a(2), a(3), a(4)};
         otherwise
-            args = {a};
+            args = uncertainty_arguments(name, a);
     end
     fun = str2func(['ricemath.cheb.' name]);
     [out, err] = fun(args{:});
@@ -124,6 +116,22 @@ function replay_record(f, samples, detail)
         assert(err.field, field);
         assert(isempty(out));
         check_detail(err, detail);
+    end
+end
+
+function args = uncertainty_arguments(name, a)
+    % Decode uncertainty columns separately from the older argument layouts.
+    switch name
+        case {'values_to_coeffs_u', 'coeffs_to_values_u'}
+            n = double(a(1));
+            args = {a(2:1 + n), a(2 + n:end)};
+        case 'eval_series_u'
+            n = double(a(2));
+            args = {a(3:2 + n), a(3 + n:end), a(1)};
+        case 'amplitude_phase'
+            args = {a(1), a(2), a(3), a(4)};
+        otherwise
+            args = {a};
     end
 end
 

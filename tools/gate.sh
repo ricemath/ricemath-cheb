@@ -22,7 +22,7 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy java javac javadoc cobc cppcheck g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
+for tool in c++ cargo cc clang-tidy java javac javadoc cobc cppcheck dotnet g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
   require_tool "$tool"
 done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
@@ -269,6 +269,15 @@ grep -q "maven-source-plugin" java/pom.xml && grep -q "maven-javadoc-plugin" jav
 if grep -q "<dependencies>" java/pom.xml; then fail "java/pom.xml must have no dependency"; fi
 node -e 'const s=require("fs").readFileSync("java/pom.xml","utf8");const t=[];for(const m of s.replace(/<!--[\s\S]*?-->/g,"").matchAll(/<(\/?)([A-Za-z][\w.-]*)[^>]*?(\/?)>/g)){if(m[3])continue;if(m[1]){if(t.pop()!==m[2]){console.error("pom.xml not well formed at "+m[2]);process.exit(1)}}else t.push(m[2])}if(t.length){process.exit(1)}' || fail "java/pom.xml is not well formed"
 javadoc -Xdoclint:all -Werror -quiet --release 22 -d "$JAVA_BUILD/doc" -sourcepath java/src/main/java com.ricemath.cheb
+
+step "C#: restore with no package source, build with warnings as errors, format check, console tests (csharp/)"
+if git ls-files csharp | grep -E '(^|/)(obj|bin)/' >/dev/null; then fail "csharp/ has a tracked file of an obj/ or bin/ folder"; fi
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+dotnet restore csharp/tests/RiceMath.Cheb.Tests.csproj
+dotnet build csharp/tests/RiceMath.Cheb.Tests.csproj --no-restore -warnaserror
+dotnet format csharp/src/RiceMath.Cheb.csproj --verify-no-changes --no-restore
+dotnet format csharp/tests/RiceMath.Cheb.Tests.csproj --verify-no-changes --no-restore
+RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" dotnet target/csharp/RiceMath.Cheb.Tests/bin/Debug/net10.0/RiceMath.Cheb.Tests.dll
 
 mkdir -p target/capi
 

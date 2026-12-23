@@ -5,6 +5,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | Source | Version | Licence | May read | Use |
 |---|---|---|---|---|
 | The definitions of the Chebyshev polynomials (`T_k(cos s) = cos(k s)`, the three-term recurrence) | textbook mathematics | not code | - | every formula of the seed, derived in the specs |
+| The discrete Fourier sum and the identity 2jk = j^2 + k^2 - (j-k)^2 | textbook mathematics | not code | - | FFT cosine transforms and Bluestein convolution, derived here; no external source read |
 | mpmath | 1.3.0 | BSD-3-Clause | documentation | the oracle (route O), imported by `tools/oracle/gen_fixtures.py` |
 | sympy | 1.14.0 | BSD-3-Clause | documentation | exact rational coefficients (route S) in the generator |
 | numpy (`numpy.polynomial.chebyshev`, `numpy.linalg.eigvals`) | 2.3.5 | BSD-3-Clause | documentation | route X values (float64, coarse) and the straight float implementations that set the tolerance factors; source not read |

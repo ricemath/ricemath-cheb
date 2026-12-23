@@ -96,8 +96,8 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 func TestDocsGoNamesEveryFunction(t *testing.T) {
 	text := readGoDoc(t)
 	names := rustPublicFunctions(t)
-	if len(names) != 34 {
-		t.Fatalf("want 34 Rust functions, got %d", len(names))
+	if len(names) != 39 {
+		t.Fatalf("want 39 Rust functions, got %d", len(names))
 	}
 	for _, name := range names {
 		var goName strings.Builder

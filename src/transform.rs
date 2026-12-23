@@ -242,6 +242,351 @@ pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Resul
     Ok(())
 }
 
+/// Largest input of a fast transform. Direct routines keep their own limit.
+pub const FAST_MAX_LEN: usize = 1 << 24;
+
+fn fast_len(n: usize) -> Result<(), Error> {
+    if n == 0 {
+        return Err(Error::EmptySlice { name: "input" });
+    }
+    if n > FAST_MAX_LEN {
+        return Err(Error::TooLarge {
+            name: "input",
+            value: n,
+            max: FAST_MAX_LEN,
+        });
+    }
+    Ok(())
+}
+
+/// Scratch count for any fast transform.
+/// # Usage
+/// Reserve this many entries of `T` for inputs of length `n` (1 to 2^24).
+/// # Errors
+/// Returns a length error for zero or more than 2^24 entries.
+/// # Examples
+/// ```
+/// assert!(ricemath_cheb::transform::fast_work_len::<f64>(16).unwrap() >= 32);
+/// ```
+/// # See also
+/// [`values_to_coeffs_fast`].
+pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
+    fast_len(n)?;
+    let l = 2 * n;
+    Ok(2 * l + 4 * (2 * l - 1).next_power_of_two())
+}
+
+// All callers bound indices by the FFT length or the checked output length.
+fn get<T: Float>(s: &[T], i: usize) -> T {
+    match s.get(i) {
+        Some(&x) => x,
+        None => T::ZERO,
+    }
+}
+fn put<T: Float>(s: &mut [T], i: usize, x: T) {
+    if let Some(v) = s.get_mut(i) {
+        *v = x;
+    }
+}
+fn cis<T: Float>(angle: f64) -> (T, T) {
+    (
+        T::from_f64(Float::cos(angle)),
+        T::from_f64(Float::sin(angle)),
+    )
+}
+fn multiply<T: Float>(a: (T, T), b: (T, T)) -> (T, T) {
+    (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
+}
+fn complex<T: Float>(s: &[T], j: usize) -> (T, T) {
+    (get(s, 2 * j), get(s, 2 * j + 1))
+}
+fn store<T: Float>(s: &mut [T], j: usize, v: (T, T)) {
+    put(s, 2 * j, v.0);
+    put(s, 2 * j + 1, v.1);
+}
+
+// The DFT is derived from exp(-2 pi i j k / n). Twiddles restart every 32 steps.
+fn radix<T: Float>(s: &mut [T], inverse: bool) {
+    let n = s.len() / 2;
+    let mut j = 0;
+    for i in 1..n {
+        let mut bit = n / 2;
+        while j & bit != 0 {
+            j ^= bit;
+            bit /= 2;
+        }
+        j ^= bit;
+        if i < j {
+            s.swap(2 * i, 2 * j);
+            s.swap(2 * i + 1, 2 * j + 1);
+        }
+    }
+    let mut len = 2;
+    while len <= n {
+        let angle = (if inverse { 2.0 } else { -2.0 }) * core::f64::consts::PI
+            / <f64 as Float>::from_usize(len);
+        let step = cis::<T>(angle);
+        for block in s.chunks_exact_mut(2 * len) {
+            let (left, right) = block.split_at_mut(len);
+            let mut tw = (T::ONE, T::ZERO);
+            for (k, (a, b)) in left
+                .chunks_exact_mut(2)
+                .zip(right.chunks_exact_mut(2))
+                .enumerate()
+            {
+                if k % 32 == 0 {
+                    tw = cis(angle * <f64 as Float>::from_usize(k));
+                }
+                if let ([ar, ai], [br, bi]) = (a, b) {
+                    let re = *br * tw.0 - *bi * tw.1;
+                    let im = *br * tw.1 + *bi * tw.0;
+                    (*br, *bi) = (*ar - re, *ai - im);
+                    (*ar, *ai) = (*ar + re, *ai + im);
+                }
+                tw = multiply(tw, step);
+            }
+        }
+        len *= 2;
+    }
+    if inverse {
+        let scale = T::from_usize(n);
+        for x in s {
+            *x = *x / scale;
+        }
+    }
+}
+
+fn chirp<T: Float>(j: usize, n: usize) -> (T, T) {
+    // u64 avoids overflow at the maximum length on 32-bit targets.
+    let r = (j as u64 * j as u64) % (2 * n) as u64;
+    cis(
+        -core::f64::consts::PI * f64::from(u32::try_from(r).unwrap_or(0))
+            / <f64 as Float>::from_usize(n),
+    )
+}
+
+// Bluestein: jk = (j^2 + k^2 - (j-k)^2)/2 gives a convolution.
+fn fft<T: Float>(s: &mut [T], scratch: &mut [T]) {
+    let n = s.len() / 2;
+    if n.is_power_of_two() {
+        radix(s, false);
+        return;
+    }
+    let m = (2 * n - 1).next_power_of_two();
+    let (a, rest) = scratch.split_at_mut(2 * m);
+    let b = rest.get_mut(..2 * m).unwrap_or_default();
+    a.fill(T::ZERO);
+    b.fill(T::ZERO);
+    for j in 0..n {
+        let c = chirp(j, n);
+        store(a, j, multiply(complex(s, j), c));
+        store(b, j, (c.0, -c.1));
+        if j > 0 {
+            store(b, m - j, (c.0, -c.1));
+        }
+    }
+    radix(a, false);
+    radix(b, false);
+    for j in 0..m {
+        store(a, j, multiply(complex(a, j), complex(b, j)));
+    }
+    radix(a, true);
+    for j in 0..n {
+        store(s, j, multiply(complex(a, j), chirp(j, n)));
+    }
+}
+
+fn fast_check<T: Float>(input: &[T], out: &[T], work: &[T], forward: bool) -> Result<(), Error> {
+    fast_len(input.len())?;
+    let (iname, oname) = if forward {
+        ("values", "coeffs")
+    } else {
+        ("coeffs", "values")
+    };
+    for &x in input {
+        if !x.is_finite() {
+            return Err(Error::InvalidInput {
+                name: iname,
+                reason: "every value must be finite",
+            });
+        }
+    }
+    check_len(oname, out.len(), input.len())?;
+    let needed = fast_work_len::<T>(input.len())?;
+    if work.len() < needed {
+        return Err(Error::SliceTooShort {
+            name: "work",
+            needed,
+            found: work.len(),
+        });
+    }
+    Ok(())
+}
+
+fn fast_transform<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+    first: bool,
+    forward: bool,
+) -> Result<(), Error> {
+    fast_check(input, out, work, forward)?;
+    let n = input.len();
+    if n == 1 {
+        put(out, 0, get(input, 0));
+        return Ok(());
+    }
+    let l = if first { 2 * n } else { 2 * (n - 1) };
+    let (s, scratch) = work.split_at_mut(2 * l);
+    s.fill(T::ZERO);
+    if forward {
+        for (j, &x) in input.iter().enumerate() {
+            store(s, j, (x, T::ZERO));
+            let mirror = if first { l - 1 - j } else { l - j };
+            if mirror < l {
+                store(s, mirror, (x, T::ZERO));
+            }
+        }
+    } else {
+        for (k, &x) in input.iter().enumerate() {
+            let x = if k % 2 == 1 { -x } else { x };
+            let endpoint = k == 0 || (!first && k == n - 1);
+            let x = if endpoint { x } else { x * T::HALF };
+            let phase = if first {
+                cis::<T>(
+                    -core::f64::consts::PI * <f64 as Float>::from_usize(k)
+                        / <f64 as Float>::from_usize(l),
+                )
+            } else {
+                (T::ONE, T::ZERO)
+            };
+            let c = (x * phase.0, x * phase.1);
+            store(s, k, c);
+            if k > 0 && !endpoint {
+                store(s, l - k, (c.0, -c.1));
+            }
+        }
+    }
+    fft(s, scratch);
+    for (k, x) in out.iter_mut().enumerate() {
+        let c = complex(s, k);
+        if forward {
+            let phase = if first {
+                cis::<T>(
+                    -core::f64::consts::PI * <f64 as Float>::from_usize(k)
+                        / <f64 as Float>::from_usize(l),
+                )
+            } else {
+                (T::ONE, T::ZERO)
+            };
+            let mut v = multiply(c, phase).0 / T::from_usize(if first { n } else { n - 1 });
+            if k == 0 || (!first && k == n - 1) {
+                v = v * T::HALF;
+            }
+            *x = if k % 2 == 1 { -v } else { v };
+        } else {
+            *x = c.0;
+        }
+    }
+    Ok(())
+}
+
+/// FFT form of [`values_to_coeffs`], with the same units and rising node order.
+/// # Usage
+/// Pass equal input and output lengths in `1..=FAST_MAX_LEN`. All inputs must be finite.
+/// Supply at least [`fast_work_len`] entries in `work`. No allocation occurs.
+/// Arithmetic uses `T`; f32 results have single precision rounding error.
+/// # Errors
+/// Returns a length error, a nonfinite input error, or `SliceTooShort` for work.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{values_to_coeffs_fast, fast_work_len};
+/// let mut out = [0.0_f64; 2];
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// values_to_coeffs_fast(&[1.0, 0.0], &mut out, &mut work).unwrap();
+/// ```
+/// # See also
+/// [`values_to_coeffs`] and [`fast_work_len`].
+pub fn values_to_coeffs_fast<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    fast_transform(input, out, work, false, true)
+}
+
+/// FFT form of [`values_first_to_coeffs`], with the same units and rising node order.
+/// # Usage
+/// Pass equal input and output lengths in `1..=FAST_MAX_LEN`. All inputs must be finite.
+/// Supply at least [`fast_work_len`] entries in `work`. No allocation occurs.
+/// Arithmetic uses `T`; f32 results have single precision rounding error.
+/// # Errors
+/// Returns a length error, a nonfinite input error, or `SliceTooShort` for work.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{values_first_to_coeffs_fast, fast_work_len};
+/// let mut out = [0.0_f64; 2];
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// values_first_to_coeffs_fast(&[1.0, 0.0], &mut out, &mut work).unwrap();
+/// ```
+/// # See also
+/// [`values_first_to_coeffs`] and [`fast_work_len`].
+pub fn values_first_to_coeffs_fast<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    fast_transform(input, out, work, true, true)
+}
+
+/// FFT form of [`coeffs_to_values`], with the same units and rising node order.
+/// # Usage
+/// Pass equal input and output lengths in `1..=FAST_MAX_LEN`. All inputs must be finite.
+/// Supply at least [`fast_work_len`] entries in `work`. No allocation occurs.
+/// Arithmetic uses `T`; f32 results have single precision rounding error.
+/// # Errors
+/// Returns a length error, a nonfinite input error, or `SliceTooShort` for work.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{coeffs_to_values_fast, fast_work_len};
+/// let mut out = [0.0_f64; 2];
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// coeffs_to_values_fast(&[1.0, 0.0], &mut out, &mut work).unwrap();
+/// ```
+/// # See also
+/// [`coeffs_to_values`] and [`fast_work_len`].
+pub fn coeffs_to_values_fast<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    fast_transform(input, out, work, false, false)
+}
+
+/// FFT form of [`coeffs_to_values_first`], with the same units and rising node order.
+/// # Usage
+/// Pass equal input and output lengths in `1..=FAST_MAX_LEN`. All inputs must be finite.
+/// Supply at least [`fast_work_len`] entries in `work`. No allocation occurs.
+/// Arithmetic uses `T`; f32 results have single precision rounding error.
+/// # Errors
+/// Returns a length error, a nonfinite input error, or `SliceTooShort` for work.
+/// # Examples
+/// ```
+/// use ricemath_cheb::transform::{coeffs_to_values_first_fast, fast_work_len};
+/// let mut out = [0.0_f64; 2];
+/// let mut work = vec![0.0; fast_work_len::<f64>(2).unwrap()];
+/// coeffs_to_values_first_fast(&[1.0, 0.0], &mut out, &mut work).unwrap();
+/// ```
+/// # See also
+/// [`coeffs_to_values_first`] and [`fast_work_len`].
+pub fn coeffs_to_values_first_fast<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+) -> Result<(), Error> {
+    fast_transform(input, out, work, true, false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{coeffs_to_values, values_first_to_coeffs, values_to_coeffs};

@@ -3,12 +3,17 @@ name: transform
 module: transform
 status: implemented
 row: seed
-functions: [values_to_coeffs, coeffs_to_values, values_first_to_coeffs, coeffs_to_values_first]
+functions: [values_to_coeffs, coeffs_to_values, values_first_to_coeffs, coeffs_to_values_first, fast_work_len, values_to_coeffs_fast, values_first_to_coeffs_fast, coeffs_to_values_fast, coeffs_to_values_first_fast]
 signatures: |
   pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
   pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
   pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error>
   pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error>
+  pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error>
+  pub fn values_to_coeffs_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
+  pub fn values_first_to_coeffs_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
+  pub fn coeffs_to_values_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
+  pub fn coeffs_to_values_first_fast<T: Float>(input: &[T], out: &mut [T], work: &mut [T]) -> Result<(), Error>
 summary: "values at the n Chebyshev points (second or first kind, rising order) to the n coefficients of their interpolant, and back"
 fixture: coeffs.tsv all
 formula: "second kind, m = n - 1: c_k = (2/m) (-1)^k sum''_j f_j cos(pi r / m), r = (j k) mod 2m, sum'' halves j = 0 and j = m, then c_0 and c_m halved; first kind: c_k = (2/n) (-1)^k sum_j f_j cos(pi r / (2n)), r = k (2j+1) mod 4n, c_0 halved; back: the Clenshaw sum at each point. Direct O(n^2) sums, no FFT"
@@ -26,11 +31,15 @@ citations:
 validation:
   - route: O
     what: "mpmath cosine sums at 60 digits, coeffs.tsv and its _f32 twin; bounds k_vc eps vscale sqrt(n) and k_cv eps csum sqrt(n)"
-    test: tests/transform.rs
+    test: tests/fast_transform.rs
   - route: X
     what: "numpy chebfit at the same points (float64, coarse, in the generator; a difference is a header note); route S: sympy for the polynomials, the 2 I_k closed form for exp"
-    test: tests/transform.rs
+    test: tests/fast_transform.rs
   - route: P
     what: "the round trip values -> coefficients -> values (tests/transform.rs)"
-    test: tests/transform.rs
+    test: tests/fast_transform.rs
 types: [f32, f64]
+
+fast_method: "DCT-I uses an even extension of length 2(n-1). DCT-II uses reflection of length 2n and a half-step phase. DCT-III uses the conjugate spectrum. Radix two DFT or Bluestein convolution evaluates the sums. The sign (-1)^k accounts for rising nodes."
+fast_range: "1 <= n <= 2^24; fast_work_len returns 4n + 4 next_power_of_two(4n-1) scalar entries; all input finite; output length equal; scratch at least the returned length. No allocation. Direct routines stay at 4097."
+fast_error: "Fixture bounds are unchanged. Direct comparison: absolute error <= 2e-11 for coefficients, <= 2e-7 for values (f64). f32 direct comparison: 1e-4 for coefficients, 256 eps n max_abs_input sqrt(n) for values (the direct Clenshaw error grows near endpoints). Million-coefficient round trip: absolute error <= 2e-10, for coefficients in [-0.5,0.5]."

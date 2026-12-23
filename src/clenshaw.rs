@@ -25,6 +25,8 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
     first + x * b1 - b2
 }
 
+/// Tells you the value of a series at one point, when the series lives on the range -1 to 1.
+///
 /// The value `sum_{k < N} c_k T_k(x)` of the series `coeffs` (`N = coeffs.len()`) at `x`.
 ///
 /// Every finite `x` is accepted; the accuracy statement of the spec holds for `x` in
@@ -52,6 +54,10 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
 /// assert_eq!(eval_series(&[1.0_f64, 2.0, 3.0], 0.5), Ok(0.5));
 /// ```
 ///
+/// # How it fits
+///
+/// Use [`eval_series_on`](fn@crate::eval_series_on) when your point is on your own interval. Use [`barycentric_eval`](fn@crate::barycentric_eval) if you hold values and not coefficients. Method: [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm).
+///
 /// # See also
 ///
 /// - [`eval_series_on`](fn@crate::eval_series_on): the same on an interval
@@ -63,6 +69,8 @@ pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
     Ok(clenshaw(coeffs, x))
 }
 
+/// Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1.
+///
 /// The value `sum_{k < N} c_k T_k(x)`, `x = interval.to_unit(t)`, of the series `coeffs` on
 /// `interval` at the point `t`.
 ///
@@ -90,6 +98,10 @@ pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
 /// // T_1 on [0, 4] is (t - 2) / 2
 /// assert_eq!(eval_series_on(iv, &[0.0, 1.0], 3.0), Ok(0.5));
 /// ```
+///
+/// # How it fits
+///
+/// Build the coefficients with [`from_fn`](fn@crate::from_fn) or [`values_to_coeffs`](fn@crate::values_to_coeffs). Use [`eval_series`](fn@crate::eval_series) if your range is -1 to 1. Method: [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm).
 ///
 /// # See also
 ///

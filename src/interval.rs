@@ -18,6 +18,8 @@ pub struct Interval<T> {
 }
 
 impl<T: Float> Interval<T> {
+    /// Makes an interval from a left end and a right end. Use it when your function lives on a range other than -1 to 1.
+    ///
     /// The interval `[a, b]`.
     ///
     /// # Usage
@@ -42,6 +44,10 @@ impl<T: Float> Interval<T> {
     /// assert!(Interval::new(1.0_f32, 1.0).is_err());
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Call it once, then pass the result to [`from_fn`](fn@crate::from_fn), [`eval_series_on`](fn@crate::eval_series_on), [`derivative`](fn@crate::derivative) and the other functions that take an interval. Use [`Interval::unit`](fn@crate::Interval::unit) if your range is -1 to 1. Method: [interval](https://en.wikipedia.org/wiki/Interval_%28mathematics%29).
+    ///
     /// # See also
     ///
     /// - [`Self::unit`] makes the unit interval without checks.
@@ -64,6 +70,8 @@ impl<T: Float> Interval<T> {
         Ok(Self { a, b })
     }
 
+    /// Makes the interval from -1 to 1. Use it when your function already lives on that range.
+    ///
     /// The interval `[-1, 1]`.
     ///
     /// # Usage
@@ -85,6 +93,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!((iv.a(), iv.b()), (-1.0, 1.0));
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Use it with [`from_fn`](fn@crate::from_fn) or [`derivative`](fn@crate::derivative) when your function is already on -1 to 1. Use [`Interval::new`](fn@crate::Interval::new) for any other range. Method: [interval](https://en.wikipedia.org/wiki/Interval_%28mathematics%29).
+    ///
     /// # See also
     ///
     /// - [`Self::new`] checks caller-supplied ends.
@@ -97,6 +109,8 @@ impl<T: Float> Interval<T> {
         }
     }
 
+    /// Tells you the left end of an interval.
+    ///
     /// The left end `a`.
     ///
     /// # Usage
@@ -118,6 +132,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.a(), 0.0);
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Pair it with [`Interval::b`](fn@crate::Interval::b) to read both ends of the range.
+    ///
     /// # See also
     ///
     /// - [`Self::b`] returns the right end.
@@ -126,6 +144,8 @@ impl<T: Float> Interval<T> {
         self.a
     }
 
+    /// Tells you the right end of an interval.
+    ///
     /// The right end `b`.
     ///
     /// # Usage
@@ -147,6 +167,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.b(), 4.0);
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Pair it with [`Interval::a`](fn@crate::Interval::a) to read both ends of the range.
+    ///
     /// # See also
     ///
     /// - [`Self::a`] returns the left end.
@@ -155,6 +179,8 @@ impl<T: Float> Interval<T> {
         self.b
     }
 
+    /// Tells you the middle of an interval.
+    ///
     /// The middle `a/2 + b/2`.
     ///
     /// # Usage
@@ -176,6 +202,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.mid(), 1000.5);
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// [`Interval::from_unit`](fn@crate::Interval::from_unit) and [`Interval::to_unit`](fn@crate::Interval::to_unit) use the middle and the [half width](fn@crate::Interval::half_width).
+    ///
     /// # See also
     ///
     /// - [`Self::half_width`] returns half the distance between the ends.
@@ -184,6 +214,8 @@ impl<T: Float> Interval<T> {
         T::HALF * self.a + T::HALF * self.b
     }
 
+    /// Tells you half the length of an interval.
+    ///
     /// The half width `b/2 - a/2` (greater than 0).
     ///
     /// # Usage
@@ -205,6 +237,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.half_width(), 2.0);
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// See [`Interval::mid`](fn@crate::Interval::mid) for the centre of the range, and [`Interval::from_unit`](fn@crate::Interval::from_unit) for the map that uses both.
+    ///
     /// # See also
     ///
     /// - [`Self::mid`] returns the middle used in the affine map.
@@ -213,6 +249,8 @@ impl<T: Float> Interval<T> {
         T::HALF * self.b - T::HALF * self.a
     }
 
+    /// Moves a point from the range -1 to 1 onto your interval. Use it to find where a Chebyshev point lies on your own range.
+    ///
     /// The point `mid + half x` of `[a, b]` for `x` in `[-1, 1]`; `-1` gives `a` and `1`
     /// gives `b` exactly. Other `x` are mapped by the same formula.
     ///
@@ -236,6 +274,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.from_unit(-1.0), iv.a());
     /// ```
     ///
+    /// # How it fits
+    ///
+    /// Use it to turn the output of [`chebyshev_points_second`](fn@crate::chebyshev_points_second) into places on your own range. [`Interval::to_unit`](fn@crate::Interval::to_unit) is the reverse map.
+    ///
     /// # See also
     ///
     /// - [`Self::to_unit`] maps in the reverse direction.
@@ -250,6 +292,8 @@ impl<T: Float> Interval<T> {
         }
     }
 
+    /// Moves a point from your interval onto the range -1 to 1. Use it before you read a series on the unit interval.
+    ///
     /// The point `(t - mid) / half` of `[-1, 1]` for `t` in `[a, b]`; `a` gives `-1` and `b`
     /// gives `1` exactly. Other `t` are mapped by the same formula.
     ///
@@ -273,6 +317,10 @@ impl<T: Float> Interval<T> {
     /// assert_eq!(iv.to_unit(1000.5), 0.0);
     /// assert_eq!(iv.to_unit(1001.0), 1.0);
     /// ```
+    ///
+    /// # How it fits
+    ///
+    /// Use it before [`eval_series`](fn@crate::eval_series) or [`barycentric_eval`](fn@crate::barycentric_eval) when your point is on your own range. [`Interval::from_unit`](fn@crate::Interval::from_unit) is the reverse map.
     ///
     /// # See also
     ///

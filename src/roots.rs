@@ -9,6 +9,8 @@ use crate::error::{Error, MAX_ORDER, at, at_mut, check_min_len, check_values, pr
 use crate::float::Float;
 use crate::interval::Interval;
 
+/// Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first.
+///
 /// Finds the real roots of a Chebyshev series on `interval`, in rising order.
 ///
 /// The degree `d` is the largest index with `|c_k| > EPSILON * max |c|`.
@@ -58,6 +60,10 @@ use crate::interval::Interval;
 /// assert_eq!(out[0], -0.25);
 /// # Ok::<(), ricemath_cheb::Error>(())
 /// ```
+///
+/// # How it fits
+///
+/// To find where a curve reaches a level, subtract the level from the first coefficient. The inside work is done by [`hessenberg_eigenvalues`](fn@crate::hessenberg_eigenvalues). Use [`derivative`](fn@crate::derivative) first to find flat spots, and [`eval_series_on`](fn@crate::eval_series_on) to check a root. Method: [eigenvalue](https://en.wikipedia.org/wiki/Eigenvalues_and_eigenvectors).
 ///
 /// # See also
 ///

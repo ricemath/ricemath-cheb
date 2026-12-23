@@ -14,6 +14,8 @@ use crate::error::{Error, check_len, check_values};
 use crate::float::Float;
 use crate::points::{point_first, point_second};
 
+/// Turns n readings of a function into the n numbers of its series. Use it when you have samples and you want a series. The samples must come from the second-kind points.
+///
 /// Writes the coefficients `c_0..c_{n-1}` of the polynomial of degree `n - 1` that takes the
 /// values `values[j]` at the `n = values.len()` Chebyshev points of the second kind (rising
 /// order, as [`crate::points::chebyshev_points_second`] gives them).
@@ -52,6 +54,10 @@ use crate::points::{point_first, point_second};
 /// assert_eq!(c, [0.5, 0.0, 0.5]);
 /// ```
 ///
+/// # How it fits
+///
+/// Take the values from points that [`chebyshev_points_second`](fn@crate::chebyshev_points_second) gives. [`coeffs_to_values`](fn@crate::coeffs_to_values) goes the other way. Use [`values_first_to_coeffs`](fn@crate::values_first_to_coeffs) for first-kind points, or [`from_fn`](fn@crate::from_fn) to skip the sampling. Method: [discrete cosine transform](https://en.wikipedia.org/wiki/Discrete_cosine_transform).
+///
 /// # See also
 ///
 /// - [`coeffs_to_values`] converts in the reverse direction.
@@ -86,6 +92,8 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
     Ok(())
 }
 
+/// Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples.
+///
 /// Writes the values at the `n = coeffs.len()` Chebyshev points of the second kind (rising
 /// order) of the series `coeffs`: the inverse of [`values_to_coeffs`], by the Clenshaw sum at
 /// each point.
@@ -115,6 +123,10 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
 /// assert_eq!(v, [1.0, 0.0, 1.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// It undoes [`values_to_coeffs`](fn@crate::values_to_coeffs). For one point that is not on the grid, use [`eval_series`](fn@crate::eval_series). Method: [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm).
+///
 /// # See also
 ///
 /// - [`values_to_coeffs`] converts in the reverse direction.
@@ -130,6 +142,8 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
     Ok(())
 }
 
+/// Turns n readings of a function into the n numbers of its series. Use it when your samples come from the first-kind points.
+///
 /// Writes the coefficients `c_0..c_{n-1}` of the polynomial of degree `n - 1` that takes the
 /// values `values[j]` at the `n = values.len()` Chebyshev points of the first kind (rising
 /// order, as [`crate::points::chebyshev_points_first`] gives them).
@@ -166,6 +180,10 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
 /// assert_eq!(c[0], 3.0);
 /// ```
 ///
+/// # How it fits
+///
+/// Take the values from [`chebyshev_points_first`](fn@crate::chebyshev_points_first). [`coeffs_to_values_first`](fn@crate::coeffs_to_values_first) goes back. Use [`values_to_coeffs`](fn@crate::values_to_coeffs) for second-kind points. Method: [discrete cosine transform](https://en.wikipedia.org/wiki/Discrete_cosine_transform).
+///
 /// # See also
 ///
 /// - [`coeffs_to_values_first`] converts in the reverse direction.
@@ -192,6 +210,8 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
     Ok(())
 }
 
+/// Turns the numbers of a series back into readings at the first-kind points. Use it when you want samples at those points.
+///
 /// Writes the values at the `n = coeffs.len()` Chebyshev points of the first kind (rising
 /// order) of the series `coeffs`: the inverse of [`values_first_to_coeffs`], by the Clenshaw
 /// sum at each point.
@@ -226,6 +246,10 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
 /// assert_eq!(v[1], 0.0);
 /// assert_eq!(v[0], -v[2]);
 /// ```
+///
+/// # How it fits
+///
+/// It undoes [`values_first_to_coeffs`](fn@crate::values_first_to_coeffs). The points are the ones that [`chebyshev_points_first`](fn@crate::chebyshev_points_first) gives. Method: [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm).
 ///
 /// # See also
 ///

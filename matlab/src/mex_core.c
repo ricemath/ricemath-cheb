@@ -8,7 +8,7 @@ typedef struct {
     double iv[2];
     void *v[2];
     size_t nv[2];
-    double x[3];
+    double x[4];
     size_t z[2], nout, nw, *count;
     void *work, *imag, *ctx;
 } rm_args;

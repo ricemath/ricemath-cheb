@@ -1002,7 +1002,6 @@ mod tests {
         assert_eq!(invoke(3, &[2.0, 1.0, 0.0, 1.0]).0, 1);
         assert_eq!(invoke(0, &[4098.0]).0, 2);
         for (number, args) in [
-            (34, &[][..]),
             (24, &[]),
             (0, &[]),
             (0, &[1.5]),
@@ -1021,7 +1020,7 @@ mod tests {
             assert_ne!(record.reason[0], 0);
         }
         assert_eq!(invoke(2, &[0.3, 1.0]), (0, ZERO));
-        for number in 4..=7 {
+        for number in (4..=7).chain(34..=37) {
             assert_eq!(invoke(number, &[]).0, 5);
         }
         for number in 10..=11 {

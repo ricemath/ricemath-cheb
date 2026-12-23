@@ -14,7 +14,7 @@
 //! - `amplitude_phase(re, re_std, im, im_std) -> (amp, amp_std, phase, phase_std)`
 
 use crate::clenshaw::eval_series;
-use crate::error::{check_len, Error};
+use crate::error::{Error, check_len};
 use crate::float::Float;
 use crate::transform::{coeffs_to_values, values_to_coeffs};
 

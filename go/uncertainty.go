@@ -108,7 +108,7 @@ func EvalSeriesU[T Float](coeffs, stdDev []T, x T) (value, std T, err error) {
 	if value, err = EvalSeries(coeffs, x); err != nil {
 		return 0, 0, err
 	}
-	if err = checkStd(stdDev, len(coeffs)); err != nil {
+	if err := checkStd(stdDev, len(coeffs)); err != nil {
 		return 0, 0, err
 	}
 	tk, tn := T(1), x

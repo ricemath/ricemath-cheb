@@ -691,17 +691,39 @@ unsafe fn amplitude<T: Float>(
     out.copy_from_slice(&[r.0, r.1, r.2, r.3]);
     Ok(())
 }
-unsafe fn work_len<T: Float>(f: fn(usize) -> Core<usize>, n: usize, out: *mut usize) -> Boundary {
-    if out.is_null() {
-        return Err(Failure::Null("out"));
-    }
-    let v = f(n)?;
-    // SAFETY: the caller guarantees writable count storage.
-    unsafe {
-        out.write(v);
-    }
-    let _ = core::marker::PhantomData::<T>;
-    Ok(())
+/// Write the work length that the fast transforms need for `n` samples (f64).
+///
+/// # Safety
+/// `out` is null, or aligned and valid for a write. `detail` is null, or aligned and valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_cheb_fast_work_len(n: usize, out: *mut usize, detail: *mut RmChebErrorDetail) -> i32 {
+    let result = run(&["n", "out"], || {
+        if out.is_null() {
+            return Err(Failure::Null("out"));
+        }
+        let v = ricemath_cheb::transform::fast_work_len::<f64>(n)?;
+        // SAFETY: the caller guarantees writable storage.
+        unsafe { out.write(v) };
+        Ok(())
+    });
+    finish(result, detail)
+}
+/// Write the work length that the fast transforms need for `n` samples (f32).
+///
+/// # Safety
+/// `out` is null, or aligned and valid for a write. `detail` is null, or aligned and valid for a write.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_cheb_fast_work_len_f32(n: usize, out: *mut usize, detail: *mut RmChebErrorDetail) -> i32 {
+    let result = run(&["n", "out"], || {
+        if out.is_null() {
+            return Err(Failure::Null("out"));
+        }
+        let v = ricemath_cheb::transform::fast_work_len::<f32>(n)?;
+        // SAFETY: the caller guarantees writable storage.
+        unsafe { out.write(v) };
+        Ok(())
+    });
+    finish(result, detail)
 }
 more_exports!(rm_cheb_values_to_coeffs_fast, rm_cheb_values_to_coeffs_fast_f32, monomial_work, ricemath_cheb::transform::values_to_coeffs_fast, (values:S, coeffs:M, work:M));
 more_exports!(rm_cheb_values_first_to_coeffs_fast, rm_cheb_values_first_to_coeffs_fast_f32, monomial_work, ricemath_cheb::transform::values_first_to_coeffs_fast, (values:S, coeffs:M, work:M));

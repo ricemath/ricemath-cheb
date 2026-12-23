@@ -30,3 +30,5 @@ Perl passed 653 repository tests and its standalone package tests. The gate is b
 The Python wheel and installed-package checks passed. PyO3 build and clippy passed. No source change is required so far.
 PyO3 error and parity tests passed. MATLAB static checks passed. Octave runtime tests are running.
 Octave passed 5077 replay cases with no differences. Excel passed 15 Node tests and its build. The gate is building the Windows XLL.
+The Windows XLL build and static checks passed. Its UDF harness is running under Wine.
+Final: the full gate ended with GATE GREEN and exit status zero with writable caches under target. All five focused uncertainty tests passed. No source file changed; the reported failures did not reproduce.

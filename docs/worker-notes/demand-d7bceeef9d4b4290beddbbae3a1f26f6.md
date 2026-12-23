@@ -19,3 +19,4 @@ The rerun passed format, clippy and lint checks. It is running the unchanged Rus
 The rerun passed the large Rust transform tests. The workspace checks still show no failure.
 The rerun passed all workspace tests and the validation comparison. Its no_std checks are in progress.
 The rerun passed no_std, documentation and microcontroller checks. The gate is back at the language binding checks.
+The rerun passed Java, C smoke tests and WASM replay. Staticcheck and golangci-lint are running with writable caches.

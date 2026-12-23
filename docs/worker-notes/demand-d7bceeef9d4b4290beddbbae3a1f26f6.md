@@ -16,3 +16,4 @@ The no_std tests, Rust documentation and microcontroller build passed. The gate 
 The gate stopped at Go staticcheck because its default cache is read-only. I will rerun with writable cache paths under target; no code change is needed for this error.
 The gate rerun uses XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target. The first run passed Java, C smoke tests and WASM replay before the cache error.
 The rerun passed format, clippy and lint checks. It is running the unchanged Rust tests again.
+The rerun passed the large Rust transform tests. The workspace checks still show no failure.

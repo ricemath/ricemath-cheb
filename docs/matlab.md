@@ -103,6 +103,14 @@ ricemath:cheb:empty_slice
 Errors of distinct samples are independent. Each std_dev must be finite and not negative. One value applies to all samples. Linear variances are exact sums of squared kernel terms.
 
 
+For example, give each of three samples a standard uncertainty of 0.1 in the sample units:
+
+```matlab
+out = ricemath.cheb.values_to_coeffs_u([1 0 1], 0.1);
+fprintf('value %.6f, standard uncertainty %.6f\n', out(1, 1), out(1, 2));
+```
+
+
 ## Functions
 
 There are 34 functions. Each one has a section below. U is the unit of the interval. V is the unit of the function values. A unit of none means a pure number.

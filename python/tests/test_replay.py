@@ -300,6 +300,11 @@ def call_row(row: Row) -> list[float]:
         return call_extension(row, function, args)
     if row.name.endswith(("_fast", "_u")) or row.name in {"amplitude_phase", "fast_work_len"}:
         return call_uncertainty(row, function, args)
+    return call_standard(row, function, args)
+
+
+def call_standard(row: Row, function: Callable[..., Any], args: list[float | int]) -> list[float]:
+    """Replay the standard transforms, series calls, and construction routines."""
     match row.name:
         case (
             "chebyshev_points_first"

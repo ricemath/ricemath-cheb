@@ -54,7 +54,7 @@ class _Catch:
         return error is not None
 
 
-def _make(name: str, suffix: str) -> Callable[..., float | None]:
+def _make(name: str, suffix: str) -> Callable[..., float | tuple[float, float] | None]:
     """Make the function `name`, with the suffix `_f32` for single precision."""
     scalar, _kinds = PRECISIONS[suffix]
     params = PROTOTYPES[name]
@@ -72,7 +72,7 @@ def _make(name: str, suffix: str) -> Callable[..., float | None]:
         return_annotation="int" if has_count else ("float" if has_result else "None"),
     )
 
-    def call(*args: object, **kwargs: object) -> float | None:
+    def call(*args: object, **kwargs: object) -> float | tuple[float, float] | None:
         given = signature.bind(*args, **kwargs).arguments
         holders: dict[str, ctypes.Array[ctypes.c_double]] = {}
         converted: list[object] = []
@@ -239,6 +239,7 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
     uncertain = FUNCTIONS[name + "_u" + suffix]
 
     def call(*args: object, std_dev: object = None, **kwargs: object) -> object:
+        """Independent sample errors. With std_dev, return output standard uncertainties."""
         given = inspect.signature(call).bind(*args, **kwargs).arguments
         std_dev = given.pop("std_dev", std_dev)
         if std_dev is None:
@@ -252,14 +253,14 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
         uncertain(values, sigma, output, std)
         return std
 
-    call.__signature__ = inspect.signature(plain).replace(  # type: ignore[attr-defined]
+    signature = inspect.signature(plain).replace(
         parameters=[
             *inspect.signature(plain).parameters.values(),
             inspect.Parameter("std_dev", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=None),
         ]
     )
-    call.__name__ = name + suffix
-    call.__doc__ = "Independent sample errors. With std_dev, return output standard uncertainties."
+    setattr(call, "__signature__", signature)
+    call.__name__ = call.__qualname__ = name + suffix
     return call
 
 

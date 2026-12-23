@@ -1,14 +1,15 @@
 //! Measure direct and FFT times and round-trip error. Run with --release.
 use core::fmt::Write as _;
+use core::hint::black_box;
+use core::time::Duration;
 use ricemath_cheb::transform::{
-    coeffs_to_values, coeffs_to_values_fast, coeffs_to_values_first,
-    coeffs_to_values_first_fast, fast_work_len, values_first_to_coeffs,
-    values_first_to_coeffs_fast, values_to_coeffs, values_to_coeffs_fast,
+    coeffs_to_values, coeffs_to_values_fast, coeffs_to_values_first, coeffs_to_values_first_fast,
+    fast_work_len, values_first_to_coeffs, values_first_to_coeffs_fast, values_to_coeffs,
+    values_to_coeffs_fast,
 };
 use ricemath_cheb::{Error, Float};
-use std::hint::black_box;
 use std::io::Write as _;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 type Direct = fn(&[f64], &mut [f64]) -> Result<(), Error>;
 type Fast<T> = fn(&[T], &mut [T], &mut [T]) -> Result<(), Error>;
@@ -18,7 +19,9 @@ fn samples<T: Float>(n: usize) -> Vec<T> {
     let mut state = 17_u64;
     (0..n)
         .map(|_| {
-            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
             let high = u32::try_from(state >> 32).unwrap_or(0);
             T::from_f64(f64::from(high) / f64::from(u32::MAX) - 0.5)
         })
@@ -45,13 +48,28 @@ fn median_time(mut run: impl FnMut() -> Result<(), Error>) -> Result<f64, Error>
 }
 
 fn timings(report: &mut String) -> ReportResult<()> {
-    writeln!(report, "| n | routine | direct us | fast us | direct / fast |")?;
+    writeln!(
+        report,
+        "| n | routine | direct us | fast us | direct / fast |"
+    )?;
     writeln!(report, "|---:|---|---:|---:|---:|")?;
     let pairs: [(&str, Direct, Fast<f64>); 4] = [
-        ("second to coefficients", values_to_coeffs, values_to_coeffs_fast),
-        ("first to coefficients", values_first_to_coeffs, values_first_to_coeffs_fast),
+        (
+            "second to coefficients",
+            values_to_coeffs,
+            values_to_coeffs_fast,
+        ),
+        (
+            "first to coefficients",
+            values_first_to_coeffs,
+            values_first_to_coeffs_fast,
+        ),
         ("second to values", coeffs_to_values, coeffs_to_values_fast),
-        ("first to values", coeffs_to_values_first, coeffs_to_values_first_fast),
+        (
+            "first to values",
+            coeffs_to_values_first,
+            coeffs_to_values_first_fast,
+        ),
     ];
     for n in [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 4097] {
         let input = samples::<f64>(n);
@@ -68,7 +86,11 @@ fn timings(report: &mut String) -> ReportResult<()> {
                 black_box(&out);
                 Ok(())
             })?;
-            writeln!(report, "| {n} | {name} | {dt:.3} | {ft:.3} | {:.2} |", dt / ft)?;
+            writeln!(
+                report,
+                "| {n} | {name} | {dt:.3} | {ft:.3} | {:.2} |",
+                dt / ft
+            )?;
         }
     }
     Ok(())
@@ -96,7 +118,10 @@ fn errors<T: Float>(report: &mut String, name: &str) -> ReportResult<()> {
                 sum += error * error;
             }
             let rms = libm::sqrt(sum / <f64 as Float>::from_usize(n));
-            writeln!(report, "| {n} | {name} | {kind} | {max_error:.6e} | {rms:.6e} |")?;
+            writeln!(
+                report,
+                "| {n} | {name} | {kind} | {max_error:.6e} | {rms:.6e} |"
+            )?;
         }
     }
     Ok(())
@@ -106,7 +131,10 @@ fn main() -> ReportResult<()> {
     let mut report = String::from("## Timing samples\n\n");
     timings(&mut report)?;
     writeln!(report, "\n## Round-trip samples\n")?;
-    writeln!(report, "| n | type | nodes | max absolute error | RMS error |")?;
+    writeln!(
+        report,
+        "| n | type | nodes | max absolute error | RMS error |"
+    )?;
     writeln!(report, "|---:|---|---|---:|---:|")?;
     errors::<f64>(&mut report, "f64")?;
     errors::<f32>(&mut report, "f32")?;

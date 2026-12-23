@@ -293,6 +293,10 @@ func rustPublicFunctions(t *testing.T) []string {
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	ports := map[string]any{
+		"values_to_coeffs_u":          ValuesToCoeffsU[float64],
+		"coeffs_to_values_u":          CoeffsToValuesU[float64],
+		"eval_series_u":               EvalSeriesU[float64],
+		"amplitude_phase":             AmplitudePhase[float64],
 		"fast_work_len":               FastWorkLen[float64],
 		"values_to_coeffs_fast":       ValuesToCoeffsFast[float64],
 		"values_first_to_coeffs_fast": ValuesFirstToCoeffsFast[float64],
@@ -322,7 +326,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	slices.Sort(have)
 	want := rustPublicFunctions(t)
-	if len(want) != 39 || !slices.Equal(have, want) {
+	if len(want) != 43 || !slices.Equal(have, want) {
 		t.Errorf("Rust functions %v differ from Go ports %v", want, have)
 	}
 }

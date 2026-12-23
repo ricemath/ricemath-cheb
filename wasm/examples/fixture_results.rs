@@ -311,6 +311,12 @@ impl Replay {
         (id, args): Call,
         sink: &mut impl Write,
     ) -> Outcome<()> {
+        // Calls 34 to 42 (fast transforms, `_u` functions) are only in the second output,
+        // selected by `--uncertainty-cases`; the default output keeps the older cases.
+        let wanted = std::env::args().any(|a| a == "--uncertainty-cases");
+        if (34..=42).contains(&id) != wanted {
+            return Ok(());
+        }
         let test = row.get("function").unwrap_or("-");
         let mut input = args.clone();
         if id == 19 || id == 20 {

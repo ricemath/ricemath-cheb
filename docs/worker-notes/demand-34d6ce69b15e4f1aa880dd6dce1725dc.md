@@ -7,3 +7,4 @@ Metadata and runtime registration tests now pass. Invalid uncertainty and zero u
 All 17 focused tests passed, including 2803 native f64 replay lines and page examples. I split replay argument decoding to meet the lint limit. The full gate is running.
 All 19 Excel tests pass in two seconds. The added edge cases check 4098 samples and amplitude errors. I fixed lint warnings in the test callbacks; the gate continues.
 Excel lint, types, metadata, and manifest checks pass. The gate passed its source and lint checks and is running the Rust tests. No pending-function text remains in the package or page.
+The add-in build and prettier check pass. All final dispatch tests pass. The full gate passed the large fast-transform tests and continues through the Rust suite.

@@ -11,7 +11,7 @@
 
 static ExcelCallback excel;
 static _Thread_local XLOPER12 result, cells[8194];
-static _Thread_local double values[8194], scratch[66048];
+static _Thread_local double values[8194], scratch[262144];
 typedef int32_t (*BinaryCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 typedef int32_t (*UnaryCore)(rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_error_detail *);
 static XLOPER12 *error(int code) { result.xltype = xltypeErr; result.val.err = code; return &result; }

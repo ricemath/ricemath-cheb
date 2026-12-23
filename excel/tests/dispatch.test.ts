@@ -100,10 +100,16 @@ await test("Given scalar or zero std_dev, when propagated, then values keep thei
 await test("Given fast transforms above the direct limit, when called, then the wrapper bits and limits are kept", (): void => {
   const input = [Array<number>(4098).fill(1)];
   const transforms = [
-    [values_to_coeffs_fast, cheb.f64.valuesToCoeffsFast],
-    [values_first_to_coeffs_fast, cheb.f64.valuesFirstToCoeffsFast],
-    [coeffs_to_values_fast, cheb.f64.coeffsToValuesFast],
-    [coeffs_to_values_first_fast, cheb.f64.coeffsToValuesFirstFast],
+    [values_to_coeffs_fast, (input: number[]): Float64Array => cheb.f64.valuesToCoeffsFast(input)],
+    [
+      values_first_to_coeffs_fast,
+      (input: number[]): Float64Array => cheb.f64.valuesFirstToCoeffsFast(input),
+    ],
+    [coeffs_to_values_fast, (input: number[]): Float64Array => cheb.f64.coeffsToValuesFast(input)],
+    [
+      coeffs_to_values_first_fast,
+      (input: number[]): Float64Array => cheb.f64.coeffsToValuesFirstFast(input),
+    ],
   ] as const;
   for (const [binding, wrapper] of transforms) {
     assert.deepEqual(binding(input, 4098).flat(), Array.from(wrapper(input.flat())));

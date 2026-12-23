@@ -5,3 +5,5 @@ I will run the project gate and record its result.
 The merged binding files match the base. Six Excel functions exist; metadata count, uncertainty arguments, replay, and page text still need work.
 Metadata and runtime registration tests now pass. Invalid uncertainty and zero uncertainty tests pass. I added the six function sections and checked page examples next.
 All 17 focused tests passed, including 2803 native f64 replay lines and page examples. I split replay argument decoding to meet the lint limit. The full gate is running.
+All 19 Excel tests pass in two seconds. The added edge cases check 4098 samples and amplitude errors. I fixed lint warnings in the test callbacks; the gate continues.
+Excel lint, types, metadata, and manifest checks pass. The gate passed its source and lint checks and is running the Rust tests. No pending-function text remains in the package or page.

@@ -11,3 +11,4 @@ The add-in build and prettier check pass. All final dispatch tests pass. The ful
 The full Rust, C, and native WebAssembly suites passed. The gate is checking reports and the remaining language bindings. No source changes are needed.
 The default-feature suites and validation report passed. The gate is now running the no_std host suite before the binding checks.
 The no_std tests continue without a failure. I am waiting for the full gate; the Excel code and focused checks are complete.
+The no_std suite and target build passed. Java and C checks passed. The gate is now checking WebAssembly replay and the later bindings.

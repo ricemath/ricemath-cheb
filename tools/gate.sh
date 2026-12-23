@@ -507,6 +507,7 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_cheb_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/matlab/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/matlab/fixture_results.tsv
 # test_pkg rejects a package folder in the source tree; give Octave a temporary folder outside it.
 OCT_TMP="${TMPDIR:-/tmp}"
 case "$(realpath -m "$OCT_TMP")/" in "$PWD"/*) OCT_TMP="$(mktemp -d /tmp/ricemath-octave.XXXXXX)" ;; esac
@@ -560,6 +561,7 @@ clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/xll/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_cheb.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'

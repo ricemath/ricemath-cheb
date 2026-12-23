@@ -9,10 +9,32 @@ import { bits, fixture, numbers, results } from "./lib/fixtures.ts";
 type Argument = number | number[][];
 type Binding = (...args: Argument[]) => number | number[][];
 const bindings = functions as unknown as Record<string, Binding | undefined>;
+// These JavaScript members await the Excel binding task.
+const PENDING_EXCEL = [
+  "valuesToCoeffsFast",
+  "valuesFirstToCoeffsFast",
+  "coeffsToValuesFast",
+  "coeffsToValuesFirstFast",
+  "fastWorkLen",
+  "amplitudePhase",
+];
+const customName = (member: string): string =>
+  member.replace(/[A-Z]/g, (letter: string): string => `_${letter.toLowerCase()}`);
+function checkPending(members: string[], available: typeof bindings): void {
+  for (const member of PENDING_EXCEL) {
+    assert.ok(members.includes(member), `pending member is not in JavaScript: ${member}`);
+    assert.equal(
+      available[customName(member)],
+      undefined,
+      `pending member has a custom function: ${member}`,
+    );
+  }
+}
 function requireBindings(members: string[], available: typeof bindings): void {
   for (const member of members) {
-    if (["call", "fromFn", "fromFnAdaptive"].includes(member)) continue;
-    const name = member.replace(/[A-Z]/g, (letter: string): string => `_${letter.toLowerCase()}`);
+    if (["call", "fromFn", "fromFnAdaptive"].includes(member) || PENDING_EXCEL.includes(member))
+      continue;
+    const name = customName(member);
     assert.equal(typeof available[name], "function", `missing custom function for ${member}`);
   }
 }
@@ -20,6 +42,14 @@ await test("Given an unbound wrapper member, coverage fails and names it", (): v
   assert.throws((): void => {
     requireBindings(["derivativeAt"], {});
   }, /derivativeAt/);
+});
+await test("Given a stale pending entry, validation rejects a bound or absent JavaScript member", (): void => {
+  assert.throws((): void => {
+    checkPending(PENDING_EXCEL, { values_to_coeffs_fast: (): number => 0 });
+  }, /pending member has a custom function/);
+  assert.throws((): void => {
+    checkPending(PENDING_EXCEL.slice(1), {});
+  }, /pending member is not in JavaScript/);
 });
 await test("Given absent fields and signed zero bits, decoding preserves their meaning", (): void => {
   assert.deepEqual(numbers("-"), []);
@@ -66,6 +96,7 @@ await test("Given native results, every f64 member has a binding and every bound
   assert.ok(path, "RICEMATH_CHEB_WASM must name the wasm module");
   const cheb = await load(await readFile(path));
   setEngine(cheb);
+  checkPending(Object.keys(cheb.f64), bindings);
   requireBindings(Object.keys(cheb.f64), bindings);
   const covered = new Set<string>(),
     locations = new Set<string>();

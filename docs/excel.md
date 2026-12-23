@@ -6,6 +6,11 @@ Many real problems need a smooth curve, for example the path of a heated metal b
 
 The functions are `=CHEB.<NAME>(...)`. This page is the main page. It lists every function of the Office add-in. This page is complete: it does not send you to another page for a fact. The [XLL page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel-xll.md) has the install and technical text for the second route.
 
+The Office add-in does not yet bind these JavaScript members:
+`valuesToCoeffsFast`, `valuesFirstToCoeffsFast`, `coeffsToValuesFast`,
+`coeffsToValuesFirstFast`, `fastWorkLen`, and `amplitudePhase`.
+The Excel binding task will add them. The existing functions keep their full replay tests.
+
 ## Install
 
 The code is in this repository. No add-in store holds it. There are two routes. Load only one at a time.

@@ -38,3 +38,4 @@ The specs in `spec/` cite these sources. The "Read" column is the read state as 
 | Mason and Handscomb 2003, Chebyshev Polynomials | Chebyshev theory | none |
 | Golub and Van Loan, Matrix Computations, 4th ed. | eigenvalue methods | none |
 | numpy 2.3.5 `numpy.polynomial.chebyshev` and `numpy.linalg.eigvals`, chebfun and chebpy | reference values or behaviour only | none (source not read) |
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |

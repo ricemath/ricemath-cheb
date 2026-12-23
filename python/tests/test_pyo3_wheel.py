@@ -125,23 +125,27 @@ def test_wheel_holds_both_layers() -> None:
 def test_workflow_uses_maturin() -> None:
     """Scenario 'workflow builds with maturin and publishes only by trusted publishing'."""
     text = (ROOT / ".github/workflows/wheels.yml").read_text()
-    assert "PyO3/maturin-action@" in text
+    assert text.count("-m maturin build --release --locked --out ../wheelhouse") == 2
     assert "cibuildwheel" not in text
-    for os_name, arch in (
-        ("ubuntu-24.04", "x86_64"),
-        ("ubuntu-24.04-arm", "aarch64"),
-        ("macos-15-intel", "x86_64"),
-        ("macos-15", "arm64"),
-        ("windows-2022", "AMD64"),
+    for name, os_name in (
+        ("linux-x86_64", "ubuntu-24.04"),
+        ("linux-aarch64", "ubuntu-24.04-arm"),
+        ("linux-i686", "ubuntu-24.04"),
+        ("musllinux-x86_64", "ubuntu-24.04"),
+        ("musllinux-aarch64", "ubuntu-24.04-arm"),
+        ("macos-x86_64", "macos-15-intel"),
+        ("macos-arm64", "macos-15"),
+        ("windows-x64", "windows-2025"),
+        ("windows-arm64", "windows-11-arm"),
     ):
-        assert f"{{ os: {os_name}, arch: {arch}" in text, (os_name, arch)
+        assert f"{{ name: {name}, os: {os_name}," in text, (name, os_name)
     lowered = text.lower()
     for word in ("secrets.", "upload --", "twine", "pypi_token", "maturin publish"):
         assert word not in lowered, word
     # The publish job is the only publisher: PyPI trusted publishing, no token.
     assert "  publish:\n" in text
     assert "pypa/gh-action-pypi-publish@" in text
-    assert "command: build" in text
+    assert "RUSTUP_TOOLCHAIN: stable" in text
 
 
 def test_docs_describe_compiled_module() -> None:

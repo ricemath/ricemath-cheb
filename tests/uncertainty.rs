@@ -84,7 +84,15 @@ fn eval_series_variance_matches_direct_sum() {
 fn invalid_std_dev_names_std_dev() {
     let (v, _) = data();
     let (mut o, mut os) = ([0.0; N], [0.0; N]);
-    let bad: [&[f64]; 4] = [&[-1.0], &[f64::NAN], &[f64::INFINITY], &[0.1, 0.2]];
+    let bad: [&[f64]; 7] = [
+        &[-1.0],
+        &[f64::NAN],
+        &[f64::INFINITY],
+        &[f64::NEG_INFINITY],
+        &[],
+        &[0.1, 0.2],
+        &[0.0, 0.0, 0.0, 0.0, -0.1, 0.0, 0.0, 0.0, 0.0],
+    ];
     for b in bad {
         let e = values_to_coeffs_u(&v, b, &mut o, &mut os).unwrap_err();
         assert!(e.to_string().contains("std_dev"), "{e}");

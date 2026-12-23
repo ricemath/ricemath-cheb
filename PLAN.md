@@ -33,14 +33,20 @@ Adjustments to the recommended scope (2026-11-30):
 2. Roots use the colleague matrix, not recursive subdivision. The crate holds its own eigenvalue solver
    (Francis double-shift QR on an upper Hessenberg matrix, caller work space). The solver is a row of its
    own and the roots row depends on it. The degree limit is `MAX_ORDER = 256`.
-3. The transforms are direct `O(n^2)` cosine sums, no FFT. The size limit is `MAX_LEN = 4097` (`2^12 + 1`,
-   about `1.7e7` cosine terms for the largest transform).
+3. The direct transforms keep their `O(n^2)` cosine sums and `MAX_LEN = 4097` limit.
+   Four `_fast` transforms use an FFT, with `FAST_MAX_LEN = 2^24`. The caller supplies
+   scratch from `fast_work_len`. They use radix two or Bluestein convolution. The `_u`
+   forms of the second-kind direct transforms and series evaluation return standard
+   deviations for independent input errors. Their values keep the same bits as the
+   direct functions. `amplitude_phase` returns amplitude, phase, and their uncertainties.
+   Rust and Go have these forms. See `docs/fast-transforms.md` for measured crossover
+   lengths and round-trip error growth through `2^20`.
 4. The adaptive rule is a simple rule of this crate (C8). It is not the rule of the chebfun paper on
    chopping (that paper was not read).
 5. There is no series type: a series is a coefficient slice of the caller, and an interval is the small
    copy type `Interval<T>`. Points are in rising order (from -1 to 1).
 
-Later, not in 0.1: the Remez algorithm (minimax); FFT-based transforms and sizes above 4097; piecewise
+Later, not in 0.1: the Remez algorithm (minimax); piecewise
 series (splitting at singularities, as chebfun does); recursive subdivision for roots of very high degree;
 the series of a quotient or of a composition; Chebyshev series in two dimensions; complex coefficients;
 Chebyshev polynomials of the third and fourth kind; the Python package (its own repository), calculator

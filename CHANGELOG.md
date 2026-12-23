@@ -7,6 +7,14 @@ Changes after the last release. These tools are in this repository. No package r
 - C library in `capi/`: a static and a shared library with the header `capi/include/ricemath_cheb.h`. Every routine works in `f64` and `f32`. Build it from a checkout; see [docs/c-api.md](docs/c-api.md).
 - Go package in `go/`. `go get` does not work yet. Build it from a checkout; see [docs/go.md](docs/go.md).
 - Perl, MATLAB and Octave, and Excel wrappers. Build them from a checkout; see [docs/perl.md](docs/perl.md), [docs/matlab.md](docs/matlab.md) and [docs/excel-xll.md](docs/excel-xll.md).
+- Rust and Go: four FFT transforms for first-kind and second-kind nodes, with a
+  `2^24` input limit and caller scratch space. Direct transforms keep their 4097 limit.
+- Rust and Go: uncertainty (`_u`) forms of the second-kind direct transforms and
+  series evaluation. Independent input errors propagate as sums of squared weights.
+  Value results keep the bits of the direct functions. An amplitude and phase helper
+  returns standard deviations and rejects amplitude no greater than its uncertainty.
+- Measured transform crossover lengths and error growth through `2^20` are in
+  [docs/fast-transforms.md](docs/fast-transforms.md).
 - Plain-language pages for every function in [docs/pages/functions.md](docs/pages/functions.md).
 
 ## Python: `pyrmathcheb` 0.1.2 (2026-12-14)

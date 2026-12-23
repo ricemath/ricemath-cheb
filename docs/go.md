@@ -102,6 +102,20 @@ The direct functions keep their 4097 limit and their arithmetic.
 The FFT uses radix two or Bluestein convolution. It allocates no memory.
 The large f64 round trip test uses coefficients in [-0.5,0.5] and an
 absolute error bound of 2e-10. Float32 uses single precision arithmetic.
+Rust timing samples first show all four fast forms faster at n = 256.
+The measured round-trip errors through 2^20, timing method, and limits of
+this crossover result are in [fast-transforms.md](fast-transforms.md).
+
+`ValuesToCoeffsU`, `CoeffsToValuesU`, and `EvalSeriesU` return the value
+and its standard deviation for independent input errors. Their value results
+have the same bits as the direct functions. These forms use second-kind nodes
+for the transforms and keep the direct length limit of 4097. Pass one standard
+deviation for all inputs, or one for each input. Each must be finite and not
+negative. A bad standard deviation or length returns an error named `std_dev`.
+The variance is the sum of the squared kernel weights times the input variances.
+`AmplitudePhase` converts real and imaginary parts and their standard deviations
+to amplitude, phase in radians, and their standard deviations. It returns an
+`amplitude` error when the amplitude is no greater than its standard deviation.
 
 ## Errors
 

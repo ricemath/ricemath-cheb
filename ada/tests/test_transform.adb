@@ -202,7 +202,7 @@ package body Test_Transform is
          Two : Vector (1 .. 1) := [0.0];
          Nil : Vector (1 .. 0);
          --  Volatile: the compiler does not fold the overflow at compile time.
-         Big : Real with Volatile := Real'Last;
+         Big : Real := Real'Last with Volatile;
          Nan : constant Real := Big * 2.0;
       begin
          A.T.Values_To_Coeffs ([2.0], One, E);

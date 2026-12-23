@@ -38,7 +38,6 @@ package body Test_Docs is
    procedure Test_Example_Output (T : in out Fixture);
    procedure Test_Every_Routine (T : in out Fixture);
    procedure Test_Section_Parts (T : in out Fixture);
-   function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
    function Read_Lines (Path : String) return Line_Vectors.Vector is
       File   : Ada.Text_IO.File_Type;
@@ -92,7 +91,7 @@ package body Test_Docs is
       for I in 0 .. Count - 1 loop
          AUnit.Assertions.Assert
            (I < Natural (Got.Length) and then I < Natural (Want.Length)
-            and then Got (I) = Want (I),
+            and then Got.Element (I) = Want.Element (I),
             Label & ", line" & Natural'Image (I + 1) & " differs");
       end loop;
    end Same;
@@ -163,6 +162,8 @@ package body Test_Docs is
       Head  : String (1 .. 80) := [others => ' '];
       Last  : Natural := 0;
       Count : Natural := 0;
+
+      procedure Close_Section;
 
       procedure Close_Section is
       begin

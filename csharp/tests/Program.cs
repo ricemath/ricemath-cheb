@@ -19,6 +19,15 @@ if (args.Length > 0 && args[0] == "--loader-probe")
     }
 }
 
+if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RICEMATH_CHEB_LIB")))
+{
+    string built = Path.Combine(Root, "target", "release", "libricemath_cheb_capi.so");
+    if (File.Exists(built))
+    {
+        Environment.SetEnvironmentVariable("RICEMATH_CHEB_LIB", built);
+    }
+}
+
 var tests = new (string Name, Action Body)[]
 {
     ("Coverage", Coverage),

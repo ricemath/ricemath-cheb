@@ -8,6 +8,9 @@ with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Adaptive;
 
 package body Test_Transform is
+   --  Makes the "=" of the bounded names visible (Name returns Names.Bounded_String).
+   use type Ricemath_Cheb.Names.Bounded_String;
+
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
    type Fields is array (1 .. 13) of Unbounded_String;
@@ -93,6 +96,7 @@ package body Test_Transform is
 
       package A is new Ricemath_Cheb.Adaptive (Real, Func);
       subtype Vector is A.Vector;
+      use type A.Vector;
       Eps : constant Long_Float := Long_Float (Real'Epsilon);
       E   : Error;
 

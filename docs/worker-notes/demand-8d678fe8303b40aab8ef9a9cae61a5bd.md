@@ -10,3 +10,5 @@
 - 2026-12-23T23:13:21Z launcher: no commit for 60 s; 513 s elapsed. Files changed so far: docs/worker-notes/demand-8d678fe8303b40aab8ef9a9cae61a5bd.md.
 - 2026-12-23T23:14:21Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/worker-notes/demand-8d678fe8303b40aab8ef9a9cae61a5bd.md.
 - 2026-12-23T23:15:22Z launcher: no commit for 60 s; 634 s elapsed. Files changed so far: docs/worker-notes/demand-8d678fe8303b40aab8ef9a9cae61a5bd.md.
+- Gate run started at head: Java step prints EMPTY_SLICE (not in scope); Ada build via my shell was denied, so unverified here.
+- Edited test_transform.adb: use type for Names.Bounded_String and A.Vector (compiler errors at 208/267/279). Committing; build not verified.

@@ -26,7 +26,7 @@ def _convert(
     pname: str,
     kind: str,
     given: Mapping[str, Any],
-    scalar: type[ctypes.c_double] | type[ctypes.c_float],
+    scalar: type[ctypes.c_double | ctypes.c_float],
     holders: dict[str, ctypes.Array[Any]],
 ) -> object:
     """Convert one input argument. An array is copied to a C array kept in `holders`."""

@@ -67,6 +67,11 @@ def test_signatures() -> None:
     for name, theirs in FUNCTIONS.items():
         ours = getattr(NATIVE, name)
         assert shape(inspect.signature(ours)) == shape(inspect.signature(theirs)), name
+        assert inspect.signature(theirs) == theirs.__signature__  # type: ignore[attr-defined]
+        assert theirs.__name__ == theirs.__qualname__ == name
+        assert theirs.__doc__, name
+        if name.removesuffix("_f32") in {"values_to_coeffs", "coeffs_to_values", "eval_series"}:
+            assert "std_dev" in theirs.__doc__, name
 
 
 def test_forms() -> None:
@@ -251,9 +256,11 @@ def test_uncertainty() -> None:
                 try:
                     forward(data, uncertain, std_dev=bad)
                 except (NATIVE.ChebError, pyrmathcheb.ChebError) as error:
-                    assert error.name == "std_dev"
+                    field = error.name
                 else:
-                    raise AssertionError("invalid std_dev accepted")
+                    message = "invalid std_dev accepted"
+                    raise AssertionError(message)
+                assert field == "std_dev"
 
 
 def main() -> None:

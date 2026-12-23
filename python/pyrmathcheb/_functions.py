@@ -239,9 +239,10 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
     uncertain = FUNCTIONS[name + "_u" + suffix]
 
     def call(*args: object, std_dev: object = None, **kwargs: object) -> object:
+        given = inspect.signature(call).bind(*args, **kwargs).arguments
+        std_dev = given.pop("std_dev", std_dev)
         if std_dev is None:
-            return plain(*args, **kwargs)
-        given = inspect.signature(plain).bind(*args, **kwargs).arguments
+            return plain(**given)
         values = given["coeffs" if name != "values_to_coeffs" else "values"]
         sigma = [std_dev] if isinstance(std_dev, (int, float)) else std_dev
         if name == "eval_series":
@@ -252,8 +253,10 @@ def _optional_uncertainty(name: str, suffix: str) -> Callable[..., Any]:
         return std
 
     call.__signature__ = inspect.signature(plain).replace(  # type: ignore[attr-defined]
-        parameters=[*inspect.signature(plain).parameters.values(),
-                    inspect.Parameter("std_dev", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=None)]
+        parameters=[
+            *inspect.signature(plain).parameters.values(),
+            inspect.Parameter("std_dev", inspect.Parameter.POSITIONAL_OR_KEYWORD, default=None),
+        ]
     )
     call.__name__ = name + suffix
     call.__doc__ = "Independent sample errors. With std_dev, return output standard uncertainties."

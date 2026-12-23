@@ -62,6 +62,19 @@ derivative orders are dimensionless integers.
 The wrapper supplies C output buffers and scratch space. It passes null for the C error detail. It copies the matrix for
 eigenvalues, so input cells do not change. The XLL does not expose callbacks, f32, or the other C routines.
 
+| `CHEB.VALUES_TO_COEFFS_FAST` | Samples or coefficients, output length | Fast transform; input units. |
+| `CHEB.VALUES_FIRST_TO_COEFFS_FAST` | Samples or coefficients, output length | Fast transform; input units. |
+| `CHEB.COEFFS_TO_VALUES_FAST` | Samples or coefficients, output length | Fast transform; input units. |
+| `CHEB.COEFFS_TO_VALUES_FIRST_FAST` | Samples or coefficients, output length | Fast transform; input units. |
+| `CHEB.VALUES_TO_COEFFS_U` | Samples or coefficients, std_dev, output length or x | Values then standard uncertainties; input units. |
+| `CHEB.COEFFS_TO_VALUES_U` | Samples or coefficients, std_dev, output length or x | Values then standard uncertainties; input units. |
+| `CHEB.EVAL_SERIES_U` | Samples or coefficients, std_dev, output length or x | Values then standard uncertainties; input units. |
+| `CHEB.AMPLITUDE_PHASE` | re, re_std, im, im_std | Amplitude and standard uncertainty in input units, phase and standard uncertainty in radians. |
+| `CHEB.FAST_WORK_LEN` | n | Scratch length in elements. |
+
+Errors of distinct samples are independent. Each std_dev must be finite and not negative.
+A scalar uncertainty applies to every sample. Values keep the bits of the direct function.
+
 ## Errors
 
 `#NUM!` is Excel error enum 36. It covers invalid numeric inputs, nonfinite values, invalid intervals, invalid counts,

@@ -18,3 +18,5 @@ Go race tests and cross builds passed. Fortran replay passed with zero differenc
 COBOL and R checks passed. Ada proof checks are running. The gate has reported no failure.
 Ada proved all 109 checks. Perl tests and its standalone package checks passed. Python wheel replay is running; the gate has no failure.
 Python wheel replay and backend parity passed. MATLAB generation and lint passed. The gate is running Octave tests, then the Excel and XLL steps.
+The full gate passed MATLAB replay and every Excel check: metadata, types, lint, manifest, 19 tests, 2803 replay records, and the add-in build. Final XLL checks are running.
+Finished: nice -n 10 tools/gate.sh exited 0 and ended with GATE GREEN. All three criteria passed. No binding files outside the packet scope were changed.

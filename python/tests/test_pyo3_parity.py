@@ -220,6 +220,42 @@ def test_stubs() -> None:
         assert not node.args.kwonlyargs, name
 
 
+def test_uncertainty() -> None:
+    """Given independent sample errors, both backends keep value bits and sum variances."""
+    for suffix in SUFFIXES:
+        for module in (NATIVE, pyrmathcheb):
+            forward = getattr(module, "values_to_coeffs" + suffix)
+            inverse = getattr(module, "coeffs_to_values" + suffix)
+            evaluate = getattr(module, "eval_series" + suffix)
+            data = [1.0, -0.5, 2.0]
+            plain, uncertain = [0.0] * 3, [0.0] * 3
+            forward(data, plain)
+            std = forward(data, uncertain, std_dev=[0.1, 0.2, 0.3])
+            assert [struct.pack(">d", x) for x in plain] == [
+                struct.pack(">d", x) for x in uncertain
+            ]
+            variance = [0.0] * 3
+            for j, sd in enumerate((0.1, 0.2, 0.3)):
+                basis, column = [0.0] * 3, [0.0] * 3
+                basis[j] = 1.0
+                forward(basis, column)
+                for k in range(3):
+                    variance[k] += (column[k] * sd) ** 2
+            tolerance = 1e-6 if suffix else 1e-14
+            assert all(abs(std[k] ** 2 - variance[k]) < tolerance for k in range(3))
+            assert inverse(data, uncertain, std_dev=0.0) == [0.0] * 3
+            val, sd = evaluate(data, 0.25, std_dev=0.0)
+            assert struct.pack(">d", val) == struct.pack(">d", evaluate(data, 0.25))
+            assert sd == 0.0
+            for bad in (-0.1, math.nan, math.inf, [0.1, 0.2]):
+                try:
+                    forward(data, uncertain, std_dev=bad)
+                except (NATIVE.ChebError, pyrmathcheb.ChebError) as error:
+                    assert error.name == "std_dev"
+                else:
+                    raise AssertionError("invalid std_dev accepted")
+
+
 def main() -> None:
     """Run each test and print one line per test."""
     start = time.monotonic()

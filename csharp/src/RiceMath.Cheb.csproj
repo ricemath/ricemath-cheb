@@ -8,7 +8,28 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>RiceMath.Cheb</PackageId>
+    <Version>0.1.2</Version>
+    <Authors>RiceMath</Authors>
+    <Description>Chebyshev series and interpolation for double values: Chebyshev points, Clenshaw evaluation, barycentric interpolation, adaptive fit, derivative, integral and real roots. The package holds the C library for each platform.</Description>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-cheb</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>chebyshev;interpolation;numerical;math</PackageTags>
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <!-- NativeDir holds runtimes/<rid>/native/<library file>. The pack step sets it. -->
+  <ItemGroup Condition="'$(NativeDir)' != ''">
+    <None Include="$(NativeDir)/runtimes/**/*" Pack="true" PackagePath="runtimes" />
+  </ItemGroup>
 
 </Project>

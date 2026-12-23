@@ -642,8 +642,9 @@ unsafe fn uncertain<T: Float>(
     let out_std = unsafe { write(out_std, "out_std")? };
     f(a, sd, out, out_std).map_err(Into::into)
 }
+type EvalURoutine<T> = fn(&[T], &[T], T) -> Core<(T, T)>;
 unsafe fn eval_u<T: Float>(
-    f: fn(&[T], &[T], T) -> Core<(T, T)>,
+    f: EvalURoutine<T>,
     coeffs: RmChebSlice<T>,
     std_dev: RmChebSlice<T>,
     x: T,
@@ -662,10 +663,9 @@ unsafe fn eval_u<T: Float>(
     let sd = unsafe { read(std_dev, "std_dev")? };
     let (v, s) = f(c, sd, x)?;
     // SAFETY: the caller guarantees writable scalar storage.
-    unsafe {
-        out.write(v);
-        out_std.write(s);
-    }
+    unsafe { out.write(v) };
+    // SAFETY: the caller guarantees writable scalar storage.
+    unsafe { out_std.write(s) };
     Ok(())
 }
 type AmplitudeRoutine<T> = fn(T, T, T, T) -> Core<(T, T, T, T)>;
@@ -696,7 +696,11 @@ unsafe fn amplitude<T: Float>(
 /// # Safety
 /// `out` is null, or aligned and valid for a write. `detail` is null, or aligned and valid for a write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_cheb_fast_work_len(n: usize, out: *mut usize, detail: *mut RmChebErrorDetail) -> i32 {
+pub unsafe extern "C" fn rm_cheb_fast_work_len(
+    n: usize,
+    out: *mut usize,
+    detail: *mut RmChebErrorDetail,
+) -> i32 {
     let result = run(&["n", "out"], || {
         if out.is_null() {
             return Err(Failure::Null("out"));
@@ -713,7 +717,11 @@ pub unsafe extern "C" fn rm_cheb_fast_work_len(n: usize, out: *mut usize, detail
 /// # Safety
 /// `out` is null, or aligned and valid for a write. `detail` is null, or aligned and valid for a write.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_cheb_fast_work_len_f32(n: usize, out: *mut usize, detail: *mut RmChebErrorDetail) -> i32 {
+pub unsafe extern "C" fn rm_cheb_fast_work_len_f32(
+    n: usize,
+    out: *mut usize,
+    detail: *mut RmChebErrorDetail,
+) -> i32 {
     let result = run(&["n", "out"], || {
         if out.is_null() {
             return Err(Failure::Null("out"));

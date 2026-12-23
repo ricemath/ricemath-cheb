@@ -40,7 +40,12 @@ fn fast_routines_exist_and_agree_with_core() {
     let (mut a, mut b) = ([0.0; 6], [0.0; 6]);
     // SAFETY: valid, disjoint storage.
     let rc = unsafe {
-        rm_cheb_values_to_coeffs_fast(inp(&VALUES), outp(&mut a), outp(&mut work), core::ptr::null_mut())
+        rm_cheb_values_to_coeffs_fast(
+            inp(&VALUES),
+            outp(&mut a),
+            outp(&mut work),
+            core::ptr::null_mut(),
+        )
     };
     assert_eq!(rc, 0);
     transform::values_to_coeffs_fast(&VALUES, &mut b, &mut work).unwrap();
@@ -48,7 +53,12 @@ fn fast_routines_exist_and_agree_with_core() {
     let mut c = [0.0; 6];
     // SAFETY: valid, disjoint storage.
     let rc = unsafe {
-        rm_cheb_coeffs_to_values_first_fast(inp(&a), outp(&mut c), outp(&mut work), core::ptr::null_mut())
+        rm_cheb_coeffs_to_values_first_fast(
+            inp(&a),
+            outp(&mut c),
+            outp(&mut work),
+            core::ptr::null_mut(),
+        )
     };
     assert_eq!(rc, 0);
     transform::coeffs_to_values_first_fast(&a, &mut b, &mut work).unwrap();
@@ -61,11 +71,21 @@ fn uncertainty_matches_direct_sum_and_value_bits() {
     let (mut c, mut cs, mut plain) = ([0.0; 6], [0.0; 6], [0.0; 6]);
     // SAFETY: valid, disjoint storage.
     let rc = unsafe {
-        rm_cheb_values_to_coeffs_u(inp(&VALUES), inp(&sd), outp(&mut c), outp(&mut cs), core::ptr::null_mut())
+        rm_cheb_values_to_coeffs_u(
+            inp(&VALUES),
+            inp(&sd),
+            outp(&mut c),
+            outp(&mut cs),
+            core::ptr::null_mut(),
+        )
     };
     assert_eq!(rc, 0);
     transform::values_to_coeffs(&VALUES, &mut plain).unwrap();
-    assert!(c.iter().zip(&plain).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(
+        c.iter()
+            .zip(&plain)
+            .all(|(x, y)| x.to_bits() == y.to_bits())
+    );
     // Direct sum: column j of A is the transform of the unit vector j.
     let mut var = [0.0; 6];
     for (j, s) in sd.iter().enumerate() {
@@ -84,7 +104,13 @@ fn uncertainty_matches_direct_sum_and_value_bits() {
     let mut z = [1.0; 6];
     // SAFETY: valid, disjoint storage.
     let rc = unsafe {
-        rm_cheb_values_to_coeffs_u(inp(&VALUES), inp(&[0.0]), outp(&mut c), outp(&mut z), core::ptr::null_mut())
+        rm_cheb_values_to_coeffs_u(
+            inp(&VALUES),
+            inp(&[0.0]),
+            outp(&mut c),
+            outp(&mut z),
+            core::ptr::null_mut(),
+        )
     };
     assert_eq!(rc, 0);
     assert_eq!(z, [0.0; 6]);
@@ -93,10 +119,17 @@ fn uncertainty_matches_direct_sum_and_value_bits() {
 #[test]
 fn bad_std_dev_names_std_dev() {
     let (mut c, mut cs) = ([0.0; 6], [0.0; 6]);
-    for bad in [vec![-1.0], vec![f64::NAN], vec![f64::INFINITY], vec![0.1, 0.2]] {
+    for bad in [
+        vec![-1.0],
+        vec![f64::NAN],
+        vec![f64::INFINITY],
+        vec![0.1, 0.2],
+    ] {
         let mut d = detail();
         // SAFETY: valid, disjoint storage.
-        let rc = unsafe { rm_cheb_values_to_coeffs_u(inp(&VALUES), inp(&bad), outp(&mut c), outp(&mut cs), &mut d) };
+        let rc = unsafe {
+            rm_cheb_values_to_coeffs_u(inp(&VALUES), inp(&bad), outp(&mut c), outp(&mut cs), &mut d)
+        };
         assert_ne!(rc, 0);
         assert_eq!(field(&d), "std_dev");
     }
@@ -107,15 +140,28 @@ fn eval_u_and_amplitude_phase() {
     let coeffs = [1.0, 2.0, 3.0];
     let (mut v, mut s) = (0.0, 0.0);
     // SAFETY: valid pointers.
-    let rc = unsafe { rm_cheb_eval_series_u(inp(&coeffs), inp(&[0.0]), 0.5, &mut v, &mut s, core::ptr::null_mut()) };
+    let rc = unsafe {
+        rm_cheb_eval_series_u(
+            inp(&coeffs),
+            inp(&[0.0]),
+            0.5,
+            &mut v,
+            &mut s,
+            core::ptr::null_mut(),
+        )
+    };
     assert_eq!((rc, v, s), (0, 0.5, 0.0));
     let mut out = [0.0; 4];
     // SAFETY: valid storage.
-    let rc = unsafe { rm_cheb_amplitude_phase(3.0, 0.0, 4.0, 0.0, outp(&mut out), core::ptr::null_mut()) };
+    let rc = unsafe {
+        rm_cheb_amplitude_phase(3.0, 0.0, 4.0, 0.0, outp(&mut out), core::ptr::null_mut())
+    };
     assert_eq!(rc, 0);
     assert_eq!(out[0], 5.0);
     // Zero within its uncertainty is an error, not a number.
     // SAFETY: valid storage.
-    let rc = unsafe { rm_cheb_amplitude_phase(0.1, 1.0, 0.1, 1.0, outp(&mut out), core::ptr::null_mut()) };
+    let rc = unsafe {
+        rm_cheb_amplitude_phase(0.1, 1.0, 0.1, 1.0, outp(&mut out), core::ptr::null_mut())
+    };
     assert_ne!(rc, 0);
 }

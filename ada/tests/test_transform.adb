@@ -196,6 +196,8 @@ package body Test_Transform is
 
       --  Port of the Rust test one_point_and_errors.
       procedure Rust_Errors is
+         --  The overflow gives an IEEE infinity (not finite): the test wants a non-finite input.
+         pragma Suppress (Overflow_Check);
          One : Vector (1 .. 1) := [0.0];
          Two : Vector (1 .. 1) := [0.0];
          Nil : Vector (1 .. 0);

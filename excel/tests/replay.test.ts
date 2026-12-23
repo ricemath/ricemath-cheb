@@ -47,7 +47,7 @@ function argumentsFor(name: string, a: number[]): Argument[] {
   if (["series_add", "series_multiply", "series_quotient", "series_compose"].includes(name))
     return binaryArguments(name, a);
   if (name === "fast_work_len") return [a[0] ?? 0];
-  if (name === "amplitude_phase") return [a[0] ?? 0, a[2] ?? 0, a[1] ?? 0, a[3] ?? 0];
+  if (name === "amplitude_phase") return [a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0];
   if (name.endsWith("_u")) {
     const evalSeries = name === "eval_series_u";
     const offset = evalSeries ? 2 : 1;

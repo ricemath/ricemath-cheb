@@ -6,16 +6,11 @@ Many real problems need a smooth curve, for example the path of a heated metal b
 
 The functions are `=CHEB.<NAME>(...)`. This page is the main page. It lists every function of the Office add-in. This page is complete: it does not send you to another page for a fact. The [XLL page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel-xll.md) has the install and technical text for the second route.
 
-The Office add-in does not yet bind these JavaScript members:
-`valuesToCoeffsFast`, `valuesFirstToCoeffsFast`, `coeffsToValuesFast`,
-`coeffsToValuesFirstFast`, `fastWorkLen`, and `amplitudePhase`.
-The Excel binding task will add them. The existing functions keep their full replay tests.
-
 ## Install
 
 The code is in this repository. No add-in store holds it. There are two routes. Load only one at a time.
 
-- **Office add-in (folder `excel/`):** use it on Excel for the web, Mac and Windows. It needs a web host. It has all 32 functions of this page.
+- **Office add-in (folder `excel/`):** use it on Excel for the web, Mac and Windows. It needs a web host. It has all 38 functions of this page.
 - **XLL (folder `excel-xll/`):** use it on 64-bit Excel for Windows only. It runs locally and needs no web server. It can be faster on large sheets. It is not signed. It has 36 functions. Not in the XLL: `BARYCENTRIC_DERIVATIVE`, `BARYCENTRIC_DERIVATIVE_FIRST`, `SERIES_QUOTIENT`, `SERIES_COMPOSE`, `SERIES_EXTREMA`. Its `a, b` interval is two cells, not one range. Its array results use one row, not one column.
 - **Choose:** choose the XLL when you use Excel on Windows and want no web host. Choose the add-in in all other cases.
 
@@ -47,7 +42,7 @@ In a worksheet, replace each `{...}` array with a cell range, for example `A1:C1
 
 ## Functions
 
-There are 32 functions. Each one has a section below. U is the unit of the interval. V is the unit of the function values. A unit of none means a pure number. Every number is a `double`.
+There are 38 functions. Each one has a section below. U is the unit of the interval. V is the unit of the function values. A unit of none means a pure number. Every number is a `double`.
 
 | Function | What it does |
 |---|---|
@@ -83,6 +78,13 @@ There are 32 functions. Each one has a section below. U is the unit of the inter
 | [`ROOTS`](#roots) | Finds the places where a curve equals zero. |
 | [`SERIES_EXTREMA`](#series_extrema) | Finds the lowest and highest values of a curve on its interval, and the places where they occur. |
 | [`HESSENBERG_EIGENVALUES`](#hessenberg_eigenvalues) | Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. |
+
+| [`VALUES_TO_COEFFS_FAST`](#values_to_coeffs_fast) | Turns values into coefficients with the fast transform. |
+| [`VALUES_FIRST_TO_COEFFS_FAST`](#values_first_to_coeffs_fast) | Turns values into coefficients with the fast transform. |
+| [`COEFFS_TO_VALUES_FAST`](#coeffs_to_values_fast) | Turns coeffs into samples with the fast transform. |
+| [`COEFFS_TO_VALUES_FIRST_FAST`](#coeffs_to_values_first_fast) | Turns coeffs into samples with the fast transform. |
+| [`FAST_WORK_LEN`](#fast_work_len) | Gives the scratch count for a fast transform. |
+| [`AMPLITUDE_PHASE`](#amplitude_phase) | Gives amplitude, phase, and their standard uncertainties. |
 
 Not in this language: from_fn, from_fn_adaptive
 
@@ -145,7 +147,7 @@ Not in this language: from_fn, from_fn_adaptive
 ### `VALUES_TO_COEFFS`
 
 - **In plain words:** Turns n readings of a function into the n numbers of its series. Use it when you have samples and you want a series. The samples must come from the second-kind points.
-- **Call:** `=CHEB.VALUES_TO_COEFFS(values, out)`
+- **Call:** `=CHEB.VALUES_TO_COEFFS(values, out, [std_dev])`
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -154,6 +156,7 @@ Not in this language: from_fn, from_fn_adaptive
 | `out` | number (cell or constant), integer | none | How many numbers to return. It must equal the length that the function gives. | 1 to 4097 |
 
 - **Result:** The coefficients of the series. Same length as `values`.
+- **Optional input:** `std_dev` is one cell or one value per input, in V, finite and not negative. See Standard uncertainty below. With it, the result has two columns: value and standard uncertainty.
 - **Errors:**
   - `#NUM!`: the list of values is empty. Give at least one value.
   - `#NUM!`: a value is not finite. Replace the value with a finite one.
@@ -177,7 +180,7 @@ Not in this language: from_fn, from_fn_adaptive
 ### `COEFFS_TO_VALUES`
 
 - **In plain words:** Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples.
-- **Call:** `=CHEB.COEFFS_TO_VALUES(coeffs, out)`
+- **Call:** `=CHEB.COEFFS_TO_VALUES(coeffs, out, [std_dev])`
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -186,6 +189,7 @@ Not in this language: from_fn, from_fn_adaptive
 | `out` | number (cell or constant), integer | none | How many numbers to return. It must equal the length that the function gives. | 1 to 4097 |
 
 - **Result:** The values at the second-kind points. Same length as `coeffs`.
+- **Optional input:** `std_dev` is one cell or one value per input, in V, finite and not negative. See Standard uncertainty below. With it, the result has two columns: value and standard uncertainty.
 - **Errors:**
   - `#NUM!`: the series is empty. Give at least one coefficient.
   - `#NUM!`: a number of the series is not finite (NaN or Inf). Replace the number with a finite one.
@@ -273,7 +277,7 @@ Not in this language: from_fn, from_fn_adaptive
 ### `EVAL_SERIES`
 
 - **In plain words:** Tells you the value of a series at one point, when the series lives on the range -1 to 1.
-- **Call:** `=CHEB.EVAL_SERIES(coeffs, x)`
+- **Call:** `=CHEB.EVAL_SERIES(coeffs, x, [std_dev])`
 - **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
@@ -282,6 +286,7 @@ Not in this language: from_fn, from_fn_adaptive
 | `x` | number (cell or constant) | none (unit coordinate) | The point to read, on the unit interval. | finite; accurate for -1 to 1 |
 
 - **Result:** The value of the series at `x`. In MATLAB it has the shape of `x`.
+- **Optional input:** `std_dev` is one cell or one value per input, in V, finite and not negative. See Standard uncertainty below. With it, the result has two columns: value and standard uncertainty.
 - **Errors:**
   - `#NUM!`: the series is empty. Give at least one coefficient.
   - `#NUM!`: a number of the series is not finite (NaN or Inf). Replace the number with a finite one.
@@ -1094,6 +1099,158 @@ Not in this language: from_fn, from_fn_adaptive
 
 - **Method:** It uses the shifted QR method.
 
+### `VALUES_TO_COEFFS_FAST`
+
+- **In plain words:** Turns values into coefficients at rising second-kind Chebyshev points. It uses a fast Fourier transform.
+- **Call:** `=CHEB.VALUES_TO_COEFFS_FAST(values, out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | one row or column of numbers | V | Samples. | 1 to 16777216 finite numbers |
+| `out` | integer | none | Output count. | Equal to the input count |
+
+- **Result:** A column of coefficients, in V. It has the input length. Fast and direct results can differ in the last bits.
+- **Errors:** `#NUM!` for an empty input, a non-finite value, or an invalid `out`; `#VALUE!` for a length mismatch or a core limit.
+- **Example:**
+
+```excel
+=CHEB.VALUES_TO_COEFFS_FAST({3}, 1)
+```
+
+```text
+{3}
+```
+
+### `VALUES_FIRST_TO_COEFFS_FAST`
+
+- **In plain words:** Turns values into coefficients at rising first-kind Chebyshev points. It uses a fast Fourier transform.
+- **Call:** `=CHEB.VALUES_FIRST_TO_COEFFS_FAST(values, out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | one row or column of numbers | V | Samples. | 1 to 16777216 finite numbers |
+| `out` | integer | none | Output count. | Equal to the input count |
+
+- **Result:** A column of coefficients, in V. It has the input length. Fast and direct results can differ in the last bits.
+- **Errors:** `#NUM!` for an empty input, a non-finite value, or an invalid `out`; `#VALUE!` for a length mismatch or a core limit.
+- **Example:**
+
+```excel
+=CHEB.VALUES_FIRST_TO_COEFFS_FAST({3}, 1)
+```
+
+```text
+{3}
+```
+
+### `COEFFS_TO_VALUES_FAST`
+
+- **In plain words:** Turns coeffs into samples at rising second-kind Chebyshev points. It uses a fast Fourier transform.
+- **Call:** `=CHEB.COEFFS_TO_VALUES_FAST(coeffs, out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | one row or column of numbers | V | Chebyshev coefficients, c_0 first. | 1 to 16777216 finite numbers |
+| `out` | integer | none | Output count. | Equal to the input count |
+
+- **Result:** A column of samples, in V. It has the input length. Fast and direct results can differ in the last bits.
+- **Errors:** `#NUM!` for an empty input, a non-finite value, or an invalid `out`; `#VALUE!` for a length mismatch or a core limit.
+- **Example:**
+
+```excel
+=CHEB.COEFFS_TO_VALUES_FAST({3}, 1)
+```
+
+```text
+{3}
+```
+
+### `COEFFS_TO_VALUES_FIRST_FAST`
+
+- **In plain words:** Turns coeffs into samples at rising first-kind Chebyshev points. It uses a fast Fourier transform.
+- **Call:** `=CHEB.COEFFS_TO_VALUES_FIRST_FAST(coeffs, out)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | one row or column of numbers | V | Chebyshev coefficients, c_0 first. | 1 to 16777216 finite numbers |
+| `out` | integer | none | Output count. | Equal to the input count |
+
+- **Result:** A column of samples, in V. It has the input length. Fast and direct results can differ in the last bits.
+- **Errors:** `#NUM!` for an empty input, a non-finite value, or an invalid `out`; `#VALUE!` for a length mismatch or a core limit.
+- **Example:**
+
+```excel
+=CHEB.COEFFS_TO_VALUES_FIRST_FAST({3}, 1)
+```
+
+```text
+{3}
+```
+
+### `FAST_WORK_LEN`
+
+- **In plain words:** Gives the scratch count that the fast transforms use. The wrapper allocates this space.
+- **Call:** `=CHEB.FAST_WORK_LEN(n)`
+- **Inputs:** `n` is an integer count, with no unit, from 1 to 16777216.
+- **Result:** An integer count of numbers, with no unit.
+- **Errors:** `#NUM!` for a count outside this range or a count that is not an integer.
+- **Example:**
+
+```excel
+=CHEB.FAST_WORK_LEN(1)
+```
+
+```text
+20
+```
+
+### `AMPLITUDE_PHASE`
+
+- **In plain words:** Gives the amplitude and phase of a complex reading and their standard uncertainties. Errors of the real and imaginary parts are independent.
+- **Call:** `=CHEB.AMPLITUDE_PHASE(re, re_std, im, im_std)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `re` | number | V | Real part. | Finite |
+| `re_std` | number | V | Standard uncertainty of the real part. | Finite, not negative |
+| `im` | number | V | Imaginary part. | Finite |
+| `im_std` | number | V | Standard uncertainty of the imaginary part. | Finite, not negative |
+
+- **Result:** One row `[amplitude, amplitude uncertainty, phase, phase uncertainty]`. The first two columns have unit V. The last two have unit radians. The uncertainty uses the first derivative. It is an approximation for this nonlinear function.
+- **Errors:** `#NUM!` for a non-finite input, a negative uncertainty, or an amplitude that is zero within its uncertainty. The error text names the input.
+- **Example:**
+
+```excel
+=CHEB.AMPLITUDE_PHASE(3,0,4,0)
+```
+
+```text
+{5,0,0.927295218002,0}
+```
+
+## Standard uncertainty
+
+`VALUES_TO_COEFFS`, `COEFFS_TO_VALUES`, and `EVAL_SERIES` accept an optional last argument `std_dev`. Give one cell for all inputs, or one standard uncertainty per input. Each value must be finite and not negative. Its unit is V, the unit of its sample or coefficient. Input errors are independent.
+
+With this argument, each output row is `[value, standard uncertainty]`, both in V. Without it, each function keeps its usual result shape. The value keeps the same bits. Zero input uncertainties give zero output uncertainty. For these linear functions, propagation is exact: each output variance is the sum of the squared products of its transform weights and input standard uncertainties. This rule does not estimate correlations between outputs.
+
+A negative or non-finite `std_dev` gives `#NUM!`. An empty list or a list with a length other than one or the input length gives `#VALUE!`. The error text names `std_dev`.
+
+This formula prints a value and its standard uncertainty:
+
+```excel
+=CHEB.EVAL_SERIES({3},0.5,{0.1})
+```
+
+```text
+{3,0.1}
+```
+
 ## Errors
 
 - `#NUM!`: an input is not allowed. It covers an empty range, a number that is not finite, an interval with a >= b, a count that is not a whole number from 1 to 4097, and a series that does not converge.
@@ -1113,7 +1270,7 @@ The test called each function through the add-in code and compared the result wi
 
 ### Unreleased
 
-- The Excel add-in `CHEB.*` with 32 functions is in this repository. No add-in store holds it. The XLL has 27 functions. Both are built from a checkout.
+- The Excel add-in `CHEB.*` with 38 functions is in this repository. No add-in store holds it. The XLL has 27 functions. Both are built from a checkout.
 
 See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 

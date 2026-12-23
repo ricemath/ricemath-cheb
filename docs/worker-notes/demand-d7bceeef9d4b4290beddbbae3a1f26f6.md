@@ -27,3 +27,4 @@ Go benchmarks and all configured cross builds passed. The gate now tests the sta
 Standalone Go, Fortran, COBOL and R checks passed. Ada build and formatting passed; its proof checks are running.
 Ada proved all 109 checks. The gate skipped gnatcheck and AUnit as configured, then moved to Perl checks.
 Perl passed 653 repository tests and its standalone package tests. The gate is building the Python wheel.
+The Python wheel and installed-package checks passed. PyO3 build and clippy passed. No source change is required so far.

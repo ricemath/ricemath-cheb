@@ -17,3 +17,4 @@ The gate stopped at Go staticcheck because its default cache is read-only. I wil
 The gate rerun uses XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target. The first run passed Java, C smoke tests and WASM replay before the cache error.
 The rerun passed format, clippy and lint checks. It is running the unchanged Rust tests again.
 The rerun passed the large Rust transform tests. The workspace checks still show no failure.
+The rerun passed all workspace tests and the validation comparison. Its no_std checks are in progress.

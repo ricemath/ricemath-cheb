@@ -14,3 +14,4 @@ The gate passed all workspace tests and the validation report comparison. The no
 The no_std unit and fixture tests pass so far. Its large transform test is running; the gate has no reported failure.
 The no_std tests, Rust documentation and microcontroller build passed. The gate is now checking language bindings.
 The gate stopped at Go staticcheck because its default cache is read-only. I will rerun with writable cache paths under target; no code change is needed for this error.
+The gate rerun uses XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target. The first run passed Java, C smoke tests and WASM replay before the cache error.

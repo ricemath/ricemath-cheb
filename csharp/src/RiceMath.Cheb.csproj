@@ -9,8 +9,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <BaseOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/src/bin/</BaseOutputPath>
-    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/src/obj/</BaseIntermediateOutputPath>
   </PropertyGroup>
 
 </Project>

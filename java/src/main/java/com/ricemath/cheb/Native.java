@@ -54,9 +54,7 @@ final class Native {
         try {
             return SymbolLookup.libraryLookup(file, Arena.global());
         } catch (IllegalArgumentException e) {
-            throw new UnsatisfiedLinkError("Cannot load the C library " + file
-                    + ". Set the system property " + PROPERTY + " or the environment variable "
-                    + ENVIRONMENT + " to the path of the file " + file + ".");
+            throw new UnsatisfiedLinkError(missingMessage(currentPlatform(), file));
         }
     }
 
@@ -68,16 +66,56 @@ final class Native {
         }
     }
 
+    /** Gives the platform name of the jar folder, for example {@code linux-x86_64}. */
+    static String platform(String osName, String osArch) {
+        String os = osName.toLowerCase(Locale.ROOT);
+        if (os.startsWith("linux")) {
+            os = "linux";
+        } else if (os.startsWith("mac") || os.startsWith("darwin")) {
+            os = "macos";
+        } else if (os.startsWith("windows")) {
+            os = "windows";
+        } else {
+            os = os.replace(' ', '-');
+        }
+        String arch = osArch.toLowerCase(Locale.ROOT);
+        if (arch.equals("amd64") || arch.equals("x86_64") || arch.equals("x64")) {
+            arch = "x86_64";
+        } else if (arch.equals("arm64") || arch.equals("aarch64")) {
+            arch = "aarch64";
+        }
+        return os + "-" + arch;
+    }
+
+    static String currentPlatform() {
+        return platform(System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
+    }
+
+    /** Gives the error text for a platform that the jar does not hold. */
+    static String missingMessage(String platform, String file) {
+        return "Cannot load the C library " + file + " for the platform " + platform
+                + ": the jar holds no native/" + platform + "/" + file
+                + ". Set the system property " + PROPERTY + " or the environment variable "
+                + ENVIRONMENT + " to the path of the file " + file + ".";
+    }
+
     private static SymbolLookup tryPacked(String file) {
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).replace(' ', '-');
-        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-        String resource = "/com/ricemath/cheb/native/" + os + "-" + arch + "/" + file;
+        String resource = "/native/" + currentPlatform() + "/" + file;
         try (InputStream in = Native.class.getResourceAsStream(resource)) {
             if (in == null) {
                 return null;
             }
-            Path tmp = Files.createTempFile("ricemath-cheb-", "-" + file);
-            tmp.toFile().deleteOnExit();
+            Path dir = Files.createTempDirectory("ricemath-cheb-");
+            Path tmp = dir.resolve(file);
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try {
+                    Files.deleteIfExists(tmp);
+                    Files.deleteIfExists(dir);
+                } catch (IOException e) {
+                    tmp.toFile().deleteOnExit();
+                    dir.toFile().deleteOnExit();
+                }
+            }));
             Files.copy(in, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             return tryPath(tmp);
         } catch (IOException e) {

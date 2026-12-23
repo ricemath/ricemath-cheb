@@ -80,9 +80,7 @@ def thunk(name: str, *, single: bool) -> str:
             args.append(f"(rm_cheb_slice_mut{suffix}){{{ptr}, {length}}}")
         elif param == "double *out_std":
             args.append("a->imag")
-        elif param == "size_t *out":
-            args.append("a->count")
-        elif param in ("size_t *count", "size_t *len"):
+        elif param in ("size_t *out", "size_t *count", "size_t *len"):
             args.append("a->count")
         else:
             args.append("out")

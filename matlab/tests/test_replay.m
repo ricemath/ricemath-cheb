@@ -10,7 +10,8 @@ function test_replay()
     assert(status, 0, 'native callback sample producer failed');
     samples = sample_functions(text);
     [status, text] = system(['target/debug/examples/fixture_results --matlab-details; ' ...
-                             'target/debug/examples/fixture_results --matlab-details --uncertainty-cases']);
+                             'target/debug/examples/fixture_results ' ...
+                             '--matlab-details --uncertainty-cases']);
     assert(status, 0, 'native error detail producer failed');
     details = strsplit(strtrim(text), '\n');
     assert(numel(details), numel(lines) - 2);

@@ -17,6 +17,12 @@ function length(out: number, expected?: number, max = 4097): number {
   }
   return out;
 }
+function uncertainColumn(result: { value: Float64Array; std: Float64Array }): number[][] {
+  return Array.from(result.value, (value: number, i: number): number[] => [
+    value,
+    result.std[i] ?? NaN,
+  ]);
+}
 function column(values: Float64Array): number[][] {
   return Array.from(values, (value: number): number[] => [value]);
 }
@@ -298,10 +304,19 @@ export function barycentric_weights_second(out: number): number[][] {
  * @customfunction EVAL_SERIES
  * @param coeffs Chebyshev coefficients, c_0 first; 1 to 4097 finite values.
  * @param x Finite dimensionless coordinate; accuracy holds on [-1, 1].
- * @returns Scalar value in input units.
+ * @param std_dev Optional coefficient standard uncertainties: one cell or one per coefficient; finite, not negative. Independent errors.
+ * @returns Scalar value, or one row [value, standard uncertainty], in input units.
  */
-export function eval_series(coeffs: number[][], x: number): number {
-  return call(() => engine().f64.evalSeries(coeffs.flat(), x));
+export function eval_series(
+  coeffs: number[][],
+  x: number,
+  std_dev?: number[][],
+): number | number[][] {
+  return call(() => {
+    if (std_dev === undefined) return engine().f64.evalSeries(coeffs.flat(), x);
+    const result = engine().f64.evalSeries(coeffs.flat(), x, std_dev.flat());
+    return [[result.value, result.std]];
+  });
 }
 /**
  * Evaluates the interpolating polynomial.
@@ -348,13 +363,20 @@ export function barycentric_derivative_first(values: number[][], x: number): num
  * @customfunction VALUES_TO_COEFFS
  * @param values Samples at rising second-kind points; 1 to 4097 finite values.
  * @param out Output count; integer equal to the input count, 1 to 4097.
- * @returns Values as a column in input units.
+ * @param std_dev Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.
+ * @returns A value column, or rows [value, standard uncertainty], in input units.
  */
-export function values_to_coeffs(values: number[][], out: number): number[][] {
+export function values_to_coeffs(
+  values: number[][],
+  out: number,
+  std_dev?: number[][],
+): number[][] {
   return call(() => {
     const v = values.flat();
     length(out, v.length);
-    return column(engine().f64.valuesToCoeffs(v));
+    return std_dev === undefined
+      ? column(engine().f64.valuesToCoeffs(v))
+      : uncertainColumn(engine().f64.valuesToCoeffs(v, std_dev.flat()));
   });
 }
 /**
@@ -362,13 +384,20 @@ export function values_to_coeffs(values: number[][], out: number): number[][] {
  * @customfunction COEFFS_TO_VALUES
  * @param coeffs Chebyshev coefficients, c_0 first; 1 to 4097 finite values.
  * @param out Output count; integer equal to the input count, 1 to 4097.
- * @returns Values as a column in input units.
+ * @param std_dev Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.
+ * @returns A value column, or rows [value, standard uncertainty], in input units.
  */
-export function coeffs_to_values(coeffs: number[][], out: number): number[][] {
+export function coeffs_to_values(
+  coeffs: number[][],
+  out: number,
+  std_dev?: number[][],
+): number[][] {
   return call(() => {
     const v = coeffs.flat();
     length(out, v.length);
-    return column(engine().f64.coeffsToValues(v));
+    return std_dev === undefined
+      ? column(engine().f64.coeffsToValues(v))
+      : uncertainColumn(engine().f64.coeffsToValues(v, std_dev.flat()));
   });
 }
 /**
@@ -397,6 +426,91 @@ export function coeffs_to_values_first(coeffs: number[][], out: number): number[
     const v = coeffs.flat();
     length(out, v.length);
     return column(engine().f64.coeffsToValuesFirst(v));
+  });
+}
+/**
+ * Transforms second-kind samples to coefficients by the fast method.
+ * @customfunction VALUES_TO_COEFFS_FAST
+ * @param values Samples at rising second-kind points; 1 to 16777216 finite values.
+ * @param out Output count; integer equal to the input count, 1 to 16777216.
+ * @returns Values as a column in input units.
+ */
+export function values_to_coeffs_fast(values: number[][], out: number): number[][] {
+  return call(() => {
+    const v = values.flat();
+    length(out, v.length, 16777216);
+    return column(engine().f64.valuesToCoeffsFast(v));
+  });
+}
+/**
+ * Transforms first-kind samples to coefficients by the fast method.
+ * @customfunction VALUES_FIRST_TO_COEFFS_FAST
+ * @param values Samples at rising first-kind points; 1 to 16777216 finite values.
+ * @param out Output count; integer equal to the input count, 1 to 16777216.
+ * @returns Values as a column in input units.
+ */
+export function values_first_to_coeffs_fast(values: number[][], out: number): number[][] {
+  return call(() => {
+    const v = values.flat();
+    length(out, v.length, 16777216);
+    return column(engine().f64.valuesFirstToCoeffsFast(v));
+  });
+}
+/**
+ * Transforms coefficients to second-kind samples by the fast method.
+ * @customfunction COEFFS_TO_VALUES_FAST
+ * @param coeffs Chebyshev coefficients, c_0 first; 1 to 16777216 finite values.
+ * @param out Output count; integer equal to the input count, 1 to 16777216.
+ * @returns Values as a column in input units.
+ */
+export function coeffs_to_values_fast(coeffs: number[][], out: number): number[][] {
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length, 16777216);
+    return column(engine().f64.coeffsToValuesFast(v));
+  });
+}
+/**
+ * Transforms coefficients to first-kind samples by the fast method.
+ * @customfunction COEFFS_TO_VALUES_FIRST_FAST
+ * @param coeffs Chebyshev coefficients, c_0 first; 1 to 16777216 finite values.
+ * @param out Output count; integer equal to the input count, 1 to 16777216.
+ * @returns Values as a column in input units.
+ */
+export function coeffs_to_values_first_fast(coeffs: number[][], out: number): number[][] {
+  return call(() => {
+    const v = coeffs.flat();
+    length(out, v.length, 16777216);
+    return column(engine().f64.coeffsToValuesFirstFast(v));
+  });
+}
+/**
+ * Gives the work length that the fast transforms use for n samples.
+ * @customfunction FAST_WORK_LEN
+ * @param n Sample count; integer in 1 to 16777216.
+ * @returns Work length as a count of numbers.
+ */
+export function fast_work_len(n: number): number {
+  return call(() => engine().f64.fastWorkLen(length(n, undefined, 16777216)));
+}
+/**
+ * Gives the amplitude and phase of a complex value with their standard uncertainties.
+ * @customfunction AMPLITUDE_PHASE
+ * @param re Real part; finite.
+ * @param re_std Standard uncertainty of the real part, in the unit of re; finite, not negative.
+ * @param im Imaginary part, in the unit of re; finite.
+ * @param im_std Standard uncertainty of the imaginary part, in the unit of re; finite, not negative.
+ * @returns One row: amplitude, its uncertainty, phase in radians, its uncertainty. The two parts are independent.
+ */
+export function amplitude_phase(
+  re: number,
+  re_std: number,
+  im: number,
+  im_std: number,
+): number[][] {
+  return call(() => {
+    const r = engine().f64.amplitudePhase(re, re_std, im, im_std);
+    return [[r.amp, r.ampStd, r.phase, r.phaseStd]];
   });
 }
 /**

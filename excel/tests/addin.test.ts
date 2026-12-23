@@ -18,15 +18,24 @@ function copy(): string {
   cpSync(resolve(root, "excel"), resolve(dir, "excel"), { recursive: true });
   return dir;
 }
-await test("Given JSDoc, when checked, then 32 scalar and matrix functions match", (): void => {
+await test("Given JSDoc, when checked, then 38 scalar and matrix functions match", (): void => {
   assert.equal(run(root, "functions-json", "--check").status, 0);
   const text = read(resolve(root, "excel/generated/functions.json"));
   const metadata = JSON.parse(text) as {
-    functions: { id: string; result: { dimensionality: string } }[];
+    functions: {
+      id: string;
+      result: { dimensionality: string };
+      parameters: { name: string; optional?: boolean }[];
+    }[];
   };
-  assert.equal(metadata.functions.length, 32);
+  assert.equal(metadata.functions.length, 38);
   assert.ok(metadata.functions.some((fn): boolean => fn.result.dimensionality === "matrix"));
   assert.ok(metadata.functions.some((fn): boolean => fn.result.dimensionality === "scalar"));
+  for (const id of ["VALUES_TO_COEFFS", "COEFFS_TO_VALUES", "EVAL_SERIES"]) {
+    const parameter = metadata.functions.find((fn): boolean => fn.id === id)?.parameters.at(-1);
+    assert.equal(parameter?.name, "std_dev");
+    assert.equal(parameter.optional, true);
+  }
   assert.ok(text.endsWith("\n"));
 });
 await test("Given changed param text, when checked, then drift names the function without writing", (): void => {

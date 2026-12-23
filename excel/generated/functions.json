@@ -1,6 +1,41 @@
 {
   "functions": [
     {
+      "id": "AMPLITUDE_PHASE",
+      "name": "AMPLITUDE_PHASE",
+      "description": "Gives the amplitude and phase of a complex value with their standard uncertainties.",
+      "parameters": [
+        {
+          "name": "re",
+          "description": "Real part; finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "re_std",
+          "description": "Standard uncertainty of the real part, in the unit of re; finite, not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "im",
+          "description": "Imaginary part, in the unit of re; finite.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "im_std",
+          "description": "Standard uncertainty of the imaginary part, in the unit of re; finite, not negative.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "BARYCENTRIC_DERIVATIVE",
       "name": "BARYCENTRIC_DERIVATIVE",
       "description": "Evaluates the derivative of the interpolating polynomial.",
@@ -193,6 +228,36 @@
           "description": "Output count; integer equal to the input count, 1 to 4097.",
           "type": "number",
           "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COEFFS_TO_VALUES_FAST",
+      "name": "COEFFS_TO_VALUES_FAST",
+      "description": "Transforms coefficients to second-kind samples by the fast method.",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 16777216 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
         }
       ],
       "result": {
@@ -214,6 +279,29 @@
         {
           "name": "out",
           "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COEFFS_TO_VALUES_FIRST_FAST",
+      "name": "COEFFS_TO_VALUES_FIRST_FAST",
+      "description": "Transforms coefficients to first-kind samples by the fast method.",
+      "parameters": [
+        {
+          "name": "coeffs",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 16777216 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }
@@ -355,11 +443,18 @@
           "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
           "type": "number",
           "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Optional coefficient standard uncertainties: one cell or one per coefficient; finite, not negative. Independent errors.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
         }
       ],
       "result": {
         "type": "number",
-        "dimensionality": "scalar"
+        "dimensionality": "matrix"
       }
     },
     {
@@ -382,6 +477,23 @@
         {
           "name": "t",
           "description": "Finite coordinate in interval units; outside accuracy is not promised.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FAST_WORK_LEN",
+      "name": "FAST_WORK_LEN",
+      "description": "Gives the work length that the fast transforms use for n samples.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Sample count; integer in 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }
@@ -750,6 +862,29 @@
       }
     },
     {
+      "id": "VALUES_FIRST_TO_COEFFS_FAST",
+      "name": "VALUES_FIRST_TO_COEFFS_FAST",
+      "description": "Transforms first-kind samples to coefficients by the fast method.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising first-kind points; 1 to 16777216 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "VALUES_TO_COEFFS",
       "name": "VALUES_TO_COEFFS",
       "description": "Transforms second-kind samples and coefficients.",
@@ -763,6 +898,36 @@
         {
           "name": "out",
           "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "VALUES_TO_COEFFS_FAST",
+      "name": "VALUES_TO_COEFFS_FAST",
+      "description": "Transforms second-kind samples to coefficients by the fast method.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Samples at rising second-kind points; 1 to 16777216 finite values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "out",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }

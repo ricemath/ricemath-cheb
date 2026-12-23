@@ -8,6 +8,12 @@ declare const CustomFunctions: {
   ErrorCode: { invalidNumber: string; notAvailable: string; invalidValue: string };
 };
 export const functions = {
+  VALUES_TO_COEFFS_FAST: fn.values_to_coeffs_fast,
+  VALUES_FIRST_TO_COEFFS_FAST: fn.values_first_to_coeffs_fast,
+  COEFFS_TO_VALUES_FAST: fn.coeffs_to_values_fast,
+  COEFFS_TO_VALUES_FIRST_FAST: fn.coeffs_to_values_first_fast,
+  FAST_WORK_LEN: fn.fast_work_len,
+  AMPLITUDE_PHASE: fn.amplitude_phase,
   SERIES_ADD: fn.series_add,
   SERIES_MULTIPLY: fn.series_multiply,
   SERIES_MULTIPLY_X: fn.series_multiply_x,

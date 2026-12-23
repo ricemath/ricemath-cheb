@@ -16,7 +16,7 @@ function metadata() {
     .filter((f) => f.endsWith(".ts"))
     .sort()) {
     for (const match of read(`excel/src/${file}`).matchAll(
-      /\/\*\*([\s\S]*?)\*\/\s*export function (\w+)\s*\(([\s\S]*?)\):\s*(number(?:\[\]\[\])?)\s*\{/g,
+      /\/\*\*([\s\S]*?)\*\/\s*export function (\w+)\s*\(([\s\S]*?)\):\s*(number(?:\[\]\[\])?(?: \| number\[\]\[\])?)\s*\{/g,
     )) {
       const [, block, , signature, result] = match;
       const lines = block.split("\n").map((line) => line.replace(/^\s*\*?\s?/, "").trim());
@@ -33,18 +33,18 @@ function metadata() {
         .map((part) => part.trim())
         .filter(Boolean)
         .map((part) => {
-          const parsed = /^(\w+):\s*(number(?:\[\]\[\])?)$/.exec(part);
+          const parsed = /^(\w+)(\?)?:\s*(number(?:\[\]\[\])?)$/.exec(part);
           if (!parsed) fail(`${id}: unsupported parameter ${part}`);
-          const [, name, type] = parsed;
+          const [, name, optional, type] = parsed;
           const text = lines
             .find((line) => new RegExp(`^@param ${name}(?:\\s|$)`).test(line))
             ?.slice(7 + name.length)
             .trim();
           if (!text) fail(`${id}: missing @param ${name} text`);
-          return { name, description: text, ...shape(type) };
+          return { name, description: text, ...shape(type), ...(optional ? { optional: true } : {}) };
         });
       if (functions.some((fn) => fn.id === id)) fail(`${id}: duplicate id`);
-      functions.push({ id, name: id, description, parameters, result: shape(result) });
+      functions.push({ id, name: id, description, parameters, result: shape(result.includes("|") ? "number[][]" : result) });
     }
   }
   if (!functions.length) fail("No custom functions found");

@@ -228,6 +228,13 @@
           "description": "Output count; integer equal to the input count, 1 to 4097.",
           "type": "number",
           "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
         }
       ],
       "result": {
@@ -242,13 +249,13 @@
       "parameters": [
         {
           "name": "coeffs",
-          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 16777216 finite values.",
           "type": "number",
           "dimensionality": "matrix"
         },
         {
           "name": "out",
-          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }
@@ -288,13 +295,13 @@
       "parameters": [
         {
           "name": "coeffs",
-          "description": "Chebyshev coefficients, c_0 first; 1 to 4097 finite values.",
+          "description": "Chebyshev coefficients, c_0 first; 1 to 16777216 finite values.",
           "type": "number",
           "dimensionality": "matrix"
         },
         {
           "name": "out",
-          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }
@@ -436,11 +443,18 @@
           "description": "Finite dimensionless coordinate; accuracy holds on [-1, 1].",
           "type": "number",
           "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Optional coefficient standard uncertainties: one cell or one per coefficient; finite, not negative. Independent errors.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
         }
       ],
       "result": {
         "type": "number",
-        "dimensionality": "scalar"
+        "dimensionality": "matrix"
       }
     },
     {
@@ -479,7 +493,7 @@
       "parameters": [
         {
           "name": "n",
-          "description": "Sample count; integer in 1 to 4097.",
+          "description": "Sample count; integer in 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }
@@ -854,13 +868,13 @@
       "parameters": [
         {
           "name": "values",
-          "description": "Samples at rising first-kind points; 1 to 4097 finite values.",
+          "description": "Samples at rising first-kind points; 1 to 16777216 finite values.",
           "type": "number",
           "dimensionality": "matrix"
         },
         {
           "name": "out",
-          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }
@@ -886,6 +900,13 @@
           "description": "Output count; integer equal to the input count, 1 to 4097.",
           "type": "number",
           "dimensionality": "scalar"
+        },
+        {
+          "name": "std_dev",
+          "description": "Optional standard uncertainties: one cell or one per input; finite, not negative. Independent input errors.",
+          "type": "number",
+          "dimensionality": "matrix",
+          "optional": true
         }
       ],
       "result": {
@@ -900,13 +921,13 @@
       "parameters": [
         {
           "name": "values",
-          "description": "Samples at rising second-kind points; 1 to 4097 finite values.",
+          "description": "Samples at rising second-kind points; 1 to 16777216 finite values.",
           "type": "number",
           "dimensionality": "matrix"
         },
         {
           "name": "out",
-          "description": "Output count; integer equal to the input count, 1 to 4097.",
+          "description": "Output count; integer equal to the input count, 1 to 16777216.",
           "type": "number",
           "dimensionality": "scalar"
         }

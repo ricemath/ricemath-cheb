@@ -623,6 +623,94 @@ more_exports!(rm_cheb_derivative_n, rm_cheb_derivative_n_f32, derivative_order, 
 more_exports!(rm_cheb_integral_between, rm_cheb_integral_between_f32, between, ricemath_cheb::calculus::integral_between, (interval:I, coeffs:S, u:V, v:V, out:O));
 more_exports!(rm_cheb_clenshaw_curtis_weights, rm_cheb_clenshaw_curtis_weights_f32, points, ricemath_cheb::calculus::clenshaw_curtis_weights, (out:M));
 more_exports!(rm_cheb_fejer_weights, rm_cheb_fejer_weights_f32, points, ricemath_cheb::calculus::fejer_weights, (out:M));
+type UncertainRoutine<T> = fn(&[T], &[T], &mut [T], &mut [T]) -> Core;
+unsafe fn uncertain<T: Float>(
+    f: UncertainRoutine<T>,
+    a: RmChebSlice<T>,
+    std_dev: RmChebSlice<T>,
+    out: RmChebSliceMut<T>,
+    out_std: RmChebSliceMut<T>,
+    names: (&'static str, &'static str),
+) -> Boundary {
+    // SAFETY: the caller guarantees live input storage.
+    let a = unsafe { read(a, names.0)? };
+    // SAFETY: the caller guarantees live input storage.
+    let sd = unsafe { read(std_dev, "std_dev")? };
+    // SAFETY: the caller guarantees writable storage disjoint from the inputs.
+    let out = unsafe { write(out, names.1)? };
+    // SAFETY: the caller guarantees writable storage disjoint from the other arrays.
+    let out_std = unsafe { write(out_std, "out_std")? };
+    f(a, sd, out, out_std).map_err(Into::into)
+}
+unsafe fn eval_u<T: Float>(
+    f: fn(&[T], &[T], T) -> Core<(T, T)>,
+    coeffs: RmChebSlice<T>,
+    std_dev: RmChebSlice<T>,
+    x: T,
+    out: *mut T,
+    out_std: *mut T,
+) -> Boundary {
+    if out.is_null() {
+        return Err(Failure::Null("out"));
+    }
+    if out_std.is_null() {
+        return Err(Failure::Null("out_std"));
+    }
+    // SAFETY: the caller guarantees live input storage.
+    let c = unsafe { read(coeffs, "coeffs")? };
+    // SAFETY: the caller guarantees live input storage.
+    let sd = unsafe { read(std_dev, "std_dev")? };
+    let (v, s) = f(c, sd, x)?;
+    // SAFETY: the caller guarantees writable scalar storage.
+    unsafe {
+        out.write(v);
+        out_std.write(s);
+    }
+    Ok(())
+}
+type AmplitudeRoutine<T> = fn(T, T, T, T) -> Core<(T, T, T, T)>;
+unsafe fn amplitude<T: Float>(
+    f: AmplitudeRoutine<T>,
+    re: T,
+    re_std: T,
+    im: T,
+    im_std: T,
+    out: RmChebSliceMut<T>,
+) -> Boundary {
+    // SAFETY: the caller guarantees writable output storage.
+    let out = unsafe { write(out, "out")? };
+    if out.len() != 4 {
+        return Err(Error::LengthMismatch {
+            name: "out",
+            expected: 4,
+            found: out.len(),
+        }
+        .into());
+    }
+    let r = f(re, re_std, im, im_std)?;
+    out.copy_from_slice(&[r.0, r.1, r.2, r.3]);
+    Ok(())
+}
+unsafe fn work_len<T: Float>(f: fn(usize) -> Core<usize>, n: usize, out: *mut usize) -> Boundary {
+    if out.is_null() {
+        return Err(Failure::Null("out"));
+    }
+    let v = f(n)?;
+    // SAFETY: the caller guarantees writable count storage.
+    unsafe {
+        out.write(v);
+    }
+    let _ = core::marker::PhantomData::<T>;
+    Ok(())
+}
+more_exports!(rm_cheb_values_to_coeffs_fast, rm_cheb_values_to_coeffs_fast_f32, monomial_work, ricemath_cheb::transform::values_to_coeffs_fast, (values:S, coeffs:M, work:M));
+more_exports!(rm_cheb_values_first_to_coeffs_fast, rm_cheb_values_first_to_coeffs_fast_f32, monomial_work, ricemath_cheb::transform::values_first_to_coeffs_fast, (values:S, coeffs:M, work:M));
+more_exports!(rm_cheb_coeffs_to_values_fast, rm_cheb_coeffs_to_values_fast_f32, monomial_work, ricemath_cheb::transform::coeffs_to_values_fast, (coeffs:S, values:M, work:M));
+more_exports!(rm_cheb_coeffs_to_values_first_fast, rm_cheb_coeffs_to_values_first_fast_f32, monomial_work, ricemath_cheb::transform::coeffs_to_values_first_fast, (coeffs:S, values:M, work:M));
+more_exports!(rm_cheb_values_to_coeffs_u, rm_cheb_values_to_coeffs_u_f32, uncertain, ricemath_cheb::uncertainty::values_to_coeffs_u, (values:S, std_dev:S, coeffs:M, coeffs_std:M), ("values", "coeffs"));
+more_exports!(rm_cheb_coeffs_to_values_u, rm_cheb_coeffs_to_values_u_f32, uncertain, ricemath_cheb::uncertainty::coeffs_to_values_u, (coeffs:S, std_dev:S, values:M, values_std:M), ("coeffs", "values"));
+more_exports!(rm_cheb_eval_series_u, rm_cheb_eval_series_u_f32, eval_u, ricemath_cheb::uncertainty::eval_series_u, (coeffs:S, std_dev:S, x:V, out:O, out_std:O));
+more_exports!(rm_cheb_amplitude_phase, rm_cheb_amplitude_phase_f32, amplitude, ricemath_cheb::uncertainty::amplitude_phase, (re:V, re_std:V, im:V, im_std:V, out:M));
 fn require_fn<T>(f: RmChebFn<T>) -> Result<unsafe extern "C" fn(T, *mut c_void) -> T, Failure> {
     f.ok_or(Failure::Null("f"))
 }

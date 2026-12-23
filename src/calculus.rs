@@ -10,6 +10,8 @@ use crate::error::{Error, at, at_mut, check_finite, check_len, check_slice, chec
 use crate::float::Float;
 use crate::interval::Interval;
 
+/// Gives you the series of the slope of a curve. Use it when you want to know how fast the curve changes.
+///
 /// Writes the coefficients of `dp/dt` into `out`, of length `coeffs.len()`.
 ///
 /// Starting with zero terms above the degree, the recurrence is
@@ -47,6 +49,10 @@ use crate::interval::Interval;
 /// assert_eq!(out, [2.0, 0.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// Read the slope at a point with [`eval_series_on`](fn@crate::eval_series_on) on the result. [`integral`](fn@crate::integral) is the inverse, up to a constant. Find flat spots by passing the result to [`roots`](fn@crate::roots). Method: [derivative](https://en.wikipedia.org/wiki/Derivative).
+///
 /// # See also
 ///
 /// - [`integral`](fn@crate::integral): the inverse, up to a constant
@@ -78,6 +84,8 @@ pub fn derivative<T: Float>(
     Ok(())
 }
 
+/// Gives you the series of the area under a curve, counted from the left end. Use it when you want a running total.
+///
 /// Writes the coefficients of the integral from `interval.a()` to `t`.
 ///
 /// `out` must have `coeffs.len() + 1` entries. With absent input terms zero,
@@ -117,6 +125,10 @@ pub fn derivative<T: Float>(
 /// assert_eq!(out, [6.0, 6.0]);
 /// ```
 ///
+/// # How it fits
+///
+/// Read the area up to a point with [`eval_series_on`](fn@crate::eval_series_on). Use [`definite_integral`](fn@crate::definite_integral) when you need only the total. [`derivative`](fn@crate::derivative) undoes it. Method: [integral](https://en.wikipedia.org/wiki/Integral).
+///
 /// # See also
 ///
 /// - [`derivative`](fn@crate::derivative): the inverse operation
@@ -155,6 +167,8 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
     Ok(())
 }
 
+/// Tells you the total area under a curve from its left end to its right end. Use it when you want one number, not a series.
+///
 /// Returns the integral of the series over `interval`.
 ///
 /// Odd Chebyshev terms integrate to zero. The result is
@@ -185,6 +199,10 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 /// let iv = Interval::new(0.0_f64, 4.0).unwrap();
 /// assert_eq!(definite_integral(iv, &[3.0]).unwrap(), 12.0);
 /// ```
+///
+/// # How it fits
+///
+/// It gives the value at the right end of the series that [`integral`](fn@crate::integral) builds, with no output list. Make the coefficients with [`from_fn_adaptive`](fn@crate::from_fn_adaptive) first. Method: [numerical integration](https://en.wikipedia.org/wiki/Numerical_integration).
 ///
 /// # See also
 ///

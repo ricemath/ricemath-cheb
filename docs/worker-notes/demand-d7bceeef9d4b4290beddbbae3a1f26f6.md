@@ -23,3 +23,4 @@ The rerun passed Java, C smoke tests and WASM replay. Staticcheck and golangci-l
 Staticcheck and golangci-lint passed with 0 issues. The writable cache paths resolved the gate error. The Go race tests are running.
 The Go race command has not returned and has no failure output. I will keep waiting for the required gate.
 The Go core and C binding race tests passed. The gate continues with benchmarks and cross builds.
+Go benchmarks and all configured cross builds passed. The gate now tests the standalone Go module.

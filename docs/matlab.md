@@ -113,7 +113,7 @@ fprintf('value %.6f, standard uncertainty %.6f\n', out(1, 1), out(1, 2));
 
 ## Functions
 
-There are 34 functions. Each one has a section below. U is the unit of the interval. V is the unit of the function values. A unit of none means a pure number.
+There are 43 functions. Each one has a section below. U is the unit of the interval. V is the unit of the function values. A unit of none means a pure number.
 
 | Function | What it does |
 |---|---|

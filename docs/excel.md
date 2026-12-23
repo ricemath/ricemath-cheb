@@ -16,7 +16,7 @@ The Excel binding task will add them. The existing functions keep their full rep
 The code is in this repository. No add-in store holds it. There are two routes. Load only one at a time.
 
 - **Office add-in (folder `excel/`):** use it on Excel for the web, Mac and Windows. It needs a web host. It has all 32 functions of this page.
-- **XLL (folder `excel-xll/`):** use it on 64-bit Excel for Windows only. It runs locally and needs no web server. It can be faster on large sheets. It is not signed. It has 27 functions. Not in the XLL: `BARYCENTRIC_DERIVATIVE`, `BARYCENTRIC_DERIVATIVE_FIRST`, `SERIES_QUOTIENT`, `SERIES_COMPOSE`, `SERIES_EXTREMA`. Its `a, b` interval is two cells, not one range. Its array results use one row, not one column.
+- **XLL (folder `excel-xll/`):** use it on 64-bit Excel for Windows only. It runs locally and needs no web server. It can be faster on large sheets. It is not signed. It has 36 functions. Not in the XLL: `BARYCENTRIC_DERIVATIVE`, `BARYCENTRIC_DERIVATIVE_FIRST`, `SERIES_QUOTIENT`, `SERIES_COMPOSE`, `SERIES_EXTREMA`. Its `a, b` interval is two cells, not one range. Its array results use one row, not one column.
 - **Choose:** choose the XLL when you use Excel on Windows and want no web host. Choose the add-in in all other cases.
 
 To build the add-in, install Node 22 or later, from the repository root run `node excel/tools/addin.mjs build target/excel/dist`, then host the folder over HTTPS and load `excel/manifest.xml` in Excel as a test add-in. The manifest names `https://localhost:3000/` for its files. To install the XLL, follow the steps on the [XLL page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel-xll.md).

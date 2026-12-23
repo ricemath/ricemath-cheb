@@ -23,6 +23,7 @@ MODULES = [
     "algebra",
     "eigen",
     "roots",
+    "uncertainty",
 ]
 KEYS = [
     "name",

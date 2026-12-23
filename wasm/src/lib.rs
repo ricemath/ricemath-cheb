@@ -325,8 +325,10 @@ fn call_uncertain<T: Float>(
         }
         _ => {
             let n = whole(at(args, 0)?, 16_777_216)?;
-            #[allow(clippy::cast_precision_loss)]
-            let wl = t::fast_work_len::<T>(n)? as f64;
+            let wl = f64::from(
+                u32::try_from(t::fast_work_len::<T>(n)?)
+                    .map_err(|_| Fault::BadCall("work length too large"))?,
+            );
             result.push(T::from_f64(wl));
         }
     }

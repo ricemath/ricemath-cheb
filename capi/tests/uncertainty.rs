@@ -22,7 +22,7 @@ fn field(d: &RmChebErrorDetail) -> String {
     d.field
         .iter()
         .take_while(|c| **c != 0)
-        .map(|c| c.cast_unsigned() as char)
+        .map(|c| char::from(u8::from_ne_bytes(c.to_ne_bytes())))
         .collect()
 }
 

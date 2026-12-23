@@ -21,7 +21,7 @@ package body Test_Docs is
    Page : constant String := "docs/ada.md";
 
    Specs : constant array (1 .. 9) of Text_Access :=
-     (new String'("ada/src/ricemath_cheb.ads"),
+     [new String'("ada/src/ricemath_cheb.ads"),
       new String'("ada/src/ricemath_cheb-points.ads"),
       new String'("ada/src/ricemath_cheb-clenshaw.ads"),
       new String'("ada/src/ricemath_cheb-barycentric.ads"),
@@ -29,7 +29,7 @@ package body Test_Docs is
       new String'("ada/src/ricemath_cheb-algebra.ads"),
       new String'("ada/src/ricemath_cheb-eigen.ads"),
       new String'("ada/src/ricemath_cheb-transform.ads"),
-      new String'("ada/src/ricemath_cheb-adaptive.ads"));
+      new String'("ada/src/ricemath_cheb-adaptive.ads")];
 
    function Read_Lines (Path : String) return Line_Vectors.Vector;
    function Block (Lines : Line_Vectors.Vector; Marker : String)
@@ -123,8 +123,8 @@ package body Test_Docs is
       Procedure_Key : aliased constant String := "   procedure ";
       Function_Key  : aliased constant String := "   function ";
       Keys : constant array (1 .. 2) of Text_Access :=
-        (1 => Procedure_Key'Unchecked_Access,
-         2 => Function_Key'Unchecked_Access);
+        [Procedure_Key'Unchecked_Access,
+         Function_Key'Unchecked_Access];
    begin
       for Spec of Specs loop
          for Line of Read_Lines (Spec.all) loop
@@ -161,8 +161,8 @@ package body Test_Docs is
       pragma Unreferenced (T);
       Doc   : constant Line_Vectors.Vector := Read_Lines (Page);
       Parts : constant array (1 .. 4) of Text_Access :=
-        (new String'("**Call:**"), new String'("**Units:**"),
-         new String'("**Errors:**"), new String'("**Example:**"));
+        [new String'("**Call:**"), new String'("**Units:**"),
+         new String'("**Errors:**"), new String'("**Example:**")];
       Seen  : array (Parts'Range) of Boolean := [others => False];
       Head  : String (1 .. 80) := [others => ' '];
       Last  : Natural := 0;

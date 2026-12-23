@@ -252,7 +252,7 @@ pub fn amplitude_phase<T: Float>(
     }
     let amp = (re * re + im * im).sqrt();
     let noise = (re_std * re_std + im_std * im_std).sqrt();
-    if !(amp > noise) {
+    if amp <= noise {
         return Err(Error::InvalidInput {
             name: "amplitude",
             reason: "zero within its uncertainty",

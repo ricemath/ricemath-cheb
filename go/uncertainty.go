@@ -1,6 +1,5 @@
 package cheb
 
-
 // Uncertainty (_u) forms. stdDev has one entry for all samples or one entry for each sample;
 // each entry is finite and not negative. The errors of two samples are independent. For a
 // linear map the variances are exact: var(y_k) = sum over j of (A_kj stdDev_j)^2. The value
@@ -138,7 +137,7 @@ func AmplitudePhase[T Float](re, reStd, im, imStd T) (amp, ampStd, phase, phaseS
 	}
 	amp = sqrt(T(T(re*re) + T(im*im)))
 	noise := sqrt(T(T(reStd*reStd) + T(imStd*imStd)))
-	if !(amp > noise) {
+	if amp <= noise {
 		return 0, 0, 0, 0, &InvalidInputError{Name: "amplitude", Reason: "zero within its uncertainty"}
 	}
 	a := T(re * reStd)

@@ -22,3 +22,4 @@ The rerun passed no_std, documentation and microcontroller checks. The gate is b
 The rerun passed Java, C smoke tests and WASM replay. Staticcheck and golangci-lint are running with writable caches.
 Staticcheck and golangci-lint passed with 0 issues. The writable cache paths resolved the gate error. The Go race tests are running.
 The Go race command has not returned and has no failure output. I will keep waiting for the required gate.
+The Go core and C binding race tests passed. The gate continues with benchmarks and cross builds.

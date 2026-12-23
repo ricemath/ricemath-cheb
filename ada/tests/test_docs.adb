@@ -119,16 +119,18 @@ package body Test_Docs is
    procedure Test_Every_Routine (T : in out Fixture) is
       pragma Unreferenced (T);
       Doc : constant Line_Vectors.Vector := Read_Lines (Page);
+      Keys : constant array (1 .. 2) of access constant String :=
+        [new String'("   procedure "), new String'("   function ")];
    begin
       for Spec of Specs loop
          for Line of Read_Lines (Spec.all) loop
-            for Key of [String'("   procedure "), "   function "] loop
-               if Line'Length > Key'Length
-                 and then Line (Line'First .. Line'First + Key'Length - 1) = Key
+            for Key of Keys loop
+               if Line'Length > Key.all'Length
+                 and then Line (Line'First .. Line'First + Key.all'Length - 1) = Key.all
                then
                   declare
                      Rest : constant String :=
-                       Line (Line'First + Key'Length .. Line'Last);
+                       Line (Line'First + Key.all'Length .. Line'Last);
                      Stop : constant Natural :=
                        Ada.Strings.Fixed.Index (Rest, " ");
                      Name : constant String :=

@@ -7,6 +7,9 @@ with AUnit.Test_Fixtures;
 with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Adaptive;
 
+--  The helper subprograms of this body have no separate specification by design.
+pragma Style_Checks ("-s");
+
 package body Test_Transform is
    --  Makes the "=" of the bounded names visible (Name returns Names.Bounded_String).
    use type Ricemath_Cheb.Names.Bounded_String;

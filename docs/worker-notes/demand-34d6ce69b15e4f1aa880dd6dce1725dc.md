@@ -17,3 +17,4 @@ The Go race test step is still running and has reported no failure. I will let t
 Go race tests and cross builds passed. Fortran replay passed with zero differences. The gate continues through the remaining bindings before Excel.
 COBOL and R checks passed. Ada proof checks are running. The gate has reported no failure.
 Ada proved all 109 checks. Perl tests and its standalone package checks passed. Python wheel replay is running; the gate has no failure.
+Python wheel replay and backend parity passed. MATLAB generation and lint passed. The gate is running Octave tests, then the Excel and XLL steps.

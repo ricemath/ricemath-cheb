@@ -308,7 +308,7 @@ for tag, want in (
     ("version", version),
     ("license", "MIT OR Apache-2.0"),
     ("readme", "README.md"),
-    ("projectUrl", "https://ricemath.com"),
+    ("projectUrl", "https://ricemath.com/"),
 ):
     if not re.search(r"<%s[^>]*>%s</%s>" % (tag, re.escape(want), tag), nuspec):
         raise SystemExit("gate: ERROR: package metadata <%s> is not %s" % (tag, want))

@@ -8,3 +8,5 @@ The branch commit reports a prior green gate. The local gate has now reached cli
 All five focused Rust uncertainty tests pass. Clippy passes with warnings as errors. The full gate is still running.
 The first workspace run passed all seven large transform tests. The five uncertainty tests pass. No failure has been reproduced.
 The full workspace test command completed with exit status zero, including C API, WASM and doc tests. The gate continues with its remaining checks.
+The gate has not reported a failure. I am waiting for its no_std and language binding checks before I close this as already done.
+The gate passed all workspace tests and the validation report comparison. The no_std test build is running.

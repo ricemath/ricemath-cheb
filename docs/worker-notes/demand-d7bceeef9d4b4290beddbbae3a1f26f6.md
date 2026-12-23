@@ -25,3 +25,4 @@ The Go race command has not returned and has no failure output. I will keep wait
 The Go core and C binding race tests passed. The gate continues with benchmarks and cross builds.
 Go benchmarks and all configured cross builds passed. The gate now tests the standalone Go module.
 Standalone Go, Fortran, COBOL and R checks passed. Ada build and formatting passed; its proof checks are running.
+Ada proved all 109 checks. The gate skipped gnatcheck and AUnit as configured, then moved to Perl checks.

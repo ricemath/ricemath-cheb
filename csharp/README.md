@@ -60,8 +60,6 @@ Not in C#: these three functions of the C header have no C# method.
 - `rm_cheb_error_kind_name`: `ErrorKind.ToString()` gives the name of a kind.
 - `rm_cheb_status_name`: a status number never reaches you, so you need no name for it.
 
-The C library has no other function that C# lacks. `rm_cheb_error_kind` and `rm_cheb_status_name` work on a status number, and the assembly turns the number into `ErrorKind` for you. `rm_cheb_error_kind_name` gives a name for a kind, and `ErrorKind.ToString()` does that.
-
 ### `ChebyshevPointsFirst`
 
 ```csharp

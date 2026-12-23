@@ -57,7 +57,6 @@ pub mod points;
 pub mod roots;
 pub mod transform;
 pub mod uncertainty;
-pub mod uncertainty;
 
 pub use error::{Error, MAX_LEN, MAX_ORDER};
 pub use float::Float;

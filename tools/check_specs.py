@@ -24,7 +24,6 @@ MODULES = [
     "eigen",
     "roots",
     "uncertainty",
-    "uncertainty",
 ]
 KEYS = [
     "name",

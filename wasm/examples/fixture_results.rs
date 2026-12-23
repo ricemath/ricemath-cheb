@@ -3,8 +3,8 @@ use core::error::Error;
 use ricemath_cheb::{Float, Interval};
 use ricemath_cheb_capi::error_status;
 use ricemath_cheb_wasm::{
-    FUNCTION_NAMES, Fault, TEST_FUNCTION_NAMES, call, error_record, set_host_stand_in,
-    test_function,
+    call, error_record, set_host_stand_in, test_function, Fault, FUNCTION_NAMES,
+    TEST_FUNCTION_NAMES,
 };
 use std::io::Write;
 use std::process::ExitCode;
@@ -87,6 +87,47 @@ fn coeffs_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
     if !first {
         let args = vec![row.number::<T>("a")?, row.number::<T>("b")?, row.raw("n")?];
         calls.push((19, args));
+    }
+    calls.extend(new_calls::<T>(
+        first,
+        &row.list::<T>("values")?,
+        &row.list::<T>("coeffs")?,
+    )?);
+    Ok(calls)
+}
+
+/// Calls of the fast transforms and the `_u` functions (ids 34 to 42), on the inputs of a
+/// stored row. The uncertainty of each sample is derived from the sample: |x| * 2^-10.
+fn new_calls<T: Float>(first: bool, values: &[f64], coeffs: &[f64]) -> Outcome<Vec<Call>> {
+    let sd = |x: &[f64]| {
+        x.iter()
+            .map(|v| v.abs() * 2f64.powi(-10))
+            .collect::<Vec<_>>()
+    };
+    let mut calls = vec![
+        (if first { 35 } else { 34 }, values.to_vec()),
+        (if first { 37 } else { 36 }, coeffs.to_vec()),
+        (42, vec![as_number(values.len())?]),
+    ];
+    if !first {
+        let n = as_number(values.len())?;
+        calls.push((38, [vec![n], values.to_vec(), sd(values)].concat()));
+        calls.push((39, [vec![n], coeffs.to_vec(), sd(coeffs)].concat()));
+        calls.push((
+            40,
+            [
+                vec![0.25, as_number(coeffs.len())?],
+                coeffs.to_vec(),
+                sd(coeffs),
+            ]
+            .concat(),
+        ));
+        if let [re, im, ..] = *values {
+            calls.push((
+                41,
+                vec![re, im, re.abs() * 2f64.powi(-10), im.abs() * 2f64.powi(-10)],
+            ));
+        }
     }
     Ok(calls)
 }
@@ -226,7 +267,11 @@ struct Replay {
 
 impl Replay {
     fn kind(&self) -> &'static str {
-        if self.suffix.is_empty() { "f64" } else { "f32" }
+        if self.suffix.is_empty() {
+            "f64"
+        } else {
+            "f32"
+        }
     }
 
     fn report(&mut self, message: &str) -> Outcome<()> {

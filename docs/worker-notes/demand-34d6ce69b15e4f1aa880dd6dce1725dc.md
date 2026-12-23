@@ -15,3 +15,4 @@ The no_std suite and target build passed. Java and C checks passed. The gate is 
 WebAssembly replay passed 5711 calls with equal bits. Go build, format, and lint passed. The gate continues through race tests and binding checks.
 The Go race test step is still running and has reported no failure. I will let the required gate finish.
 Go race tests and cross builds passed. Fortran replay passed with zero differences. The gate continues through the remaining bindings before Excel.
+COBOL and R checks passed. Ada proof checks are running. The gate has reported no failure.

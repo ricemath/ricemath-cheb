@@ -257,7 +257,7 @@ cp -r "$JAVA_BUILD/classes/." "$JAR_ROOT/"
 jar --create --file "$JAVA_BUILD/ricemath-cheb.jar" -C "$JAR_ROOT" .
 env -u RICEMATH_CHEB_LIB -u LD_LIBRARY_PATH java --enable-native-access=ALL-UNNAMED -cp "$JAVA_BUILD/ricemath-cheb.jar":"$JAVA_BUILD/test" com.ricemath.cheb.ReplayTest
 # a platform that the jar does not hold: the error names the platform and the property
-java -Dos.name=Plan9 -Dos.arch=mips --enable-native-access=ALL-UNNAMED -cp "$JAVA_BUILD/ricemath-cheb.jar":"$JAVA_BUILD/test" com.ricemath.cheb.NativeTest
+env -u RICEMATH_CHEB_LIB -u LD_LIBRARY_PATH java -Dos.name=Plan9 -Dos.arch=mips --enable-native-access=ALL-UNNAMED -cp "$JAVA_BUILD/ricemath-cheb.jar":"$JAVA_BUILD/test" com.ricemath.cheb.NativeTest
 POM_VERSION=$(sed -n 's|^  <version>\(.*\)</version>|\1|p' java/pom.xml)
 CARGO_VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
 [ "$POM_VERSION" = "$CARGO_VERSION" ] || fail "java/pom.xml version $POM_VERSION differs from Cargo.toml version $CARGO_VERSION"

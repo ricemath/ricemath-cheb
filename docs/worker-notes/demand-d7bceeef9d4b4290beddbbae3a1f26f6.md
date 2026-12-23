@@ -9,3 +9,4 @@ The workspace tests passed; the large transform suite took 81.70 s. The gate now
 The no_std run is still in the large transform tests. No test failure has appeared; I will continue the full gate.
 The gate passed Rust, Java, C, and WebAssembly. Staticcheck failed because its default cache is read-only. I will rerun with XDG_CACHE_HOME under target/; no gate or source change is needed.
 The second gate run uses a writable cache. I will retain the same tests and wait for the full result.
+The second run still passes. It is repeating the large Rust tests before it reaches the Go cache check.

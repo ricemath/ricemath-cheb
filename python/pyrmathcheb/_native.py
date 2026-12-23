@@ -115,9 +115,7 @@ def load() -> ctypes.CDLL:
     else:
         path = default
     if not path.is_file():
-        message = (
-            f"C library not found: tried {LIB_ENV}={chosen!r}, {bundled} and {default}"
-        )
+        message = f"C library not found: tried {LIB_ENV}={chosen!r}, {bundled} and {default}"
         raise LibraryNotFoundError(message)
     lib = ctypes.CDLL(str(path))
     for name, (result, arguments) in FIXED.items():

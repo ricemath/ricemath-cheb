@@ -112,6 +112,24 @@ Not in Java: these three functions of the C header have no Java method, because 
 
 - `rm_cheb_error_kind`: the package decodes the status number itself and gives `ErrorKind`.
 - `rm_cheb_error_kind_name`: `ErrorKind.name()` gives the name of a kind.
+- `rm_cheb_values_to_coeffs_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_values_to_coeffs_fast_f32`: not yet in Java; same reason.
+- `rm_cheb_values_first_to_coeffs_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_values_first_to_coeffs_fast_f32`: not yet in Java; same reason.
+- `rm_cheb_coeffs_to_values_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_coeffs_to_values_fast_f32`: not yet in Java; same reason.
+- `rm_cheb_coeffs_to_values_first_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_coeffs_to_values_first_fast_f32`: not yet in Java; same reason.
+- `rm_cheb_values_to_coeffs_u`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_values_to_coeffs_u_f32`: not yet in Java; same reason.
+- `rm_cheb_coeffs_to_values_u`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_coeffs_to_values_u_f32`: not yet in Java; same reason.
+- `rm_cheb_eval_series_u`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_eval_series_u_f32`: not yet in Java; same reason.
+- `rm_cheb_amplitude_phase`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_amplitude_phase_f32`: not yet in Java; same reason.
+- `rm_cheb_fast_work_len`: not yet in Java; this row binds C, JavaScript, Python and Go only.
+- `rm_cheb_fast_work_len_f32`: not yet in Java; same reason.
 - `rm_cheb_status_name`: a status number never reaches the caller, so no name of it is needed.
 
 ### `fromFnAdaptive`

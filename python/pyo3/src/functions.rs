@@ -15,7 +15,11 @@ fn values_to_coeffs_t<T: Scalar>(
     py: Python<'_>,
     values: &Bound<'_, PyAny>,
     coeffs: &Bound<'_, PyAny>,
+    std_dev: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Py<PyAny>> {
+    if let Some(sd) = std_dev {
+        return crate::uncertainty::optional_transform::<T>(py, values, coeffs, sd, true);
+    }
     run_in_out(
         py,
         values,
@@ -29,7 +33,11 @@ fn coeffs_to_values_t<T: Scalar>(
     py: Python<'_>,
     coeffs: &Bound<'_, PyAny>,
     values: &Bound<'_, PyAny>,
+    std_dev: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Py<PyAny>> {
+    if let Some(sd) = std_dev {
+        return crate::uncertainty::optional_transform::<T>(py, coeffs, values, sd, false);
+    }
     run_in_out(
         py,
         coeffs,
@@ -290,8 +298,8 @@ fn from_fn_adaptive_t<T: Scalar>(
     Ok(n.into_pyobject(py)?.into_any().unbind())
 }
 
-twin!(values_to_coeffs_t => values_to_coeffs, values_to_coeffs_f32 (values, coeffs));
-twin!(coeffs_to_values_t => coeffs_to_values, coeffs_to_values_f32 (coeffs, values));
+twin_optional!(values_to_coeffs_t => values_to_coeffs, values_to_coeffs_f32 (values, coeffs));
+twin_optional!(coeffs_to_values_t => coeffs_to_values, coeffs_to_values_f32 (coeffs, values));
 twin!(values_first_to_coeffs_t => values_first_to_coeffs, values_first_to_coeffs_f32 (values, coeffs));
 twin!(coeffs_to_values_first_t => coeffs_to_values_first, coeffs_to_values_first_f32 (coeffs, values));
 twin!(weights_first_t => barycentric_weights_first, barycentric_weights_first_f32 (out));

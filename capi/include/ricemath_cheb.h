@@ -123,6 +123,24 @@ int32_t rm_cheb_hessenberg_eigenvalues(rm_cheb_slice_mut h, size_t n, rm_cheb_sl
 int32_t rm_cheb_hessenberg_eigenvalues_f32(rm_cheb_slice_mut_f32 h, size_t n, rm_cheb_slice_mut_f32 re, rm_cheb_slice_mut_f32 im, rm_cheb_error_detail *detail);
 /* Roots: coeffs.len >= 1, trimmed degree d <= MAX_ORDER; out.len >= d,
  * work.len >= d*d + 2*d. Only out[0..*count] holds roots on success. */
+int32_t rm_cheb_values_to_coeffs_fast(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_values_to_coeffs_fast_f32(rm_cheb_slice_f32 values, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_values_first_to_coeffs_fast(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_values_first_to_coeffs_fast_f32(rm_cheb_slice_f32 values, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_coeffs_to_values_fast(rm_cheb_slice coeffs, rm_cheb_slice_mut values, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_coeffs_to_values_fast_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 values, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_coeffs_to_values_first_fast(rm_cheb_slice coeffs, rm_cheb_slice_mut values, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_coeffs_to_values_first_fast_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 values, rm_cheb_slice_mut_f32 work, rm_cheb_error_detail *detail);
+int32_t rm_cheb_values_to_coeffs_u(rm_cheb_slice values, rm_cheb_slice std_dev, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut coeffs_std, rm_cheb_error_detail *detail);
+int32_t rm_cheb_values_to_coeffs_u_f32(rm_cheb_slice_f32 values, rm_cheb_slice_f32 std_dev, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 coeffs_std, rm_cheb_error_detail *detail);
+int32_t rm_cheb_coeffs_to_values_u(rm_cheb_slice coeffs, rm_cheb_slice std_dev, rm_cheb_slice_mut values, rm_cheb_slice_mut values_std, rm_cheb_error_detail *detail);
+int32_t rm_cheb_coeffs_to_values_u_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_f32 std_dev, rm_cheb_slice_mut_f32 values, rm_cheb_slice_mut_f32 values_std, rm_cheb_error_detail *detail);
+int32_t rm_cheb_eval_series_u(rm_cheb_slice coeffs, rm_cheb_slice std_dev, double x, double *out, double *out_std, rm_cheb_error_detail *detail);
+int32_t rm_cheb_eval_series_u_f32(rm_cheb_slice_f32 coeffs, rm_cheb_slice_f32 std_dev, float x, float *out, float *out_std, rm_cheb_error_detail *detail);
+int32_t rm_cheb_amplitude_phase(double re, double re_std, double im, double im_std, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_amplitude_phase_f32(float re, float re_std, float im, float im_std, rm_cheb_slice_mut_f32 out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_fast_work_len(size_t n, size_t *out, rm_cheb_error_detail *detail);
+int32_t rm_cheb_fast_work_len_f32(size_t n, size_t *out, rm_cheb_error_detail *detail);
 int32_t rm_cheb_roots(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice_mut out, rm_cheb_slice_mut work, size_t *count, rm_cheb_error_detail *detail);
 int32_t rm_cheb_roots_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, rm_cheb_slice_mut_f32 out, rm_cheb_slice_mut_f32 work, size_t *count, rm_cheb_error_detail *detail);
 /* values.len is from 1 to MAX_LEN; out holds the derivative in unit coordinates. */

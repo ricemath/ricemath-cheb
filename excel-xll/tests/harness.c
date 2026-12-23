@@ -21,6 +21,11 @@ static const char *const ids[] = {
 #undef UDF
 };
 static const char *const types[] = {
+#define TYPE_fast "QQB$"
+#define TYPE_uncertain "QQQB$"
+#define TYPE_ueval "QQQB$"
+#define TYPE_amplitude "QBBBB$"
+#define TYPE_length "QB$"
 #define TYPE_binary "QQQB$"
 #define TYPE_unary "QQB$"
 #define TYPE_work "QQB$"
@@ -137,6 +142,11 @@ static int replay(HMODULE module, const char *path);
 typedef XLOPER12 *(WINAPI *T_points)(double);
 typedef Unary T_unary;
 typedef Unary T_work;
+typedef Unary T_fast;
+typedef Binary T_uncertain;
+typedef Binary T_ueval;
+typedef T_points T_length;
+typedef XLOPER12 *(WINAPI *T_amplitude)(double, double, double, double);
 typedef Unary T_eigen;
 typedef Binary T_binary;
 typedef XLOPER12 *(WINAPI *T_eval)(XLOPER12 *, double);
@@ -147,6 +157,11 @@ typedef XLOPER12 *(WINAPI *T_total)(double, double, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *T_nth)(double, double, XLOPER12 *, double, double);
 typedef T_nth T_between;
 #define INV_points fn(v[0])
+#define INV_fast fn(&a, (double)na)
+#define INV_uncertain fn(&a, &b, (double)na)
+#define INV_ueval fn(&a, &b, v[0])
+#define INV_amplitude fn(v[0], v[1], v[2], v[3])
+#define INV_length fn(v[0])
 #define INV_unary fn(&a, (double)na + (strcmp(name, "series_multiply_x") == 0 ? 1 : 0))
 #define INV_work fn(&a, (double)na)
 #define INV_eigen fn(&a, v[0])
@@ -175,8 +190,8 @@ static SIZE_T input_start(const char *name)
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
 {
     SIZE_T start = input_start(name); SIZE_T na; SIZE_T nb = 0;
-    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0) {
-        start = strcmp(name, "series_add") == 0 ? 1U : 2U;
+    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 || strcmp(name, "eval_series_u") == 0) {
+        start = strcmp(name, "series_add") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 ? 1U : 2U;
         if (n < start || !(v[start - 1] >= 0 && v[start - 1] <= (double)(n - start))) { return NULL; }
         na = (SIZE_T)v[start - 1]; nb = n - start - na;
     } else { if (n < start) { return NULL; } na = n - start; }
@@ -226,16 +241,16 @@ static int fields_of(char *line, char **fields)
 static int replay(HMODULE module, const char *path)
 {
     FILE *file = fopen(path, "r"); if (file == NULL) { fprintf(stderr, "missing results file: %s\n", path); return 1; }
-    static char line[1200000]; SIZE_T total = 0; SIZE_T checked = 0; SIZE_T skipped = 0; SIZE_T differences = 0; int ended = 0;
+    static char line[1200000]; SIZE_T total = 0; SIZE_T checked = 0; SIZE_T skipped = 0; SIZE_T differences = 0; SIZE_T segment = 0; int ended = 0;
     while (fgets(line, sizeof line, file) != NULL) {
-        if (strncmp(line, "END ", 4) == 0) { ended = !ended && strtoull(line + 4, NULL, 10) == total; break; }
+        if (strncmp(line, "END ", 4) == 0) { if (strtoull(line + 4, NULL, 10) != segment) { ++differences; } ended = 1; segment = 0; continue; }
         char *fields[9];
         if (!fields_of(line, fields)) { ++differences; continue; }
-        ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
+        ended = 0; ++segment; ++total; if (strcmp(fields[1], "f64") != 0) { continue; }
         SIZE_T before = skipped; int bad = replay_line(module, fields, &skipped); if (before == skipped) { ++checked; }
         if (bad && differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[2], fields[3]); }
     }
-    int invalid = !ended || fgetc(file) != EOF || ferror(file); (void)fclose(file);
+    int invalid = !ended || ferror(file); (void)fclose(file);
     printf("XLL replay: %llu checked f64 lines, %llu unregistered, %llu total, %llu differences\n", (unsigned long long)checked, (unsigned long long)skipped, (unsigned long long)total, (unsigned long long)differences);
     return invalid || checked == 0 || differences != 0;
 }
@@ -348,6 +363,11 @@ static XLOPER12 case_a;
 #define TEST_between(name) VERIFY(name, case_bt, 8, rm_cheb_##name(case_interval, case_input, 0, 2, case_output, NULL), 1)
 #define TEST_eigen(name) do { double h[] = {1, 0, 0, 2}; VERIFY(name, case_eig, 5, rm_cheb_##name((rm_cheb_slice_mut){h, 4}, 2, (rm_cheb_slice_mut){case_output, 2}, (rm_cheb_slice_mut){case_output + 2, 2}, NULL), 4); } while (0)
 #define TEST_root(name) do { SIZE_T n = 0; VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, 256}, (rm_cheb_slice_mut){case_work, 66048}, &n, NULL), n); } while (0)
+#define TEST_fast(name) do { size_t nw = 0; check(rm_cheb_fast_work_len(4, &nw, NULL) == 0); VERIFY(name, case_expected, 4, rm_cheb_##name(case_input, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_work, nw}, NULL), 4); } while (0)
+#define TEST_uncertain(name) do { const double args[] = {4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 6, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_output + 4, 4}, NULL), 8); } while (0)
+#define TEST_ueval(name) do { const double args[] = {0.25, 4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 7, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, 0.25, case_output, case_output + 1, NULL), 2); } while (0)
+#define TEST_amplitude(name) do { const double args[] = {3, 0.1, 4, 0.1}; VERIFY(name, args, 4, rm_cheb_##name(3, 0.1, 4, 0.1, (rm_cheb_slice_mut){case_output, 4}, NULL), 4); } while (0)
+#define TEST_length(name) do { size_t nw = 0; check(rm_cheb_fast_work_len(4, &nw, NULL) == 0); case_output[0] = (double)nw; check(same(invoke(module, #name, case_point, 1), case_output, 1, 0)); } while (0)
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF
@@ -376,7 +396,7 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-    check(sizeof ids / sizeof ids[0] == 27);
+    check(sizeof ids / sizeof ids[0] == 36);
     check_registration();
     failures += docs_check(module);
     failures += coverage(module);
@@ -407,6 +427,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 27 registrations, 27 UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 36 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

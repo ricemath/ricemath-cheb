@@ -22,7 +22,9 @@ MISSING = ("barycentric_derivative", "barycentric_derivative_first",
 MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
          "series_multiply": 4, "hessenberg_eigenvalues": 5, "roots": 6,
          "from_fn": 7, "from_fn_adaptive": 8, "series_extrema": 9,
-         "series_quotient": 4, "series_compose": 4}
+         "series_quotient": 4, "series_compose": 4,
+         "values_to_coeffs_u": 10, "coeffs_to_values_u": 10,
+         "eval_series_u": 11, "amplitude_phase": 12, "fast_work_len": 13}
 Bound = dict[str, tuple[str, list[str]]]
 PARAMS: dict[str, list[str]] = {}
 
@@ -72,16 +74,21 @@ def thunk(name: str, *, single: bool) -> str:
         elif typ == "rm_cheb_slice_mut":
             ptr, length = {"work": ("a->work", "a->nw"),
                            "h": ("a->v[0]", "a->nv[0]"),
-                           "im": ("a->imag", "a->nout")}.get(arg, ("out", "a->nout"))
+                           "im": ("a->imag", "a->nout"),
+                           "coeffs_std": ("a->imag", "a->nout"),
+                           "values_std": ("a->imag", "a->nout")}.get(arg, ("out", "a->nout"))
             args.append(f"(rm_cheb_slice_mut{suffix}){{{ptr}, {length}}}")
-        elif param in ("size_t *count", "size_t *len"):
+        elif param == "double *out_std":
+            args.append("a->imag")
+        elif param in ("size_t *out", "size_t *count", "size_t *len"):
             args.append("a->count")
         else:
             args.append("out")
     call = ", ".join([*args, "d"])
+    unused = "(void)out;\n    " if name == "fast_work_len" else ""
     return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
             f"                                  rm_cheb_error_detail *d)\n"
-            f"{{\n    return rm_cheb_{name}{suffix}({call});\n}}\n")
+            f"{{\n    {unused}return rm_cheb_{name}{suffix}({call});\n}}\n")
 
 def table(bound: Bound) -> str:
     """Return the text of the gateway table header."""

@@ -62,6 +62,18 @@ FUNCTIONS.update(
 FUNCTIONS["derivative_n"] = (rc.derivative_n, (2,))
 FUNCTIONS["clenshaw_curtis_weights"] = (rc.clenshaw_curtis_weights, (0,))
 FUNCTIONS["fejer_weights"] = (rc.fejer_weights, (0,))
+for _name in (
+    "values_to_coeffs_fast",
+    "values_first_to_coeffs_fast",
+    "coeffs_to_values_fast",
+    "coeffs_to_values_first_fast",
+    "values_to_coeffs_u",
+    "coeffs_to_values_u",
+    "eval_series_u",
+    "amplitude_phase",
+    "fast_work_len",
+):
+    FUNCTIONS[_name] = (getattr(rc, _name), ())
 UNBOUND = {
     "barycentric_derivative",
     "barycentric_derivative_first",
@@ -145,7 +157,17 @@ def read_rows() -> tuple[list[Row], int]:
     rows = []
     total = 0
     end = None
-    for line in Path(path).read_text().splitlines():
+    paths = [path]
+    extra = os.environ.get("RICEMATH_CHEB_UNCERTAINTY_RESULTS")
+    if extra:
+        paths.append(extra)
+    lines = []
+    for source in paths:
+        records = Path(source).read_text().splitlines()
+        assert records.pop() == f"END {len(records)}"
+        lines.extend(records)
+    lines.append(f"END {len(lines)}")
+    for line in lines:
         assert end is None, "record after END"
         if line.startswith("END "):
             assert re.fullmatch(r"END [0-9]+", line), line
@@ -237,6 +259,31 @@ def reference_callback(name: str, kind: str) -> Callable[[float], float]:
     return lambda t: function(index, t)
 
 
+def call_uncertainty(
+    row: Row, function: Callable[..., Any], args: list[float | int]
+) -> list[float]:
+    """Replay fast transforms and uncertainty calls with the native output layout."""
+    if row.name.endswith("_fast"):
+        out = [0.0] * len(args)
+        function(args, out, [0.0] * rc.fast_work_len(len(args)))
+        return out
+    if row.name in {"values_to_coeffs_u", "coeffs_to_values_u"}:
+        n = int(args[0])
+        out, std = [0.0] * n, [0.0] * n
+        function(args[1 : 1 + n], args[1 + n :], out, std)
+        return out + std
+    if row.name == "eval_series_u":
+        n = int(args[1])
+        return list(function(args[2 : 2 + n], args[2 + n :], args[0]))
+    if row.name == "amplitude_phase":
+        out = [0.0] * 4
+        function(*args, out)
+        return out
+    if row.name == "fast_work_len":
+        return [float(function(int(args[0])))]
+    raise AssertionError(row.name)
+
+
 def call_row(row: Row) -> list[float]:
     """Call the package with the same array sizes and argument order as the emitter."""
     base = FUNCTIONS[row.name][0]
@@ -251,6 +298,13 @@ def call_row(row: Row) -> list[float]:
         "integral_between",
     }:
         return call_extension(row, function, args)
+    if row.name.endswith(("_fast", "_u")) or row.name in {"amplitude_phase", "fast_work_len"}:
+        return call_uncertainty(row, function, args)
+    return call_standard(row, function, args)
+
+
+def call_standard(row: Row, function: Callable[..., Any], args: list[float | int]) -> list[float]:
+    """Replay the standard transforms, series calls, and construction routines."""
     match row.name:
         case (
             "chebyshev_points_first"

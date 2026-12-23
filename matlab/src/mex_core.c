@@ -8,7 +8,7 @@ typedef struct {
     double iv[2];
     void *v[2];
     size_t nv[2];
-    double x[3];
+    double x[4];
     size_t z[2], nout, nw, *count;
     void *work, *imag, *ctx;
 } rm_args;
@@ -174,17 +174,22 @@ static mxArray *make_result(const mxArray *ref, int single)
 static size_t output_length(const rm_entry *e, const rm_args *a)
 {
     switch (e->mode) {
-    case 1: return a->nv[0];
+    case 1: case 10: return a->nv[0];
     case 2: return a->nv[0] + 1;
     case 3: return a->nv[0] > a->nv[1] ? a->nv[0] : a->nv[1];
     case 4: case 5: case 7: case 8: return a->z[0];
-    case 9: return 4;
+    case 9: case 12: return 4;
     case 6: return a->nv[0] == 0 ? 0 : a->nv[0] - 1;
     default: return 1;
     }
 }
 static size_t scratch_length(const rm_entry *e, const rm_args *a)
 {
+    if (strstr(e->name, "_fast") != NULL) {
+        size_t length = 0;
+        (void)rm_cheb_fast_work_len(a->nv[0], &length, NULL);
+        return length;
+    }
     /* Bound scratch storage before multiplication, including rejected inputs. */
     const size_t order = e->mode == 9 ? a->nv[0] : a->nout;
     const size_t degree = order > 256 ? 256 : order;
@@ -208,6 +213,14 @@ static void finish_entry(const rm_entry *e, rm_args *a, mxArray *plhs[], size_t 
 {
     if (status == 0 && e->mode == 5) { memcpy(mxGetImagData(plhs[0]), a->imag, a->nout * width); }
     if (status == 0 && (e->mode == 6 || e->mode == 8)) { mxSetM(plhs[0], (mwSize)*a->count); }
+    if (status == 0 && e->mode == 13) { store(mxGetData(plhs[0]), 0, width == sizeof(float), (double)*a->count); }
+    if (status == 0 && (e->mode == 10 || e->mode == 11)) {
+        mxArray *both = mxCreateNumericMatrix((mwSize)a->nout, 2, width == sizeof(float) ? mxSINGLE_CLASS : mxDOUBLE_CLASS, mxREAL);
+        memcpy(mxGetData(both), mxGetData(plhs[0]), a->nout * width);
+        memcpy((char *)mxGetData(both) + a->nout * width, a->imag, a->nout * width);
+        mxDestroyArray(plhs[0]);
+        plhs[0] = both;
+    }
     mxFree(a->v[0]);
     mxFree(a->v[1]);
     mxFree(a->work);

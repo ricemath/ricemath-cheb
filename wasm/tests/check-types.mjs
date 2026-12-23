@@ -14,7 +14,8 @@ try {
   const members = name => {
     const body = types.match(new RegExp(`^export interface ${name} \{([\\s\\S]*?)^\}`, "m"));
     assert(body, `missing interface ${name}`);
-    return names(body[1], /^\s+([A-Za-z_$][\w$]*)\s*[( :]/gm);
+    // overloads (plain and stdDev forms) repeat a member name: count each name once
+    return [...new Set(names(body[1], /^\s+([A-Za-z_$][\w$]*)\s*[( :]/gm))];
   };
   const m = await js.load(await readFile(process.argv[2]));
   for (const type of ["f64", "f32"]) assert.deepEqual(members("Functions"), Object.keys(m[type]).sort(), `${type} Functions members`);

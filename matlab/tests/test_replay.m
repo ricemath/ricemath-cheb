@@ -9,22 +9,27 @@ function test_replay()
     [status, text] = system('target/debug/examples/fixture_results --matlab-samples');
     assert(status, 0, 'native callback sample producer failed');
     samples = sample_functions(text);
-    [status, text] = system('target/debug/examples/fixture_results --matlab-details');
+    [status, text] = system(['target/debug/examples/fixture_results --matlab-details; ' ...
+                             'target/debug/examples/fixture_results ' ...
+                             '--matlab-details --uncertainty-cases']);
     assert(status, 0, 'native error detail producer failed');
     details = strsplit(strtrim(text), '\n');
-    assert(numel(details), numel(lines) - 1);
+    assert(numel(details), numel(lines) - 2);
     failures = {};
     seen = {};
     count = 0;
     counts = [0 0];
     ending = false;
+    segment = 0;
     for k = 1:numel(lines)
         if strncmp(lines{k}, 'END ', 4)
-            assert(~ending && k == numel(lines), 'END must occur once, at the end');
-            assert(count, str2double(lines{k}(5:end)));
+            assert(segment, str2double(lines{k}(5:end)));
+            segment = 0;
             ending = true;
             continue
         end
+        ending = false;
+        segment = segment + 1;
         f = strsplit(lines{k}, '\t', 'collapsedelimiters', false);
         assert(numel(f), 9);
         assert(f{1}, 'R');
@@ -87,7 +92,7 @@ function replay_record(f, samples, detail)
         case 'from_fn_adaptive'
             args = {sample_function(f{5}, f{2}, samples), a(1:2), a(3), double(a(4)), double(a(5))};
         otherwise
-            args = {a};
+            args = uncertainty_arguments(name, a);
     end
     fun = str2func(['ricemath.cheb.' name]);
     [out, err] = fun(args{:});
@@ -111,6 +116,22 @@ function replay_record(f, samples, detail)
         assert(err.field, field);
         assert(isempty(out));
         check_detail(err, detail);
+    end
+end
+
+function args = uncertainty_arguments(name, a)
+    % Decode uncertainty columns separately from the older argument layouts.
+    switch name
+        case {'values_to_coeffs_u', 'coeffs_to_values_u'}
+            n = double(a(1));
+            args = {a(2:1 + n), a(2 + n:end)};
+        case 'eval_series_u'
+            n = double(a(2));
+            args = {a(3:2 + n), a(3 + n:end), a(1)};
+        case 'amplitude_phase'
+            args = {a(1), a(2), a(3), a(4)};
+        otherwise
+            args = {a};
     end
 end
 

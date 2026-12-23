@@ -67,6 +67,11 @@ def test_signatures() -> None:
     for name, theirs in FUNCTIONS.items():
         ours = getattr(NATIVE, name)
         assert shape(inspect.signature(ours)) == shape(inspect.signature(theirs)), name
+        assert inspect.signature(theirs) == theirs.__signature__  # type: ignore[attr-defined]
+        assert theirs.__name__ == theirs.__qualname__ == name
+        assert theirs.__doc__, name
+        if name.removesuffix("_f32") in {"values_to_coeffs", "coeffs_to_values", "eval_series"}:
+            assert "std_dev" in theirs.__doc__, name
 
 
 def test_forms() -> None:
@@ -177,8 +182,11 @@ def test_buffers() -> None:
     """Scenario: slice inputs come through the buffer protocol."""
     want = FUNCTIONS["eval_series"]([1.0, 0.5], 0.3)
     packed = struct.pack("2d", 1.0, 0.5)
-    for given in (array.array("d", [1.0, 0.5]), memoryview(packed).cast("d"),
-                  memoryview(array.array("d", [1.0, 0.5]))):
+    for given in (
+        array.array("d", [1.0, 0.5]),
+        memoryview(packed).cast("d"),
+        memoryview(array.array("d", [1.0, 0.5])),
+    ):
         assert NATIVE.eval_series(given, 0.3) == want
     assert NATIVE.eval_series_f32(array.array("f", [1.0, 0.5]), 0.3) == FUNCTIONS[
         "eval_series_f32"
@@ -211,15 +219,65 @@ def test_stubs() -> None:
     for name, node in stubs.items():
         params = inspect.signature(getattr(NATIVE, name)).parameters
         assert [a.arg for a in node.args.args] == list(params), name
-        assert not node.args.defaults, name
+        assert len(node.args.defaults) == sum(
+            p.default is not inspect.Parameter.empty for p in params.values()
+        ), name
         assert not node.args.kwonlyargs, name
+
+
+def test_uncertainty() -> None:
+    """Given independent sample errors, both backends keep value bits and sum variances."""
+    for suffix in SUFFIXES:
+        for module in (NATIVE, pyrmathcheb):
+            forward = getattr(module, "values_to_coeffs" + suffix)
+            inverse = getattr(module, "coeffs_to_values" + suffix)
+            evaluate = getattr(module, "eval_series" + suffix)
+            data = [1.0, -0.5, 2.0]
+            plain, uncertain = [0.0] * 3, [0.0] * 3
+            forward(data, plain)
+            std = forward(data, uncertain, std_dev=[0.1, 0.2, 0.3])
+            assert [struct.pack(">d", x) for x in plain] == [
+                struct.pack(">d", x) for x in uncertain
+            ]
+            variance = [0.0] * 3
+            for j, sd in enumerate((0.1, 0.2, 0.3)):
+                basis, column = [0.0] * 3, [0.0] * 3
+                basis[j] = 1.0
+                forward(basis, column)
+                for k in range(3):
+                    variance[k] += (column[k] * sd) ** 2
+            tolerance = 1e-6 if suffix else 1e-14
+            assert all(abs(std[k] ** 2 - variance[k]) < tolerance for k in range(3))
+            assert inverse(data, uncertain, std_dev=0.0) == [0.0] * 3
+            val, sd = evaluate(data, 0.25, std_dev=0.0)
+            assert struct.pack(">d", val) == struct.pack(">d", evaluate(data, 0.25))
+            assert sd == 0.0
+            for bad in (-0.1, math.nan, math.inf, [0.1, 0.2]):
+                try:
+                    forward(data, uncertain, std_dev=bad)
+                except (NATIVE.ChebError, pyrmathcheb.ChebError) as error:
+                    field = error.name
+                else:
+                    message = "invalid std_dev accepted"
+                    raise AssertionError(message)
+                assert field == "std_dev"
 
 
 def main() -> None:
     """Run each test and print one line per test."""
     start = time.monotonic()
-    tests = [test_names, test_signatures, test_forms, test_failing_inputs, test_callback_error,
-             test_same_results, test_buffers, test_no_unsafe_no_numpy, test_stubs]
+    tests = [
+        test_names,
+        test_signatures,
+        test_forms,
+        test_failing_inputs,
+        test_callback_error,
+        test_same_results,
+        test_buffers,
+        test_no_unsafe_no_numpy,
+        test_stubs,
+        test_uncertainty,
+    ]
     for test in tests:
         test()
         print(f"ok {test.__name__}")

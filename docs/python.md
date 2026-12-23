@@ -246,3 +246,34 @@ Call overhead: a ctypes call converts each Python list to a C array in Python co
 the C boundary. The pyo3 module does the conversion in Rust. Thus the pyo3 call overhead is smaller,
 most for short series. The gate step "Python: maturin wheel build" prints the time of one
 `eval_series` call through each layer (lines `overhead: ...`).
+
+## Fast transforms and uncertainties
+
+The f32 forms add `_f32` to each name. Inputs and mutable outputs use sample units.
+
+| Function | Inputs | Result |
+|---|---|---|
+| `values_to_coeffs_fast` | values, coeffs, work | Fills second-kind coefficients. |
+| `values_first_to_coeffs_fast` | values, coeffs, work | Fills first-kind coefficients. |
+| `coeffs_to_values_fast` | coeffs, values, work | Fills second-kind values. |
+| `coeffs_to_values_first_fast` | coeffs, values, work | Fills first-kind values. |
+| `fast_work_len` | n | Work length in elements. |
+| `values_to_coeffs_u` | values, std_dev, coeffs, coeffs_std | Fills values and standard uncertainties. |
+| `coeffs_to_values_u` | coeffs, std_dev, values, values_std | Fills values and standard uncertainties. |
+| `eval_series_u` | coeffs, std_dev, x | Value and standard uncertainty. |
+| `amplitude_phase` | re, re_std, im, im_std, out | Fills amplitude, its uncertainty, phase and its uncertainty. |
+
+`values_to_coeffs` and `coeffs_to_values` also accept `std_dev=None`.
+With uncertainties, they fill the existing output and return a list of standard uncertainties.
+`eval_series` also accepts `std_dev=None`. With uncertainties, it returns a value and a standard uncertainty.
+Each std_dev is finite and not negative. One value applies to every sample.
+Errors of distinct samples are independent. Linear variances are exact sums of squared kernel terms.
+Phase uses radians. Amplitude and standard uncertainty use sample units.
+The amplitude helper uses first derivatives and rejects an amplitude within its uncertainty.
+
+```python
+import pyrmathcheb as cheb
+coeffs = [0.0] * 3
+std = cheb.values_to_coeffs([1.0, 0.0, 1.0], coeffs, std_dev=0.1)
+print(coeffs[0], std[0])
+```

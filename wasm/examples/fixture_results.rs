@@ -88,6 +88,47 @@ fn coeffs_calls<T: Float>(row: &Row<'_>) -> Outcome<Vec<Call>> {
         let args = vec![row.number::<T>("a")?, row.number::<T>("b")?, row.raw("n")?];
         calls.push((19, args));
     }
+    calls.extend(new_calls(
+        first,
+        &row.list::<T>("values")?,
+        &row.list::<T>("coeffs")?,
+    )?);
+    Ok(calls)
+}
+
+/// Calls of the fast transforms and the `_u` functions (ids 34 to 42), on the inputs of a
+/// stored row. The uncertainty of each sample is derived from the sample: |x| * 2^-10.
+fn new_calls(first: bool, values: &[f64], coeffs: &[f64]) -> Outcome<Vec<Call>> {
+    let sd = |x: &[f64]| {
+        x.iter()
+            .map(|v| v.abs() * 2f64.powi(-10))
+            .collect::<Vec<_>>()
+    };
+    let mut calls = vec![
+        (if first { 35 } else { 34 }, values.to_vec()),
+        (if first { 37 } else { 36 }, coeffs.to_vec()),
+        (42, vec![as_number(values.len())?]),
+    ];
+    if !first {
+        let n = as_number(values.len())?;
+        calls.push((38, [vec![n], values.to_vec(), sd(values)].concat()));
+        calls.push((39, [vec![n], coeffs.to_vec(), sd(coeffs)].concat()));
+        calls.push((
+            40,
+            [
+                vec![0.25, as_number(coeffs.len())?],
+                coeffs.to_vec(),
+                sd(coeffs),
+            ]
+            .concat(),
+        ));
+        if let [re, im, ..] = *values {
+            calls.push((
+                41,
+                vec![re, im, re.abs() * 2f64.powi(-10), im.abs() * 2f64.powi(-10)],
+            ));
+        }
+    }
     Ok(calls)
 }
 
@@ -270,6 +311,12 @@ impl Replay {
         (id, args): Call,
         sink: &mut impl Write,
     ) -> Outcome<()> {
+        // Calls 34 to 42 (fast transforms, `_u` functions) are only in the second output,
+        // selected by `--uncertainty-cases`; the default output keeps the older cases.
+        let wanted = std::env::args().any(|a| a == "--uncertainty-cases");
+        if (34..=42).contains(&id) != wanted {
+            return Ok(());
+        }
         let test = row.get("function").unwrap_or("-");
         let mut input = args.clone();
         if id == 19 || id == 20 {

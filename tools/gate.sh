@@ -8,6 +8,7 @@ export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 J="-j 2"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
@@ -299,7 +300,8 @@ mkdir -p target/wasm
 cp target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm target/wasm/ricemath_cheb_wasm.wasm
 node wasm/tests/check-types.mjs target/wasm/ricemath_cheb_wasm.wasm
 cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results > target/wasm/fixture_results.tsv
-node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm < target/wasm/fixture_results.tsv
+cargo run --offline --locked $J --quiet --release -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > target/wasm/fixture_results_u.tsv
+python3 -I -c 'import sys; from pathlib import Path; [sys.stdout.buffer.write(Path(p).read_bytes()) for p in sys.argv[1:]]' target/wasm/fixture_results.tsv target/wasm/fixture_results_u.tsv | node wasm/tests/replay.mjs target/wasm/ricemath_cheb_wasm.wasm
 RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" node --test wasm/tests/readme.mjs
 
 step "WebAssembly: example of docs/wasm.md, output as in the document"
@@ -455,8 +457,9 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
   python3 -m venv --clear --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
   cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
+  cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > target/wheel-run/fixture_results_u.tsv
   # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own modules.
-  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/fixture_results_u.tsv" \
     PYRMATHCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
   grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmathcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
   grep -q '^backend: pyrmathcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }
@@ -506,6 +509,7 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 mkdir -p target/matlab
 CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_cheb_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_cheb_mex.mex
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/matlab/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/matlab/fixture_results.tsv
 # test_pkg rejects a package folder in the source tree; give Octave a temporary folder outside it.
 OCT_TMP="${TMPDIR:-/tmp}"
 case "$(realpath -m "$OCT_TMP")/" in "$PWD"/*) OCT_TMP="$(mktemp -d /tmp/ricemath-octave.XXXXXX)" ;; esac
@@ -559,6 +563,7 @@ clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel
 cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/xll/fixture_results.tsv
+cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_cheb.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'

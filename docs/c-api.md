@@ -1753,6 +1753,227 @@ printf("%d %.6g %.6g %.6g %.6g\n", (int)status, re[0], re[1], im[0], im[1]);
 
 - **Method:** The shifted QR iteration (Francis).
 
+### `values_to_coeffs_fast`
+
+- **In plain words:** Same as `values_to_coeffs`, computed by a fast transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_values_to_coeffs_fast(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_values_to_coeffs_fast_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `rm_cheb_slice` | function value | the input list | `len` at least 1 |
+| `coeffs` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
+| `work` | `rm_cheb_slice_mut` | function value | scratch storage | `len` at least the result of `rm_cheb_fast_work_len` |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success. The output list holds the result.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `values_first_to_coeffs_fast`
+
+- **In plain words:** Same as `values_first_to_coeffs`, computed by a fast transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_values_first_to_coeffs_fast(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_values_first_to_coeffs_fast_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `rm_cheb_slice` | function value | the input list | `len` at least 1 |
+| `coeffs` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
+| `work` | `rm_cheb_slice_mut` | function value | scratch storage | `len` at least the result of `rm_cheb_fast_work_len` |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success. The output list holds the result.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `coeffs_to_values_fast`
+
+- **In plain words:** Same as `coeffs_to_values`, computed by a fast transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_coeffs_to_values_fast(rm_cheb_slice coeffs, rm_cheb_slice_mut values, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_coeffs_to_values_fast_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | `rm_cheb_slice` | function value | the input list | `len` at least 1 |
+| `values` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
+| `work` | `rm_cheb_slice_mut` | function value | scratch storage | `len` at least the result of `rm_cheb_fast_work_len` |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success. The output list holds the result.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `coeffs_to_values_first_fast`
+
+- **In plain words:** Same as `coeffs_to_values_first`, computed by a fast transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_coeffs_to_values_first_fast(rm_cheb_slice coeffs, rm_cheb_slice_mut values, rm_cheb_slice_mut work, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_coeffs_to_values_first_fast_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | `rm_cheb_slice` | function value | the input list | `len` at least 1 |
+| `values` | `rm_cheb_slice_mut` | function value | receives the output list | `len` equals the input `len` |
+| `work` | `rm_cheb_slice_mut` | function value | scratch storage | `len` at least the result of `rm_cheb_fast_work_len` |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success. The output list holds the result.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `values_to_coeffs_u`
+
+- **In plain words:** Turns samples into series numbers and gives the uncertainty of each. Each `std_dev` value is one standard uncertainty in the unit of the sample. It is finite and not negative. The errors of two samples are independent. The value part has the same bits as the function without `_u`. The variances are exact for this linear transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_values_to_coeffs_u(rm_cheb_slice values, rm_cheb_slice std_dev, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut coeffs_std, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_values_to_coeffs_u_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `rm_cheb_slice` | function value | the samples | `len` at least 1 |
+| `std_dev` | `rm_cheb_slice` | function value | one value for each sample, or one value for all | finite, not negative |
+| `coeffs` | `rm_cheb_slice_mut` | function value | receives the series numbers | `len` equals `values.len` |
+| `coeffs_std` | `rm_cheb_slice_mut` | function value | receives the standard uncertainties | `len` equals `values.len` |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success. Example: give `std_dev` of 0.01 for all samples, then print `coeffs[k]` and `coeffs_std[k]` as `value +- uncertainty`.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `coeffs_to_values_u`
+
+- **In plain words:** Turns series numbers into values and gives the uncertainty of each. Each `std_dev` value is one standard uncertainty in the unit of the sample. It is finite and not negative. The errors of two samples are independent. The value part has the same bits as the function without `_u`. The variances are exact for this linear transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_coeffs_to_values_u(rm_cheb_slice coeffs, rm_cheb_slice std_dev, rm_cheb_slice_mut values, rm_cheb_slice_mut values_std, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_coeffs_to_values_u_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | `rm_cheb_slice` | function value | the series numbers | `len` at least 1 |
+| `std_dev` | `rm_cheb_slice` | function value | one value for each number, or one value for all | finite, not negative |
+| `values` | `rm_cheb_slice_mut` | function value | receives the values | `len` equals `coeffs.len` |
+| `values_std` | `rm_cheb_slice_mut` | function value | receives the standard uncertainties | `len` equals `coeffs.len` |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `eval_series_u`
+
+- **In plain words:** Adds up a series at `x` and gives the uncertainty of the sum. Each `std_dev` value is one standard uncertainty in the unit of the sample. It is finite and not negative. The errors of two samples are independent. The value part has the same bits as the function without `_u`. The variances are exact for this linear transform.
+- **Call:**
+
+```c
+int32_t rm_cheb_eval_series_u(rm_cheb_slice coeffs, rm_cheb_slice std_dev, double x, double *out, double *out_std, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_eval_series_u_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | `rm_cheb_slice` | function value | the series numbers | `len` at least 1 |
+| `std_dev` | `rm_cheb_slice` | function value | one value for each number, or one value for all | finite, not negative |
+| `x` | `double` | none | the point | finite |
+| `out` | `double *` | function value | receives the value | not null |
+| `out_std` | `double *` | function value | receives the standard uncertainty | not null |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `amplitude_phase`
+
+- **In plain words:** Gives the amplitude and the phase of a complex output, with their standard uncertainties, from the real part, the imaginary part and their standard uncertainties. The errors of the two parts are independent. The method is the first derivative.
+- **Call:**
+
+```c
+int32_t rm_cheb_amplitude_phase(double re, double re_std, double im, double im_std, rm_cheb_slice_mut out, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_amplitude_phase_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `re` | `double` | function value | real part | finite |
+| `re_std` | `double` | function value | standard uncertainty of `re` | finite, not negative |
+| `im` | `double` | function value | imaginary part | finite |
+| `im_std` | `double` | function value | standard uncertainty of `im` | finite, not negative |
+| `out` | `rm_cheb_slice_mut` | mixed | receives amplitude, its uncertainty, phase (radian), its uncertainty | `len` at least 4 |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success. When the output is zero within its uncertainty, the function returns an error code and writes no number.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
+### `fast_work_len`
+
+- **In plain words:** Gives the length of the `work` list that the fast functions need for n samples.
+- **Call:**
+
+```c
+int32_t rm_cheb_fast_work_len(size_t n, size_t *out, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_fast_work_len_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `size_t` | count | number of samples | at least 1 |
+| `out` | `size_t *` | count | receives the length | not null |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
+
+
 ## Errors
 
 Success returns 0. An error returns `kind + 256 * (position + 1)`. The position is zero-based among all C arguments, including output pointers.

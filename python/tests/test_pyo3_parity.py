@@ -269,6 +269,7 @@ def main() -> None:
         test_buffers,
         test_no_unsafe_no_numpy,
         test_stubs,
+        test_uncertainty,
     ]
     for test in tests:
         test()

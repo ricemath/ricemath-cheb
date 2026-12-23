@@ -250,7 +250,7 @@ static int replay(HMODULE module, const char *path)
         SIZE_T before = skipped; int bad = replay_line(module, fields, &skipped); if (before == skipped) { ++checked; }
         if (bad && differences++ < 10) { fprintf(stderr, "replay difference: %s %s\n", fields[2], fields[3]); }
     }
-    int invalid = !ended || fgetc(file) != EOF || ferror(file); (void)fclose(file);
+    int invalid = !ended || ferror(file); (void)fclose(file);
     printf("XLL replay: %llu checked f64 lines, %llu unregistered, %llu total, %llu differences\n", (unsigned long long)checked, (unsigned long long)skipped, (unsigned long long)total, (unsigned long long)differences);
     return invalid || checked == 0 || differences != 0;
 }

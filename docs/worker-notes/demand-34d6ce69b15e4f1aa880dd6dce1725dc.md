@@ -9,3 +9,4 @@ All 19 Excel tests pass in two seconds. The added edge cases check 4098 samples 
 Excel lint, types, metadata, and manifest checks pass. The gate passed its source and lint checks and is running the Rust tests. No pending-function text remains in the package or page.
 The add-in build and prettier check pass. All final dispatch tests pass. The full gate passed the large fast-transform tests and continues through the Rust suite.
 The full Rust, C, and native WebAssembly suites passed. The gate is checking reports and the remaining language bindings. No source changes are needed.
+The default-feature suites and validation report passed. The gate is now running the no_std host suite before the binding checks.

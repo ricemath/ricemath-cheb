@@ -3,3 +3,4 @@ I will reproduce the reported failure and fix its cause within the task scope.
 I will keep fixtures and gate checks unchanged and run the required checks.
 The focused uncertainty run passed all five tests in 0.00 s. The full gate is running; no failure is reproduced yet.
 - 2026-12-23T05:25:56Z launcher: no commit for 60 s; 183 s elapsed. Files changed so far: docs/worker-notes/demand-d7bceeef9d4b4290beddbbae3a1f26f6.md.
+Rust tests still pass. The gate is in the existing large transform round trips; one test exceeds 60 s. I will wait for its outcome without changing checks.

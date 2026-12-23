@@ -1,0 +1,30 @@
+# Spec of public routines; checked by tools/check_specs.py.
+name: uncertainty
+module: uncertainty
+status: implemented
+row: CHEB-FFT-FAST-TRANSFORMS-AND-LARGE-SIZES-2
+functions: [values_to_coeffs_u, coeffs_to_values_u, eval_series_u, amplitude_phase]
+signatures: |
+  pub fn values_to_coeffs_u<T: Float>(values: &[T], std_dev: &[T], coeffs: &mut [T], coeffs_std: &mut [T]) -> Result<(), Error>
+  pub fn coeffs_to_values_u<T: Float>(coeffs: &[T], std_dev: &[T], values: &mut [T], values_std: &mut [T]) -> Result<(), Error>
+  pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, T), Error>
+  pub fn amplitude_phase<T: Float>(re: T, re_std: T, im: T, im_std: T) -> Result<(T, T, T, T), Error>
+summary: "uncertainty forms of the second-kind transforms and of series evaluation; amplitude and phase with an error where the output is zero within its uncertainty"
+fixture: coeffs.tsv all
+formula: "independent errors, var(y_k) = sum_j (A_kj std_dev_j)^2 with A the exact kernel of the linear map; the value part is the value of the function without uncertainty (same bits); amp = hypot(re, im), phase = atan2(im, re), amp_std = sqrt((re re_std)^2 + (im im_std)^2) / amp, phase_std = sqrt((re im_std)^2 + (im re_std)^2) / amp^2; error when amp <= sqrt(re_std^2 + im_std^2)"
+range_note: "std_dev has one entry or one entry for each sample, each finite and not negative (InvalidInput or LengthMismatch, name std_dev); sample lengths as in the transform spec (1 <= n <= MAX_LEN); errors of two samples are independent"
+citations:
+  - source: "Standard propagation of independent errors through a linear map (the definition of the variance of a sum)"
+    locator: "missing"
+    read: none
+validation:
+  - route: O
+    what: "variance by the direct sum of squares of the kernel columns, found from the unit-vector responses of the transform without uncertainty"
+    test: tests/uncertainty.rs
+  - route: X
+    what: "no external value; the value part is compared bit for bit with the function without uncertainty"
+    test: tests/uncertainty.rs
+  - route: P
+    what: "zero std_dev gives zero uncertainty; invalid std_dev names std_dev; the helper flags a zero output"
+    test: tests/uncertainty.rs
+types: [f32, f64]

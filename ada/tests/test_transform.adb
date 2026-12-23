@@ -203,6 +203,8 @@ package body Test_Transform is
          Nil : Vector (1 .. 0);
          --  A variable, not a constant: the compiler does not fold the overflow at compile time.
          Big : Real := Real'Last;
+         --  Big is read only here: its "could be constant" warning is not wanted.
+         pragma Warnings (Off, Big);
          Nan : constant Real := Big * 2.0;
       begin
          A.T.Values_To_Coeffs ([2.0], One, E);

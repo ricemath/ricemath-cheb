@@ -102,6 +102,9 @@ The direct functions keep their 4097 limit and their arithmetic.
 The FFT uses radix two or Bluestein convolution. It allocates no memory.
 The large f64 round trip test uses coefficients in [-0.5,0.5] and an
 absolute error bound of 2e-10. Float32 uses single precision arithmetic.
+Rust timing samples first show all four fast forms faster at n = 256.
+The measured round-trip errors through 2^20, timing method, and limits of
+this crossover result are in [fast-transforms.md](fast-transforms.md).
 
 `ValuesToCoeffsU`, `CoeffsToValuesU`, and `EvalSeriesU` return the value
 and its standard deviation for independent input errors. Their value results

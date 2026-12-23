@@ -117,6 +117,12 @@ fn errors<T: Float>(report: &mut String, name: &str) -> ReportResult<()> {
                 max_error = max_error.max(error.abs());
                 sum += error * error;
             }
+            let bound = if name == "f64" { 2e-10 } else { 1e-5 };
+            if max_error > bound {
+                return Err(
+                    format!("{name} {kind} n={n}: error {max_error} exceeds {bound}").into(),
+                );
+            }
             let rms = libm::sqrt(sum / <f64 as Float>::from_usize(n));
             writeln!(
                 report,

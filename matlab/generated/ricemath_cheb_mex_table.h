@@ -222,11 +222,13 @@ static int32_t rm_call_eval_series_u_f(const rm_args *a, void *out,
 static int32_t rm_call_fast_work_len_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
+    (void)out;
     return rm_cheb_fast_work_len(a->z[0], a->count, d);
 }
 static int32_t rm_call_fast_work_len_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
+    (void)out;
     return rm_cheb_fast_work_len_f32(a->z[0], a->count, d);
 }
 static int32_t rm_call_fejer_weights_d(const rm_args *a, void *out,

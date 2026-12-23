@@ -87,9 +87,10 @@ def thunk(name: str, *, single: bool) -> str:
         else:
             args.append("out")
     call = ", ".join([*args, "d"])
+    unused = "(void)out;\n    " if name == "fast_work_len" else ""
     return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
             f"                                  rm_cheb_error_detail *d)\n"
-            f"{{\n    return rm_cheb_{name}{suffix}({call});\n}}\n")
+            f"{{\n    {unused}return rm_cheb_{name}{suffix}({call});\n}}\n")
 
 def table(bound: Bound) -> str:
     """Return the text of the gateway table header."""

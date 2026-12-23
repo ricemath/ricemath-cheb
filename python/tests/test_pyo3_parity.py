@@ -177,8 +177,11 @@ def test_buffers() -> None:
     """Scenario: slice inputs come through the buffer protocol."""
     want = FUNCTIONS["eval_series"]([1.0, 0.5], 0.3)
     packed = struct.pack("2d", 1.0, 0.5)
-    for given in (array.array("d", [1.0, 0.5]), memoryview(packed).cast("d"),
-                  memoryview(array.array("d", [1.0, 0.5]))):
+    for given in (
+        array.array("d", [1.0, 0.5]),
+        memoryview(packed).cast("d"),
+        memoryview(array.array("d", [1.0, 0.5])),
+    ):
         assert NATIVE.eval_series(given, 0.3) == want
     assert NATIVE.eval_series_f32(array.array("f", [1.0, 0.5]), 0.3) == FUNCTIONS[
         "eval_series_f32"
@@ -211,15 +214,26 @@ def test_stubs() -> None:
     for name, node in stubs.items():
         params = inspect.signature(getattr(NATIVE, name)).parameters
         assert [a.arg for a in node.args.args] == list(params), name
-        assert len(node.args.defaults) == sum(p.default is not inspect.Parameter.empty for p in params.values()), name
+        assert len(node.args.defaults) == sum(
+            p.default is not inspect.Parameter.empty for p in params.values()
+        ), name
         assert not node.args.kwonlyargs, name
 
 
 def main() -> None:
     """Run each test and print one line per test."""
     start = time.monotonic()
-    tests = [test_names, test_signatures, test_forms, test_failing_inputs, test_callback_error,
-             test_same_results, test_buffers, test_no_unsafe_no_numpy, test_stubs]
+    tests = [
+        test_names,
+        test_signatures,
+        test_forms,
+        test_failing_inputs,
+        test_callback_error,
+        test_same_results,
+        test_buffers,
+        test_no_unsafe_no_numpy,
+        test_stubs,
+    ]
     for test in tests:
         test()
         print(f"ok {test.__name__}")

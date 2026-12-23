@@ -456,8 +456,9 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
   python3 -m venv --clear --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
   cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv
+  cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > target/wheel-run/fixture_results_u.tsv
   # Run from a folder outside python/ with no library variable and no PYTHONPATH: the wheel must load its own modules.
-  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" \
+  (cd target/wheel-run && env -u RICEMATH_CHEB_LIB -u PYTHONPATH RICEMATH_CHEB_RESULTS="$PWD/fixture_results.tsv" RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/fixture_results_u.tsv" \
     PYRMATHCHEB_REQUIRE_PYO3=1 timeout 60 ../wheel-venv/bin/python ../../python/tests/test_replay.py | tee replay.out)
   grep -q '^package: .*/target/wheel-venv/.*/site-packages/pyrmathcheb/__init__\.py$' target/wheel-run/replay.out || { echo "replay did not use the installed wheel"; exit 1; }
   grep -q '^backend: pyrmathcheb\._native_pyo3$' target/wheel-run/replay.out || { echo "replay did not use the pyo3 module"; exit 1; }

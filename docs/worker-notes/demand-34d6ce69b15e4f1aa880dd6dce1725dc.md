@@ -13,3 +13,4 @@ The default-feature suites and validation report passed. The gate is now running
 The no_std tests continue without a failure. I am waiting for the full gate; the Excel code and focused checks are complete.
 The no_std suite and target build passed. Java and C checks passed. The gate is now checking WebAssembly replay and the later bindings.
 WebAssembly replay passed 5711 calls with equal bits. Go build, format, and lint passed. The gate continues through race tests and binding checks.
+The Go race test step is still running and has reported no failure. I will let the required gate finish.

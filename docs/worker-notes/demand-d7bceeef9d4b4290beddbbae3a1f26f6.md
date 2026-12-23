@@ -7,3 +7,4 @@ The gate waits for the workspace build lock. No source change is justified until
 The branch commit reports a prior green gate. The local gate has now reached clippy; I will verify the result on this checkout.
 All five focused Rust uncertainty tests pass. Clippy passes with warnings as errors. The full gate is still running.
 The first workspace run passed all seven large transform tests. The five uncertainty tests pass. No failure has been reproduced.
+The full workspace test command completed with exit status zero, including C API, WASM and doc tests. The gate continues with its remaining checks.

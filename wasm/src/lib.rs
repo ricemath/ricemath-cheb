@@ -224,14 +224,11 @@ impl From<Error> for Fault {
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear();
     let fixed = match function {
-        0..=2 | 8..=11 | 15 | 17 | 27..=30 => 1,
+        0..=2 | 8..=11 | 15 | 17 | 27..=30 | 38 | 39 | 42 => 1,
         3 | 24 | 25 => 3,
         4..=7 | 21..=23 | 34..=37 => 0,
-        38 | 39 | 42 => 1,
-        40 => 2,
-        41 => 4,
-        12..=14 | 16 | 18 | 31..=33 => 2,
-        19 | 26 => 4,
+        12..=14 | 16 | 18 | 31..=33 | 40 => 2,
+        19 | 26 | 41 => 4,
         20 => 6,
         _ => return Err(Fault::BadCall("unknown function number")),
     };
@@ -328,7 +325,9 @@ fn call_uncertain<T: Float>(
         }
         _ => {
             let n = whole(at(args, 0)?, 16_777_216)?;
-            result.push(T::from_f64(t::fast_work_len::<T>(n)? as f64));
+            #[allow(clippy::cast_precision_loss)]
+            let wl = t::fast_work_len::<T>(n)? as f64;
+            result.push(T::from_f64(wl));
         }
     }
     Ok(())

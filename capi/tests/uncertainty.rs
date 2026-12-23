@@ -22,7 +22,7 @@ fn field(d: &RmChebErrorDetail) -> String {
     d.field
         .iter()
         .take_while(|c| **c != 0)
-        .map(|c| *c as u8 as char)
+        .map(|c| c.cast_unsigned() as char)
         .collect()
 }
 
@@ -33,7 +33,7 @@ fn fast_routines_exist_and_agree_with_core() {
     let n = VALUES.len();
     let mut wl = 0usize;
     // SAFETY: valid pointers.
-    let rc = unsafe { rm_cheb_fast_work_len(n, &mut wl, core::ptr::null_mut()) };
+    let rc = unsafe { rm_cheb_fast_work_len(n, &raw mut wl, core::ptr::null_mut()) };
     assert_eq!(rc, 0);
     assert_eq!(wl, transform::fast_work_len::<f64>(n).unwrap());
     let mut work = vec![0.0; wl];
@@ -128,7 +128,13 @@ fn bad_std_dev_names_std_dev() {
         let mut d = detail();
         // SAFETY: valid, disjoint storage.
         let rc = unsafe {
-            rm_cheb_values_to_coeffs_u(inp(&VALUES), inp(&bad), outp(&mut c), outp(&mut cs), &mut d)
+            rm_cheb_values_to_coeffs_u(
+                inp(&VALUES),
+                inp(&bad),
+                outp(&mut c),
+                outp(&mut cs),
+                &raw mut d,
+            )
         };
         assert_ne!(rc, 0);
         assert_eq!(field(&d), "std_dev");
@@ -145,8 +151,8 @@ fn eval_u_and_amplitude_phase() {
             inp(&coeffs),
             inp(&[0.0]),
             0.5,
-            &mut v,
-            &mut s,
+            &raw mut v,
+            &raw mut s,
             core::ptr::null_mut(),
         )
     };

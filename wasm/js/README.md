@@ -217,6 +217,128 @@ console.log(Array.from(cheb.f64.valuesToCoeffs([1, 2, 3])));
 
 - **Method:** A discrete cosine transform between the readings at the second-kind points and the Chebyshev coefficients.
 
+### `valuesToCoeffsFast`
+
+- **In plain words:** The same job as `valuesToCoeffs`, done with a fast cosine transform. Use it for long lists. It accepts lists above 4097 numbers.
+- **Call:** `cheb.f64.valuesToCoeffsFast(values)`. Single precision: `cheb.f32.valuesToCoeffsFast(values)`.
+- **Inputs:** `values` (`number[]` or `Float64Array`, function value): the readings at the second-kind points.
+- **Result:** `Float64Array`, same length as the input: the series numbers. They can differ from `valuesToCoeffs` in the last bits.
+- **Errors:** `ChebError`, with the same causes as `valuesToCoeffs`.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(Array.from(cheb.f64.valuesToCoeffsFast([1, 2, 3])));
+```
+
+```text
+[ 2, 1, 0 ]
+```
+
+- **Method:** A fast cosine transform between the readings and the Chebyshev coefficients.
+
+### `valuesFirstToCoeffsFast`
+
+- **In plain words:** The same job as `valuesFirstToCoeffs`, done with a fast cosine transform. The samples come from the first-kind points.
+- **Call:** `cheb.f64.valuesFirstToCoeffsFast(values)`. Single precision: `cheb.f32.valuesFirstToCoeffsFast(values)`.
+- **Inputs:** `values` (`number[]` or `Float64Array`, function value): the readings at the first-kind points.
+- **Result:** `Float64Array`, same length as the input: the series numbers.
+- **Errors:** `ChebError`, with the same causes as `valuesToCoeffs`.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(Array.from(cheb.f64.valuesFirstToCoeffsFast([1, 2, 3])));
+```
+
+```text
+[ 2, 1.1547005383792512, -3.1456319031046123e-16 ]
+```
+
+- **Method:** A fast cosine transform at the first-kind points.
+
+### `coeffsToValuesFast`
+
+- **In plain words:** The same job as `coeffsToValues`, done with a fast cosine transform.
+- **Call:** `cheb.f64.coeffsToValuesFast(coeffs)`. Single precision: `cheb.f32.coeffsToValuesFast(coeffs)`.
+- **Inputs:** `coeffs` (`number[]` or `Float64Array`, unit of the function): the series numbers.
+- **Result:** `Float64Array`, same length as the input: the readings at the second-kind points.
+- **Errors:** `ChebError`, with the same causes as `valuesToCoeffs`.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(Array.from(cheb.f64.coeffsToValuesFast([2, 1, 0])));
+```
+
+```text
+[ 1, 2, 3 ]
+```
+
+- **Method:** A fast cosine transform between the Chebyshev coefficients and the readings.
+
+### `coeffsToValuesFirstFast`
+
+- **In plain words:** The same job as `coeffsToValuesFirst`, done with a fast cosine transform. The readings are at the first-kind points.
+- **Call:** `cheb.f64.coeffsToValuesFirstFast(coeffs)`. Single precision: `cheb.f32.coeffsToValuesFirstFast(coeffs)`.
+- **Inputs:** `coeffs` (`number[]` or `Float64Array`, unit of the function): the series numbers.
+- **Result:** `Float64Array`, same length as the input: the readings at the first-kind points.
+- **Errors:** `ChebError`, with the same causes as `valuesToCoeffs`.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(Array.from(cheb.f64.coeffsToValuesFirstFast([1, 2, 3])));
+```
+
+```text
+[ 0.7679491924311229, -2.0000000000000004, 4.232050807568876 ]
+```
+
+- **Method:** A fast cosine transform at the first-kind points.
+
+### `fastWorkLen`
+
+- **In plain words:** Tells how many numbers of work space the fast transforms need for n samples.
+- **Call:** `cheb.f64.fastWorkLen(n)`.
+- **Inputs:** `n` (`number`, count): the number of samples, a whole number.
+- **Result:** `number`: the length of the work space.
+- **Errors:** `ChebError` for a count that is not valid for the transform.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(cheb.f64.fastWorkLen(8));
+```
+
+```text
+160
+```
+
+- **Method:** The size of the tables of the fast transform for n samples.
+
+### `amplitudePhase`
+
+- **In plain words:** Turns a complex number and its uncertainties into the amplitude and the phase, each with its standard uncertainty. The errors of the real and the imaginary part are independent.
+- **Call:** `cheb.f64.amplitudePhase(re, reStd, im, imStd)`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `re` | `number` | unit of the value | real part | finite |
+| `reStd` | `number` | unit of the value | standard uncertainty of the real part | finite, not negative |
+| `im` | `number` | unit of the value | imaginary part | finite |
+| `imStd` | `number` | unit of the value | standard uncertainty of the imaginary part | finite, not negative |
+
+- **Result:** an object `{ amp, ampStd, phase, phaseStd }`. The phase is in radians.
+- **Errors:** `ChebError` with input `std_dev` for a negative or non-finite uncertainty. A value that is zero within its uncertainty has no phase: the call throws an error and gives no number.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(cheb.f64.amplitudePhase(3, 0.1, 4, 0.1));
+```
+
+```text
+{ amp: 5, ampStd: 0.1, phase: 0.9272952180016123, phaseStd: 0.02 }
+```
+
+- **Method:** First-derivative propagation of the two independent uncertainties.
+
 ### `coeffsToValues`
 
 - **In plain words:** Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples.

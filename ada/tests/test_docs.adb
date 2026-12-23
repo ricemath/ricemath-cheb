@@ -16,9 +16,11 @@ package body Test_Docs is
 
    package Caller is new AUnit.Test_Caller (Fixture);
 
+   type Text_Access is access constant String;
+
    Page : constant String := "docs/ada.md";
 
-   Specs : constant array (1 .. 9) of access constant String :=
+   Specs : constant array (1 .. 9) of Text_Access :=
      [new String'("ada/src/ricemath_cheb.ads"),
       new String'("ada/src/ricemath_cheb-points.ads"),
       new String'("ada/src/ricemath_cheb-clenshaw.ads"),
@@ -118,7 +120,7 @@ package body Test_Docs is
    procedure Test_Every_Routine (T : in out Fixture) is
       pragma Unreferenced (T);
       Doc : constant Line_Vectors.Vector := Read_Lines (Page);
-      Keys : constant array (1 .. 2) of access constant String :=
+      Keys : constant array (1 .. 2) of Text_Access :=
         [new String'("   procedure "), new String'("   function ")];
    begin
       for Spec of Specs loop
@@ -155,7 +157,7 @@ package body Test_Docs is
    procedure Test_Section_Parts (T : in out Fixture) is
       pragma Unreferenced (T);
       Doc   : constant Line_Vectors.Vector := Read_Lines (Page);
-      Parts : constant array (1 .. 4) of access constant String :=
+      Parts : constant array (1 .. 4) of Text_Access :=
         [new String'("**Call:**"), new String'("**Units:**"),
          new String'("**Errors:**"), new String'("**Example:**")];
       Seen  : array (Parts'Range) of Boolean := [others => False];

@@ -13,7 +13,7 @@ LANGS = [("Rust", "README.md"), ("Go", "go/README.md"), ("Python", "python/READM
          ("Ada", "docs/ada.md"), ("Kotlin (under construction)", "kotlin"),
          ("Fortran", "fortran/README.md"), ("COBOL", "cobol/README.md"),
          ("MATLAB and Octave", "docs/matlab.md"),
-         ("C# and .NET (under construction)", "csharp"), ("Excel", "docs/excel.md"),
+         ("C# and .NET", "csharp/README.md"), ("Excel", "docs/excel.md"),
          ("PHP (under construction)", "php"), ("Swift (under construction)", "swift"),
          ("Visual Basic (under construction)", "vb")]
 LANGUAGES = "**Languages:** " + " | ".join(
@@ -28,7 +28,7 @@ MARK = "<!-- user-page -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
           "route X", "not yet published", "names no overlap"]
 PARTS = ["**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md"]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md"]
 SPECIAL = ("functions.md", "under-construction.md")
 
 

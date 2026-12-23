@@ -4,6 +4,9 @@ import { test } from "node:test";
 import { ChebError, load, STATUS } from "../../wasm/js/cheb.js";
 import { call, engine, setEngine, setErrorFactory } from "../src/engine.ts";
 import {
+  values_to_coeffs,
+  coeffs_to_values,
+  eval_series,
   series_add,
   series_multiply,
   series_multiply_x,
@@ -58,6 +61,29 @@ await test("constant and maximum length results equal wrapper bits", (): void =>
   }
   assert.throws((): unknown => series_multiply_x([[]], 1), /#NUM!.*coeffs/);
   assert.throws((): unknown => series_from_monomial([[Infinity]], 1), /#NUM!.*a/);
+});
+await test("Given invalid std_dev, when each uncertain function runs, then an input error names std_dev", (): void => {
+  const calls = [
+    (std: number[][]): unknown => values_to_coeffs([[1, 2]], 2, std),
+    (std: number[][]): unknown => coeffs_to_values([[1, 2]], 2, std),
+    (std: number[][]): unknown => eval_series([[1, 2]], 0.5, std),
+  ];
+  for (const invoke of calls) {
+    for (const std of [[[-1]], [[NaN]], [[Infinity]], [[-Infinity]], [[]], [[0, 0, 0]]]) {
+      assert.throws((): unknown => invoke(std), /#(?:NUM|VALUE)!.*std_dev/);
+    }
+  }
+});
+await test("Given scalar or zero std_dev, when propagated, then values keep their bits and zero uncertainty stays zero", (): void => {
+  const values = [[-0, 2, 3]];
+  for (const transform of [values_to_coeffs, coeffs_to_values]) {
+    const plain = transform(values, 3).flat();
+    const zero = transform(values, 3, [[0]]);
+    assert.deepEqual(zero.map((row): number => row[0] ?? NaN), plain);
+    assert.deepEqual(zero.map((row): number => row[1] ?? NaN), [0, 0, 0]);
+    assert.deepEqual(transform(values, 3, [[0.1]]), transform(values, 3, [[0.1, 0.1, 0.1]]));
+  }
+  assert.deepEqual(eval_series(values, 0.5, [[0]]), [[eval_series(values, 0.5), 0]]);
 });
 await test("error mapping and custom factory preserve other exceptions", (): void => {
   const other = new Error("other");

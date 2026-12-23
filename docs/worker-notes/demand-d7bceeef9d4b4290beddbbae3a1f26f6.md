@@ -13,3 +13,4 @@ The gate passed all workspace tests and the validation report comparison. The no
 - 2026-12-23T04:53:36Z launcher: no commit for 60 s; 400 s elapsed. Files changed so far: docs/worker-notes/demand-d7bceeef9d4b4290beddbbae3a1f26f6.md.
 The no_std unit and fixture tests pass so far. Its large transform test is running; the gate has no reported failure.
 The no_std tests, Rust documentation and microcontroller build passed. The gate is now checking language bindings.
+The gate stopped at Go staticcheck because its default cache is read-only. I will rerun with writable cache paths under target; no code change is needed for this error.

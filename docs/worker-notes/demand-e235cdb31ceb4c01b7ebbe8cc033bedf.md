@@ -21,3 +21,4 @@
 - 2026-12-24T19:32:14Z launcher: no commit for 60 s; 1185 s elapsed. Files changed so far: docs/worker-notes/demand-e235cdb31ceb4c01b7ebbe8cc033bedf.md, tools/check_c_exports.py, tools/gate.sh, tools/test_check_c_exports.py.
 - 2026-12-24T19:33:15Z launcher: no commit for 60 s; 1246 s elapsed. Files changed so far: docs/worker-notes/demand-e235cdb31ceb4c01b7ebbe8cc033bedf.md, tools/check_c_exports.py, tools/gate.sh, tools/test_check_c_exports.py.
 - 2026-12-24T19:34:15Z launcher: no commit for 60 s; 1306 s elapsed. Files changed so far: docs/worker-notes/demand-e235cdb31ceb4c01b7ebbe8cc033bedf.md, tools/check_c_exports.py, tools/gate.sh, tools/test_check_c_exports.py.
+- Full gate killed at XLL wine step (background limit); header and lint steps passed. Final: gate not verified green.

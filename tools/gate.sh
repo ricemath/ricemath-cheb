@@ -241,6 +241,10 @@ cargo build --offline --locked $J --no-default-features --target thumbv7em-none-
 step "C library: release build"
 cargo build --offline --locked $J --release -p ricemath-cheb-capi
 
+step "C library: header equals exports"
+python3 -I tools/check_c_exports.py target/release/libricemath_cheb_capi.a capi/include/ricemath_cheb.h
+python3 -I tools/test_check_c_exports.py
+
 step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
 mkdir -p target/java
 JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)

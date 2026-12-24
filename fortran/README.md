@@ -274,6 +274,25 @@ The kinds are `CHEB_INVALID_INPUT`, `CHEB_TOO_LARGE`, `CHEB_LENGTH_MISMATCH`, `C
 ### Area weights
 `call clenshaw_curtis_weights(out, err)` and `call fejer_weights(out, err)` fill `out` (length 1 to 4097) with weights. The sum of weights times readings is the area from -1 to 1. Use readings at the second-kind points for the first and at the first-kind points for the second.
 
+### Fast transforms and amplitude and phase
+`call values_to_coeffs_fast(values, coeffs, work, err)`, `call values_first_to_coeffs_fast(values, coeffs, work, err)`, `call coeffs_to_values_fast(coeffs, values, work, err)` and `call coeffs_to_values_first_fast(coeffs, values, work, err)` do the same work as [values_to_coeffs](#values_to_coeffs), [values_first_to_coeffs](#values_first_to_coeffs), [coeffs_to_values](#coeffs_to_values) and [coeffs_to_values_first](#coeffs_to_values_first), with a fast cosine transform. Use them for long series. Input and output have the same length, 1 to 16777216. All inputs must be finite. `work` must be at least as long as `fast_work_len(n, length, err)` gives for `n` entries. The units are the same as in the plain forms. Errors: `CHEB_LENGTH_MISMATCH` for unequal lengths, `CHEB_SLICE_TOO_SHORT` for a short `work`, `CHEB_INVALID_INPUT` for NaN or infinity. The result agrees with the plain form to a small multiple of rounding error, not bit for bit.
+
+`call fast_work_len(n, length, err)` gives in `length` the number of entries that `work` needs. It has one form, for real64 and real32 alike, because it counts entries.
+
+`call amplitude_phase(re, re_std, im, im_std, out, err)` turns a real part and an imaginary part, each with a standard deviation, into `out` (length 4): the amplitude, its standard deviation, the phase in radians, and its standard deviation. The standard deviations must be finite and not negative. If the amplitude is not larger than the noise, `err%kind` is `CHEB_INVALID_INPUT` and `err%field` is `std_dev`.
+
+Example, real output:
+
+```fortran
+call fast_work_len(3, n, err)                        ! n = 76
+call values_to_coeffs_fast([1.0d0, 0.0d0, 1.0d0], c, work(1:n), err)
+                                                     ! c = 0.5, 0.0 (to rounding), 0.5
+call amplitude_phase(3.0d0, 0.0d0, 4.0d0, 0.0d0, o, err)
+                                                     ! o = 5.000000 0.000000 0.927295 0.000000
+```
+
+Not in this package: `from_fn_adaptive` is present. The `_u` routines (a value with its standard deviation) are not part of this package yet.
+
 ## Release notes
 
 ### 0.1.1 (2026-12-17)

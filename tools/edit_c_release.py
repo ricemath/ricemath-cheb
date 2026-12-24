@@ -17,10 +17,10 @@ def sub(old: str, new: str, count: int = 1) -> None:
 
 s = re.sub(r"(            shared: \w+\n            static: \w+\n)", r"\1            level: baseline\n", s)
 extra = "          - target: aarch64-pc-windows-msvc\n            os: windows-11-arm\n            shared: dll\n            static: lib\n            level: baseline\n"
-for t, o, sh, st in [
+for t, o, sh, st in (
     ("x86_64-unknown-linux-gnu", "ubuntu-24.04", "so", "a"),
     ("x86_64-pc-windows-msvc", "windows-2025", "dll", "lib"),
-]:
+):
     for lv in ("x86-64-v3", "x86-64-v4"):
         extra += f"          - target: {t}\n            os: {o}\n            shared: {sh}\n            static: {st}\n            level: {lv}\n"
 sub("    runs-on: ${{ matrix.os }}", extra + "    runs-on: ${{ matrix.os }}")

@@ -1,2 +1,3 @@
 - Plan: add tools/check_c_exports.py (nm + header reader), tools/test_check_c_exports.py (unittest), gate step, fix header diffs.
 - Fixed the work: no changes to existing function bodies; header fixes only additive.
+- Added tools/check_c_exports.py, tools/test_check_c_exports.py (13 tests pass), gate step; header already matches 90 exports, no header edit needed. Running gate.

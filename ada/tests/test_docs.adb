@@ -16,9 +16,11 @@ package body Test_Docs is
 
    package Caller is new AUnit.Test_Caller (Fixture);
 
+   type Text_Access is access constant String;
+
    Page : constant String := "docs/ada.md";
 
-   Specs : constant array (1 .. 9) of access constant String :=
+   Specs : constant array (1 .. 9) of Text_Access :=
      [new String'("ada/src/ricemath_cheb.ads"),
       new String'("ada/src/ricemath_cheb-points.ads"),
       new String'("ada/src/ricemath_cheb-clenshaw.ads"),
@@ -38,7 +40,6 @@ package body Test_Docs is
    procedure Test_Example_Output (T : in out Fixture);
    procedure Test_Every_Routine (T : in out Fixture);
    procedure Test_Section_Parts (T : in out Fixture);
-   function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
    function Read_Lines (Path : String) return Line_Vectors.Vector is
       File   : Ada.Text_IO.File_Type;
@@ -92,7 +93,7 @@ package body Test_Docs is
       for I in 0 .. Count - 1 loop
          AUnit.Assertions.Assert
            (I < Natural (Got.Length) and then I < Natural (Want.Length)
-            and then Got (I) = Want (I),
+            and then Got.Element (I) = Want.Element (I),
             Label & ", line" & Natural'Image (I + 1) & " differs");
       end loop;
    end Same;
@@ -119,16 +120,21 @@ package body Test_Docs is
    procedure Test_Every_Routine (T : in out Fixture) is
       pragma Unreferenced (T);
       Doc : constant Line_Vectors.Vector := Read_Lines (Page);
+      Procedure_Key : aliased constant String := "   procedure ";
+      Function_Key  : aliased constant String := "   function ";
+      Keys : array (1 .. 2) of Text_Access;
    begin
+      Keys (1) := Procedure_Key'Unchecked_Access;
+      Keys (2) := Function_Key'Unchecked_Access;
       for Spec of Specs loop
          for Line of Read_Lines (Spec.all) loop
-            for Key of [String'("   procedure "), "   function "] loop
-               if Line'Length > Key'Length
-                 and then Line (Line'First .. Line'First + Key'Length - 1) = Key
+            for Key of Keys loop
+               if Line'Length > Key.all'Length
+                 and then Line (Line'First .. Line'First + Key.all'Length - 1) = Key.all
                then
                   declare
                      Rest : constant String :=
-                       Line (Line'First + Key'Length .. Line'Last);
+                       Line (Line'First + Key.all'Length .. Line'Last);
                      Stop : constant Natural :=
                        Ada.Strings.Fixed.Index (Rest, " ");
                      Name : constant String :=
@@ -154,13 +160,15 @@ package body Test_Docs is
    procedure Test_Section_Parts (T : in out Fixture) is
       pragma Unreferenced (T);
       Doc   : constant Line_Vectors.Vector := Read_Lines (Page);
-      Parts : constant array (1 .. 4) of access constant String :=
+      Parts : constant array (1 .. 4) of Text_Access :=
         [new String'("**Call:**"), new String'("**Units:**"),
          new String'("**Errors:**"), new String'("**Example:**")];
       Seen  : array (Parts'Range) of Boolean := [others => False];
       Head  : String (1 .. 80) := [others => ' '];
       Last  : Natural := 0;
       Count : Natural := 0;
+
+      procedure Close_Section;
 
       procedure Close_Section is
       begin

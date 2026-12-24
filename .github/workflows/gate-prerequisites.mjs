@@ -261,12 +261,18 @@ exit 73`,
     const skips = script
       .split("\n")
       .filter((line) => line.includes("SKIPPED:"));
-    assert.equal(skips.length, 10);
+    assert.equal(skips.length, 8);
     for (const line of skips)
       assert.match(
         line,
-        /SKIPPED: (gprbuild|gnatformat|gnatcheck|gnatprove|aunit|no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
+        /SKIPPED: (gnatformat|gnatcheck|gnatprove|no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
       );
+    assert.doesNotMatch(script, /SKIPPED: (gprbuild|aunit)/);
+  });
+  test("Given the Ada AUnit step, when the gate runs without gprbuild or AUnit, then the step fails and names the tool", () => {
+    assert.match(script, /require_tool gprbuild/);
+    assert.match(script, /required Ada library AUnit is not found/);
+    assert.match(script, /GPR_PROJECT_PATH="\$\{GPR_PROJECT_PATH:\+\$GPR_PROJECT_PATH:\}\/usr\/share\/gpr:\/usr\/local\/share\/gpr:\$HOME\/\.local\/share\/gpr"/);
     assert.doesNotMatch(
       script,
       /\bhave(?:_go)?\(\)|xll_ready|CGO_ENABLED=0 go test/,

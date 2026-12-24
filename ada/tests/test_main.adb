@@ -1,4 +1,6 @@
+with Ada.Command_Line;
 with Ada.Text_IO;
+with AUnit;
 with AUnit.Assertions;
 with AUnit.Reporter.Text;
 with AUnit.Run;
@@ -137,9 +139,17 @@ procedure Test_Main is
       return Result;
    end Suite;
 
-   procedure Run is new AUnit.Run.Test_Runner (Suite);
+   function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
+
+   use type AUnit.Status;
 
    Reporter : AUnit.Reporter.Text.Text_Reporter;
+   Result   : AUnit.Status;
 begin
-   Run (Reporter);
+   --  A failed test, or an exception that escapes a test, must end the program
+   --  with a status other than 0, so that the gate step fails.
+   Result := Run (Reporter);
+   if Result /= AUnit.Success then
+      Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+   end if;
 end Test_Main;

@@ -35,7 +35,7 @@ is
      (Values : Vector; Coeffs : in out Vector; Result : out Error)
    is
       N               : constant Natural := Values'Length;
-      M               : constant Natural := N - 1;
+      M               : constant Natural := (if N = 0 then 0 else N - 1);
       Mf              : Real;
       Scale, S, W, Ck : Real;
    begin

@@ -82,7 +82,8 @@ is
             return;
          end if;
          Th :=
-           Vscale * Real'Max (Tol, 8.0 * Fn.Sqrt (Real (N)) * Real'Epsilon);
+           Vscale
+           * Real'Max (Tol, 8.0 * Fn.Sqrt (Real (N)) * Real'Model_Epsilon);
          Resolved := True;
          for K in N / 2 .. N - 1 loop
             Resolved := Resolved and then abs Coeffs (First_C + K) <= Th;

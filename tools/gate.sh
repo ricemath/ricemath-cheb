@@ -6,6 +6,8 @@ set -euo pipefail
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 export PATH="$JS_TOOLS/node_modules/.bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+# AUnit (aunit.gpr) lives in these folders on the usual installs; keep the present value.
+export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
@@ -460,11 +462,8 @@ RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include
 (cd r/tests/testthat && R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathcheb); res <- as.data.frame(test_dir(".", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(res$failed) == 0, sum(res$error) == 0)')
 
 step "Ada: build with warnings as errors (ada/)"
-if command -v gprbuild >/dev/null 2>&1; then
-  gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
-else
-  echo "SKIPPED: gprbuild"
-fi
+require_tool gprbuild
+gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
 step "Ada: gnatformat --check"
 if command -v gnatformat >/dev/null 2>&1; then
   gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
@@ -483,13 +482,14 @@ if command -v gnatprove >/dev/null 2>&1; then
 else
   echo "SKIPPED: gnatprove"
 fi
-step "Ada: AUnit tests for Float and Long_Float"
-if command -v gprbuild >/dev/null 2>&1 && gprls -P aunit >/dev/null 2>&1; then
-  gprbuild -q -P ada/ricemath_cheb.gpr --implicit-with=aunit -XRICEMATH_TESTS=yes -XRICEMATH_OBJ=$ADA_OBJ
-  "$ADA_OBJ"_tests/test_main
-else
-  echo "SKIPPED: aunit"
-fi
+step "Ada: AUnit tests for Float and Long_Float (the output ends with the count of tests run)"
+require_tool gprbuild
+gprls -P aunit >/dev/null 2>&1 || fail "required Ada library AUnit is not found (the project aunit.gpr is not on GPR_PROJECT_PATH: $GPR_PROJECT_PATH)"
+# A new build folder for each run: gprbuild does not build again when only a switch changes.
+ADA_TESTS=$(mktemp -d "$PWD/target/ada-tests.XXXXXX")
+gprbuild -q -P ada/ricemath_cheb.gpr --implicit-with=aunit -XRICEMATH_TESTS=yes -XRICEMATH_OBJ="$ADA_TESTS"
+# The program reads Cargo.toml, so it runs from the repository root. A failed test sets a non-zero exit status.
+"$ADA_TESTS"_tests/test_main
 
 perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
 

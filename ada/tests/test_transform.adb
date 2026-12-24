@@ -7,7 +7,13 @@ with AUnit.Test_Fixtures;
 with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Adaptive;
 
+--  The helper subprograms of this body have no separate specification by design.
+pragma Style_Checks ("-s");
+
 package body Test_Transform is
+   --  Makes the "=" of the bounded names visible (Name returns Names.Bounded_String).
+   use type Ricemath_Cheb.Names.Bounded_String;
+
    type Fixture is new AUnit.Test_Fixtures.Test_Fixture with null record;
    package Caller is new AUnit.Test_Caller (Fixture);
    type Fields is array (1 .. 13) of Unbounded_String;
@@ -93,7 +99,8 @@ package body Test_Transform is
 
       package A is new Ricemath_Cheb.Adaptive (Real, Func);
       subtype Vector is A.Vector;
-      Eps : constant Long_Float := Long_Float (Real'Epsilon);
+      use type A.Vector;
+      Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
       E   : Error;
 
       function Vec (S : String) return Vector is
@@ -192,10 +199,16 @@ package body Test_Transform is
 
       --  Port of the Rust test one_point_and_errors.
       procedure Rust_Errors is
+         --  The overflow gives an IEEE infinity (not finite): the test wants a non-finite input.
+         pragma Suppress (Overflow_Check);
          One : Vector (1 .. 1) := [0.0];
          Two : Vector (1 .. 1) := [0.0];
          Nil : Vector (1 .. 0);
-         Nan : constant Real := Real'Last * 2.0;
+         --  A variable, not a constant: the compiler does not fold the overflow at compile time.
+         Big : Real := Real'Last;
+         --  Big is read only here: its "could be constant" warning is not wanted.
+         pragma Warnings (Off, Big);
+         Nan : constant Real := Big * 2.0;
       begin
          A.T.Values_To_Coeffs ([2.0], One, E);
          Assert (E.Kind = Ok and then One (1) = 2.0, "one point second");
@@ -262,7 +275,7 @@ package body Test_Transform is
                         Assert
                           (Len >= Natural'Value (To_String (F (7)))
                            and then Len <= Natural'Value (To_String (F (8))),
-                           "length: " & Line);
+                           "length:" & Natural'Image (Len) & " " & Line);
                         Assert
                           (Coef (Len + 1 .. Nc) = [1 .. Nc - Len => 0.0],
                            "tail zero: " & Line);

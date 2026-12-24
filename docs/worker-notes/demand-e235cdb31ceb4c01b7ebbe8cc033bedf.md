@@ -3,3 +3,4 @@
 - Added tools/check_c_exports.py, tools/test_check_c_exports.py (13 tests pass), gate step; header already matches 90 exports, no header edit needed. Running gate.
 - Lint fixes (annotations, no noqa, no shebang); rerunning gate.
 - 2026-12-24T19:16:01Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-e235cdb31ceb4c01b7ebbe8cc033bedf.md, tools/check_c_exports.py, tools/gate.sh, tools/test_check_c_exports.py.
+- 2026-12-24T19:17:02Z launcher: no commit for 60 s; 273 s elapsed. Files changed so far: docs/worker-notes/demand-e235cdb31ceb4c01b7ebbe8cc033bedf.md, tools/check_c_exports.py, tools/gate.sh, tools/test_check_c_exports.py.

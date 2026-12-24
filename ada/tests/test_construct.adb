@@ -154,7 +154,9 @@ package body Test_Construct is
                     (Kind_Name (E) = To_String (F (6))
                      and then Label_Of (E) = To_String (F (7)),
                      Tag & ": got " & Kind_Name (E) & " " & Label_Of (E));
-                  Check (Y = [Y'Range => 7.0], Tag & ": coeffs changed");
+                  for V of Y loop
+                     Check (V = 7.0, Tag & ": coeffs changed");
+                  end loop;
                   Fails := Fails + 1;
                else
                   Check (E.Kind = Ok, Tag & ": error " & Kind_Name (E));
@@ -184,15 +186,15 @@ package body Test_Construct is
          A, As, P, Ps : Real := 0.0;
          E : Error;
       begin
-         U.Amplitude_Phase (0.0, 0.1, 2.0, 0.1, A, As, P, E);
+         U.Amplitude_Phase (0.0, 0.1, 2.0, 0.1, A, As, P, Ps, E);
          Check (E.Kind = Ok and then A = 2.0, Label & ": amp");
          Check
            (abs (Long_Float (P) - Pi / 2.0) < 1.0e-6
             and then As > 0.0 and then Ps = 0.0,
             Label & ": phase");
-         U.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, E);
+         U.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, Ps, E);
          Check (E.Kind = Ok and then A = 5.0, Label & ": 3-4-5");
-         U.Amplitude_Phase (-1.0, 0.0, -0.0, 0.0, A, As, P, E);
+         U.Amplitude_Phase (-1.0, 0.0, -0.0, 0.0, A, As, P, Ps, E);
          Check (E.Kind = Ok and then abs (abs (Long_Float (P)) - Pi) < 1.0e-6,
                 Label & ": negative zero gives -pi");
          for Case_No in 1 .. 3 loop
@@ -201,16 +203,16 @@ package body Test_Construct is
                0.5,
                (if Case_No = 2 then 0.1 else 0.0),
                0.5,
-               A, As, P, E);
+               A, As, P, Ps, E);
             Check (Kind_Name (E) = "InvalidInput" and then Label_Of (E) = "amplitude",
                    Label & ": zero within uncertainty");
          end loop;
-         U.Amplitude_Phase (1.0, -1.0, 1.0, 0.0, A, As, P, E);
+         U.Amplitude_Phase (1.0, -1.0, 1.0, 0.0, A, As, P, Ps, E);
          Check (Label_Of (E) = "std_dev", Label & ": negative std_dev");
-         U.Amplitude_Phase (Real'Invalid_Value, 0.0, 1.0, 0.0, A, As, P, E);
+         U.Amplitude_Phase (Real'Invalid_Value, 0.0, 1.0, 0.0, A, As, P, Ps, E);
          Check (Label_Of (E) = "re", Label & ": NaN re");
          A := 9.0;
-         U.Amplitude_Phase (0.0, 0.0, 0.0, 0.0, A, As, P, E);
+         U.Amplitude_Phase (0.0, 0.0, 0.0, 0.0, A, As, P, Ps, E);
          Check (E.Kind = Invalid_Input and then A = 9.0, Label & ": unchanged on error");
       end Replay_Amplitude_Phase;
    begin

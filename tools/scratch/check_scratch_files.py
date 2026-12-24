@@ -1,4 +1,3 @@
-# ruff: noqa: S603, S607
 """Fail when a tracked file is a scratch, build or object file.
 
 Run from the repository root with `python3 -I tools/scratch/check_scratch_files.py`.

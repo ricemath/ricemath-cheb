@@ -14,3 +14,21 @@ __pycache__/
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
 /wasm/js/*.tgz
+
+# scratch and build output: never commit these (tools/scratch/check_scratch_files.py fails on them)
+tmp-cpan/
+*.orig
+*.tmp
+.grok-write-*
+.scratch*/
+perl/blib/
+perl/pm_to_blib
+perl/MYMETA.*
+python/build/
+obj/
+*.o
+*.so
+*.a
+*.dll
+*.exe
+*.class

@@ -44,13 +44,17 @@ Prebuilt archives are on the [releases page](https://github.com/ricemath/ricemat
 
 Each archive has this name: `ricemath-cheb-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
 
-These targets are supported:
+These archives are made. Use the normal archive first. It runs on every processor of its target.
 
-- `x86_64-unknown-linux-gnu`
-- `aarch64-unknown-linux-gnu`
-- `x86_64-apple-darwin`
-- `aarch64-apple-darwin`
-- `x86_64-pc-windows-msvc`
+| Archive name | Processor level | Use |
+| --- | --- | --- |
+| `ricemath-cheb-capi-<version>-<target>` | baseline | Recommended. Targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`. |
+| `ricemath-cheb-capi-<version>-<target>-x86-64-v3` | x86-64-v3 | Only for `x86_64-unknown-linux-gnu` and `x86_64-pc-windows-msvc`. Needs AVX2 and BMI2. |
+| `ricemath-cheb-capi-<version>-<target>-x86-64-v4` | x86-64-v4 | Only for the same two targets. Needs AVX-512. |
+
+The level archives are built with `-C target-feature=-fma`, so that no fused multiply-add changes a result bit. The release replays the results of the normal build through each level archive, and the bits are equal. A runner that has no AVX-512 builds the v4 archive but does not run it. The release text then has the line `<target> <level>: built and not run`.
+
+To see the level of a Linux processor, run `/lib64/ld-linux-x86-64.so.2 --help`. The list at the end shows `x86-64-v3 (supported, searched)` or `x86-64-v4 (supported, searched)` for each level that the processor has. A program stops with an illegal-instruction error on a processor below the level of its archive. When you are not sure, use the normal archive.
 
 Each archive has the header `include/ricemath_cheb.h`, the shared and static libraries in `lib/`, and the license files.
 

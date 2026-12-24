@@ -294,9 +294,12 @@ def main() -> None:
     """Write the Fortran module file."""
     generics, interfaces, wrappers = [], [], []
     for name, spec in ROUTINES:
+        # A routine with no real argument has one form: the length counts entries, not bytes.
+        plain = all(i.split(":")[0] in ("n", "cnt") for i in spec.split())
+        procs = f"{name}_r64" if plain else f"{name}_r64, {name}_r32"
         generics += [f"    public :: {name}", f"    interface {name}",
-                     f"        module procedure {name}_r64, {name}_r32", "    end interface"]
-        for s in ("", "_f32"):
+                     f"        module procedure {procs}", "    end interface"]
+        for s in ("",) if plain else ("", "_f32"):
             interface, wrapper = specific(name, spec, s)
             interfaces.append(indent(interface, 8))
             wrappers.append(indent(wrapper, 4))

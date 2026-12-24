@@ -223,7 +223,7 @@ module ricemath_cheb
     end interface
     public :: fast_work_len
     interface fast_work_len
-        module procedure fast_work_len_r64, fast_work_len_r32
+        module procedure fast_work_len_r64
     end interface
     public :: amplitude_phase
     interface amplitude_phase
@@ -1163,16 +1163,6 @@ module ricemath_cheb
             type(c_detail), intent(inout) :: detail
             integer(c_int32_t) :: code
         end function c_fast_work_len
-        function c_fast_work_len_f32(n, &
-                    length, &
-                    detail) &
-                bind(c, name="rm_cheb_fast_work_len_f32") result(code)
-            import
-            integer(c_size_t), value :: n
-            integer(c_size_t), intent(inout) :: length
-            type(c_detail), intent(inout) :: detail
-            integer(c_int32_t) :: code
-        end function c_fast_work_len_f32
         function c_amplitude_phase(re, &
                     re_std, &
                     im, &
@@ -2424,21 +2414,6 @@ contains
         length = int(number)
         call fill(err, code, detail)
     end subroutine fast_work_len_r64
-
-    subroutine fast_work_len_r32(n, length, err)
-        integer, intent(in) :: n
-        integer, intent(out) :: length
-        integer(c_size_t) :: number
-        type(cheb_error), intent(out) :: err
-        type(c_detail) :: detail
-        integer(c_int32_t) :: code
-        number = 0
-        code = c_fast_work_len_f32(int(n, c_size_t), &
-                number, &
-                detail)
-        length = int(number)
-        call fill(err, code, detail)
-    end subroutine fast_work_len_r32
 
     subroutine amplitude_phase_r64(re, re_std, im, im_std, out, err)
         real(c_double), intent(in) :: re

@@ -152,7 +152,7 @@ program replay
     implicit none
     character(len=4096) :: results_path, samples_path
     character(len=LINE_LENGTH), allocatable :: line
-    integer :: unit, status, length, rows, expected, failures, i, start(9), stop_(9), pass, total
+    integer :: unit, status, length, rows, expected, failures, i, start(9), stop_(9), pass
     integer :: expected_total
     real(c_double), allocatable :: args(:), want(:), got(:)
     type(cheb_error) :: err

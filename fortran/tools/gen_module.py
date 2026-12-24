@@ -42,6 +42,12 @@ ROUTINES = [
     ("fejer_weights", "out:out"),
     ("from_fn", "fn:f iv:interval out:coeffs io:work"),
     ("from_fn_adaptive", "fn:f iv:interval x:tol io:coeffs io:work cnt:length"),
+    ("values_to_coeffs_fast", "in:values out:coeffs io:work"),
+    ("values_first_to_coeffs_fast", "in:values out:coeffs io:work"),
+    ("coeffs_to_values_fast", "in:coeffs out:values io:work"),
+    ("coeffs_to_values_first_fast", "in:coeffs out:values io:work"),
+    ("fast_work_len", "n:n cnt:length"),
+    ("amplitude_phase", "x:re x:re_std x:im x:im_std out:out"),
 ]
 
 
@@ -288,9 +294,12 @@ def main() -> None:
     """Write the Fortran module file."""
     generics, interfaces, wrappers = [], [], []
     for name, spec in ROUTINES:
+        # A routine with no real argument has one form: the length counts entries, not bytes.
+        plain = all(i.split(":")[0] in ("n", "cnt") for i in spec.split())
+        procs = f"{name}_r64" if plain else f"{name}_r64, {name}_r32"
         generics += [f"    public :: {name}", f"    interface {name}",
-                     f"        module procedure {name}_r64, {name}_r32", "    end interface"]
-        for s in ("", "_f32"):
+                     f"        module procedure {procs}", "    end interface"]
+        for s in ("",) if plain else ("", "_f32"):
             interface, wrapper = specific(name, spec, s)
             interfaces.append(indent(interface, 8))
             wrappers.append(indent(wrapper, 4))

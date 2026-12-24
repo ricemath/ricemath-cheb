@@ -239,6 +239,21 @@ C name: `rm_cheb_hessenberg_eigenvalues` (float form: `rm_cheb_hessenberg_eigenv
 
 **Inputs:** `h`: n times n numbers, row by row. The call changes it. `n`: 1 to 256. `re`, `im`: length n. **Result:** the real and imaginary parts.
 
+### Fast transforms and amplitude and phase
+C names: `rm_cheb_values_to_coeffs_fast`, `rm_cheb_values_first_to_coeffs_fast`, `rm_cheb_coeffs_to_values_fast`, `rm_cheb_coeffs_to_values_first_fast` and `rm_cheb_fast_work_len` (each with a float form that ends in `_f32`), `rm_cheb_amplitude_phase` and `rm_cheb_amplitude_phase_f32`.
+
+The four fast transforms do the same work as [values_to_coeffs](#values_to_coeffs), [values_first_to_coeffs](#values_first_to_coeffs), [coeffs_to_values](#coeffs_to_values) and [coeffs_to_values_first](#coeffs_to_values_first), with a fast cosine transform. Use them for long series. Call: input list (address, length), output list (address, length), `work` list (address, length), then the error detail. Input and output have the same length, 1 to 16777216. All inputs must be finite. The units are the same as in the plain forms. The result agrees with the plain form to a small multiple of rounding error, not bit for bit.
+
+`CALL "rm_cheb_fast_work_len" USING BY VALUE n BY REFERENCE count BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC` gives in `count` (`USAGE BINARY-DOUBLE UNSIGNED`) the number of entries that `work` needs for `n` entries.
+
+`CALL "rm_cheb_amplitude_phase" USING BY VALUE re BY VALUE re-std BY VALUE im BY VALUE im-std BY VALUE out-address BY VALUE 4 BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC` fills `out` (4 numbers): the amplitude, its standard deviation, the phase in radians, and its standard deviation. For the float form, each of the four floats needs its own packed item, as `RM-F32-PACKED` does (`cobol/test/replay.cob` shows it).
+
+Errors: length mismatch for unequal lengths, slice too short for a short `work` (position 2), invalid input for NaN or infinity, a negative standard deviation, or an amplitude that is not larger than the noise.
+
+Example. The program `cobol/test/replay.cob` calls these functions on the reference data, and `cobol/test/errors.cob` calls them with bad input. The same calls give this output (taken from the Fortran example of the same C library): for the values 1, 0, 1, `fast_work_len` gives 76 and the coefficients are 0.5, 0 (to rounding) and 0.5. For re 3, im 4 and no noise, `amplitude_phase` gives the amplitude 5, the phase 0.927295 and standard deviations 0.
+
+`from_fn_adaptive` is not in this language, for the reason in the common rules: a callback cannot be a COBOL program.
+
 ## More functions
 
 ### Slopes between samples

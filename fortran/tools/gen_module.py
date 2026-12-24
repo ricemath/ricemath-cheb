@@ -42,6 +42,12 @@ ROUTINES = [
     ("fejer_weights", "out:out"),
     ("from_fn", "fn:f iv:interval out:coeffs io:work"),
     ("from_fn_adaptive", "fn:f iv:interval x:tol io:coeffs io:work cnt:length"),
+    ("values_to_coeffs_fast", "in:values out:coeffs io:work"),
+    ("values_first_to_coeffs_fast", "in:values out:coeffs io:work"),
+    ("coeffs_to_values_fast", "in:coeffs out:values io:work"),
+    ("coeffs_to_values_first_fast", "in:coeffs out:values io:work"),
+    ("fast_work_len", "n:n cnt:length"),
+    ("amplitude_phase", "x:re x:re_std x:im x:im_std out:out"),
 ]
 
 

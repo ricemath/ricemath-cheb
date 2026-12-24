@@ -71,7 +71,10 @@ fn workflow_check_fails_on_bad_input() {
 fn entries(w: &str) -> Vec<String> {
     let m = w.split("        include:\n").nth(1).unwrap_or("");
     let m = m.split("    runs-on:").next().unwrap_or("");
-    m.split("          - target:").skip(1).map(str::to_owned).collect()
+    m.split("          - target:")
+        .skip(1)
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Given the release workflow, when the matrix is read, then it has 10 entries with the levels.
@@ -85,7 +88,10 @@ fn matrix_has_ten_entries_with_levels() {
             .filter(|x| x.trim_start().starts_with(t) && x.contains(&format!("level: {l}\n")))
             .count()
     };
-    assert_eq!(e.iter().filter(|x| x.contains("level: baseline\n")).count(), 6);
+    assert_eq!(
+        e.iter().filter(|x| x.contains("level: baseline\n")).count(),
+        6
+    );
     assert_eq!(with("aarch64-pc-windows-msvc", "baseline"), 1);
     assert!(w.contains("os: windows-11-arm"));
     for t in ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"] {
@@ -114,7 +120,9 @@ fn level_builds_turn_fma_off_and_replay() {
 #[test]
 fn docs_have_archive_table_normal_first() {
     let d = read("docs/c-api.md");
-    let base = d.find("| `ricemath-cheb-capi-<version>-<target>` ").expect("baseline row");
+    let base = d
+        .find("| `ricemath-cheb-capi-<version>-<target>` ")
+        .expect("baseline row");
     let v3 = d.find("-x86-64-v3` ").expect("v3 row");
     let v4 = d.find("-x86-64-v4` ").expect("v4 row");
     assert!(base < v3 && v3 < v4);

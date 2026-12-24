@@ -1301,7 +1301,7 @@ The tests replay results of the Rust core for a set of inputs, in both forms. Th
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- **Not released yet.** The Perl module `Math::RiceMath::Cheb` is in `perl/lib/`. It is not on CPAN. Build it from a checkout, as the Install section shows.
+- **Released.** Install the module from CPAN with `cpanm Math::RiceMath::Cheb`. To build it from a checkout instead, use the source in `perl/lib/`, as the Install section shows.
 - Every routine has an `f64` form and an `_f32` form. Errors are exception objects.
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 - Rust crate `ricemath-cheb` 0.1.0 (2026-12-07): first release of the routines that this page describes.

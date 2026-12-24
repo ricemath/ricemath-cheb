@@ -512,32 +512,35 @@ exit 73`,
   const checkRelease = (text) => {
     const need = (ok, msg) => assert.ok(ok, msg);
     need(/^name: release$/m.test(text), "name");
-    need(/^on:\n {2}push:\n {4}tags: \["v\*"\]\npermissions:\n {2}contents: read\n/m.test(text), "tag trigger and contents: read");
-    need(!/pull_request|workflow_dispatch|schedule|branches/.test(text), "tag trigger only");
-    need(!/id-token/.test(text), "no id-token");
-    need(!/crates-io-auth-action/.test(text), "no crates-io-auth-action");
-    need((text.match(/secrets\./g) || []).length === 1, "secrets. exactly once");
+    need(/^on:\n {2}push:\n {4}tags: \["v\*"\]\n {2}workflow_dispatch:\n\npermissions:\n {2}contents: read\n/m.test(text), "tag push and manual start, contents: read");
+    need(!/pull_request|schedule|branches/.test(text), "no other trigger");
+    need(!/secrets\./.test(text), "no secrets. reference");
+    need(!/crates-io-auth-action@(?!3268eb413133e2960fa4ae0e963ca76380c54cd9 )/.test(text), "only the pinned crates.io auth action");
     const [check, publish] = text.split(/^ {2}publish-crate:$/m);
     need(publish, "job publish-crate");
-    need(/^ {4}needs: check$/m.test(publish), "needs: check");
-    need(/^ {4}environment: crates-io$/m.test(publish), "environment");
+    need(!/id-token/.test(check), "no id-token in check");
+    need(!/tools\/gate\.sh/.test(check), "check does not run tools/gate.sh");
+    need(/cargo test --workspace --locked --release/.test(check), "check runs cargo test");
     need(/test "\$\{GITHUB_REF_NAME\}" = "v\$\{v\}"/.test(check), "tag check");
-    need(/cargo publish --dry-run --locked/.test(check), "dry run");
-    need(/id: exists/.test(publish) && /index\.crates\.io\/ri\/ce\/ricemath-cheb/.test(publish), "version-exists step");
+    need(/^ {4}needs: check$/m.test(publish), "needs: check");
+    need(/^ {4}if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m.test(publish), "runs only for a v tag");
+    need(/^ {4}environment: crates-io$/m.test(publish), "environment crates-io");
+    need(/^ {6}id-token: write$/m.test(publish), "id-token: write in publish-crate");
+    need(/id: exists/.test(publish) && /index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/.test(publish) && /^ {2}LIB_CRATE_INDEX_PATH: ri\/ce\/ricemath-cheb$/m.test(text), "version-exists step");
     const step = publish.split(/^ {6}- /m).find((x) => /^run: cargo publish --locked$/m.test(x));
     need(step, "cargo publish step");
     need(/^ {8}if: steps\.exists\.outputs\.found == 'false'$/m.test(step), "found == 'false' condition");
-    need(/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}\n?$/m.test(step), "token env in publish step");
-    need((step.match(/secrets\./g) || []).length === 1, "secret in publish step only");
+    need(/^ {8}env:\n {10}CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}\n?$/m.test(step), "token from steps.auth in publish step");
+    need(publish.split("CARGO_REGISTRY_TOKEN").length === 2, "CARGO_REGISTRY_TOKEN exactly once");
     for (const line of text.split("\n").filter((line) => /^\s*(?:-\s*)?uses:/.test(line)))
       need(/@[a-f0-9]{40} # \S/.test(line), "pinned action");
   };
   const releaseText = () =>
     readFileSync(new URL("./release.yml", import.meta.url), "utf8");
-  test("Given release.yml, when read, then it publishes with the organisation token only", () => {
+  test("Given release.yml, when read, then it publishes with trusted publishing and no stored token", () => {
     checkRelease(releaseText());
   });
-  test("Given the token at job level or in a second step, when the check runs, then it fails", () => {
+  test("Given a stored token at job level or in a second step, when the check runs, then it fails", () => {
     const text = releaseText();
     const job = text.replace(
       "    environment: crates-io\n",
@@ -547,6 +550,24 @@ exit 73`,
     assert.throws(() => checkRelease(job));
     const second = text + "      - run: echo\n        env:\n          T: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n";
     assert.throws(() => checkRelease(second));
+  });
+  test("Given id-token: write in the check job, when the check runs, then it fails", () => {
+    const text = releaseText();
+    const moved = text.replace("    runs-on: ubuntu-24.04\n    steps:\n", "    runs-on: ubuntu-24.04\n    permissions:\n      id-token: write\n    steps:\n");
+    assert.notEqual(moved, text);
+    assert.throws(() => checkRelease(moved));
+  });
+  test("Given the environment removed from publish-crate, when the check runs, then it fails", () => {
+    const text = releaseText();
+    const noEnv = text.replace("    environment: crates-io\n", "");
+    assert.notEqual(noEnv, text);
+    assert.throws(() => checkRelease(noEnv));
+  });
+  test("Given tools/gate.sh in the check job, when the check runs, then it fails", () => {
+    const text = releaseText();
+    const gated = text.replace("      - run: cargo fetch --locked\n", "      - run: nice -n 10 tools/gate.sh\n      - run: cargo fetch --locked\n");
+    assert.notEqual(gated, text);
+    assert.throws(() => checkRelease(gated));
   });
   test("Given the head, when wheels.yml is read, then it passes the PyPI publish check", () => {
     checkWheels(

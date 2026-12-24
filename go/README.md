@@ -8,7 +8,7 @@ The Go package `cheb` has all 34 routines of the Rust crate `ricemath-cheb`. It 
 
 ## Install
 
-Go has no release yet, so `go get` does not work. Build and test the package from a checkout:
+Install the published module with `go get ricemath.com/cheb@v0.1.2`. To build and test the package from a checkout instead:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-cheb
@@ -1378,7 +1378,7 @@ The tests replay results of the Rust crate for a set of inputs, in `float64` and
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- **Not released yet.** `go get` does not work yet. Build the package from a checkout, as the Install section shows.
+- **Released.** Install with `go get ricemath.com/cheb@v0.1.2`. To build from a checkout instead, follow the Install section.
 - The Go package in `go/` has all 34 routines of the Rust crate, the `Float` type set, `Interval`, and six error types with sentinels.
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 - Rust crate `ricemath-cheb` 0.1.0 (2026-12-07): first release of the routines that this page describes.

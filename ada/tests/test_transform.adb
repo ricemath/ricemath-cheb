@@ -275,7 +275,7 @@ package body Test_Transform is
                         Assert
                           (Len >= Natural'Value (To_String (F (7)))
                            and then Len <= Natural'Value (To_String (F (8))),
-                           "length: " & Line);
+                           "length:" & Natural'Image (Len) & " " & Line);
                         Assert
                           (Coef (Len + 1 .. Nc) = [1 .. Nc - Len => 0.0],
                            "tail zero: " & Line);

@@ -16,6 +16,7 @@ Changes after the last release. These tools are in this repository. No package r
   returns standard deviations and rejects amplitude no greater than its uncertainty.
 - Measured transform crossover lengths and error growth through `2^20` are in
   [docs/fast-transforms.md](docs/fast-transforms.md).
+- Ada: `Series_Quotient`, `Series_Compose` (package `Construct`) and `Amplitude_Phase` (package `Uncertainty`), tested against `tests/data/quotient_compose*.tsv`. `series_extrema`, the barycentric evaluation and the fast transforms are not in Ada yet.
 - Plain-language pages for every function in [docs/pages/functions.md](docs/pages/functions.md).
 
 ## Python: `pyrmathcheb` 0.1.2 (2026-12-14)

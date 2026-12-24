@@ -180,6 +180,41 @@ In the sections below, `Result` is an `Error` that you declare. Check `Result.Ki
 **Errors:** the errors of "a" and "b"; `Empty_Slice` or `Too_Large` "out".
 **Example:** `Alg.Series_Multiply (Cs, Cs, Out_V, Result);`
 
+### `Series_Quotient`
+**In plain words:** Divides one series by another. Use it when you need the curve a / b on [-1, 1] as one series.
+
+**Call:** `Con.Series_Quotient (A, B, Coeffs, Work, Result);` in the package `Ricemath_Cheb.Construct`.
+**Parameters:** `A`, `B`: the two series on [-1, 1]. `Coeffs` (in out): the list to fill; its length is the number of terms of the answer. `Work` (in out): scratch space, at least twice the length of `Coeffs`.
+**Units:** the unit of `A` divided by the unit of `B`.
+**Limits:** 1 to 4097 coefficients. `B` must have no zero on [-1, 1]. If `Coeffs` is too short for the quotient, the answer is less exact and no error reports it.
+**Result:** the series that matches a / b at the Chebyshev points of the second kind.
+**Errors:** `Invalid_Input`, `Empty_Slice` or `Too_Large` for "a" and "b" and "coeffs"; `Slice_Too_Short` "work"; `Invalid_Input` "b" at a sample where `B` is zero or the quotient is not finite. `Coeffs` does not change on error.
+**Example:** `Con.Series_Quotient ([0.0, 1.0], [2.0], C, W, Result);` with `C` of length 2 and `W` of length 6 gives `C = [0.0, 0.5]`.
+
+### `Series_Compose`
+**In plain words:** Puts one series into another, f (g (x)). Use it when `g` stays inside [-1, 1].
+
+**Call:** `Con.Series_Compose (F, G, Coeffs, Work, Result);`
+**Parameters:** as `Series_Quotient`.
+**Units:** the outer series `F` takes the unit of the values of `G` as its argument. The answer has the unit of `F`.
+**Limits:** as `Series_Quotient`. `G` must stay in [-1, 1].
+**Result:** the series that matches f (g (x)) at the Chebyshev points of the second kind.
+**Errors:** as `Series_Quotient`, but `Invalid_Input` "g" at a sample where `abs G > 1`.
+**Example:** `Con.Series_Compose ([0.0, 0.0, 1.0], [0.0, 1.0], D, W, Result);` with `D` of length 3 gives `D = [0.0, 5.55E-17, 1.0]`.
+
+### `Amplitude_Phase`
+**In plain words:** Gives the size and the angle of a complex number, with their standard deviations. Use it when the real and the imaginary part have independent errors.
+
+**Call:** `Unc.Amplitude_Phase (Re, Re_Std, Im, Im_Std, Amp, Amp_Std, Phase, Phase_Std, Result);` in the package `Ricemath_Cheb.Uncertainty`.
+**Parameters:** `Re`, `Im`: the two parts. `Re_Std`, `Im_Std`: their standard deviations. The four outputs are in out.
+**Units:** `Amp` and `Amp_Std` have the unit of `Re`. `Phase` and `Phase_Std` are in radians; `Phase` is in [-pi, pi].
+**Limits:** all inputs finite; the standard deviations are not negative.
+**Result:** the amplitude, its standard deviation, the phase and its standard deviation.
+**Errors:** `Invalid_Input` "re" when `Re` or `Im` is not finite; `Invalid_Input` "std_dev" when a deviation is negative or not finite; `Invalid_Input` "amplitude" when the amplitude is not more than sqrt (Re_Std^2 + Im_Std^2). The outputs do not change on error.
+**Example:** `Unc.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, Ps, Result);` gives `A = 5.0`, `As = 0.0`, `P = 0.927295218001612`, `Ps = 0.0`. The call `Unc.Amplitude_Phase (0.1, 1.0, 0.1, 1.0, ...)` gives the error `invalid input amplitude: zero within its uncertainty`.
+
+Not in the Ada package yet: `series_extrema` (it needs the `roots` routine), the barycentric evaluation and derivative routines, and the fast transforms. They follow.
+
 ### `Hessenberg_Eigenvalues`
 **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
 
@@ -359,7 +394,7 @@ error: slice coeffs is empty
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- The Ada package `ricemath_cheb` 0.1.1 has the points, series values, derivatives, integrals, series sums and products, eigenvalues, transforms and adaptive construction of the Rust crate. Barycentric reading, `from_fn` and `roots` follow.
+- The Ada package `ricemath_cheb` 0.1.1 has the points, series values, derivatives, integrals, series sums and products, eigenvalues, transforms and adaptive construction of the Rust crate. `Series_Quotient`, `Series_Compose` and `Amplitude_Phase` are new. Barycentric reading, `from_fn`, `roots`, `series_extrema` and the fast transforms follow.
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 
 ## Licence

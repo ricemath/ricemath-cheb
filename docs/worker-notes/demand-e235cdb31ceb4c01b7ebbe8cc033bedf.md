@@ -1,0 +1,2 @@
+- Plan: add tools/check_c_exports.py (nm + header reader), tools/test_check_c_exports.py (unittest), gate step, fix header diffs.
+- Fixed the work: no changes to existing function bodies; header fixes only additive.

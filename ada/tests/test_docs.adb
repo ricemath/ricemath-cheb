@@ -122,10 +122,10 @@ package body Test_Docs is
       Doc : constant Line_Vectors.Vector := Read_Lines (Page);
       Procedure_Key : aliased constant String := "   procedure ";
       Function_Key  : aliased constant String := "   function ";
-      Keys : constant array (1 .. 2) of Text_Access :=
-        (1 => Procedure_Key'Unchecked_Access,
-         2 => Function_Key'Unchecked_Access);
+      Keys : array (1 .. 2) of Text_Access;
    begin
+      Keys (1) := Procedure_Key'Unchecked_Access;
+      Keys (2) := Function_Key'Unchecked_Access;
       for Spec of Specs loop
          for Line of Read_Lines (Spec.all) loop
             for Key of Keys loop

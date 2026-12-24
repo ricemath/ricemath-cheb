@@ -152,7 +152,8 @@ program replay
     implicit none
     character(len=4096) :: results_path, samples_path
     character(len=LINE_LENGTH), allocatable :: line
-    integer :: unit, status, length, rows, expected, failures, i, start(9), stop_(9)
+    integer :: unit, status, length, rows, expected, failures, i, start(9), stop_(9), pass, total
+    integer :: expected_total
     real(c_double), allocatable :: args(:), want(:), got(:)
     type(cheb_error) :: err
     character(len=:), allocatable :: name, field
@@ -170,7 +171,17 @@ program replay
     allocate (line)
     rows = 0
     expected = -1
+    expected_total = 0
     failures = 0
+    ! Pass 1 reads the main results file. Pass 2 reads the --uncertainty-cases file (fast
+    ! transforms, amplitude_phase), when RICEMATH_CHEB_UNCERTAINTY names it.
+    do pass = 1, 2
+    if (pass == 2) then
+        call get_environment_variable("RICEMATH_CHEB_UNCERTAINTY", results_path, status=status)
+        if (status /= 0) exit
+        expected_total = expected_total + expected
+        expected = -1
+    end if
     open (newunit=unit, file=trim(results_path), status="old", action="read")
     do
         read (unit, "(a)", iostat=status, advance="no", size=length) line
@@ -209,8 +220,10 @@ program replay
         end if
     end do
     close (unit)
+    end do
+    expected_total = expected_total + expected
     print "(a,i0,a,i0,a)", "replay: ", rows, " cases, ", failures, " differences"
-    if (rows /= expected) error stop "replay: the case count differs from END"
+    if (rows /= expected_total) error stop "replay: the case count differs from END"
     if (failures /= 0) error stop "replay: differences"
 
 contains

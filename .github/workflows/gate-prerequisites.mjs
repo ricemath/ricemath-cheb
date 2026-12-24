@@ -526,7 +526,7 @@ exit 73`,
     need(/^ {4}if: startsWith\(github\.ref, 'refs\/tags\/v'\)$/m.test(publish), "runs only for a v tag");
     need(/^ {4}environment: crates-io$/m.test(publish), "environment crates-io");
     need(/^ {6}id-token: write$/m.test(publish), "id-token: write in publish-crate");
-    need(/id: exists/.test(publish) && /index\.crates\.io\/ri\/ce\/ricemath-cheb/.test(publish), "version-exists step");
+    need(/id: exists/.test(publish) && /index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/.test(publish) && /^ {2}LIB_CRATE_INDEX_PATH: ri\/ce\/ricemath-cheb$/m.test(text), "version-exists step");
     const step = publish.split(/^ {6}- /m).find((x) => /^run: cargo publish --locked$/m.test(x));
     need(step, "cargo publish step");
     need(/^ {8}if: steps\.exists\.outputs\.found == 'false'$/m.test(step), "found == 'false' condition");

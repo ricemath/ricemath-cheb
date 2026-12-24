@@ -200,6 +200,10 @@ program replay
         stop_(9) = length
         rows = rows + 1
         name = line(start(3):stop_(3))
+        ! The _u routines (value with standard deviation) have no Fortran form yet: count, skip.
+        if (len(name) > 2) then
+            if (name(len(name) - 1:) == "_u") cycle
+        end if
         call decode(line(start(6):stop_(6)), args)
         read (line(start(7):stop_(7)), *) want_status
         call decode(line(start(8):stop_(8)), want)

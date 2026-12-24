@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+# ruff: noqa: S603, S607
 """Fail when a tracked file is a scratch, build or object file.
 
 Run from the repository root with `python3 -I tools/scratch/check_scratch_files.py`.
@@ -12,6 +12,7 @@ import fnmatch
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 # Whole paths or path prefixes that must never be tracked.
 BAD_PREFIXES = ("tmp-cpan/", "perl/blib/", "python/build/")
@@ -22,7 +23,7 @@ BAD_DIR_GLOBS = (".scratch*", "obj")
 BAD_EXTENSIONS = (".o", ".so", ".a", ".dll", ".exe", ".class", ".pyc")
 
 
-def is_scratch(path):
+def is_scratch(path: str) -> bool:
     """Return True when the repository path is a scratch, build or object file."""
     parts = path.split("/")
     name = parts[-1]
@@ -37,9 +38,9 @@ def is_scratch(path):
     return name.endswith(BAD_EXTENSIONS)
 
 
-def repository_files(root="."):
+def repository_files(root: str = ".") -> list[str]:
     """Return the file list: git's index when there is a .git, else a walk without target/."""
-    if os.path.exists(os.path.join(root, ".git")):
+    if (Path(root) / ".git").exists():
         result = subprocess.run(
             ["git", "-C", root, "ls-files", "-z"], capture_output=True, check=False
         )
@@ -49,13 +50,11 @@ def repository_files(root="."):
     files = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in (".git", "target")]
-        for name in filenames:
-            rel = os.path.relpath(os.path.join(dirpath, name), root)
-            files.append(rel.replace(os.sep, "/"))
+        files.extend((Path(dirpath) / name).relative_to(root).as_posix() for name in filenames)
     return files
 
 
-def self_test():
+def self_test() -> None:
     """Check the matcher on paths that must match and paths that must not."""
     must_match = [
         "tmp-cpan/x/perl/Makefile",
@@ -91,7 +90,8 @@ def self_test():
         raise SystemExit("scratch files: self-test failed for " + ", ".join(wrong))
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test or check the paths, and return the exit status."""
     if argv[:1] == ["--self-test"]:
         self_test()
         print("scratch files: self-test passed")
@@ -102,7 +102,7 @@ def main(argv):
         for path in bad:
             print("scratch files: tracked scratch or build file: " + path, file=sys.stderr)
         raise SystemExit(1)
-    print("scratch files: none of %d tracked files is a scratch or build file" % len(paths))
+    print(f"scratch files: none of {len(paths)} tracked files is a scratch or build file")
     return 0
 
 

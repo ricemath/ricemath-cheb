@@ -100,7 +100,7 @@ package body Test_Transform is
       package A is new Ricemath_Cheb.Adaptive (Real, Func);
       subtype Vector is A.Vector;
       use type A.Vector;
-      Eps : constant Long_Float := Long_Float (Real'Epsilon);
+      Eps : constant Long_Float := Long_Float (Real'Model_Epsilon);
       E   : Error;
 
       function Vec (S : String) return Vector is

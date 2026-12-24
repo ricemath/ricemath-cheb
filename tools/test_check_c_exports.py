@@ -17,7 +17,11 @@ class DeclaredNamesTest(unittest.TestCase):
 
     def test_name_in_comment_is_not_a_declaration(self) -> None:
         """A name inside a block or line comment is skipped."""
-        text = "/* int32_t rm_cheb_old(double x); */\n// rm_cheb_older(void)\nint32_t rm_cheb_new(void);\n"
+        text = (
+            "/* int32_t rm_cheb_old(double x); */\n"
+            "// rm_cheb_older(void)\n"
+            "int32_t rm_cheb_new(void);\n"
+        )
         assert check.declared_names(text) == {"rm_cheb_new"}
 
     def test_callback_parameter_is_not_a_declaration(self) -> None:

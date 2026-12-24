@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check that the C header and the exported rm_ functions name the same routines.
 
 Usage: python3 -I tools/check_c_exports.py <static library> <header> [<header> ...]
@@ -107,17 +106,19 @@ def declared_names(text: str) -> set[str]:
 
 def exported_names(library: str, nm: str = "nm") -> set[str]:
     """Return the set of rm_ names of type T defined in the static library."""
+    options = {
+        "args": [nm, "-g", "--defined-only", library],
+        "capture_output": True,
+        "text": True,
+    }
     try:
-        result = subprocess.run(
-            [nm, "-g", "--defined-only", library],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = subprocess.run(check=False, **options)
     except FileNotFoundError as error:
-        raise CheckError("nm is missing") from error
+        message = "nm is missing"
+        raise CheckError(message) from error
     if result.returncode != 0:
-        raise CheckError("nm failed: " + result.stderr.strip())
+        message = "nm failed: " + result.stderr.strip()
+        raise CheckError(message)
     names = set()
     for line in result.stdout.splitlines():
         parts = line.split()
@@ -155,9 +156,11 @@ def run_check(library: str, headers: list[str]) -> list[str]:
     exported = exported_names(library)
     declared = read_declarations(headers)
     if not exported:
-        raise CheckError("no rm_ functions exported by " + library)
+        message = "no rm_ functions exported by " + library
+        raise CheckError(message)
     if not declared:
-        raise CheckError("no rm_ declarations in the headers")
+        message = "no rm_ declarations in the headers"
+        raise CheckError(message)
     return compare(exported, declared)
 
 

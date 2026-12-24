@@ -23,8 +23,10 @@ is
          Result := Bad ("re", "re and im must be finite");
          return;
       end if;
-      if not (Finite (Re_Std) and then Re_Std >= 0.0
-              and then Finite (Im_Std) and then Im_Std >= 0.0)
+      if not (Finite (Re_Std)
+              and then Re_Std >= 0.0
+              and then Finite (Im_Std)
+              and then Im_Std >= 0.0)
       then
          Result :=
            Bad ("std_dev", "every std_dev must be finite and not negative");
@@ -39,17 +41,20 @@ is
             return;
          end if;
          declare
-            Rs : constant Real := Re * Re_Std;
+            Rs  : constant Real := Re * Re_Std;
             Ims : constant Real := Im * Im_Std;
-            Cr : constant Real := Re * Im_Std;
-            Ci : constant Real := Im * Re_Std;
-            Ph : constant Real := Fn.Arccos (Real'Max (-1.0, Real'Min (1.0, Re / A)));
+            Cr  : constant Real := Re * Im_Std;
+            Ci  : constant Real := Im * Re_Std;
+            Ph  : constant Real :=
+              Fn.Arccos (Real'Max (-1.0, Real'Min (1.0, Re / A)));
          begin
             Amp := A;
             Amp_Std := Fn.Sqrt (Rs * Rs + Ims * Ims) / A;
             --  Sign of Im, also for -0.0, as the Rust copysign.
-            Phase := (if Im < 0.0 or else Real'Copy_Sign (1.0, Im) < 0.0
-                      then -Ph else Ph);
+            Phase :=
+              (if Im < 0.0 or else Real'Copy_Sign (1.0, Im) < 0.0
+               then -Ph
+               else Ph);
             Phase_Std := Fn.Sqrt (Cr * Cr + Ci * Ci) / (A * A);
             Result := (Kind => Ok);
          end;

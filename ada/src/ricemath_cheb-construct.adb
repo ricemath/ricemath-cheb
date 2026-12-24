@@ -54,8 +54,7 @@ is
                D : constant Real := T.C.Sum (B, Points (J));
                Q : constant Real := T.C.Sum (A, Points (J)) / D;
             begin
-               if D = 0.0 or else not (Q = Q and then abs Q <= Real'Last)
-               then
+               if D = 0.0 or else not (Q = Q and then abs Q <= Real'Last) then
                   Result :=
                     Bad ("b", "b is zero or the quotient is not finite");
                   return;

@@ -8,11 +8,12 @@ mkdir -p "$root/target/fortran"
 cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results > "$root/target/fortran/results.tsv"
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results -- --matlab-samples > "$root/target/fortran/samples.tsv"
+cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > "$root/target/fortran/uncertainty.tsv"
 work=$(mktemp -d)
 cp -r fortran/fpm.toml fortran/src fortran/test fortran/example "$work/"
 cd "$work"
 flags=(--flag "-O1 -Wall -Werror -std=f2018 -fimplicit-none" --link-flag "-L$lib -Wl,-rpath,$lib")
-RICEMATH_CHEB_RESULTS="$root/target/fortran/results.tsv" RICEMATH_CHEB_SAMPLES="$root/target/fortran/samples.tsv" \
+RICEMATH_CHEB_RESULTS="$root/target/fortran/results.tsv" RICEMATH_CHEB_UNCERTAINTY="$root/target/fortran/uncertainty.tsv" RICEMATH_CHEB_SAMPLES="$root/target/fortran/samples.tsv" \
   fpm test "${flags[@]}" | tee "$root/target/fortran/test.out"
 grep -q '^replay: [1-9][0-9]* cases, 0 differences$' "$root/target/fortran/test.out"
 grep -q '^errors: ok$' "$root/target/fortran/test.out"

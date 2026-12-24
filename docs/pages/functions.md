@@ -342,6 +342,13 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **It fails when:** `n` is 0 or above 256, a list has the wrong length, a number is not finite, or the iteration does not finish in 30 times n steps.  
 **Method:** It uses the shifted QR method.
 
+## Fast transforms and amplitude and phase in Fortran and COBOL
+The Fortran package ([fortran/README.md](https://github.com/ricemath/ricemath-cheb/blob/main/fortran/README.md)) and the COBOL binding ([cobol/README.md](https://github.com/ricemath/ricemath-cheb/blob/main/cobol/README.md)) now have these functions of the C library: `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast`, `fast_work_len` and `amplitude_phase`.
+- **Fast transforms.** They do the work of [values_to_coeffs](#values_to_coeffs), [values_first_to_coeffs](#values_first_to_coeffs), [coeffs_to_values](#coeffs_to_values) and [coeffs_to_values_first](#coeffs_to_values_first) with a fast cosine transform, for 1 to 16777216 entries. Units are the same as in the plain forms. You give a `work` list that is at least `fast_work_len(n)` entries long. They fail for unequal lengths, a short `work` or a value that is not finite.
+- **amplitude_phase.** It turns a real and an imaginary part, each with a standard deviation, into the amplitude, the phase in radians and their standard deviations. It fails when the amplitude is not larger than the noise.
+- **Example, real output.** For the values 1, 0, 1, `fast_work_len` gives 76 and the fast transform gives the coefficients 0.5, 0 (to rounding) and 0.5. For the real part 3 and the imaginary part 4 with no noise, `amplitude_phase` gives the amplitude 5 and the phase 0.927295.
+- **Not offered.** `from_fn_adaptive` is not in COBOL. The C library calls your function with a number in a register, and a COBOL program takes its arguments by address. The reason is on the [COBOL page](https://github.com/ricemath/ricemath-cheb/blob/main/cobol/README.md). The `_u` forms are not in Fortran or COBOL yet.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 

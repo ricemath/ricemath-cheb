@@ -205,6 +205,30 @@ module ricemath_cheb
     interface from_fn_adaptive
         module procedure from_fn_adaptive_r64, from_fn_adaptive_r32
     end interface
+    public :: values_to_coeffs_fast
+    interface values_to_coeffs_fast
+        module procedure values_to_coeffs_fast_r64, values_to_coeffs_fast_r32
+    end interface
+    public :: values_first_to_coeffs_fast
+    interface values_first_to_coeffs_fast
+        module procedure values_first_to_coeffs_fast_r64, values_first_to_coeffs_fast_r32
+    end interface
+    public :: coeffs_to_values_fast
+    interface coeffs_to_values_fast
+        module procedure coeffs_to_values_fast_r64, coeffs_to_values_fast_r32
+    end interface
+    public :: coeffs_to_values_first_fast
+    interface coeffs_to_values_first_fast
+        module procedure coeffs_to_values_first_fast_r64, coeffs_to_values_first_fast_r32
+    end interface
+    public :: fast_work_len
+    interface fast_work_len
+        module procedure fast_work_len_r64
+    end interface
+    public :: amplitude_phase
+    interface amplitude_phase
+        module procedure amplitude_phase_r64, amplitude_phase_r32
+    end interface
 
     interface
         function c_kind(code) bind(c, name="rm_cheb_error_kind") result(kind)
@@ -1033,6 +1057,144 @@ module ricemath_cheb
             type(c_detail), intent(inout) :: detail
             integer(c_int32_t) :: code
         end function c_from_fn_adaptive_f32
+        function c_values_to_coeffs_fast(values, &
+                    coeffs, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_values_to_coeffs_fast") result(code)
+            import
+            type(slice), value :: values
+            type(slice), value :: coeffs
+            type(slice), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_values_to_coeffs_fast
+        function c_values_to_coeffs_fast_f32(values, &
+                    coeffs, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_values_to_coeffs_fast_f32") result(code)
+            import
+            type(slice_f32), value :: values
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_values_to_coeffs_fast_f32
+        function c_values_first_to_coeffs_fast(values, &
+                    coeffs, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_values_first_to_coeffs_fast") result(code)
+            import
+            type(slice), value :: values
+            type(slice), value :: coeffs
+            type(slice), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_values_first_to_coeffs_fast
+        function c_values_first_to_coeffs_fast_f32(values, &
+                    coeffs, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_values_first_to_coeffs_fast_f32") result(code)
+            import
+            type(slice_f32), value :: values
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_values_first_to_coeffs_fast_f32
+        function c_coeffs_to_values_fast(coeffs, &
+                    values, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_coeffs_to_values_fast") result(code)
+            import
+            type(slice), value :: coeffs
+            type(slice), value :: values
+            type(slice), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_coeffs_to_values_fast
+        function c_coeffs_to_values_fast_f32(coeffs, &
+                    values, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_coeffs_to_values_fast_f32") result(code)
+            import
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: values
+            type(slice_f32), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_coeffs_to_values_fast_f32
+        function c_coeffs_to_values_first_fast(coeffs, &
+                    values, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_coeffs_to_values_first_fast") result(code)
+            import
+            type(slice), value :: coeffs
+            type(slice), value :: values
+            type(slice), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_coeffs_to_values_first_fast
+        function c_coeffs_to_values_first_fast_f32(coeffs, &
+                    values, &
+                    work, &
+                    detail) &
+                bind(c, name="rm_cheb_coeffs_to_values_first_fast_f32") result(code)
+            import
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: values
+            type(slice_f32), value :: work
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_coeffs_to_values_first_fast_f32
+        function c_fast_work_len(n, &
+                    length, &
+                    detail) &
+                bind(c, name="rm_cheb_fast_work_len") result(code)
+            import
+            integer(c_size_t), value :: n
+            integer(c_size_t), intent(inout) :: length
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_fast_work_len
+        function c_amplitude_phase(re, &
+                    re_std, &
+                    im, &
+                    im_std, &
+                    out, &
+                    detail) &
+                bind(c, name="rm_cheb_amplitude_phase") result(code)
+            import
+            real(c_double), value :: re
+            real(c_double), value :: re_std
+            real(c_double), value :: im
+            real(c_double), value :: im_std
+            type(slice), value :: out
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_amplitude_phase
+        function c_amplitude_phase_f32(re, &
+                    re_std, &
+                    im, &
+                    im_std, &
+                    out, &
+                    detail) &
+                bind(c, name="rm_cheb_amplitude_phase_f32") result(code)
+            import
+            real(c_float), value :: re
+            real(c_float), value :: re_std
+            real(c_float), value :: im
+            real(c_float), value :: im_std
+            type(slice_f32), value :: out
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_amplitude_phase_f32
     end interface
 
 contains
@@ -2125,4 +2287,167 @@ contains
         length = int(number)
         call fill(err, code, detail)
     end subroutine from_fn_adaptive_r32
+
+    subroutine values_to_coeffs_fast_r64(values, coeffs, work, err)
+        real(c_double), intent(in), contiguous, target :: values(:)
+        real(c_double), intent(inout), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_values_to_coeffs_fast(view(values), &
+                view(coeffs), &
+                view(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine values_to_coeffs_fast_r64
+
+    subroutine values_to_coeffs_fast_r32(values, coeffs, work, err)
+        real(c_float), intent(in), contiguous, target :: values(:)
+        real(c_float), intent(inout), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_values_to_coeffs_fast_f32(view_f32(values), &
+                view_f32(coeffs), &
+                view_f32(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine values_to_coeffs_fast_r32
+
+    subroutine values_first_to_coeffs_fast_r64(values, coeffs, work, err)
+        real(c_double), intent(in), contiguous, target :: values(:)
+        real(c_double), intent(inout), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_values_first_to_coeffs_fast(view(values), &
+                view(coeffs), &
+                view(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine values_first_to_coeffs_fast_r64
+
+    subroutine values_first_to_coeffs_fast_r32(values, coeffs, work, err)
+        real(c_float), intent(in), contiguous, target :: values(:)
+        real(c_float), intent(inout), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_values_first_to_coeffs_fast_f32(view_f32(values), &
+                view_f32(coeffs), &
+                view_f32(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine values_first_to_coeffs_fast_r32
+
+    subroutine coeffs_to_values_fast_r64(coeffs, values, work, err)
+        real(c_double), intent(in), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: values(:)
+        real(c_double), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_coeffs_to_values_fast(view(coeffs), &
+                view(values), &
+                view(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine coeffs_to_values_fast_r64
+
+    subroutine coeffs_to_values_fast_r32(coeffs, values, work, err)
+        real(c_float), intent(in), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: values(:)
+        real(c_float), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_coeffs_to_values_fast_f32(view_f32(coeffs), &
+                view_f32(values), &
+                view_f32(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine coeffs_to_values_fast_r32
+
+    subroutine coeffs_to_values_first_fast_r64(coeffs, values, work, err)
+        real(c_double), intent(in), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: values(:)
+        real(c_double), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_coeffs_to_values_first_fast(view(coeffs), &
+                view(values), &
+                view(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine coeffs_to_values_first_fast_r64
+
+    subroutine coeffs_to_values_first_fast_r32(coeffs, values, work, err)
+        real(c_float), intent(in), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: values(:)
+        real(c_float), intent(inout), contiguous, target :: work(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_coeffs_to_values_first_fast_f32(view_f32(coeffs), &
+                view_f32(values), &
+                view_f32(work), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine coeffs_to_values_first_fast_r32
+
+    subroutine fast_work_len_r64(n, length, err)
+        integer, intent(in) :: n
+        integer, intent(out) :: length
+        integer(c_size_t) :: number
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        number = 0
+        code = c_fast_work_len(int(n, c_size_t), &
+                number, &
+                detail)
+        length = int(number)
+        call fill(err, code, detail)
+    end subroutine fast_work_len_r64
+
+    subroutine amplitude_phase_r64(re, re_std, im, im_std, out, err)
+        real(c_double), intent(in) :: re
+        real(c_double), intent(in) :: re_std
+        real(c_double), intent(in) :: im
+        real(c_double), intent(in) :: im_std
+        real(c_double), intent(inout), contiguous, target :: out(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_amplitude_phase(re, &
+                re_std, &
+                im, &
+                im_std, &
+                view(out), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine amplitude_phase_r64
+
+    subroutine amplitude_phase_r32(re, re_std, im, im_std, out, err)
+        real(c_float), intent(in) :: re
+        real(c_float), intent(in) :: re_std
+        real(c_float), intent(in) :: im
+        real(c_float), intent(in) :: im_std
+        real(c_float), intent(inout), contiguous, target :: out(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_amplitude_phase_f32(re, &
+                re_std, &
+                im, &
+                im_std, &
+                view_f32(out), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine amplitude_phase_r32
 end module ricemath_cheb

@@ -42,7 +42,7 @@ COPY "RMCHEB-TYPES.cpy".
 01 OUT-D-TABLE REDEFINES OUT-TABLE.
     05 OUT-D            USAGE COMP-2 OCCURS 20000.
 01 WORK-TABLE.
-    05 WORK-D           USAGE COMP-2 OCCURS 70000.
+    05 WORK-D           USAGE COMP-2 OCCURS 200000.
 01 H-TABLE.
     05 H-D              USAGE COMP-2 OCCURS 66000.
 01 H-X-TABLE REDEFINES H-TABLE.
@@ -58,7 +58,24 @@ COPY "RMCHEB-TYPES.cpy".
 01 WANT-FX-TABLE REDEFINES WANT-F-TABLE2.
     05 WANT-FX          PIC X(4) OCCURS 4200.
 01 WORK-F-TABLE.
-    05 WORK-FD          USAGE COMP-1 OCCURS 70000.
+    05 WORK-FD          USAGE COMP-1 OCCURS 200000.
+*> Four float arguments BY VALUE: each needs its own packed item (see RMCHEB-TYPES.cpy).
+01 AP-A1.
+    05 AP-V1 USAGE COMP-1.
+    05 FILLER PIC X(4) VALUE LOW-VALUES.
+01 AP-P1 REDEFINES AP-A1 USAGE COMP-2.
+01 AP-A2.
+    05 AP-V2 USAGE COMP-1.
+    05 FILLER PIC X(4) VALUE LOW-VALUES.
+01 AP-P2 REDEFINES AP-A2 USAGE COMP-2.
+01 AP-A3.
+    05 AP-V3 USAGE COMP-1.
+    05 FILLER PIC X(4) VALUE LOW-VALUES.
+01 AP-P3 REDEFINES AP-A3 USAGE COMP-2.
+01 AP-A4.
+    05 AP-V4 USAGE COMP-1.
+    05 FILLER PIC X(4) VALUE LOW-VALUES.
+01 AP-P4 REDEFINES AP-A4 USAGE COMP-2.
 01 RC                  USAGE BINARY-LONG SIGNED.
 01 KIND                USAGE BINARY-LONG SIGNED.
 01 WANT-STATUS         USAGE BINARY-LONG SIGNED.
@@ -642,6 +659,81 @@ RUN-F64.
                 BY VALUE P3 BY VALUE LW
                 BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
         END-IF
+    WHEN "values_to_coeffs_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        SET P3 TO ADDRESS OF WORK-D(1)
+        CALL "rm_cheb_values_to_coeffs_fast" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_first_to_coeffs_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        SET P3 TO ADDRESS OF WORK-D(1)
+        CALL "rm_cheb_values_first_to_coeffs_fast" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        SET P3 TO ADDRESS OF WORK-D(1)
+        CALL "rm_cheb_coeffs_to_values_fast" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_first_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-D(1)
+        SET P2 TO ADDRESS OF OUT-D(1)
+        SET P3 TO ADDRESS OF WORK-D(1)
+        CALL "rm_cheb_coeffs_to_values_first_fast" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "fast_work_len"
+        MOVE ARG-D(1) TO LA
+        MOVE 1 TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len" USING BY VALUE LA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO OUT-D(1)
+    WHEN "amplitude_phase"
+        MOVE 4 TO LO
+        MOVE 4 TO OUT-N
+        SET P2 TO ADDRESS OF OUT-D(1)
+        CALL "rm_cheb_amplitude_phase" USING BY VALUE ARG-D(1) BY VALUE ARG-D(2)
+            BY VALUE ARG-D(3) BY VALUE ARG-D(4)
+            BY VALUE P2 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN OTHER
         MOVE "N" TO RAN
     END-EVALUATE.
@@ -839,6 +931,85 @@ RUN-F32.
         CALL "rm_cheb_definite_integral_f32" USING BY VALUE RM-IV32-PACKED
             BY VALUE P1 BY VALUE LA
             BY REFERENCE OUT-F(1)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_to_coeffs_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len_f32" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        SET P3 TO ADDRESS OF WORK-FD(1)
+        CALL "rm_cheb_values_to_coeffs_fast_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "values_first_to_coeffs_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len_f32" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        SET P3 TO ADDRESS OF WORK-FD(1)
+        CALL "rm_cheb_values_first_to_coeffs_fast_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len_f32" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        SET P3 TO ADDRESS OF WORK-FD(1)
+        CALL "rm_cheb_coeffs_to_values_fast_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_first_fast"
+        MOVE NA TO LA
+        MOVE NA TO LO
+        MOVE NA TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len_f32" USING BY VALUE NA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO LW
+        SET P1 TO ADDRESS OF ARG-F(1)
+        SET P2 TO ADDRESS OF OUT-F(1)
+        SET P3 TO ADDRESS OF WORK-FD(1)
+        CALL "rm_cheb_coeffs_to_values_first_fast_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LO
+            BY VALUE P3 BY VALUE LW
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "fast_work_len"
+        MOVE ARG-F(1) TO LA
+        MOVE 1 TO OUT-N
+        MOVE 0 TO CNT
+        CALL "rm_cheb_fast_work_len_f32" USING BY VALUE LA BY REFERENCE CNT
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+        MOVE CNT TO OUT-F(1)
+    WHEN "amplitude_phase"
+        MOVE 4 TO LO
+        MOVE 4 TO OUT-N
+        SET P2 TO ADDRESS OF OUT-F(1)
+        MOVE ARG-F(1) TO AP-V1
+        MOVE ARG-F(2) TO AP-V2
+        MOVE ARG-F(3) TO AP-V3
+        MOVE ARG-F(4) TO AP-V4
+        CALL "rm_cheb_amplitude_phase_f32" USING BY VALUE AP-P1 BY VALUE AP-P2
+            BY VALUE AP-P3 BY VALUE AP-P4
+            BY VALUE P2 BY VALUE LO
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN OTHER
         MOVE "N" TO RAN

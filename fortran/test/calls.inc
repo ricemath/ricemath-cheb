@@ -143,6 +143,33 @@ case ("from_fn_adaptive")
     allocate (out(nint(a(4))), work(nint(a(5))))
     call from_fn_adaptive(cb, iv, a(3), out, work, count, err)
     out = out(1:count)
+case ("values_to_coeffs_fast", "values_first_to_coeffs_fast", "coeffs_to_values_fast", &
+      "coeffs_to_values_first_fast")
+    deallocate (out)
+    allocate (out(size(a)))
+    call fast_work_len(size(a), n, err)
+    if (err%kind == 0) then
+        allocate (work(n))
+    else
+        allocate (work(0))
+    end if
+    select case (name)
+    case ("values_to_coeffs_fast")
+        call values_to_coeffs_fast(a, out, work, err)
+    case ("values_first_to_coeffs_fast")
+        call values_first_to_coeffs_fast(a, out, work, err)
+    case ("coeffs_to_values_fast")
+        call coeffs_to_values_fast(a, out, work, err)
+    case ("coeffs_to_values_first_fast")
+        call coeffs_to_values_first_fast(a, out, work, err)
+    end select
+case ("fast_work_len")
+    call fast_work_len(nint(a(1)), n, err)
+    out = [real(n, kind(a))]
+case ("amplitude_phase")
+    deallocate (out)
+    allocate (out(4))
+    call amplitude_phase(a(1), a(2), a(3), a(4), out, err)
 case default
     error stop "replay: unknown routine"
 end select

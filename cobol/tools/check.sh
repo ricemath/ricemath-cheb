@@ -11,12 +11,16 @@ out="$root/target/cobol"
 mkdir -p "$out/bin"
 cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results > "$out/results.tsv"
+cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > "$out/uncertainty.tsv"
 for program in test/replay test/errors example/example; do
   cobc -x -free -fstatic-call -Wall -I cobol/copy -o "$out/bin/$(basename "$program")" "cobol/$program.cob" \
     -L "$lib" -Q "-Wl,-rpath,$lib" -lricemath_cheb_capi
 done
 RICEMATH_CHEB_RESULTS="$out/results.tsv" "$out/bin/replay" | tee "$out/replay.out"
 grep -Eq '^replay: [1-9][0-9]* cases, 0 differences' "$out/replay.out"
+# The second file holds the fast transforms and amplitude_phase (the _u routines are not in COBOL).
+RICEMATH_CHEB_RESULTS="$out/uncertainty.tsv" "$out/bin/replay" | tee "$out/replay_uncertainty.out"
+grep -Eq '^replay: [1-9][0-9]* cases, 0 differences' "$out/replay_uncertainty.out"
 "$out/bin/errors" | tee "$out/errors.out"
 grep -q '^errors: ok$' "$out/errors.out"
 "$out/bin/example" > "$out/example.actual"

@@ -5,104 +5,119 @@ Usage: python3 -I tools/check_c_exports.py <static library> <header> [<header> .
 
 Exports come from `nm -g --defined-only <library>`: each symbol of type T whose
 name starts with rm_ (on macOS one leading underscore is removed first).
-Declarations come from the headers: comments, preprocessor lines, typedef
-statements and everything inside braces (struct fields, extern blocks' bodies
-are kept at file level) are removed; a name counts when it is the identifier
-directly before the first top-level "(" of a file-level declaration that does
-not use "static", and it starts with rm_.
+Declarations come from the headers: comments, preprocessor lines and typedef
+statements are removed, and so is the text inside braces (struct fields and
+function bodies). A name counts when it is the identifier directly before the
+first file-level "(" of a declaration that does not use "static" and that
+starts with rm_.
 
-Exit 0 when both lists are the same and not empty. Exit 1 on any difference,
-an empty list, a missing nm, or a bad argument. Standard library only.
+Exit 0 when both lists are equal and not empty. Exit 1 on any difference, an
+empty list, a missing nm, or a bad argument. Standard library only.
 """
 
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 PREFIX = "rm_"
+EXTERN_C = re.compile(r'extern\s+"C"\s*\{')
+TYPEDEF = re.compile(r"typedef\b")
+STATIC = re.compile(r"\bstatic\b")
+IDENTIFIER_AT_END = re.compile(r"([A-Za-z_]\w*)$")
 
 
-def strip_comments(text):
-    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+class CheckError(Exception):
+    """A failure that makes the check exit 1, with its message."""
+
+
+def strip_comments(text: str) -> str:
+    """Return the text with C block comments and line comments replaced by spaces."""
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.DOTALL)
     return re.sub(r"//[^\n]*", " ", text)
 
 
-def strip_preprocessor(text):
-    """Remove preprocessor directives, including lines continued with a backslash."""
-    out = []
+def strip_preprocessor(text: str) -> str:
+    """Remove preprocessor lines, including lines continued with a backslash."""
+    kept = []
     continued = False
     for line in text.split("\n"):
         if continued or line.lstrip().startswith("#"):
             continued = line.rstrip().endswith("\\")
-            out.append("")
+            kept.append("")
         else:
-            out.append(line)
-    return "\n".join(out)
+            kept.append(line)
+    return "\n".join(kept)
 
 
-def declared_names(text):
-    """Return the set of rm_ function names declared at file level in one header's text."""
-    text = strip_preprocessor(strip_comments(text))
-    # extern "C" { ... } wraps the declarations; its braces are not a body.
-    text = re.sub(r'extern\s+"C"\s*\{', " ", text)
+def top_level_statements(text: str) -> list[str]:
+    """Split the text at file-level semicolons, dropping everything inside braces."""
     statements = []
     current = []
-    brace_depth = 0
-    for ch in text:
-        if ch == "{":
-            brace_depth += 1
-        elif ch == "}":
-            brace_depth = max(0, brace_depth - 1)
-        elif brace_depth == 0:
-            if ch == ";":
+    depth = 0
+    for char in text:
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            if char == ";":
                 statements.append("".join(current))
                 current = []
             else:
-                current.append(ch)
+                current.append(char)
+    return statements
+
+
+def function_name(statement: str) -> str | None:
+    """Return the rm_ name directly before the first file-level "(", or None."""
+    depth = 0
+    for index, char in enumerate(statement):
+        if char == "(" and depth == 0:
+            prefix = statement[:index].rstrip()
+            match = IDENTIFIER_AT_END.search(prefix)
+            if match is None:
+                return None
+            name = match.group(1)
+            if not name.startswith(PREFIX) or not prefix[: match.start()].strip():
+                return None
+            return name
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+    return None
+
+
+def declared_names(text: str) -> set[str]:
+    """Return the set of rm_ function names declared at file level in one header's text."""
+    text = strip_preprocessor(strip_comments(text))
+    # The braces of extern "C" wrap declarations; they are not a body to skip.
+    text = EXTERN_C.sub(" ", text)
     names = set()
-    for statement in statements:
-        statement = " ".join(statement.split())
-        if not statement or re.match(r"typedef\b", statement):
+    for statement in top_level_statements(text):
+        flat = " ".join(statement.split())
+        if not flat or TYPEDEF.match(flat) or STATIC.search(flat):
             continue
-        if re.search(r"\bstatic\b", statement):
-            continue
-        name = _function_name(statement)
+        name = function_name(flat)
         if name is not None:
             names.add(name)
     return names
 
 
-def _function_name(statement):
-    """Return the name directly before the first file-level "(", or None."""
-    depth = 0
-    for index, ch in enumerate(statement):
-        if ch == "(":
-            if depth == 0:
-                prefix = statement[:index].rstrip()
-                match = re.search(r"([A-Za-z_]\w*)$", prefix)
-                if match is None:
-                    return None
-                name = match.group(1)
-                before = prefix[: match.start()].strip()
-                if not name.startswith(PREFIX) or not before:
-                    return None
-                return name
-            depth += 1
-        elif ch == ")":
-            depth = max(0, depth - 1)
-    return None
-
-
-def exported_names(library, nm="nm"):
+def exported_names(library: str, nm: str = "nm") -> set[str]:
     """Return the set of rm_ names of type T defined in the static library."""
-    result = subprocess.run(
-        [nm, "-g", "--defined-only", library],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            [nm, "-g", "--defined-only", library],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as error:
+        raise CheckError("nm is missing") from error
     if result.returncode != 0:
-        raise RuntimeError("nm failed: " + result.stderr.strip())
+        raise CheckError("nm failed: " + result.stderr.strip())
     names = set()
     for line in result.stdout.splitlines():
         parts = line.split()
@@ -116,49 +131,51 @@ def exported_names(library, nm="nm"):
     return names
 
 
-def compare(exported, declared):
-    """Return the list of difference lines; empty when the two sets are equal."""
-    problems = []
-    for name in sorted(exported - declared):
-        problems.append("exported, not in the header: " + name)
-    for name in sorted(declared - exported):
-        problems.append("in the header, not exported: " + name)
+def compare(exported: set[str], declared: set[str]) -> list[str]:
+    """Return the difference lines; an empty list when the two sets are equal."""
+    problems = [
+        "exported, not in the header: " + name for name in sorted(exported - declared)
+    ]
+    problems.extend(
+        "in the header, not exported: " + name for name in sorted(declared - exported)
+    )
     return problems
 
 
-def main(argv):
+def read_declarations(headers: list[str]) -> set[str]:
+    """Return the union of the declared names of the header files."""
+    declared: set[str] = set()
+    for header in headers:
+        declared |= declared_names(Path(header).read_text(encoding="utf-8", errors="replace"))
+    return declared
+
+
+def run_check(library: str, headers: list[str]) -> list[str]:
+    """Return the problem lines for the library and headers; raise CheckError on bad input."""
+    exported = exported_names(library)
+    declared = read_declarations(headers)
+    if not exported:
+        raise CheckError("no rm_ functions exported by " + library)
+    if not declared:
+        raise CheckError("no rm_ declarations in the headers")
+    return compare(exported, declared)
+
+
+def main(argv: list[str]) -> int:
+    """Run the check on the command-line arguments and return the exit status."""
     if len(argv) < 2:
         print("usage: check_c_exports.py <static library> <header> [<header> ...]", file=sys.stderr)
         return 1
-    library, headers = argv[0], argv[1:]
     try:
-        exported = exported_names(library)
-    except FileNotFoundError:
-        print("check_c_exports: nm is missing", file=sys.stderr)
-        return 1
-    except (RuntimeError, OSError) as error:
+        problems = run_check(argv[0], argv[1:])
+    except (CheckError, OSError) as error:
         print("check_c_exports: " + str(error), file=sys.stderr)
         return 1
-    declared = set()
-    for header in headers:
-        try:
-            with open(header, encoding="utf-8", errors="replace") as handle:
-                declared |= declared_names(handle.read())
-        except OSError as error:
-            print("check_c_exports: " + str(error), file=sys.stderr)
-            return 1
-    if not exported:
-        print("check_c_exports: no rm_ functions exported by " + library, file=sys.stderr)
-        return 1
-    if not declared:
-        print("check_c_exports: no rm_ declarations in the headers", file=sys.stderr)
-        return 1
-    problems = compare(exported, declared)
     for problem in problems:
         print(problem)
     if problems:
         return 1
-    print("check_c_exports: %d functions in the header and exported" % len(declared))
+    print("check_c_exports: header and exports are the same")
     return 0
 
 

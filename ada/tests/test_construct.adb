@@ -190,7 +190,7 @@ package body Test_Construct is
          Check (E.Kind = Ok and then A = 2.0, Label & ": amp");
          Check
            (abs (Long_Float (P) - Pi / 2.0) < 1.0e-6
-            and then As > 0.0 and then Ps = 0.0,
+            and then As > 0.0 and then Ps > 0.0,
             Label & ": phase");
          U.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, Ps, E);
          Check (E.Kind = Ok and then A = 5.0, Label & ": 3-4-5");

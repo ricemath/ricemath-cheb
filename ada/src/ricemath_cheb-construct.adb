@@ -4,12 +4,11 @@ with Ricemath_Cheb.Points;
 package body Ricemath_Cheb.Construct
   with SPARK_Mode => Off
 is
-   Good : constant Error := (Kind => Ok);
-
    package P is new Ricemath_Cheb.Points (Real);
 
    function Len (V : Vector) return Size_Type
    is (Size_Type (V'Length));
+   function Prepare (A, B, Coeffs, Work : Vector) return Error;
 
    --  The checks of Rust prepare, in order. Stops at the first error.
    function Prepare (A, B, Coeffs, Work : Vector) return Error is

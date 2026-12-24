@@ -40,13 +40,13 @@ is
          end if;
          declare
             Rs : constant Real := Re * Re_Std;
-            Is_ : constant Real := Im * Im_Std;
+            Ims : constant Real := Im * Im_Std;
             Cr : constant Real := Re * Im_Std;
             Ci : constant Real := Im * Re_Std;
-            Ph : constant Real := Fn.Arccos (Re / A);
+            Ph : constant Real := Fn.Arccos (Real'Max (-1.0, Real'Min (1.0, Re / A)));
          begin
             Amp := A;
-            Amp_Std := Fn.Sqrt (Rs * Rs + Is_ * Is_) / A;
+            Amp_Std := Fn.Sqrt (Rs * Rs + Ims * Ims) / A;
             --  Sign of Im, also for -0.0, as the Rust copysign.
             Phase := (if Im < 0.0 or else Real'Copy_Sign (1.0, Im) < 0.0
                       then -Ph else Ph);

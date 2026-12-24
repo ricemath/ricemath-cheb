@@ -44,6 +44,10 @@ step() { printf '\n== %s\n' "$*"; }
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "no tracked scratch, build or object file (tools/scratch/check_scratch_files.py)"
+python3 -I tools/scratch/check_scratch_files.py --self-test
+python3 -I tools/scratch/check_scratch_files.py
+
 step "workflow actions are pinned by full commit hash"
 node .github/workflows/gate-prerequisites.mjs --check-workflows .github/workflows
 

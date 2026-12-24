@@ -78,7 +78,7 @@ def self_test():
     must_pass = [
         "src/lib.rs",
         "perl/lib/Math/RiceMath/Cheb.pm",
-        "perl/MYMETA.template",
+        "perl/lib/MYMETA.pm",
         "docs/objects.md",
         "tools/scratch/check_scratch_files.py",
         "tmp-cpanel.txt",

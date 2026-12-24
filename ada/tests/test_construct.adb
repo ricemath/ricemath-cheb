@@ -177,7 +177,7 @@ package body Test_Construct is
                end if;
             end;
          end loop;
-         Check (Count > 40 and then Fails = 7, Label & ": row counts");
+         Check (Count = 40 and then Fails = 7, Label & ": row counts");
       end Replay_Rows;
 
       --  Port of the Rust test, and one invalid input for each name.

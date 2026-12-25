@@ -1,11 +1,15 @@
 with Ada.Characters.Latin_1;
+with Ada.Characters.Handling;
 with Ada.Containers.Indefinite_Vectors;
+with Ada.Strings.Unbounded;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Example_Text;
+
+pragma Style_Checks ("-s-l");
 
 package body Test_Docs is
    package Line_Vectors is new Ada.Containers.Indefinite_Vectors
@@ -20,8 +24,12 @@ package body Test_Docs is
 
    Page : constant String := "docs/ada.md";
 
-   Specs : constant array (1 .. 9) of Text_Access :=
-     [new String'("ada/src/ricemath_cheb.ads"),
+   Specs : constant array (1 .. 13) of Text_Access :=
+     [new String'("ada/src/ricemath_cheb-fast.ads"),
+      new String'("ada/src/ricemath_cheb-roots.ads"),
+      new String'("ada/src/ricemath_cheb-construct.ads"),
+      new String'("ada/src/ricemath_cheb-uncertainty.ads"),
+      new String'("ada/src/ricemath_cheb.ads"),
       new String'("ada/src/ricemath_cheb-points.ads"),
       new String'("ada/src/ricemath_cheb-clenshaw.ads"),
       new String'("ada/src/ricemath_cheb-barycentric.ads"),
@@ -202,10 +210,129 @@ package body Test_Docs is
       AUnit.Assertions.Assert (Count >= 17, "fewer than 17 function sections");
    end Test_Section_Parts;
 
+   --  Given the C header, when each function is looked up in the Ada specs, then
+   --  each is there (as the same name in Ada case, or the name of the table) or has a
+   --  reason. Given a header name that no spec has, the test fails and names it.
+   procedure Test_Header_Coverage (T : in out Fixture);
+
+   procedure Test_Header_Coverage (T : in out Fixture) is
+      pragma Unreferenced (T);
+      Key : constant String := "rm_cheb_";
+      --  The C names that the Ada package gives under another name, or not at all.
+      --  Ada = "" means that the Ada package has no routine; the reason follows.
+      type Entry_Type is record
+         C_Name : Text_Access;
+         Ada    : Text_Access;
+         Reason : Text_Access;
+      end record;
+      Table : constant array (1 .. 9) of Entry_Type :=
+        [(new String'("fast_work_len"), new String'("work_length"),
+          new String'("the Ada name is Work_Length in the package Fast")),
+         (new String'("error_kind"), new String'(""),
+          new String'("the Error record carries its Kind; it is a field in Ada")),
+         (new String'("error_kind_name"), new String'(""),
+          new String'("Display gives the text of the error; Kind is a field")),
+         (new String'("status_name"), new String'(""),
+          new String'("the type Status_Kind has the names as its literals")),
+         (new String'("version"), new String'(""),
+          new String'("the package has the constant Version")),
+         (new String'("from_fn"), new String'(""),
+          new String'("outside the row of the 17 functions; From_Fn_Adaptive "
+                      & "takes the function as a generic formal and samples "
+                      & "the same points")),
+         (new String'("minimax_work_len"), new String'(""),
+          new String'("the minimax row is a separate row; Ada has no minimax "
+                      & "routine yet; it gives the work length for that routine")),
+         (new String'("minimax"), new String'(""),
+          new String'("the minimax row is a separate row; the routine takes "
+                      & "a callback and Ada has no minimax routine yet")),
+         (new String'("minimax_weighted"), new String'(""),
+          new String'("the minimax row is a separate row; the routine takes "
+                      & "two callbacks and Ada has no minimax routine yet"))];
+      Names   : Line_Vectors.Vector;
+      Missing : Ada.Strings.Unbounded.Unbounded_String;
+      Count   : Natural := 0;
+
+      function Lower (S : String) return String
+      is (Ada.Characters.Handling.To_Lower (S));
+
+      function In_Specs (Name : String) return Boolean is
+      begin
+         for Spec of Specs loop
+            for Line of Read_Lines (Spec.all) loop
+               for Kind in 1 .. 2 loop
+                  declare
+                     Word : constant String :=
+                       (if Kind = 1 then "   procedure " else "   function ");
+                  begin
+                  if Line'Length > Word'Length
+                    and then Line (Line'First .. Line'First + Word'Length - 1) = Word
+                  then
+                     declare
+                        Rest : constant String :=
+                          Line (Line'First + Word'Length .. Line'Last);
+                        Stop : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
+                     begin
+                        if Lower (if Stop = 0 then Rest else Rest (Rest'First .. Stop - 1))
+                          = Name
+                        then
+                           return True;
+                        end if;
+                     end;
+                  end if;
+                  end;
+               end loop;
+            end loop;
+         end loop;
+         return False;
+      end In_Specs;
+   begin
+      for Line of Read_Lines ("capi/include/ricemath_cheb.h") loop
+         declare
+            Start : constant Natural := Ada.Strings.Fixed.Index (Line, Key);
+            Stop  : constant Natural := Ada.Strings.Fixed.Index (Line, "(");
+         begin
+            if Start > 0 and then Stop > Start then
+               declare
+                  Name : constant String := Line (Start + Key'Length .. Stop - 1);
+                  Done : Boolean := False;
+               begin
+                  if Name'Length > 4 and then Name (Name'Last - 3 .. Name'Last) = "_f32" then
+                     Done := True;
+                  end if;
+                  for E of Table loop
+                     if E.C_Name.all = Name then
+                        Done := True;
+                        AUnit.Assertions.Assert (E.Reason'Length > 10, "reason of " & Name);
+                        AUnit.Assertions.Assert
+                          (E.Ada.all = "" or else In_Specs (E.Ada.all),
+                           "the Ada name of " & Name & " is not in a spec");
+                     end if;
+                  end loop;
+                  if not Done then
+                     Count := Count + 1;
+                     if not In_Specs (Name) then
+                        Ada.Strings.Unbounded.Append (Missing, " " & Name);
+                     end if;
+                  end if;
+               end;
+            end if;
+         end;
+      end loop;
+      Names.Clear;
+      AUnit.Assertions.Assert (Count > 30, "the header lists the functions");
+      AUnit.Assertions.Assert
+        (Ada.Strings.Unbounded.Length (Missing) = 0,
+         "not in the Ada folder:" & Ada.Strings.Unbounded.To_String (Missing));
+   end Test_Header_Coverage;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
+      Result.Add_Test
+        (Caller.Create ("Every C header function is in Ada or has a reason",
+                        Test_Header_Coverage'Access));
       Result.Add_Test
         (Caller.Create ("Page example code equals the file", Test_Example_Code'Access));
       Result.Add_Test

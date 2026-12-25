@@ -223,6 +223,7 @@ sub binding {
     my @kinds = map { ( split /:/x )[1] } @{$signature};
     my @types = map { $_ eq q{c} ? ( "($type,opaque)->$type", q{opaque} ) : $types{$_} } @kinds;
     push @types, $scalar == 2 ? q{size_t*} : "$type*" if $scalar;
+    push @types, "$type*" if $scalar == 3;    # a second number: the standard deviation
     push @types, q{record(Math::RiceMath::Cheb::FFI::Detail)*};
     my ( $function, $kind_name );
     return sub {
@@ -233,7 +234,9 @@ sub binding {
         my @saved;
         my ( $args, $buffers, $outputs ) = arguments( \@kinds, \@_, $single, $pack, \@saved );
         my $result = 0;
+        my $spread = 0;
         push @{$args}, \$result if $scalar;
+        push @{$args}, \$spread if $scalar == 3;
         my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
         my $status = $function->call( @{$args}, $detail );
         ## no critic (ErrorHandling::RequireCarping) -- Preserve the callback exception unchanged.
@@ -243,6 +246,7 @@ sub binding {
         for my $output ( @{$outputs} ) {
             @{ $output->[0] } = unpack $pack, $buffers->[ $output->[1] ];
         }
+        return ( $result, $spread ) if $scalar == 3;
         return $scalar ? $result : undef;
     };
 }

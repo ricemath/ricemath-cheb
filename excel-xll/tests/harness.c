@@ -420,8 +420,8 @@ static int reference_extrema(T_extrema extrema, SIZE_T *rows)
         const int positions = strcmp(f[9], "True") == 0;
         for (SIZE_T i = 0; i < 4; ++i) {
             const double x = got->val.array.lparray[i].val.num;
-            if (i % 2 == 1 && !near_to(x, want[i], value_bound)) { ++bad; }
-            if (i % 2 == 0 && positions && !near_to(x, want[i], position_bound)) { ++bad; }
+            const int off = (i % 2 == 1 && !near_to(x, want[i], value_bound)) || (i % 2 == 0 && positions && !near_to(x, want[i], position_bound));
+            if (off) { ++bad; fprintf(stderr, "extrema difference: row %llu item %llu got %.17g want %.17g\n", (unsigned long long)*rows, (unsigned long long)i, x, want[i]); }
         }
     }
     (void)fclose(file); return bad;
@@ -449,7 +449,9 @@ static int reference_quotient(Binary quotient, Binary compose, SIZE_T *rows)
         SIZE_T m = parse_list(f[4], want, 4097);
         if (got == NULL || got->xltype != xltypeMulti || (SIZE_T)got->val.array.columns != m) { ++bad; continue; }
         const double bound = strtod(f[6], NULL) * strtod(f[7], NULL);
-        for (SIZE_T i = 0; i < m; ++i) { if (!near_to(got->val.array.lparray[i].val.num, want[i], bound)) { ++bad; } }
+        for (SIZE_T i = 0; i < m; ++i) {
+            if (!near_to(got->val.array.lparray[i].val.num, want[i], bound)) { ++bad; fprintf(stderr, "%s difference: row %llu item %llu got %.17g want %.17g\n", f[0], (unsigned long long)*rows, (unsigned long long)i, got->val.array.lparray[i].val.num, want[i]); }
+        }
     }
     (void)fclose(file); return bad;
 }

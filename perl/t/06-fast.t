@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
-use FindBin qw($Bin);
+use FindBin              qw($Bin);
 use Math::RiceMath::Cheb qw(
     values_to_coeffs_fast values_first_to_coeffs_fast coeffs_to_values_fast
     coeffs_to_values_first_fast amplitude_phase values_to_coeffs
@@ -24,8 +24,8 @@ my $eps = 2**-52;
 
 sub work_len {
     my ($n) = @_;
-    my $l = 2 * $n;
-    my $p = 1;
+    my $l   = 2 * $n;
+    my $p   = 1;
     $p *= 2 while $p < 2 * $l - 1;
     return 2 * $l + 4 * $p;
 }
@@ -51,15 +51,14 @@ for my $line (@lines) {
     $rows++;
 }
 ok( $rows > 10, 'Given coeffs.tsv, then it has rows' );
-is( $bad, 0, 'Given coeffs.tsv, when the fast transforms run, then each number is within its bound' );
+is( $bad, 0,
+    'Given coeffs.tsv, when the fast transforms run, then each number is within its bound' );
 
 my @out  = (0) x 3;
 my @work = (0) x 76;
 values_to_coeffs_fast( [ 1, 0, 1 ], \@out, \@work );
-ok(
-    abs( $out[0] - 0.5 ) < 1e-14 && abs( $out[1] ) < 1e-14 && abs( $out[2] - 0.5 ) < 1e-14,
-    'Given 1, 0, 1, then the coefficients are 0.5, 0, 0.5'
-);
+ok( abs( $out[0] - 0.5 ) < 1e-14 && abs( $out[1] ) < 1e-14 && abs( $out[2] - 0.5 ) < 1e-14,
+    'Given 1, 0, 1, then the coefficients are 0.5, 0, 0.5' );
 
 my $err = dies { values_to_coeffs_fast( [], [], [] ) };
 ok( $err, 'Given an empty list, when transformed, then it dies' );
@@ -75,3 +74,4 @@ ok( $err, 'Given noise above the amplitude, then it dies' );
 $err = dies { amplitude_phase( 1, -1, 1, 0, [ 0, 0, 0, 0 ] ) };
 ok( $err, 'Given a negative standard deviation, then it dies' );
 done_testing;
+1;

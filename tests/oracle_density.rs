@@ -1,6 +1,8 @@
 //! Fast checks for the oracle command. No oracle packages are needed.
 use std::process::Command;
 
+mod tool_present;
+
 const ORACLE_CHECK_SCRIPT: &str = r##"
 import argparse, ast, os, tempfile, __future__
 from collections import namedtuple
@@ -115,6 +117,9 @@ assert "--out" in Path("tools/oracle/README.md").read_text()
 #[test]
 fn density_grids_and_output_guard() {
     // Given the generator, when grids and arguments are refined, then inputs stay nested and output is safe.
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = match Command::new("python3")
         .args(["-I", "-c", ORACLE_CHECK_SCRIPT])
         .output()

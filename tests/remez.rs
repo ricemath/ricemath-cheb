@@ -1,12 +1,5 @@
 //! Tests of the minimax (Remez) routines. Reference values: `tests/data/remez.tsv`, made by
 //! `tools/oracle/gen_remez.py` (mpmath; closed forms for `x^(n+1)` and `|x|`).
-#![allow(
-    clippy::unwrap_used,
-    clippy::indexing_slicing,
-    clippy::float_cmp,
-    reason = "test code"
-)]
-
 use ricemath_cheb::remez::{MAX_DEGREE, MinimaxOptions, MinimaxStatus};
 use ricemath_cheb::{
     Error, Interval, Minimax, eval_series_on, from_fn, minimax, minimax_weighted, minimax_work_len,
@@ -14,8 +7,8 @@ use ricemath_cheb::{
 
 fn bound(s: &str) -> f64 {
     match s {
-        "pi" => std::f64::consts::PI,
-        "pi/2" => std::f64::consts::FRAC_PI_2,
+        "pi" => core::f64::consts::PI,
+        "pi/2" => core::f64::consts::FRAC_PI_2,
         _ => s.parse().unwrap(),
     }
 }
@@ -145,10 +138,7 @@ fn error_has_n_plus_2_alternating_extremes_and_beats_the_series() {
             r.levelled_error <= r.max_error
                 && r.max_error <= (1.0 + 1e-4) * r.levelled_error + 1e-13
         );
-        assert_eq!(
-            r.status == MinimaxStatus::Converged || r.status == MinimaxStatus::RoundingLimit,
-            true
-        );
+        assert!(r.status == MinimaxStatus::Converged || r.status == MinimaxStatus::RoundingLimit);
     }
 }
 
@@ -164,7 +154,7 @@ fn abs_degree_2_and_degree_0_and_50() {
     // degree 0 of exp on [0, 1]: half of the range
     let (c, r) = fit(f64::exp, 0.0, 1.0, 0, 1e-9);
     assert!((r.levelled_error - (1.0_f64.exp() - 1.0) / 2.0).abs() < 1e-9);
-    assert!((c[0] - (1.0_f64.exp() + 1.0) / 2.0).abs() < 1e-8);
+    assert!((c[0] - f64::midpoint(1.0_f64.exp(), 1.0)).abs() < 1e-8);
     // degree 50 of a function with a rounding level above the error: stops at the limit
     let (_, r) = fit(f64::exp, -1.0, 1.0, MAX_DEGREE, 1e-3);
     assert_eq!(r.status, MinimaxStatus::RoundingLimit);

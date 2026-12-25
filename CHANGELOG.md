@@ -4,6 +4,7 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- Gate: when the Ada gnatcheck step fails, it prints the file, line, column and rule of each finding from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before it runs.
 - Java, Fortran, COBOL and Excel XLL: the `_u` forms of `values_to_coeffs`, `coeffs_to_values` and `eval_series` (Excel XLL: also `series_extrema`, `series_quotient`, `series_compose`); the coverage tests of the four folders read the C header.
 - Ada coverage test: the minimax names are listed in its exceptions with the reason that the Remez task writes them in Ada; the test now passes on the base.
 

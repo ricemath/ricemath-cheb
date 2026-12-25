@@ -480,7 +480,21 @@ else
 fi
 step "Ada: gnatcheck"
 if command -v gnatcheck >/dev/null 2>&1; then
-  gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from=ada/gnatcheck.rules
+  # gnatcheck -q prints nothing on a finding; the findings are in gnatcheck.out in the object folder.
+  # Remove an old file first so that this run cannot print findings of an earlier run.
+  GNATCHECK_OUT="$ADA_OBJ/gnatcheck.out"
+  rm -f "$GNATCHECK_OUT"
+  if ! gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from=ada/gnatcheck.rules; then
+    if [ -f "$GNATCHECK_OUT" ] && grep -E '^[^[:space:]].*:[0-9]+:[0-9]+' "$GNATCHECK_OUT"; then
+      echo "gnatcheck findings (file:line:column, rule) from $GNATCHECK_OUT:"
+      grep -E '^[^[:space:]].*:[0-9]+:[0-9]+' "$GNATCHECK_OUT"
+    else
+      echo "gnatcheck found a problem, but $GNATCHECK_OUT has no finding line (file:line:column)."
+      echo "gnatcheck output looked for at: $GNATCHECK_OUT"
+      [ -f "$GNATCHECK_OUT" ] && cat "$GNATCHECK_OUT"
+    fi
+    fail "gnatcheck reported rule violations (see the findings above)"
+  fi
 else
   echo "SKIPPED: gnatcheck"
 fi

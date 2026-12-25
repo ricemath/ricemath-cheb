@@ -415,7 +415,7 @@ static void run_kind(HMODULE module, int kind, char *list, char *queries, SIZE_T
     static double values[4097]; static double nodes[4097]; SIZE_T n = 0; char *save = NULL;
     for (const char *item = strtok(list, ","); item != NULL && n < 4097; item = strtok(NULL, ",")) { values[n++] = strtod(item, NULL); }
     check((kind == 0 ? rm_cheb_chebyshev_points_second((rm_cheb_slice_mut){nodes, n}, NULL) : rm_cheb_chebyshev_points_first((rm_cheb_slice_mut){nodes, n}, NULL)) == 0);
-    for (char *query = strtok_r(queries, ";\n", &save); query != NULL; query = strtok_r(NULL, ";\n", &save)) {
+    for (const char *query = strtok_r(queries, ";\n", &save); query != NULL; query = strtok_r(NULL, ";\n", &save)) {
         int state = query_is_bad(module, kind, query, nodes, values, n);
         if (state < 0) { continue; }
         *bad += state; ++*rows;

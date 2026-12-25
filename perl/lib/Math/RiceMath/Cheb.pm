@@ -63,9 +63,9 @@ my @functions = (
     [   qw(coeffs_to_values_first_fast rm_cheb_coeffs_to_values_first_fast),
         [qw(coeffs:s values:m work:m)], 0
     ],
-    [ qw(from_fn rm_cheb_from_fn),                 [qw(f:c interval:i coeffs:m work:m)],    0 ],
-    [ qw(series_quotient rm_cheb_series_quotient), [qw(a:s b:s coeffs:m work:m)],           0 ],
-    [ qw(series_compose rm_cheb_series_compose),   [qw(f:s g:s coeffs:m work:m)],           0 ],
+    [ qw(from_fn rm_cheb_from_fn),                 [qw(f:c interval:i coeffs:m work:m)], 0 ],
+    [ qw(series_quotient rm_cheb_series_quotient), [qw(a:s b:s coeffs:m work:m)],        0 ],
+    [ qw(series_compose rm_cheb_series_compose),   [qw(f:s g:s coeffs:m work:m)],        0 ],
 );
 
 for my $row (@functions) {

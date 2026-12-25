@@ -386,7 +386,7 @@ static SIZE_T split_tabs(char *line, char **fields)
     return count;
 }
 /* Parse "token,oracle,unit,k" in place; returns 1 when all four parts exist. */
-static int parse_query(char *query, double *oracle, double *unit, double *k)
+static int parse_query(const char *query, double *oracle, double *unit, double *k)
 {
     char *end = NULL; double out[3];
     for (int i = 0; i < 3; ++i) {
@@ -413,7 +413,7 @@ static int query_is_bad(HMODULE module, int kind, char *query, const double *nod
 static void run_kind(HMODULE module, int kind, char *list, char *queries, SIZE_T *rows, int *bad)
 {
     static double values[4097]; static double nodes[4097]; SIZE_T n = 0; char *save = NULL;
-    for (char *item = strtok(list, ","); item != NULL && n < 4097; item = strtok(NULL, ",")) { values[n++] = strtod(item, NULL); }
+    for (const char *item = strtok(list, ","); item != NULL && n < 4097; item = strtok(NULL, ",")) { values[n++] = strtod(item, NULL); }
     check((kind == 0 ? rm_cheb_chebyshev_points_second((rm_cheb_slice_mut){nodes, n}, NULL) : rm_cheb_chebyshev_points_first((rm_cheb_slice_mut){nodes, n}, NULL)) == 0);
     for (char *query = strtok_r(queries, ";\n", &save); query != NULL; query = strtok_r(NULL, ";\n", &save)) {
         int state = query_is_bad(module, kind, query, nodes, values, n);

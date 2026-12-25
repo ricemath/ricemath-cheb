@@ -123,13 +123,7 @@ package body Test_Fast_Roots is
                      X : constant Fields := Split (Line);
                   begin
                      if To_String (X (1)) /= Header then
-                        begin
-                           Body_Of (X, Line);
-                        exception
-                           when Constraint_Error =>
-                              Ada.Text_IO.Put_Line ("DEBUG " & Path & ": " & Line);
-                              raise;
-                        end;
+                        Body_Of (X, Line);
                      end if;
                   end;
                end if;
@@ -206,7 +200,7 @@ package body Test_Fast_Roots is
 
       --  Given the rows of extrema.tsv, when series_extrema runs, then the values are
       --  within the bound of the row and the places too when the row checks them.
-      procedure Extrema_Row (X : Fields; L : String) is
+      procedure Extrema_Data (X : Fields; L : String) is
          C     : constant R.Vector := Vec_R (To_String (X (4)));
          O     : constant String := To_String (X (6));
          Vb    : constant Long_Float := Num (X, 8);
@@ -224,6 +218,15 @@ package body Test_Fast_Roots is
             Assert (abs (Long_Float (Got (2)) - Item (O, 3)) <= Pb, "t_max: " & L);
          end if;
          Rows := Rows + 1;
+      end Extrema_Data;
+
+      --  The rows of an error (empty coefficients, or an error name in the oracle column)
+      --  are covered by Errors, not by the replay.
+      procedure Extrema_Row (X : Fields; L : String) is
+      begin
+         if Length (X (4)) > 0 and then Index (X (6), ":") = 0 then
+            Extrema_Data (X, L);
+         end if;
       end Extrema_Row;
 
       procedure Run is

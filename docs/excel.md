@@ -86,7 +86,9 @@ There are 38 functions. Each one has a section below. U is the unit of the inter
 | [`FAST_WORK_LEN`](#fast_work_len) | Gives the scratch count for a fast transform. |
 | [`AMPLITUDE_PHASE`](#amplitude_phase) | Gives amplitude, phase, and their standard uncertainties. |
 
-Not in this language: from_fn, from_fn_adaptive. Each takes a callback, and an Excel function cannot take one. The forms with an uncertainty (`values_to_coeffs_u`, `coeffs_to_values_u`, `eval_series_u`) are the optional `std_dev` argument of `VALUES_TO_COEFFS`, `COEFFS_TO_VALUES` and `EVAL_SERIES`.
+Not in this language: from_fn, from_fn_adaptive
+
+The reason: each takes a callback, and an Excel function cannot take one. The forms with an uncertainty (`values_to_coeffs_u`, `coeffs_to_values_u`, `eval_series_u`) are the optional `std_dev` argument of `VALUES_TO_COEFFS`, `COEFFS_TO_VALUES` and `EVAL_SERIES`.
 
 ### `CHEBYSHEV_POINTS_FIRST`
 

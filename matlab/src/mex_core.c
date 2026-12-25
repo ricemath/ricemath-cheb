@@ -131,6 +131,11 @@ static void store(void *out, size_t i, int single, double value)
         ((double *)out)[i] = value;
     }
 }
+static void keep_handle(rm_args *a, const mxArray *input)
+{
+    void **slot = a->ctx == NULL ? &a->ctx : &a->ctx2;
+    *slot = mxDuplicateArray(input);
+}
 static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int single,
                       size_t index)
 {
@@ -146,8 +151,7 @@ static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int 
         } else if (e->sig[k] == 'N') {
             a->z[integer++] = (size_t)elem(input, 0);
         } else if (e->sig[k] == 'F') {
-            if (a->ctx == NULL) { a->ctx = mxDuplicateArray(input); }
-            else { a->ctx2 = mxDuplicateArray(input); }
+            keep_handle(a, input);
         } else if (e->sig[k] == 'V') {
             a->nv[vector] = mxGetNumberOfElements(input);
             a->v[vector] = mxMalloc(a->nv[vector] * (single ? sizeof(float) : sizeof(double)));

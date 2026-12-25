@@ -58,9 +58,12 @@ derivative orders are dimensionless integers.
 | `CHEB.COEFFS_TO_VALUES` | `c` (V), `out` (count) | `coeffs_to_values` | Second-kind values (V); out = N. |
 | `CHEB.VALUES_FIRST_TO_COEFFS` | `v` (V), `out` (count) | `values_first_to_coeffs` | First-kind coefficients (V); out = N. |
 | `CHEB.COEFFS_TO_VALUES_FIRST` | `c` (V), `out` (count) | `coeffs_to_values_first` | First-kind values (V); out = N. |
+| `CHEB.SERIES_EXTREMA` | `a, b` (U), `c` (V) | `series_extrema` | Four numbers: place of the lowest value (U), the lowest value (V), place of the highest value (U), the highest value (V). The degree must be at most 256. |
+| `CHEB.SERIES_QUOTIENT` | `A` (V), `B` (W), `out` (count) | `series_quotient` | Coefficients of A divided by B (V per W); out = N. B must not be zero at a sample. |
+| `CHEB.SERIES_COMPOSE` | `F` (V), `G` (W), `out` (count) | `series_compose` | Coefficients of F of G (V); out = N. The values of G must stay from -1 to 1. |
 
 The wrapper supplies C output buffers and scratch space. It passes null for the C error detail. It copies the matrix for
-eigenvalues, so input cells do not change. The XLL does not expose callbacks, f32, or the other C routines.
+eigenvalues, so input cells do not change. The XLL does not expose callbacks, f32, or the other C routines. A function that takes a callback (`from_fn`, `from_fn_adaptive`, `minimax`, `minimax_weighted`) cannot be in a worksheet.
 
 | `CHEB.VALUES_TO_COEFFS_FAST` | Samples or coefficients, output length | Fast transform; input units. |
 | `CHEB.VALUES_FIRST_TO_COEFFS_FAST` | Samples or coefficients, output length | Fast transform; input units. |

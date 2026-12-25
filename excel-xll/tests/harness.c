@@ -410,12 +410,15 @@ static int reference_extrema(T_extrema extrema, SIZE_T *rows)
     while (fgets(line, sizeof line, file) != NULL) {
         char *f[10];
         if (line[0] == '#' || split_tabs(line, f, 10) != 10) { continue; }
-        SIZE_T n = parse_list(f[3], coeffs, 4097); SIZE_T m = parse_list(f[5], want, 4);
-        if (n == 0 || n > 4097 || m != 4) { ++bad; fprintf(stderr, "extrema row not read: %s\n", f[3]); continue; }
+        const int fault = strchr(f[5], ':') != NULL;
+        if (fault && strncmp(f[5], "SliceTooShort", 13) == 0) { continue; }
+        SIZE_T n = parse_list(f[3], coeffs, 4097); SIZE_T m = fault ? 4 : parse_list(f[5], want, 4);
+        if (n > 4097 || m != 4 || (n == 0 && !fault)) { ++bad; fprintf(stderr, "extrema row not read: %.40s\n", f[3]); continue; }
         XLOPER12 series = array(coeffs, n, storage);
         const XLOPER12 *got = extrema(strtod(f[1], NULL), strtod(f[2], NULL), &series);
         ++*rows;
-        if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { ++bad; fprintf(stderr, "extrema result shape: %s\n", f[3]); continue; }
+        if (fault) { check(got != NULL && got->xltype == xltypeErr && got->val.err == xlerrNum); continue; }
+        if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { ++bad; fprintf(stderr, "extrema result shape: %.40s\n", f[3]); continue; }
         const double value_bound = strtod(f[7], NULL); const double position_bound = strtod(f[8], NULL);
         const int positions = strcmp(f[9], "True") == 0;
         for (SIZE_T i = 0; i < 4; ++i) {

@@ -701,7 +701,7 @@ System.out.println(java.util.Arrays.toString(coeffs));
 ```
 
 ```text
-[0.5, 0.0, 0.5]
+[0.5, -0.0, 0.5]
 ```
 
 ### `valuesFirstToCoeffsFast`

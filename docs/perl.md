@@ -1307,7 +1307,7 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
 ```
 
 ```text
-[0.500000 0.000000 0.500000]
+[0.500000 -0.000000 0.500000]
 ```
 
 - **Method:** It applies a fast cosine transform. The result matches `values_to_coeffs` to rounding.
@@ -1342,7 +1342,7 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
 ```
 
 ```text
-[0.666667 0.000000 0.666667]
+[0.666667 -0.000000 0.666667]
 ```
 
 - **Method:** It applies a fast cosine transform. The result matches `values_first_to_coeffs` to rounding.

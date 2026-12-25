@@ -24,6 +24,7 @@ MODULES = [
     "eigen",
     "roots",
     "uncertainty",
+    "remez",
 ]
 KEYS = [
     "name",

@@ -1,0 +1,29 @@
+name: remez
+module: remez
+status: implemented
+row: CHEB-REMEZ-MINIMAX-RS
+functions: [minimax, minimax_weighted, minimax_work_len]
+signatures: |
+  pub fn minimax<T: Float, F: FnMut(T) -> T>(f: F, a: T, b: T, degree: usize, options: MinimaxOptions<T>, coeffs: &mut [T], work: &mut [T]) -> Result<Minimax<T>, Error>
+  pub fn minimax_weighted<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(f: F, w: W, interval: Interval<T>, degree: usize, options: MinimaxOptions<T>, coeffs: &mut [T], work: &mut [T]) -> Result<Minimax<T>, Error>
+  pub fn minimax_work_len(degree: usize) -> Result<usize, Error>
+summary: "The Chebyshev coefficients of the best polynomial of degree n for f on [a, b] (Remez method), with the levelled error, the largest measured error and the iteration count."
+fixture: ../data/remez.tsv exp
+formula: "reference x_i = -cos(pi i / (n + 1)); W_i = 1 / prod_(j != i) 2 (x_i - x_j); E = (sum W_i f_i) / (sum (-1)^i W_i / w_i); p interpolates f_i - (-1)^i E / w_i at the points 0..=n; the extreme points of w (p - f) on a grid of 16 (n + 2) angles are refined by golden section; the exchange keeps n + 2 points with alternating signs and the global largest error; stop when max |w (p - f)| <= (1 + tol) |E| + 16 eps max |w f|"
+range_note: "degree 0 to 50 (TooLarge degree); a < b, finite (InvalidInput a, b); tol finite and > 0 (InvalidInput tol); max_iter >= 1 (InvalidInput max_iter); coeffs.len() == degree + 1 (LengthMismatch coeffs); work.len() >= 7 (degree + 2) + 2 (SliceTooShort work); f finite (InvalidInput f); w finite and > 0 (InvalidInput w); NoConvergence at the iteration limit. No _u form: the result is not a smooth function of the values of f. No _f32 form: the routines are generic."
+citations:
+  - source: "Wikipedia, article Remez algorithm, read on 2026-12-24"
+    locator: missing
+    read: via
+    via: "task CHEB-REMEZ-MINIMAX-RS (the task text states the method and the equations)"
+validation:
+  - route: O
+    what: "mpmath at 45 digits: a Remez iteration in the Chebyshev basis (exp degrees 1 to 12, relative exp, sin)"
+    test: tests/remez.rs
+  - route: X
+    what: "closed forms: x^(n+1) has the error 2^-n and the error curve T_(n+1) / 2^n; |x| with degree 2 has the error 1/8"
+    test: tests/remez.rs
+  - route: P
+    what: "n + 2 alternating extreme points of nearly equal size; the error is not larger than that of from_fn of the same degree"
+    test: tests/remez.rs
+types: [f32, f64]

@@ -344,6 +344,31 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **It fails when:** `n` is 0 or above 256, a list has the wrong length, a number is not finite, or the iteration does not finish in 30 times n steps.  
 **Method:** It uses the shifted QR method.
 
+## Best polynomial
+### minimax
+**In plain words:** Finds the polynomial of a given degree that has the smallest possible largest error against a function. Use it when a near-best series is not good enough.  
+**More detail:** The method is the [Remez algorithm](https://en.wikipedia.org/wiki/Remez_algorithm). It starts with the extreme points of a Chebyshev polynomial, makes the error equal in size and opposite in sign at `degree + 2` points, then moves the points to the largest errors, until the largest error is within `tol` of the levelled error. Example: `minimax(|x: f64| x.abs(), -1.0, 1.0, 2, MinimaxOptions::default(), &mut c, &mut work)` gives the error 1/8.  
+**How it fits:** [from_fn](#from_fn) gives a near-best series with less work. [minimax_weighted](#minimax_weighted) takes a weight for a relative error. [minimax_work_len](#minimax_work_len) gives the size of `work`.  
+**Inputs:** `f`: the function, continuous on `[a, b]`. `a`, `b`: the ends, `a < b`. `degree`: 0 to 50. `options`: `tol` (default 0.001) and `max_iter` (default 60). `coeffs`: an empty list of length `degree + 1`. `work`: a list with at least `7 (degree + 2) + 2` entries.  
+**Result:** The Chebyshev coefficients in `coeffs`, and the levelled error, the largest measured error, the iteration count and the status.  
+**It fails when:** `degree` is above 50, `a` or `b` is not finite or `b` is not above `a`, `tol` is not above 0, `max_iter` is 0, `coeffs` or `work` has the wrong length, `f` returns a number that is not finite, or the iteration does not finish.  
+**Method:** It uses the Remez exchange with barycentric weights.
+### minimax_weighted
+**In plain words:** Finds the polynomial that makes the largest weighted error `w (p - f)` as small as possible. Use the weight `1 / |f|` for the relative error.  
+**More detail:** It is the same method as [minimax](#minimax), with a weight `w(t) > 0`. Example: with `f = exp` and `w = exp(-t)` on `[0, 1]`, degree 1, the relative error is about 0.05 or less.  
+**How it fits:** [minimax](#minimax) is this function with `w = 1`.  
+**Inputs:** `f`, `w`: the function and the weight. `interval`: the range. The other inputs are the same as for [minimax](#minimax).  
+**Result:** The same as [minimax](#minimax), in the units of `w f`.  
+**It fails when:** The same as [minimax](#minimax), or when `w` is not finite or not above 0.  
+**Method:** The same as [minimax](#minimax).
+### minimax_work_len
+**In plain words:** Gives the length of the `work` list that [minimax](#minimax) needs. Example: for degree 2 it gives 30.  
+**More detail:** The length is `7 (degree + 2) + 2`.  
+**How it fits:** Call it before [minimax](#minimax) or [minimax_weighted](#minimax_weighted).  
+**Inputs:** `degree`: 0 to 50.  
+**Result:** The number of entries.  
+**It fails when:** `degree` is above 50.  
+**Method:** It counts.
 ## Fast transforms and amplitude and phase in Fortran and COBOL
 The Fortran package ([fortran/README.md](https://github.com/ricemath/ricemath-cheb/blob/main/fortran/README.md)) and the COBOL binding ([cobol/README.md](https://github.com/ricemath/ricemath-cheb/blob/main/cobol/README.md)) now have these functions of the C library: `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast`, `fast_work_len` and `amplitude_phase`.
 - **Fast transforms.** They do the work of [values_to_coeffs](#values_to_coeffs), [values_first_to_coeffs](#values_first_to_coeffs), [coeffs_to_values](#coeffs_to_values) and [coeffs_to_values_first](#coeffs_to_values_first) with a fast cosine transform, for 1 to 16777216 entries. Units are the same as in the plain forms. You give a `work` list that is at least `fast_work_len(n)` entries long. They fail for unequal lengths, a short `work` or a value that is not finite.

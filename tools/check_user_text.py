@@ -45,7 +45,7 @@ SPEC_FIELD = re.compile(r"^\s*(?:-\s+)?(" + "|".join(CITATION_FIELDS) + r"):\s*(
 def check_line(path, lineno, text, hits):
     for pattern, what in PATTERNS:
         if pattern.search(text):
-            hits.append("%s:%d: %s: %s" % (path, lineno, what, text.strip()))
+            hits.append(f"{path}:{lineno}: {what}: {text.strip()}")
 
 
 def scan_markdown(path, hits):
@@ -71,7 +71,7 @@ def scan_rust(path, hits):
     with open(path, encoding="utf-8") as handle:
         for lineno, text in enumerate(handle, 1):
             stripped = text.lstrip()
-            if stripped.startswith("///") or stripped.startswith("//!"):
+            if stripped.startswith(("///", "//!")):
                 check_line(path, lineno, stripped, hits)
 
 
@@ -80,9 +80,7 @@ def rel(path):
 
 
 def collect_files(root):
-    files = []
-    for name in ("README.md", "CHANGELOG.md"):
-        files.append(os.path.join(root, name))
+    files = [os.path.join(root, name) for name in ("README.md", "CHANGELOG.md")]
     files += glob.glob(os.path.join(root, "*", "README.md"))
     files += glob.glob(os.path.join(root, "docs", "*.md"))
     for folder in ("docs/pages", "docs/guide", "docs/validation"):
@@ -120,9 +118,10 @@ def self_test():
         if bool(hits) != expect_hit:
             failed.append(text)
     if failed:
-        print("check_user_text self-test: FAILED on %s" % ", ".join(failed))
+        names = ", ".join(failed)
+        print(f"check_user_text self-test: FAILED on {names}")
         return 1
-    print("check_user_text self-test: ok (%d cases)" % len(cases))
+    print(f"check_user_text self-test: ok ({len(cases)} cases)")
     return 0
 
 
@@ -135,7 +134,7 @@ def main(argv):
     for hit in hits:
         print(hit)
     if hits:
-        print("check_user_text: %d hit(s)" % len(hits))
+        print(f"check_user_text: {len(hits)} hit(s)")
         return 1
     print("check_user_text: ok")
     return 0

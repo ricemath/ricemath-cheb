@@ -10,6 +10,7 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
+export RICEMATH_REPO_TESTS=1
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 J="-j 2"
 
@@ -420,7 +421,6 @@ test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
-export RICEMATH_REPO_TESTS=1
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod

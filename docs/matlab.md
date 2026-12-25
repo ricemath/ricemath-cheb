@@ -102,7 +102,7 @@ ricemath:cheb:empty_slice
 
 `ricemath.cheb.minimax_work_len(degree)` returns the scratch length in elements that the Remez routine needs for a polynomial of that degree.
 
-MATLAB and Octave do not offer `minimax` and `minimax_weighted` yet. Each needs a degree and a result record (levelled error, largest error, iterations, status) that the MEX gateway has no slot for. Use the C, Python, R, Perl, Fortran or Java page for them.
+`minimax` and `minimax_weighted` are described in their own sections below.
 
 Errors of distinct samples are independent. Each std_dev must be finite and not negative. One value applies to all samples. Linear variances are exact sums of squared kernel terms.
 
@@ -137,6 +137,8 @@ There are 43 functions. Each one has a section below. U is the unit of the inter
 | [`barycentric_derivative_first`](#barycentric_derivative_first) | Tells you the slope of a curve between its samples, with no series. |
 | [`from_fn`](#from_fn) | Builds a series from a function that you can call. |
 | [`from_fn_adaptive`](#from_fn_adaptive) | Builds a series from a function, and picks the number of terms for you. |
+| [`minimax`](#minimax) | Finds the polynomial of a given degree that has the smallest largest error against a function. |
+| [`minimax_weighted`](#minimax_weighted) | Does the same for a weighted error, for example a relative error. |
 | [`derivative`](#derivative) | Gives you the series of the slope of a curve. |
 | [`integral`](#integral) | Gives you the series of the area under a curve, counted from the left end. |
 | [`definite_integral`](#definite_integral) | Tells you the total area under a curve from its left end to its right end. |
@@ -621,6 +623,59 @@ disp(mat2str(ricemath.cheb.from_fn_adaptive(@(t) 0*t + 1, [-1 1], 1e-3, 33), 12)
 ```
 
 - **Method:** It doubles the number of points until the last coefficients are small, then cuts the tail.
+
+### `minimax`
+
+- **In plain words:** Finds the polynomial of a given degree that has the smallest largest error against a function on an interval (the Remez method). Use it when you want the best fit, not an interpolant.
+- **Call:** `out = ricemath.cheb.minimax(f, interval, tol, max_iter, degree)` or `[out, err] = ricemath.cheb.minimax(f, interval, tol, max_iter, degree)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | function handle | V | Your function of one real scalar. It returns one finite real scalar. | finite result at each point |
+| `interval` | `double` or `single` real vector, 2 elements | U | The ends `[a b]` of the range. | finite; a < b |
+| `tol` | `double` or `single` real scalar | none | Stop when the largest error is this close, as a fraction, to the levelled error. | above 0 |
+| `max_iter` | `double` or `single` real scalar, integer | none | The most exchange steps. | 1 or more |
+| `degree` | `double` or `single` real scalar, integer | none | The degree of the polynomial. | 0 to 50 |
+
+- **Result:** A struct with `coeffs` (a column of `degree + 1` Chebyshev coefficients on the interval), `levelled_error`, `max_error`, `iterations` and `status` (0 converged, 1 rounding limit). With any `single` input, the numbers are `single`. The gateway sets the work length for you.
+- **Errors:**
+  - `invalid_input`: a bad interval or `tol`, or `f` returns a value that is not finite.
+  - `too_large`: `degree` is above 50.
+  - `no_convergence`: the exchange finds too few extreme points, for example at a jump.
+  - An exception that `f` throws does not cross the C call. It comes back after the call, with its own identifier.
+- **Example:**
+
+```matlab
+r = ricemath.cheb.minimax(@exp, [-1 1], 1e-8, 60, 1);
+disp(mat2str(r.coeffs, 6))
+```
+
+```text
+[1.26428;1.1752]
+```
+
+- **Method:** It starts from Chebyshev extreme points, solves for the levelled error, and moves the points to the extremes of the error until they stop moving.
+
+### `minimax_weighted`
+
+- **In plain words:** Like `minimax`, but it minimises the largest value of `w(t) * (p(t) - f(t))`. Use `w = 1 ./ f` for a relative error.
+- **Call:** `out = ricemath.cheb.minimax_weighted(f, w, interval, tol, max_iter, degree)` or `[out, err] = ricemath.cheb.minimax_weighted(f, w, interval, tol, max_iter, degree)`
+- **Inputs:** The same as `minimax`, with a second function handle `w` after `f`. `w` returns a finite real scalar above 0 at each point.
+- **Result:** The same as `minimax`, in the units of `w f`.
+- **Errors:** The same as `minimax`, and `invalid_input` when `w` is not finite or not above 0.
+- **Example:**
+
+```matlab
+r = ricemath.cheb.minimax_weighted(@exp, @(t) exp(-t), [0 1], 1e-8, 60, 1);
+disp(mat2str(r.levelled_error, 6))
+```
+
+```text
+0.0615728
+```
+
+- **Method:** The same as `minimax`.
 
 ### `derivative`
 
@@ -1194,7 +1249,7 @@ Three more identifiers come from the MATLAB layer, in both forms: `ricemath:cheb
 - Vectors can be rows or columns. Vector results are columns.
 - Scalar points accept arrays of equal size, or a scalar. The result has the shape of the first array.
 - Limits: 4097 for the length of a series or a list of points; 256 for the degree of a root problem and for the size of an eigenvalue table.
-- `from_fn` and `from_fn_adaptive` take a function handle. It takes one scalar in the selected precision and returns one real scalar.
+- `from_fn`, `from_fn_adaptive`, `minimax` and `minimax_weighted` take a function handle. It takes one scalar in the selected precision and returns one real scalar.
 - Differences between MATLAB and Octave: the build commands (`mkoctfile` for Octave, `mex -R2017b` for MATLAB), and the package step (`pkg` is Octave only). The calls and results are the same. The gate checks only Octave. A MATLAB build is an owner check.
 
 ## Accuracy
@@ -1206,7 +1261,7 @@ The test compared the results of this package with the results of the Rust core 
 ### Unreleased
 
 - The `ricemath.cheb` package for MATLAB and Octave is in this repository. No package registry holds it. Build it from a checkout.
-- It has 34 functions. Every function works in `double` and in `single`.
+- It has 36 functions. Every function works in `double` and in `single`.
 - The Octave archive `ricemath-cheb-0.1.2.tar.gz` installs with `pkg install`.
 
 The Rust, Python and JavaScript releases of this library are separate. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).

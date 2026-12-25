@@ -309,6 +309,7 @@ def run(root: Path, write: bool) -> list[str]:
         old = p.read_text(encoding="utf-8") if p.is_file() else None
         if old != text:
             if write:
+                p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(text, encoding="utf-8")
             else:
                 bad.append(f"{rel}: differs from the output of --write; run tools/bibliography.py --write")

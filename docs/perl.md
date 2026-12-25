@@ -160,6 +160,7 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`hessenberg_eigenvalues`](#hessenberg_eigenvalues), `hessenberg_eigenvalues_f32` | Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. |
 | [`roots`](#roots), `roots_f32` | Finds the places where a curve equals zero. |
 | [`series_extrema`](#series_extrema), `series_extrema_f32` | Finds the lowest and the highest value of a curve on its interval. |
+| `minimax`, `minimax_f32`, `minimax_weighted`, `minimax_weighted_f32`, `minimax_work_len` | Finds the polynomial of a given degree with the smallest largest error (the Remez method). See [Best polynomial](#best-polynomial-remez-method). |
 
 #### Points
 

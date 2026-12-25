@@ -7,6 +7,11 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 folder="$1"
 results="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+# Optional: RICEMATH_CHEB_UNCERTAINTY_RESULTS names the second results file.
+if [ -n "${RICEMATH_CHEB_UNCERTAINTY_RESULTS:-}" ]; then
+  RICEMATH_CHEB_UNCERTAINTY_RESULTS="$(cd "$(dirname "$RICEMATH_CHEB_UNCERTAINTY_RESULTS")" && pwd)/$(basename "$RICEMATH_CHEB_UNCERTAINTY_RESULTS")"
+  export RICEMATH_CHEB_UNCERTAINTY_RESULTS
+fi
 archive=$(find "$folder" -maxdepth 1 -name '*.tar.gz' | sort)
 [ "$(printf '%s\n' "$archive" | grep -c .)" = 1 ] || { echo "expected exactly one .tar.gz in $folder" >&2; exit 1; }
 archive="$(cd "$(dirname "$archive")" && pwd)/$(basename "$archive")"

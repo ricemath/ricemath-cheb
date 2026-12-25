@@ -6,6 +6,7 @@
 //!
 //! The functions are in one file for each source module of the ctypes package: `native.rs` for
 //! `_native.py` and `functions.rs` for `_functions.py`.
+mod keep;
 use pyo3::buffer::{Element, PyBuffer};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
@@ -432,7 +433,8 @@ fn raise_core(py: Python<'_>, kind: i32, inputs: &Bound<'_, PyList>) -> PyResult
 }
 
 /// The module `pyrmathcheb._native_pyo3`.
-#[pymodule(name = "_native_pyo3")]
+#[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
+#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
 fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let source = classes(m.py())?;
     for name in CLASS_NAMES {

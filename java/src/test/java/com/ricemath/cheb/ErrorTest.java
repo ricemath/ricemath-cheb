@@ -39,6 +39,24 @@ public final class ErrorTest {
         } catch (ChebException e) {
             check(e.kind() == ErrorKind.INVALID_INPUT, "kind " + e.kind());
         }
+        try {
+            Cheb.evalSeriesU(new double[] {1, 2}, new double[] {0, 0}, Double.NaN);
+            throw new AssertionError("no exception for a NaN point in evalSeriesU");
+        } catch (ChebException e) {
+            check(e.kind() == ErrorKind.INVALID_INPUT, "kind " + e.kind());
+        }
+        try {
+            Cheb.valuesToCoeffsU(new double[] {1, 2}, new double[] {0}, new double[2], new double[2]);
+            throw new AssertionError("no exception for a short std_dev in valuesToCoeffsU");
+        } catch (ChebException e) {
+            check(e.kind() != null, "kind");
+        }
+        try {
+            Cheb.coeffsToValuesU(new double[] {1, 2}, new double[] {0, 0}, new double[1], new double[2]);
+            throw new AssertionError("no exception for a short output in coeffsToValuesU");
+        } catch (ChebException e) {
+            check(e.kind() != null, "kind");
+        }
         RuntimeException boom = new IllegalStateException("boom");
         int[] calls = {0};
         DoubleUnaryOperator thrower = t -> {

@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 
 static int failures, registrations[64], frees;
 static int fail_register, fail_coerce;
@@ -26,6 +27,8 @@ static const char *const types[] = {
 #define TYPE_ueval "QQQB$"
 #define TYPE_amplitude "QBBBB$"
 #define TYPE_length "QB$"
+#define TYPE_binwork "QQQB$"
+#define TYPE_extrema "QBBQ$"
 #define TYPE_binary "QQQB$"
 #define TYPE_unary "QQB$"
 #define TYPE_work "QQB$"
@@ -111,8 +114,7 @@ static int coverage(HMODULE module)
     while (fgets(line, sizeof line, file) != NULL) {
         if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL) { continue; }
         if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "minimax", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
-            strncmp(name, "barycentric_derivative", 22) == 0 || strcmp(name, "series_extrema") == 0 ||
-            strcmp(name, "series_quotient") == 0 || strcmp(name, "series_compose") == 0) { continue; }
+            strncmp(name, "barycentric_derivative", 22) == 0) { continue; }
         int found = 0;
         for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) {
             if (strcmp(name, procedures[i]) == 0) { char symbol[160]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name); found = GetProcAddress(module, symbol) != NULL; }
@@ -149,6 +151,7 @@ typedef T_points T_length;
 typedef XLOPER12 *(WINAPI *T_amplitude)(double, double, double, double);
 typedef Unary T_eigen;
 typedef Binary T_binary;
+typedef Binary T_binwork;
 typedef XLOPER12 *(WINAPI *T_eval)(XLOPER12 *, double);
 typedef XLOPER12 *(WINAPI *T_calculus)(double, double, XLOPER12 *, double);
 typedef T_calculus T_on;
@@ -156,6 +159,9 @@ typedef T_calculus T_root;
 typedef XLOPER12 *(WINAPI *T_total)(double, double, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *T_nth)(double, double, XLOPER12 *, double, double);
 typedef T_nth T_between;
+typedef T_total T_extrema;
+#define INV_extrema fn(v[0], v[1], &a)
+#define INV_binwork fn(&a, &b, v[0])
 #define INV_points fn(v[0])
 #define INV_fast fn(&a, (double)na)
 #define INV_uncertain fn(&a, &b, (double)na)
@@ -184,13 +190,13 @@ static SIZE_T input_start(const char *name)
 {
     if (strcmp(name, "eval_series_on") == 0 || strcmp(name, "derivative_at") == 0 || strcmp(name, "derivative_n") == 0) { return 3; }
     if (strcmp(name, "integral_between") == 0) { return 4; }
-    if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { return 2; }
+    if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0 || strcmp(name, "series_extrema") == 0) { return 2; }
     return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
 }
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
 {
     SIZE_T start = input_start(name); SIZE_T na; SIZE_T nb = 0;
-    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 || strcmp(name, "eval_series_u") == 0) {
+    if (strcmp(name, "series_add") == 0 || strcmp(name, "series_multiply") == 0 || strcmp(name, "series_quotient") == 0 || strcmp(name, "series_compose") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 || strcmp(name, "eval_series_u") == 0) {
         start = strcmp(name, "series_add") == 0 || strcmp(name, "values_to_coeffs_u") == 0 || strcmp(name, "coeffs_to_values_u") == 0 ? 1U : 2U;
         if (n < start || !(v[start - 1] >= 0 && v[start - 1] <= (double)(n - start))) { return NULL; }
         na = (SIZE_T)v[start - 1]; nb = n - start - na;
@@ -368,9 +374,97 @@ static XLOPER12 case_a;
 #define TEST_ueval(name) do { const double args[] = {0.25, 4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 7, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, 0.25, case_output, case_output + 1, NULL), 2); } while (0)
 #define TEST_amplitude(name) do { const double args[] = {3, 0.1, 4, 0.1}; VERIFY(name, args, 4, rm_cheb_##name(3, 0.1, 4, 0.1, (rm_cheb_slice_mut){case_output, 4}, NULL), 4); } while (0)
 #define TEST_length(name) do { size_t nw = 0; check(rm_cheb_fast_work_len(4, &nw, NULL) == 0); case_output[0] = (double)nw; check(same(invoke(module, #name, case_point, 1), case_output, 1, 0)); } while (0)
+#define TEST_extrema(name) VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_work, 66048}, NULL), 4)
+#define TEST_binwork(name) do { const int quotient = strcmp(#name, "series_quotient") == 0; const double args[] = {4, 4, 1, 2, 3, 4, quotient ? 2.0 : 0.0, 0.5}; const double bad[] = {0, 4, 1, 2, 3, 4, 2.0}; SIZE_T nb = quotient ? 1U : 2U; \
+    VERIFY(name, args, 6U + nb, rm_cheb_##name(case_input, (rm_cheb_slice){args + 6, nb}, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_work, 8}, NULL), 4); \
+    const XLOPER12 *zero = invoke(module, #name, bad, 7); check(zero != NULL && zero->xltype == xltypeErr && zero->val.err == xlerrNum); } while (0)
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF
+/* Given the reference tables of tests/data, when the three series UDFs run, then each result is inside the bound of the Rust test. */
+static SIZE_T split_tabs(char *line, char **field, SIZE_T max)
+{
+    SIZE_T count = 0; field[count++] = line;
+    for (char *c = line; *c != '\0' && *c != '\n' && *c != '\r'; ++c) { if (*c == '\t' && count < max) { *c = '\0'; field[count++] = c + 1; } }
+    line[strcspn(line, "\r\n")] = '\0';
+    return count;
+}
+static SIZE_T parse_list(const char *text, double *out, SIZE_T capacity)
+{
+    SIZE_T n = 0; const char *next = text;
+    while (*next != '\0') {
+        char *end = NULL;
+        if (n >= capacity) { return capacity + 1; }
+        out[n++] = strtod(next, &end);
+        if (end == next || (*end != ',' && *end != '\0')) { return capacity + 1; }
+        next = *end == ',' ? end + 1 : end;
+    }
+    return n;
+}
+static int near_to(const double got, const double want, const double bound) { return fabs(got - want) <= bound; }
+static int reference_extrema(T_extrema extrema, SIZE_T *rows)
+{
+    static char line[400000]; static double coeffs[4097]; static double want[4]; static XLOPER12 storage[4097];
+    FILE *file = fopen("tests/data/extrema.tsv", "r"); if (file == NULL) { fprintf(stderr, "missing tests/data/extrema.tsv\n"); return 1; }
+    int bad = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        char *f[10];
+        if (line[0] == '#' || split_tabs(line, f, 10) != 10) { continue; }
+        SIZE_T n = parse_list(f[3], coeffs, 4097); SIZE_T m = parse_list(f[5], want, 4);
+        if (n == 0 || n > 4097 || m != 4) { ++bad; continue; }
+        XLOPER12 series = array(coeffs, n, storage);
+        const XLOPER12 *got = extrema(strtod(f[1], NULL), strtod(f[2], NULL), &series);
+        ++*rows;
+        if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { ++bad; continue; }
+        const double value_bound = strtod(f[7], NULL); const double position_bound = strtod(f[8], NULL);
+        const int positions = strcmp(f[9], "True") == 0;
+        for (SIZE_T i = 0; i < 4; ++i) {
+            const double x = got->val.array.lparray[i].val.num;
+            if (i % 2 == 1 && !near_to(x, want[i], value_bound)) { ++bad; }
+            if (i % 2 == 0 && positions && !near_to(x, want[i], position_bound)) { ++bad; }
+        }
+    }
+    (void)fclose(file); return bad;
+}
+static int reference_quotient(Binary quotient, Binary compose, SIZE_T *rows)
+{
+    static char line[400000]; static double left[4097]; static double right[4097]; static double want[4097];
+    static XLOPER12 storage_a[4097]; static XLOPER12 storage_b[4097];
+    FILE *file = fopen("tests/data/quotient_compose.tsv", "r"); if (file == NULL) { fprintf(stderr, "missing tests/data/quotient_compose.tsv\n"); return 1; }
+    int bad = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        char *f[8];
+        if (line[0] == '#' || split_tabs(line, f, 8) != 8) { continue; }
+        const int is_quotient = strcmp(f[0], "series_quotient") == 0;
+        SIZE_T na = parse_list(f[1], left, 4097); SIZE_T nb = parse_list(f[2], right, 4097);
+        const double count = strtod(f[3], NULL);
+        if (na > 4097 || nb > 4097) { ++bad; continue; }
+        XLOPER12 first = array(left, na, storage_a); XLOPER12 second = array(right, nb, storage_b);
+        const XLOPER12 *got = (is_quotient ? quotient : compose)(&first, &second, count);
+        ++*rows;
+        if (strcmp(f[4], "error") == 0) {
+            if (strcmp(f[5], "InvalidInput") == 0 || strcmp(f[5], "EmptySlice") == 0) { check(got != NULL && got->xltype == xltypeErr && got->val.err == xlerrNum); }
+            continue;
+        }
+        SIZE_T m = parse_list(f[4], want, 4097);
+        if (got == NULL || got->xltype != xltypeMulti || (SIZE_T)got->val.array.columns != m) { ++bad; continue; }
+        const double bound = strtod(f[6], NULL) * strtod(f[7], NULL);
+        for (SIZE_T i = 0; i < m; ++i) { if (!near_to(got->val.array.lparray[i].val.num, want[i], bound)) { ++bad; } }
+    }
+    (void)fclose(file); return bad;
+}
+static int reference(HMODULE module)
+{
+    LOAD(T_extrema, extrema, "xll_series_extrema"); LOAD(Binary, quotient, "xll_series_quotient"); LOAD(Binary, compose, "xll_series_compose");
+    if (extrema == NULL || quotient == NULL || compose == NULL) { return 1; }
+    SIZE_T rows = 0; int bad = reference_extrema(extrema, &rows) + reference_quotient(quotient, compose, &rows);
+    /* Given an invalid input, when series_extrema runs, then the caller gets #NUM!. */
+    const double flat[] = {1, 2, 3}; const double broken[] = {1, __builtin_nan(""), 3}; XLOPER12 storage[3]; XLOPER12 series = array(flat, 3, storage);
+    check(extrema(1, -1, &series)->val.err == xlerrNum);
+    XLOPER12 nan_series = array(broken, 3, storage); check(extrema(-1, 1, &nan_series)->val.err == xlerrNum);
+    printf("XLL reference: %llu rows, %d differences\n", (unsigned long long)rows, bad);
+    return bad != 0 || rows < 60;
+}
 /* Given invalid sizes and interval ends, when called, then UDFs return numeric errors. */
 static void check_edges(HMODULE module)
 {
@@ -396,12 +490,13 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-    check(sizeof ids / sizeof ids[0] == 36);
+    check(sizeof ids / sizeof ids[0] == 39);
     check_registration();
     failures += docs_check(module);
     failures += coverage(module);
     if (argc < 3) { return 2; }
     failures += replay(module, argv[2]);
+    failures += reference(module);
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
@@ -427,6 +522,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 36 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 39 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

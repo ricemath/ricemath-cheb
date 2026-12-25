@@ -4,6 +4,11 @@ This module calculates with Chebyshev series. It binds the ricemath-cheb C libra
 
 ## Install
 
+The module is not on CPAN yet. For the steps from the source, see
+https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md
+
+When the module is on CPAN, this command installs it:
+
     cpanm Math::RiceMath::Cheb
 
 The module needs the C library. Download a prebuilt archive from

@@ -4,3 +4,4 @@ R passes tests (fast + amplitude_phase). next: R docs/user page, then Perl, Java
 R done+committed (page too). next Perl
 Perl done+committed, untested (no FFI::Platypus on box). next Java
 Java code + FastTest written; next java README, coverage list, docs
+Java done+committed. next Excel XLL

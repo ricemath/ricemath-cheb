@@ -113,6 +113,11 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
     has_value = 1;
     break;
   }
+  case 26: {
+    /* x holds re, re_std, im, im_std; out holds amp, amp_std, phase, phase_std. */
+    st = rm_cheb_amplitude_phase(REAL(x)[0], REAL(x)[1], REAL(x)[2], REAL(x)[3], buffer(out, no), &d);
+    break;
+  }
   case 70: {
     /* x holds the n by n matrix in the order of the C library; the matrix is copied, so R data stays unchanged. */
     R_xlen_t n = (R_xlen_t)Rf_asReal(m);

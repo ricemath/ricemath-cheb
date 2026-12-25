@@ -201,6 +201,13 @@ series_extrema <- function(interval, coeffs) {
   stats::setNames(res$out, c("min_location", "min_value", "max_location", "max_value"))
 }
 
+amplitude_phase <- function(re, re_std, im, im_std) {
+  x <- c(.num(re, "re"), .num(re_std, "re_std"), .num(im, "im"), .num(im_std, "im_std"))
+  if (length(x) != 4L) stop("each argument must be one number", call. = FALSE)
+  res <- .call(26, x = x, nout = 4)$out
+  stats::setNames(res, c("amp", "amp_std", "phase", "phase_std"))
+}
+
 hessenberg_eigenvalues <- function(h) {
   if (!is.matrix(h) || nrow(h) != ncol(h)) stop("`h` must be a square matrix", call. = FALSE)
   n <- nrow(h)

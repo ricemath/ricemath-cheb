@@ -10,7 +10,7 @@ typedef struct {
     size_t nv[2];
     double x[4];
     size_t z[2], nout, nw, *count;
-    void *work, *imag, *ctx;
+    void *work, *imag, *ctx, *ctx2;
 } rm_args;
 typedef struct {
     const char *name;
@@ -131,6 +131,11 @@ static void store(void *out, size_t i, int single, double value)
         ((double *)out)[i] = value;
     }
 }
+static void keep_handle(rm_args *a, const mxArray *input)
+{
+    void **slot = a->ctx == NULL ? &a->ctx : &a->ctx2;
+    *slot = mxDuplicateArray(input);
+}
 static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int single,
                       size_t index)
 {
@@ -146,7 +151,7 @@ static void load_args(const rm_entry *e, const mxArray *prhs[], rm_args *a, int 
         } else if (e->sig[k] == 'N') {
             a->z[integer++] = (size_t)elem(input, 0);
         } else if (e->sig[k] == 'F') {
-            a->ctx = mxDuplicateArray(input);
+            keep_handle(a, input);
         } else if (e->sig[k] == 'V') {
             a->nv[vector] = mxGetNumberOfElements(input);
             a->v[vector] = mxMalloc(a->nv[vector] * (single ? sizeof(float) : sizeof(double)));
@@ -179,6 +184,7 @@ static size_t output_length(const rm_entry *e, const rm_args *a)
     case 3: return a->nv[0] > a->nv[1] ? a->nv[0] : a->nv[1];
     case 4: case 5: case 7: case 8: return a->z[0];
     case 9: case 12: return 4;
+    case 14: return a->z[1] + 5;
     case 6: return a->nv[0] == 0 ? 0 : a->nv[0] - 1;
     default: return 1;
     }
@@ -189,6 +195,11 @@ static size_t scratch_length(const rm_entry *e, const rm_args *a)
         size_t length = 0;
         (void)rm_cheb_fast_work_len(a->nv[0], &length, NULL);
         return length;
+    }
+    if (e->mode == 14) {
+        size_t length = 0;
+        rm_cheb_error_detail d = {0};
+        return rm_cheb_minimax_work_len(a->z[1], &length, &d) == 0 ? length : 0;
     }
     /* Bound scratch storage before multiplication, including rejected inputs. */
     const size_t order = e->mode == 9 ? a->nv[0] : a->nout;
@@ -226,6 +237,7 @@ static void finish_entry(const rm_entry *e, rm_args *a, mxArray *plhs[], size_t 
     mxFree(a->work);
     mxFree(a->imag);
     if (a->ctx != NULL) { mxDestroyArray(a->ctx); }
+    if (a->ctx2 != NULL) { mxDestroyArray(a->ctx2); }
     if (status != 0) {
         mxDestroyArray(plhs[0]);
         plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);

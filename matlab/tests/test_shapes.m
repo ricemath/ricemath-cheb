@@ -16,8 +16,7 @@ end
 %!test
 %! [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
-%! assert(strtrim(skipped), ['minimax: needs a degree and a result record' char(10) ...
-%!                          'minimax_weighted: needs a degree, two callbacks and a result record']);
+%! assert(strtrim(skipped), '');
 
 %!test
 %! % Expected bits from one direct Rust run of each named function (f64).

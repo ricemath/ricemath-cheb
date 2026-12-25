@@ -291,6 +291,66 @@ static int32_t rm_call_integral_between_f(const rm_args *a, void *out,
 {
     return rm_cheb_integral_between_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], out, d);
 }
+static int32_t rm_call_minimax_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    rm_cheb_minimax_result res = {0};
+    const int32_t status = rm_cheb_minimax(callback_d, a->ctx, (rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (double)a->x[0], a->z[0], (rm_cheb_slice_mut){out, a->z[1] + 1}, (rm_cheb_slice_mut){a->work, a->nw}, &res, d);
+    if (status == 0) {
+        double *o = (double *)out;
+        const size_t k = a->z[1] + 1;
+        o[k] = res.levelled_error;
+        o[k + 1] = res.max_error;
+        o[k + 2] = (double)res.iterations;
+        o[k + 3] = (double)res.status;
+    }
+    return status;
+}
+static int32_t rm_call_minimax_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    rm_cheb_minimax_result_f32 res = {0};
+    const int32_t status = rm_cheb_minimax_f32(callback_f, a->ctx, (rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (float)a->x[0], a->z[0], (rm_cheb_slice_mut_f32){out, a->z[1] + 1}, (rm_cheb_slice_mut_f32){a->work, a->nw}, &res, d);
+    if (status == 0) {
+        float *o = (float *)out;
+        const size_t k = a->z[1] + 1;
+        o[k] = res.levelled_error;
+        o[k + 1] = res.max_error;
+        o[k + 2] = (float)res.iterations;
+        o[k + 3] = (float)res.status;
+    }
+    return status;
+}
+static int32_t rm_call_minimax_weighted_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    rm_cheb_minimax_result res = {0};
+    const int32_t status = rm_cheb_minimax_weighted(callback_d, a->ctx, callback_d, a->ctx2, (rm_cheb_interval){(double)a->iv[0], (double)a->iv[1]}, (double)a->x[0], a->z[0], (rm_cheb_slice_mut){out, a->z[1] + 1}, (rm_cheb_slice_mut){a->work, a->nw}, &res, d);
+    if (status == 0) {
+        double *o = (double *)out;
+        const size_t k = a->z[1] + 1;
+        o[k] = res.levelled_error;
+        o[k + 1] = res.max_error;
+        o[k + 2] = (double)res.iterations;
+        o[k + 3] = (double)res.status;
+    }
+    return status;
+}
+static int32_t rm_call_minimax_weighted_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    rm_cheb_minimax_result_f32 res = {0};
+    const int32_t status = rm_cheb_minimax_weighted_f32(callback_f, a->ctx, callback_f, a->ctx2, (rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (float)a->x[0], a->z[0], (rm_cheb_slice_mut_f32){out, a->z[1] + 1}, (rm_cheb_slice_mut_f32){a->work, a->nw}, &res, d);
+    if (status == 0) {
+        float *o = (float *)out;
+        const size_t k = a->z[1] + 1;
+        o[k] = res.levelled_error;
+        o[k + 1] = res.max_error;
+        o[k + 2] = (float)res.iterations;
+        o[k + 3] = (float)res.status;
+    }
+    return status;
+}
 static int32_t rm_call_minimax_work_len_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
@@ -473,6 +533,8 @@ static const rm_entry rm_table[] = {
     {"hessenberg_eigenvalues", "VN", 5, rm_call_hessenberg_eigenvalues_d, rm_call_hessenberg_eigenvalues_f},
     {"integral", "IV", 2, rm_call_integral_d, rm_call_integral_f},
     {"integral_between", "IVSS", 0, rm_call_integral_between_d, rm_call_integral_between_f},
+    {"minimax", "FISNN", 14, rm_call_minimax_d, rm_call_minimax_f},
+    {"minimax_weighted", "FFISNN", 14, rm_call_minimax_weighted_d, rm_call_minimax_weighted_f},
     {"minimax_work_len", "N", 13, rm_call_minimax_work_len_d, rm_call_minimax_work_len_f},
     {"roots", "IV", 6, rm_call_roots_d, rm_call_roots_f},
     {"series_add", "VV", 3, rm_call_series_add_d, rm_call_series_add_f},

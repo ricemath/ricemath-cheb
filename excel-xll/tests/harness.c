@@ -411,11 +411,11 @@ static int reference_extrema(T_extrema extrema, SIZE_T *rows)
         char *f[10];
         if (line[0] == '#' || split_tabs(line, f, 10) != 10) { continue; }
         SIZE_T n = parse_list(f[3], coeffs, 4097); SIZE_T m = parse_list(f[5], want, 4);
-        if (n == 0 || n > 4097 || m != 4) { ++bad; continue; }
+        if (n == 0 || n > 4097 || m != 4) { ++bad; fprintf(stderr, "extrema row not read: %s\n", f[3]); continue; }
         XLOPER12 series = array(coeffs, n, storage);
         const XLOPER12 *got = extrema(strtod(f[1], NULL), strtod(f[2], NULL), &series);
         ++*rows;
-        if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { ++bad; continue; }
+        if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { ++bad; fprintf(stderr, "extrema result shape: %s\n", f[3]); continue; }
         const double value_bound = strtod(f[7], NULL); const double position_bound = strtod(f[8], NULL);
         const int positions = strcmp(f[9], "True") == 0;
         for (SIZE_T i = 0; i < 4; ++i) {
@@ -447,7 +447,7 @@ static int reference_quotient(Binary quotient, Binary compose, SIZE_T *rows)
             continue;
         }
         SIZE_T m = parse_list(f[4], want, 4097);
-        if (got == NULL || got->xltype != xltypeMulti || (SIZE_T)got->val.array.columns != m) { ++bad; continue; }
+        if (got == NULL || got->xltype != xltypeMulti || (SIZE_T)got->val.array.columns != m) { ++bad; fprintf(stderr, "%s result shape: n=%s type=%d\n", f[0], f[3], got == NULL ? -1 : (int)got->xltype); continue; }
         const double bound = strtod(f[6], NULL) * strtod(f[7], NULL);
         for (SIZE_T i = 0; i < m; ++i) {
             if (!near_to(got->val.array.lparray[i].val.num, want[i], bound)) { ++bad; fprintf(stderr, "%s difference: row %llu item %llu got %.17g want %.17g\n", f[0], (unsigned long long)*rows, (unsigned long long)i, got->val.array.lparray[i].val.num, want[i]); }

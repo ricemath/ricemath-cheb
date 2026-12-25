@@ -47,6 +47,8 @@ function test_replay()
     names = ricemath_cheb_mex('functions');
     for precision = {'f64', 'f32'}
         for name = names
+            % minimax_work_len gives a length, not a series; the native results file has no record for it.
+            if strcmp(name{1}, 'minimax_work_len'), continue; end
             if ~any(strcmp(seen, [precision{1} ':' name{1}]))
                 failures{end + 1} = ['no R line: ' precision{1} ' ' name{1}];
             end

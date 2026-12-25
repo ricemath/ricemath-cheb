@@ -28,13 +28,16 @@ MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
          "minimax_work_len": 13}
 # Exports that the C header offers for double only; both thunks call it.
 DOUBLE_ONLY = ("minimax_work_len",)
+# Exports that this gateway cannot offer: the degree and the result record have no slot.
+UNSUPPORTED = {"minimax": "needs a degree and a result record",
+               "minimax_weighted": "needs a degree, two callbacks and a result record"}
 Bound = dict[str, tuple[str, list[str]]]
 PARAMS: dict[str, list[str]] = {}
 
 def parse() -> tuple[Bound, dict[str, str]]:
     """Return bindings for numeric exports and the named missing exports."""
     decls = {m[1]: m[2].split(", ")[:-1] for m in DECL.finditer(HEADER.read_text())
-             if m[2].endswith(DETAIL)}
+             if m[2].endswith(DETAIL) and m[1] not in UNSUPPORTED}
     bound: Bound = {}
     for name, params in decls.items():
         if name.endswith("_f32"):
@@ -50,7 +53,9 @@ def parse() -> tuple[Bound, dict[str, str]]:
             sig += "N"
             names.append("n")
         bound[name] = (sig, names)
-    return bound, {n: "missing C export" for n in MISSING if n not in bound}
+    skipped = {n: "missing C export" for n in MISSING if n not in bound}
+    skipped.update(UNSUPPORTED)
+    return bound, skipped
 
 def mode(name: str) -> int:
     """Select the output length rule from the C contract."""

@@ -17,7 +17,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
 
-_LOG = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
+logger.addHandler(logging.NullHandler())  # the saved error is re-raised; no stderr output
 
 
 class Minimax(NamedTuple):
@@ -43,7 +44,7 @@ class _Catch:
         try:
             return float(f(t))
         except Exception as error:  # a callback error must not cross the C call
-            _LOG.debug("minimax callback raised", exc_info=True)
+            logger.exception("minimax callback raised")
             if self.saved is None:
                 self.saved = error
             return float("nan")

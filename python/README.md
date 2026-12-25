@@ -17,6 +17,12 @@ pip install pyrmathcheb
 - We build wheels for Linux (manylinux_2_28) on x86_64 and aarch64, for macOS on x86_64 and arm64, and for Windows on AMD64.
 - The current release is 0.1.2.
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows (Python 3.11 and later) | wheel | on PyPI |
+| Any system with Rust (for example FreeBSD, riscv64, ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | wheel | built by the workflow, not on PyPI yet |
+
 Import the package with this line:
 
 ```python

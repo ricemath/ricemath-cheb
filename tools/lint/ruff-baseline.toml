@@ -1,5 +1,4 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
-"tools/scratch/check_scratch_files.py" = ["S603", "S607"]
 "tools/oracle/gen_remez.py" = ["ANN001", "ANN201", "ANN202", "ARG005", "EM101", "PLR0913", "PLR0917", "TRY003"]

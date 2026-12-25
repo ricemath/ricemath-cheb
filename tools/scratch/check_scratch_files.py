@@ -9,6 +9,7 @@ files and leaves out `target/`.
 
 import fnmatch
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -40,9 +41,16 @@ def is_scratch(path: str) -> bool:
 def repository_files(root: str = ".") -> list[str]:
     """Return the file list: git's index when there is a .git, else a walk without target/."""
     if (Path(root) / ".git").exists():
-        result = subprocess.run(
-            ["git", "-C", root, "ls-files", "-z"], capture_output=True, check=False
-        )
+        git = shutil.which("git")
+        if git is None:
+            message = "scratch files: git not found on PATH"
+            raise SystemExit(message)
+        # Only the fixed git tool runs, by its resolved path. The root stays a separate argument.
+        options = {
+            "args": [git, "-C", root, "ls-files", "-z"],
+            "capture_output": True,
+        }
+        result = subprocess.run(check=False, **options)
         if result.returncode != 0:
             raise SystemExit("scratch files: git ls-files failed: " + result.stderr.decode())
         return [p for p in result.stdout.decode("utf-8", "surrogateescape").split("\0") if p]

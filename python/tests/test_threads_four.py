@@ -20,7 +20,7 @@ def test_four_threads_equal_one_thread_bits() -> None:
 
 
 def test_import_keeps_the_gil_off() -> None:
-    """Given the GIL is off before the import, when pyrmathcheb is imported, then it is still off."""
+    """Given the GIL is off before the import, when pyrmathcheb loads, then it is still off."""
     check = getattr(sys, "_is_gil_enabled", None)
     if check is None or check():
         return
@@ -30,7 +30,7 @@ def test_import_keeps_the_gil_off() -> None:
         "import pyrmathcheb\n"
         "assert not sys._is_gil_enabled()\n"
     )
-    subprocess.run([sys.executable, "-X", "gil=0", "-c", code], check=True)
+    subprocess.run([sys.executable, "-X", "gil=0", "-c", code], check=True)  # noqa: S603 - fixed argv: our own interpreter and a literal script
 
 
 if __name__ == "__main__":

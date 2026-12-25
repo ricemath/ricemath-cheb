@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import ctypes
 import logging
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from pyrmathcheb._errors import check
 from pyrmathcheb._native import LIB, PRECISIONS, Detail
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, MutableSequence, Sequence
 
 
 logger = logging.getLogger(__name__)
@@ -106,12 +106,17 @@ def _make(suffix: str, *, weighted: bool) -> Callable[..., Minimax]:
         max_iter: int = 60,
     ) -> Minimax:
         saved = _Catch()
+        w: Callable[[float], float] | None = None
         if weighted:
-            w, interval, coeffs, work = args
+            w = cast("Callable[[float], float]", args[0])
+            rest = args[1:]
         else:
-            (interval, coeffs, work), w = args, None
+            rest = args
+        interval = cast("tuple[float, float]", rest[0])
+        coeffs = cast("MutableSequence[float]", rest[1])
+        work = cast("MutableSequence[float]", rest[2])
         cf = callback(lambda t, _c: saved.run(f, t))
-        cw = callback(lambda t, _c: saved.run(w, t)) if weighted else None
+        cw = callback(lambda t, _c: saved.run(w, t)) if w is not None else None
         hc = (scalar * len(coeffs))(*coeffs)
         hw = (scalar * len(work))(*work)
         result = result_type()

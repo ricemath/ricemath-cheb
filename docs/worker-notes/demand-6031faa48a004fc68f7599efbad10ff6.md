@@ -38,3 +38,4 @@ perl test skips when tests/data absent (tarball); rerun gate
 - 2026-12-25T05:55:02Z launcher: no commit for 60 s; 2219 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md, perl/t/05-minimax.t, python/tests/test_replay.py.
 - 2026-12-25T05:56:03Z launcher: no commit for 60 s; 2280 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md, perl/t/05-minimax.t, python/tests/test_replay.py.
 - 2026-12-25T05:57:05Z launcher: no commit for 61 s; 2341 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md, perl/t/05-minimax.t, python/tests/test_replay.py.
+- 2026-12-25T05:57:05Z launcher: about 60 s to the time limit of 40 minutes; 2342 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md, perl/t/05-minimax.t, python/tests/test_replay.py.

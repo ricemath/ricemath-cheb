@@ -2031,6 +2031,11 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blo
 
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-cheb/issues).
 
+## Best polynomial (Remez method)
+
+`rm_cheb_minimax_work_len(degree, &len, &detail)` gives the length of `work`: `7 (degree + 2) + 2`, for degree 0 to 50.
+`rm_cheb_minimax(f, ctx, interval, tol, max_iter, coeffs, work, &result, &detail)` fills `coeffs` (degree + 1 Chebyshev coefficients) and writes `result` (levelled error, largest error, solves, `status`: 0 converged, 1 rounding limit). `rm_cheb_minimax_weighted` takes a second callback `w` (finite, above 0) with its own `wctx`. Each has an `_f32` form. A callback must not unwind. A value that is not finite stops the call with `RM_CHEB_INVALID_INPUT`. A degree above 50 gives `RM_CHEB_TOO_LARGE`.
+
 ## Technical notes
 
 The C library uses `std`. A `no_std` build of the C library is not made yet. The Rust core supports `no_std`.

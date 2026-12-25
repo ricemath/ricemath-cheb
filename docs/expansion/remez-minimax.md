@@ -43,4 +43,6 @@ Exp needs 1 to 4 solves. Degree 50 stops at the rounding limit.
   than `n + 2` extreme points: the call returns `NoConvergence`. A start from the extreme points of `T_(n+1)`
   handles `|x|`.
 - The stop rule adds `16 eps max |w f|` to the tolerance, because the measured error cannot be better than that.
-- The C library (`capi/`) and the language folders: later tasks.
+- Languages that have the functions now: C (`capi/`, `rm_cheb_minimax`, `rm_cheb_minimax_weighted`, `rm_cheb_minimax_work_len`, with `_f32` forms), Python (ctypes layer), R, Perl and Fortran.
+- Languages not done yet: C# (csharp/), Java (java/), pyo3 module of Python, MATLAB and Octave (matlab/), COBOL (cobol/), Excel XLL (excel-xll/), and the Go, Ada and WebAssembly folders. Their pages name the functions as not offered yet.
+- In C, `status` of the result is 0 for converged and 1 for the rounding limit; a callback must not unwind. The Python, R, Perl and Fortran layers catch a callback error (Fortran has none), return NaN to the C call and raise the error after it.

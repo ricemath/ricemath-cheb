@@ -1354,3 +1354,7 @@ The sample outputs of the function examples come from the same calls in the Go p
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Best polynomial (Remez method)
+
+`minimax_work_len($degree)` gives the length of `work`. `minimax($f, [$a, $b], $tol, $max_iter, \@coeffs, \@work)` fills `@coeffs` (degree + 1 numbers) and returns a hash reference with `levelled_error`, `max_error`, `iterations` and `status` (0 converged, 1 rounding limit). `minimax_weighted($f, $w, ...)` takes a weight. Each has an `_f32` form. An exception in a callback is thrown again after the C call.

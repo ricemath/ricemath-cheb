@@ -36,6 +36,23 @@ is
    end Put;
 
    function Pow2_Ceil (X : Natural) return Natural;
+   function Check_Fast_Len (N : Size_Type) return Error;
+   procedure Radix (W : in out Vector; Base, N : Natural; Inverse : Boolean);
+   function Chirp (J, N : Natural) return Cx;
+   procedure Fft (W : in out Vector; S, N, Scr : Natural);
+   function Phase (First : Boolean; K, L : Natural) return Cx;
+   function Check_Fast
+     (Input    : Vector;
+      Out_Len  : Natural;
+      Work_Len : Natural;
+      Forward  : Boolean) return Error;
+   procedure Transform
+     (Input   : Vector;
+      Output  : in out Vector;
+      Work    : in out Vector;
+      First   : Boolean;
+      Forward : Boolean;
+      Result  : out Error);
 
    --  The least power of two that is at least X.
    function Pow2_Ceil (X : Natural) return Natural is

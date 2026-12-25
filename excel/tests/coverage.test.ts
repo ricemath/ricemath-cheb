@@ -10,6 +10,9 @@ const exceptions: Record<string, string> = {
   error_kind: "the error carries its kind; the cell shows an Excel error code",
   error_kind_name: "the error carries its kind; the cell shows an Excel error code",
   status_name: "the error carries its status name; the cell shows an Excel error code",
+  minimax: "it takes a callback; an Excel function cannot take one",
+  minimax_weighted: "it takes callbacks; an Excel function cannot take one",
+  minimax_work_len: "it sizes the work array of minimax, which an Excel function cannot call",
   version: "the add-in has its own version in the manifest",
 };
 // A C name that ends in _u is the base function with its optional std_dev argument.

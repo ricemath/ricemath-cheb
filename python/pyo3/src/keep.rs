@@ -1,4 +1,4 @@
-//! Pointers to every exported C function, so that the linker keeps them in the module file.
+//! Pointers to every exported C function: the linker keeps them in the module file.
 //! Made by `tools/gen_keep.py` from the C header. Do not edit by hand.
 
 use core::sync::atomic::AtomicPtr;

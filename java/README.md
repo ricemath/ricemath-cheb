@@ -666,6 +666,14 @@ public static void fejerWeights(float[] out)
 
 **In plain words:** Calls the C routine {@code rm_cheb_fejer_weights}.
 
+### `minimax`, `minimaxWeighted`, `minimaxWorkLen`
+
+**In plain words:** `minimax(f, interval, tol, maxIter, coeffs, work)` finds the best polynomial for `f` with the Remez method. `minimaxWeighted` takes a weight `w` for a relative error. `minimaxWorkLen(degree)` gives the length of `work`. The degree is `coeffs.length - 1`, from 0 to 50.
+
+**Result:** A `MinimaxResult` with the levelled error, the largest error, the number of steps and the status. The coefficients are in `coeffs`. There are `float` forms with `MinimaxResultF32`.
+
+**It fails when:** an input is not valid or `work` is too short. An exception in `f` is kept, the C call gets NaN, and the same exception is thrown after the call.
+
 ## Number types
 
 - The `double` form uses `double[]` and `Interval`. The `float` form uses `float[]` and `IntervalF32`.

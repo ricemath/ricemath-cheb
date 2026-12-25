@@ -37,6 +37,7 @@ var tests = new (string Name, Action Body)[]
     ("Replay", ReplayTests.Run),
     ("Errors", Errors),
     ("Callback", Callback),
+    ("Minimax", Minimax),
     ("Threads", Threads),
     ("LoaderMessage", LoaderMessage),
 };
@@ -130,6 +131,60 @@ static void Callback()
     int len = Cheb.FromFnAdaptive(t => Math.Exp(t), new Interval(-1, 1), 1e-12, big, bigWork);
     Check(len > 5 && len < 40, "adaptive length " + len);
     Near(Cheb.EvalSeries(big.AsSpan(0, len), 0.3), Math.Exp(0.3), 1e-11, "exp at 0.3");
+}
+
+static void Minimax()
+{
+    // Reference rows of tests/data/remez.tsv, read in place, with the tolerance of tests/remez.rs.
+    static double Bound(string s) => s switch { "pi" => Math.PI, "pi/2" => Math.PI / 2, _ => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture) };
+    static double Num(string s) => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+    int rows = 0;
+    foreach (string line in File.ReadAllLines(Path.Combine(Root, "tests", "data", "remez.tsv")))
+    {
+        if (line.StartsWith('#'))
+        {
+            continue;
+        }
+
+        var f = line.Split('\t');
+        double a = Bound(f[1]), b = Bound(f[2]), eRef = Num(f[4]);
+        int n = int.Parse(f[3], System.Globalization.CultureInfo.InvariantCulture);
+        var want = f.Length > 5 ? f[5].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(Num).ToArray() : [];
+        var coeffs = new double[n + 1];
+        var work = new double[Cheb.MinimaxWorkLen(n)];
+        int p = n + 1;
+        var iv = new Interval(a, b);
+        var r = f[0] switch
+        {
+            "exp" => Cheb.Minimax(Math.Exp, iv, 1e-8, 60, coeffs, work),
+            "sin" => Cheb.Minimax(Math.Sin, iv, 1e-8, 60, coeffs, work),
+            "abs" => Cheb.Minimax(Math.Abs, iv, 1e-8, 60, coeffs, work),
+            "monomial" => Cheb.Minimax(x => Math.Pow(x, p), iv, 1e-8, 60, coeffs, work),
+            "exp_rel" => Cheb.MinimaxWeighted(Math.Exp, x => Math.Exp(-x), iv, 1e-8, 60, coeffs, work),
+            _ => throw new InvalidOperationException(line),
+        };
+        double slack = (1e-8 * eRef) + 5e-14;
+        Check(r.LevelledError <= eRef + slack && r.MaxError >= eRef - slack, "bounds " + line);
+        Check(Math.Abs(r.LevelledError - eRef) <= (2e-8 * eRef) + 5e-14, "levelled " + line);
+        for (int k = 0; k < want.Length; k++)
+        {
+            Check(Math.Abs(coeffs[k] - want[k]) <= (1e-7 * eRef) + 5e-14, "coefficient " + k + " of " + line);
+        }
+
+        rows++;
+    }
+
+    Check(rows == 29, "rows " + rows);
+    var tooLarge = Assert<ChebException>(() => Cheb.MinimaxWorkLen(51));
+    Check(tooLarge.Kind == ErrorKind.TooLarge, "kind " + tooLarge.Kind);
+    var bad = Assert<ChebException>(() => Cheb.Minimax(t => double.NaN, new Interval(-1, 1), 1e-8, 60, new double[3], new double[30]));
+    Check(bad.Kind == ErrorKind.InvalidInput, "kind " + bad.Kind);
+    var thrown = Assert<InvalidOperationException>(() => Cheb.Minimax(t => throw new InvalidOperationException("boom"), new Interval(-1, 1), 1e-8, 60, new double[3], new double[30]));
+    Check(thrown.Message == "boom", "message " + thrown.Message);
+    var single = Cheb.Minimax(t => MathF.Exp(t), new IntervalF32(-1, 1), 1e-3f, 60, new float[5], new float[Cheb.MinimaxWorkLen(4)]);
+    Check(single.MaxError < 1e-3f, "f32 error " + single.MaxError);
+    var weighted = Cheb.MinimaxWeighted(t => MathF.Exp(t), t => 1f, new IntervalF32(-1, 1), 1e-3f, 60, new float[5], new float[Cheb.MinimaxWorkLen(4)]);
+    Check(weighted.MaxError < 1e-3f, "f32 weighted error " + weighted.MaxError);
 }
 
 static void Threads()

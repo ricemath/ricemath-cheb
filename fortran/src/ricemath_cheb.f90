@@ -8,7 +8,7 @@ module ricemath_cheb
     private
 
     public :: c_double, c_float
-    public :: cheb_interval, cheb_interval_f32, cheb_error, cheb_function, cheb_function_f32
+    public :: cheb_minimax, cheb_minimax_f32, cheb_interval, cheb_interval_f32, cheb_error, cheb_function, cheb_function_f32
     public :: cheb_error_kind_name, cheb_version
     integer, parameter, public :: CHEB_OK = 0, CHEB_INVALID_INPUT = 1, CHEB_TOO_LARGE = 2
     integer, parameter, public :: CHEB_LENGTH_MISMATCH = 3, CHEB_SLICE_TOO_SHORT = 4
@@ -30,6 +30,18 @@ module ricemath_cheb
         character(len=128) :: reason = ""
         integer(c_int64_t) :: expected = 0, found = 0, index = 0
         real(c_double) :: expected_value = 0, found_value = 0
+    end type
+
+    !> The result of minimax: errors, number of solves, stop reason (0 converged, 1 rounding limit).
+    type, bind(c) :: cheb_minimax
+        real(c_double) :: levelled_error = 0, max_error = 0
+        integer(c_size_t) :: iterations = 0
+        integer(c_int32_t) :: status = 0
+    end type
+    type, bind(c) :: cheb_minimax_f32
+        real(c_float) :: levelled_error = 0, max_error = 0
+        integer(c_size_t) :: iterations = 0
+        integer(c_int32_t) :: status = 0
     end type
 
     type, bind(c) :: c_detail
@@ -228,6 +240,18 @@ module ricemath_cheb
     public :: amplitude_phase
     interface amplitude_phase
         module procedure amplitude_phase_r64, amplitude_phase_r32
+    end interface
+    public :: minimax_work_len
+    interface minimax_work_len
+        module procedure minimax_work_len_r64
+    end interface
+    public :: minimax
+    interface minimax
+        module procedure minimax_r64, minimax_r32
+    end interface
+    public :: minimax_weighted
+    interface minimax_weighted
+        module procedure minimax_weighted_r64, minimax_weighted_r32
     end interface
 
     interface
@@ -1195,6 +1219,112 @@ module ricemath_cheb
             type(c_detail), intent(inout) :: detail
             integer(c_int32_t) :: code
         end function c_amplitude_phase_f32
+        function c_minimax_work_len(degree, &
+                    length, &
+                    detail) &
+                bind(c, name="rm_cheb_minimax_work_len") result(code)
+            import
+            integer(c_size_t), value :: degree
+            integer(c_size_t), intent(inout) :: length
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_minimax_work_len
+        function c_minimax(f, &
+                    ctx, &
+                    interval, &
+                    tol, &
+                    max_iter, &
+                    coeffs, &
+                    work, &
+                    result, &
+                    detail) &
+                bind(c, name="rm_cheb_minimax") result(code)
+            import
+            type(c_funptr), value :: f
+            type(c_ptr), value :: ctx
+            type(cheb_interval), value :: interval
+            real(c_double), value :: tol
+            integer(c_size_t), value :: max_iter
+            type(slice), value :: coeffs
+            type(slice), value :: work
+            type(cheb_minimax), intent(inout) :: result
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_minimax
+        function c_minimax_f32(f, &
+                    ctx, &
+                    interval, &
+                    tol, &
+                    max_iter, &
+                    coeffs, &
+                    work, &
+                    result, &
+                    detail) &
+                bind(c, name="rm_cheb_minimax_f32") result(code)
+            import
+            type(c_funptr), value :: f
+            type(c_ptr), value :: ctx
+            type(cheb_interval_f32), value :: interval
+            real(c_float), value :: tol
+            integer(c_size_t), value :: max_iter
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: work
+            type(cheb_minimax_f32), intent(inout) :: result
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_minimax_f32
+        function c_minimax_weighted(f, &
+                    ctx, &
+                    w, &
+                    ctx2, &
+                    interval, &
+                    tol, &
+                    max_iter, &
+                    coeffs, &
+                    work, &
+                    result, &
+                    detail) &
+                bind(c, name="rm_cheb_minimax_weighted") result(code)
+            import
+            type(c_funptr), value :: f
+            type(c_ptr), value :: ctx
+            type(c_funptr), value :: w
+            type(c_ptr), value :: ctx2
+            type(cheb_interval), value :: interval
+            real(c_double), value :: tol
+            integer(c_size_t), value :: max_iter
+            type(slice), value :: coeffs
+            type(slice), value :: work
+            type(cheb_minimax), intent(inout) :: result
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_minimax_weighted
+        function c_minimax_weighted_f32(f, &
+                    ctx, &
+                    w, &
+                    ctx2, &
+                    interval, &
+                    tol, &
+                    max_iter, &
+                    coeffs, &
+                    work, &
+                    result, &
+                    detail) &
+                bind(c, name="rm_cheb_minimax_weighted_f32") result(code)
+            import
+            type(c_funptr), value :: f
+            type(c_ptr), value :: ctx
+            type(c_funptr), value :: w
+            type(c_ptr), value :: ctx2
+            type(cheb_interval_f32), value :: interval
+            real(c_float), value :: tol
+            integer(c_size_t), value :: max_iter
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: work
+            type(cheb_minimax_f32), intent(inout) :: result
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_minimax_weighted_f32
     end interface
 
 contains
@@ -2450,4 +2580,153 @@ contains
                 detail)
         call fill(err, code, detail)
     end subroutine amplitude_phase_r32
+
+    subroutine minimax_work_len_r64(degree, length, err)
+        integer, intent(in) :: degree
+        integer, intent(out) :: length
+        integer(c_size_t) :: number
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        number = 0
+        code = c_minimax_work_len(int(degree, c_size_t), &
+                number, &
+                detail)
+        length = int(number)
+        call fill(err, code, detail)
+    end subroutine minimax_work_len_r64
+
+    subroutine minimax_r64(f, interval, tol, max_iter, coeffs, work, result, err)
+        procedure(cheb_function) :: f
+        type(callback), target :: box
+        type(c_funptr) :: trampoline
+        type(c_ptr) :: context
+        type(cheb_interval), intent(in) :: interval
+        real(c_double), intent(in) :: tol
+        integer, intent(in) :: max_iter
+        real(c_double), intent(inout), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: work(:)
+        type(cheb_minimax), intent(out) :: result
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        box%f => f
+        trampoline = c_funloc(call_back)
+        context = c_loc(box)
+        code = c_minimax(trampoline, &
+                context, &
+                interval, &
+                tol, &
+                int(max_iter, c_size_t), &
+                view(coeffs), &
+                view(work), &
+                result, &
+                detail)
+        call fill(err, code, detail)
+    end subroutine minimax_r64
+
+    subroutine minimax_r32(f, interval, tol, max_iter, coeffs, work, result, err)
+        procedure(cheb_function_f32) :: f
+        type(callback_f32), target :: box
+        type(c_funptr) :: trampoline
+        type(c_ptr) :: context
+        type(cheb_interval_f32), intent(in) :: interval
+        real(c_float), intent(in) :: tol
+        integer, intent(in) :: max_iter
+        real(c_float), intent(inout), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: work(:)
+        type(cheb_minimax_f32), intent(out) :: result
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        box%f => f
+        trampoline = c_funloc(call_back_f32)
+        context = c_loc(box)
+        code = c_minimax_f32(trampoline, &
+                context, &
+                interval, &
+                tol, &
+                int(max_iter, c_size_t), &
+                view_f32(coeffs), &
+                view_f32(work), &
+                result, &
+                detail)
+        call fill(err, code, detail)
+    end subroutine minimax_r32
+
+    subroutine minimax_weighted_r64(f, w, interval, tol, max_iter, coeffs, work, result, err)
+        procedure(cheb_function) :: f
+        type(callback), target :: box
+        type(c_funptr) :: trampoline
+        type(c_ptr) :: context
+        procedure(cheb_function) :: w
+        type(callback), target :: box2
+        type(c_funptr) :: trampoline2
+        type(c_ptr) :: context2
+        type(cheb_interval), intent(in) :: interval
+        real(c_double), intent(in) :: tol
+        integer, intent(in) :: max_iter
+        real(c_double), intent(inout), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: work(:)
+        type(cheb_minimax), intent(out) :: result
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        box%f => f
+        trampoline = c_funloc(call_back)
+        context = c_loc(box)
+        box2%f => w
+        trampoline2 = c_funloc(call_back)
+        context2 = c_loc(box2)
+        code = c_minimax_weighted(trampoline, &
+                context, &
+                trampoline2, &
+                context2, &
+                interval, &
+                tol, &
+                int(max_iter, c_size_t), &
+                view(coeffs), &
+                view(work), &
+                result, &
+                detail)
+        call fill(err, code, detail)
+    end subroutine minimax_weighted_r64
+
+    subroutine minimax_weighted_r32(f, w, interval, tol, max_iter, coeffs, work, result, err)
+        procedure(cheb_function_f32) :: f
+        type(callback_f32), target :: box
+        type(c_funptr) :: trampoline
+        type(c_ptr) :: context
+        procedure(cheb_function_f32) :: w
+        type(callback_f32), target :: box2
+        type(c_funptr) :: trampoline2
+        type(c_ptr) :: context2
+        type(cheb_interval_f32), intent(in) :: interval
+        real(c_float), intent(in) :: tol
+        integer, intent(in) :: max_iter
+        real(c_float), intent(inout), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: work(:)
+        type(cheb_minimax_f32), intent(out) :: result
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        box%f => f
+        trampoline = c_funloc(call_back_f32)
+        context = c_loc(box)
+        box2%f => w
+        trampoline2 = c_funloc(call_back_f32)
+        context2 = c_loc(box2)
+        code = c_minimax_weighted_f32(trampoline, &
+                context, &
+                trampoline2, &
+                context2, &
+                interval, &
+                tol, &
+                int(max_iter, c_size_t), &
+                view_f32(coeffs), &
+                view_f32(work), &
+                result, &
+                detail)
+        call fill(err, code, detail)
+    end subroutine minimax_weighted_r32
 end module ricemath_cheb

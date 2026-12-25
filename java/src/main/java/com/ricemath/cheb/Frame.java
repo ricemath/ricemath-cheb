@@ -127,6 +127,20 @@ final class Frame implements AutoCloseable {
         return new Arg(ADDRESS, arena.allocate(8, 8));
     }
 
+    Arg outResult() {
+        return new Arg(ADDRESS, arena.allocate(32, 8));
+    }
+
+    MinimaxResult readResult(Arg a) {
+        MemorySegment s = (MemorySegment) a.value();
+        return new MinimaxResult(s.get(JAVA_DOUBLE, 0), s.get(JAVA_DOUBLE, 8), s.get(JAVA_LONG, 16), s.get(JAVA_INT, 24));
+    }
+
+    MinimaxResultF32 readResultF32(Arg a) {
+        MemorySegment s = (MemorySegment) a.value();
+        return new MinimaxResultF32(s.get(JAVA_FLOAT, 0), s.get(JAVA_FLOAT, 4), s.get(JAVA_LONG, 8), s.get(JAVA_INT, 16));
+    }
+
     double readDouble(Arg a) {
         return ((MemorySegment) a.value()).get(JAVA_DOUBLE, 0);
     }

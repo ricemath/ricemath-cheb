@@ -24,14 +24,20 @@ MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
          "from_fn": 7, "from_fn_adaptive": 8, "series_extrema": 9,
          "series_quotient": 4, "series_compose": 4,
          "values_to_coeffs_u": 10, "coeffs_to_values_u": 10,
-         "eval_series_u": 11, "amplitude_phase": 12, "fast_work_len": 13}
+         "eval_series_u": 11, "amplitude_phase": 12, "fast_work_len": 13,
+         "minimax_work_len": 13}
+# Exports that the C header offers for double only; both thunks call it.
+DOUBLE_ONLY = ("minimax_work_len",)
+# Exports that this gateway cannot offer: the degree and the result record have no slot.
+UNSUPPORTED = {"minimax": "needs a degree and a result record",
+               "minimax_weighted": "needs a degree, two callbacks and a result record"}
 Bound = dict[str, tuple[str, list[str]]]
 PARAMS: dict[str, list[str]] = {}
 
 def parse() -> tuple[Bound, dict[str, str]]:
     """Return bindings for numeric exports and the named missing exports."""
     decls = {m[1]: m[2].split(", ")[:-1] for m in DECL.finditer(HEADER.read_text())
-             if m[2].endswith(DETAIL)}
+             if m[2].endswith(DETAIL) and m[1] not in UNSUPPORTED}
     bound: Bound = {}
     for name, params in decls.items():
         if name.endswith("_f32"):
@@ -47,7 +53,9 @@ def parse() -> tuple[Bound, dict[str, str]]:
             sig += "N"
             names.append("n")
         bound[name] = (sig, names)
-    return bound, {n: "missing C export" for n in MISSING if n not in bound}
+    skipped = {n: "missing C export" for n in MISSING if n not in bound}
+    skipped.update(UNSUPPORTED)
+    return bound, skipped
 
 def mode(name: str) -> int:
     """Select the output length rule from the C contract."""
@@ -58,6 +66,8 @@ def mode(name: str) -> int:
 def thunk(name: str, *, single: bool) -> str:
     """Build a call from the header, with private output and scratch buffers."""
     suffix, real, tag = ("_f32", "float", "f") if single else ("", "double", "d")
+    if name in DOUBLE_ONLY:
+        suffix = ""
     args, slots = [], {"S": 0, "V": 0, "N": 0}
     for param in PARAMS[name]:
         typ, _, arg = param.rpartition(" ")
@@ -85,7 +95,7 @@ def thunk(name: str, *, single: bool) -> str:
         else:
             args.append("out")
     call = ", ".join([*args, "d"])
-    unused = "(void)out;\n    " if name == "fast_work_len" else ""
+    unused = "(void)out;\n    " if name in ("fast_work_len", "minimax_work_len") else ""
     return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
             f"                                  rm_cheb_error_detail *d)\n"
             f"{{\n    {unused}return rm_cheb_{name}{suffix}({call});\n}}\n")

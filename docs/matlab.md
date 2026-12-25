@@ -100,6 +100,10 @@ ricemath:cheb:empty_slice
 
 `ricemath.cheb.fast_work_len(n)` returns a scratch length in elements.
 
+`ricemath.cheb.minimax_work_len(degree)` returns the scratch length in elements that the Remez routine needs for a polynomial of that degree.
+
+MATLAB and Octave do not offer `minimax` and `minimax_weighted` yet. Each needs a degree and a result record (levelled error, largest error, iterations, status) that the MEX gateway has no slot for. Use the C, Python, R, Perl, Fortran or Java page for them.
+
 Errors of distinct samples are independent. Each std_dev must be finite and not negative. One value applies to all samples. Linear variances are exact sums of squared kernel terms.
 
 

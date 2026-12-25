@@ -26,16 +26,28 @@ package Ricemath_Cheb.Barycentric with SPARK_Mode => Off is
    --  for _First. Errors, in order: Empty_Slice, Too_Large, Invalid_Input "values";
    --  Invalid_Input "x". Value changes only on success (src/barycentric.rs).
    procedure Barycentric_Eval
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error);
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error);
 
    procedure Barycentric_Eval_First
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error);
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error);
 
    --  Derivative of the interpolant, with the same points, errors and rules.
    --  At a point x_k: sum over j /= k of (w_j / w_k) (f_j - f_k) / (x_k - x_j); n = 1 gives 0.
    procedure Barycentric_Derivative
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error);
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error);
 
    procedure Barycentric_Derivative_First
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error);
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error);
 end Ricemath_Cheb.Barycentric;

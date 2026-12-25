@@ -42,10 +42,8 @@ is
    procedure Fft (W : in out Vector; S, N, Scr : Natural);
    function Phase (First : Boolean; K, L : Natural) return Cx;
    function Check_Fast
-     (Input    : Vector;
-      Out_Len  : Natural;
-      Work_Len : Natural;
-      Forward  : Boolean) return Error;
+     (Input : Vector; Out_Len : Natural; Work_Len : Natural; Forward : Boolean)
+      return Error;
    procedure Transform
      (Input   : Vector;
       Output  : in out Vector;
@@ -205,10 +203,8 @@ is
 
    --  The checks of Rust fast_check, in its order.
    function Check_Fast
-     (Input     : Vector;
-      Out_Len   : Natural;
-      Work_Len  : Natural;
-      Forward   : Boolean) return Error
+     (Input : Vector; Out_Len : Natural; Work_Len : Natural; Forward : Boolean)
+      return Error
    is
       Iname  : constant String := (if Forward then "values" else "coeffs");
       Oname  : constant String := (if Forward then "coeffs" else "values");
@@ -242,14 +238,14 @@ is
       Forward : Boolean;
       Result  : out Error)
    is
-      N  : constant Natural := Input'Length;
-      L  : constant Natural :=
+      N        : constant Natural := Input'Length;
+      L        : constant Natural :=
         (if N = 0 then 0 elsif First then 2 * N else 2 * (N - 1));
-      S  : constant Natural := Work'First;
-      Ph : Cx;
-      X  : Real;
-      Cv : Cx;
-      V  : Real;
+      S        : constant Natural := Work'First;
+      Ph       : Cx;
+      X        : Real;
+      Cv       : Cx;
+      V        : Real;
       Endpoint : Boolean;
       Mirror   : Natural;
    begin

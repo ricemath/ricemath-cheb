@@ -38,6 +38,9 @@
 \alias{hessenberg_eigenvalues}
 \alias{from_fn}
 \alias{from_fn_adaptive}
+\alias{minimax}
+\alias{minimax_weighted}
+\alias{minimax_work_len}
 \alias{cheb_version}
 \title{Chebyshev series from the ricemath-cheb C library}
 \description{
@@ -83,6 +86,9 @@ series_extrema(interval, coeffs)
 hessenberg_eigenvalues(h)
 from_fn(f, interval, n)
 from_fn_adaptive(f, interval, tol, capacity = 4097)
+minimax(f, interval, degree, tol = 1e-3, max_iter = 60)
+minimax_weighted(f, w, interval, degree, tol = 1e-3, max_iter = 60)
+minimax_work_len(degree)
 cheb_version()
 }
 \arguments{
@@ -95,6 +101,9 @@ cheb_version()
 \item{h}{A square numeric matrix in upper Hessenberg form.}
 \item{tol}{The size below which coefficients count as zero; more than 0 and less than 1.}
 \item{capacity}{The most coefficients that from_fn_adaptive may use.}
+\item{w}{The weight function of minimax_weighted. It must be positive.}
+\item{degree}{The degree of the best polynomial, 0 to 50.}
+\item{max_iter}{The most exchange steps of minimax.}
 }
 \value{A numeric vector or one number. roots gives the real roots in the interval. series_extrema gives the minimum and maximum places and values. hessenberg_eigenvalues gives a complex vector. The functions with the ending _u give a list with the fields value and std_dev. amplitude_phase gives amp, amp_std, phase and phase_std.}
 \details{A call that the C library rejects stops with an error of class ricemath_cheb_error. The error holds the fields status, status_name, field and reason. R keeps running.}

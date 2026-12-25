@@ -1026,4 +1026,105 @@ public final class Cheb {
         }
     }
 
+    /**
+     * Finds the polynomial of a given degree with the smallest largest error on an interval (the Remez method).
+     *
+     * @param f the function to approximate; an exception that it throws stops the call and is thrown again
+     * @param interval the interval {@code [a, b]}
+     * @param tol stop when the largest error is within this fraction of the levelled error; above 0
+     * @param maxIter the most exchange steps, 1 or more
+     * @param coeffs the array to fill, {@code degree + 1} Chebyshev coefficients, the degree being 0 to 50
+     * @param work the work array, at least {@code minimaxWorkLen(degree)} values
+     * @return the errors, the number of solves and the stop reason
+     * @throws ChebException when the library rejects the input
+     * @throws RuntimeException the exception of the function, thrown again after the call
+     */
+    public static MinimaxResult minimax(DoubleUnaryOperator f, Interval interval, double tol, long maxIter, double[] coeffs, double[] work) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outResult();
+            fr.call("rm_cheb_minimax", fr.callback(f), fr.nullPointer(), fr.interval(interval), fr.value(tol), fr.size(maxIter), fr.sliceMut(coeffs), fr.sliceMut(work), o);
+            return fr.readResult(o);
+        }
+    }
+
+    /**
+     * Finds the polynomial of a given degree with the smallest largest error on an interval (the Remez method). This is the float form.
+     *
+     * @param f the function to approximate; an exception that it throws stops the call and is thrown again
+     * @param interval the interval {@code [a, b]}
+     * @param tol stop when the largest error is within this fraction of the levelled error; above 0
+     * @param maxIter the most exchange steps, 1 or more
+     * @param coeffs the array to fill, {@code degree + 1} Chebyshev coefficients, the degree being 0 to 50
+     * @param work the work array, at least {@code minimaxWorkLen(degree)} values
+     * @return the errors, the number of solves and the stop reason
+     * @throws ChebException when the library rejects the input
+     * @throws RuntimeException the exception of the function, thrown again after the call
+     */
+    public static MinimaxResultF32 minimax(FloatUnaryOperator f, IntervalF32 interval, float tol, long maxIter, float[] coeffs, float[] work) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outResult();
+            fr.call("rm_cheb_minimax_f32", fr.callbackF32(f), fr.nullPointer(), fr.interval(interval), fr.value(tol), fr.size(maxIter), fr.sliceMut(coeffs), fr.sliceMut(work), o);
+            return fr.readResultF32(o);
+        }
+    }
+
+    /**
+     * Finds the polynomial of a given degree with the smallest largest error on an interval (the Remez method), weighted: it minimises the largest value of {@code w(t) (p(t) - f(t))}.
+     *
+     * @param f the function to approximate; an exception that it throws stops the call and is thrown again
+     * @param w the weight; an exception that it throws stops the call and is thrown again; it must return a finite number above 0
+     * @param interval the interval {@code [a, b]}
+     * @param tol stop when the largest error is within this fraction of the levelled error; above 0
+     * @param maxIter the most exchange steps, 1 or more
+     * @param coeffs the array to fill, {@code degree + 1} Chebyshev coefficients, the degree being 0 to 50
+     * @param work the work array, at least {@code minimaxWorkLen(degree)} values
+     * @return the errors, the number of solves and the stop reason
+     * @throws ChebException when the library rejects the input
+     * @throws RuntimeException the exception of the function, thrown again after the call
+     */
+    public static MinimaxResult minimaxWeighted(DoubleUnaryOperator f, DoubleUnaryOperator w, Interval interval, double tol, long maxIter, double[] coeffs, double[] work) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outResult();
+            fr.call("rm_cheb_minimax_weighted", fr.callback(f), fr.nullPointer(), fr.callback(w), fr.nullPointer(), fr.interval(interval), fr.value(tol), fr.size(maxIter), fr.sliceMut(coeffs), fr.sliceMut(work), o);
+            return fr.readResult(o);
+        }
+    }
+
+    /**
+     * Finds the polynomial of a given degree with the smallest largest error on an interval (the Remez method), weighted: it minimises the largest value of {@code w(t) (p(t) - f(t))}. This is the float form.
+     *
+     * @param f the function to approximate; an exception that it throws stops the call and is thrown again
+     * @param w the weight; an exception that it throws stops the call and is thrown again; it must return a finite number above 0
+     * @param interval the interval {@code [a, b]}
+     * @param tol stop when the largest error is within this fraction of the levelled error; above 0
+     * @param maxIter the most exchange steps, 1 or more
+     * @param coeffs the array to fill, {@code degree + 1} Chebyshev coefficients, the degree being 0 to 50
+     * @param work the work array, at least {@code minimaxWorkLen(degree)} values
+     * @return the errors, the number of solves and the stop reason
+     * @throws ChebException when the library rejects the input
+     * @throws RuntimeException the exception of the function, thrown again after the call
+     */
+    public static MinimaxResultF32 minimaxWeighted(FloatUnaryOperator f, FloatUnaryOperator w, IntervalF32 interval, float tol, long maxIter, float[] coeffs, float[] work) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outResult();
+            fr.call("rm_cheb_minimax_weighted_f32", fr.callbackF32(f), fr.nullPointer(), fr.callbackF32(w), fr.nullPointer(), fr.interval(interval), fr.value(tol), fr.size(maxIter), fr.sliceMut(coeffs), fr.sliceMut(work), o);
+            return fr.readResultF32(o);
+        }
+    }
+
+    /**
+     * Gives the length of the work array that {@code minimax} needs: {@code 7 (degree + 2) + 2}.
+     *
+     * @param degree the degree of the polynomial, 0 to 50
+     * @return the number of values
+     * @throws ChebException when the degree is above 50
+     */
+    public static int minimaxWorkLen(long degree) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outSize();
+            fr.call("rm_cheb_minimax_work_len", fr.size(degree), o);
+            return fr.readSize(o);
+        }
+    }
+
 }

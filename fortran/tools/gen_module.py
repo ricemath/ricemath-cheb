@@ -48,6 +48,9 @@ ROUTINES = [
     ("coeffs_to_values_first_fast", "in:coeffs out:values io:work"),
     ("fast_work_len", "n:n cnt:length"),
     ("amplitude_phase", "x:re x:re_std x:im x:im_std out:out"),
+    ("minimax_work_len", "n:degree cnt:length"),
+    ("minimax", "fn:f iv:interval x:tol n:max_iter out:coeffs io:work res:result"),
+    ("minimax_weighted", "fn:f fn:w iv:interval x:tol n:max_iter out:coeffs io:work res:result"),
 ]
 
 
@@ -58,12 +61,21 @@ def specific(name: str, spec: str, s: str) -> tuple[list[str], list[str]]:
     for item in spec.split():
         code, a = item.split(":")
         if code == "fn":
+            k = sum(1 for d in decl if d.startswith("procedure(")) + 1
+            tag = "" if k == 1 else str(k)
             names.append(a)
-            cargs += ["trampoline", "context"]
-            cdecl += ["type(c_funptr), value :: " + a, "type(c_ptr), value :: ctx"]
-            decl += [f"procedure(cheb_function{s}) :: {a}", f"type(callback{s}), target :: box",
-                     "type(c_funptr) :: trampoline", "type(c_ptr) :: context"]
-            pre += [f"box%f => {a}", f"trampoline = c_funloc(call_back{s})", "context = c_loc(box)"]
+            cargs += [f"trampoline{tag}", f"context{tag}"]
+            cdecl += [f"type(c_funptr), value :: {a}", f"type(c_ptr), value :: ctx{tag}"]
+            decl += [f"procedure(cheb_function{s}) :: {a}", f"type(callback{s}), target :: box{tag}",
+                     f"type(c_funptr) :: trampoline{tag}", f"type(c_ptr) :: context{tag}"]
+            pre += [f"box{tag}%f => {a}", f"trampoline{tag} = c_funloc(call_back{s})",
+                    f"context{tag} = c_loc(box{tag})"]
+            continue
+        if code == "res":
+            names.append(a)
+            decl.append(f"type(cheb_minimax{s}), intent(out) :: {a}")
+            cdecl.append(f"type(cheb_minimax{s}), intent(inout) :: {a}")
+            cargs.append(a)
             continue
         names.append(a)
         cdecl_name = a
@@ -141,7 +153,7 @@ module ricemath_cheb
     private
 
     public :: c_double, c_float
-    public :: cheb_interval, cheb_interval_f32, cheb_error, cheb_function, cheb_function_f32
+    public :: cheb_minimax, cheb_minimax_f32, cheb_interval, cheb_interval_f32, cheb_error, cheb_function, cheb_function_f32
     public :: cheb_error_kind_name, cheb_version
     integer, parameter, public :: CHEB_OK = 0, CHEB_INVALID_INPUT = 1, CHEB_TOO_LARGE = 2
     integer, parameter, public :: CHEB_LENGTH_MISMATCH = 3, CHEB_SLICE_TOO_SHORT = 4
@@ -163,6 +175,18 @@ module ricemath_cheb
         character(len=128) :: reason = ""
         integer(c_int64_t) :: expected = 0, found = 0, index = 0
         real(c_double) :: expected_value = 0, found_value = 0
+    end type
+
+    !> The result of minimax: errors, number of solves, stop reason (0 converged, 1 rounding limit).
+    type, bind(c) :: cheb_minimax
+        real(c_double) :: levelled_error = 0, max_error = 0
+        integer(c_size_t) :: iterations = 0
+        integer(c_int32_t) :: status = 0
+    end type
+    type, bind(c) :: cheb_minimax_f32
+        real(c_float) :: levelled_error = 0, max_error = 0
+        integer(c_size_t) :: iterations = 0
+        integer(c_int32_t) :: status = 0
     end type
 
     type, bind(c) :: c_detail

@@ -1978,6 +1978,72 @@ int32_t rm_cheb_fast_work_len(size_t n, size_t *out, rm_cheb_error_detail *detai
 - **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`; for a bad `std_dev` the error detail names `std_dev`.
 
 
+### `minimax_work_len`
+
+- **In plain words:** Gives the length of the `work` list that `minimax` needs for a degree.
+- **Call:**
+
+```c
+int32_t rm_cheb_minimax_work_len(size_t degree, size_t *len, rm_cheb_error_detail *detail);
+```
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `degree` | `size_t` | count | degree of the polynomial | 0 to 50 |
+| `len` | `size_t *` | count | receives the length, `7 (degree + 2) + 2` | not null |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`. A degree above 50 gives `RM_CHEB_TOO_LARGE`.
+
+
+### `minimax`
+
+- **In plain words:** Finds the polynomial of a given degree that is closest to a function on an interval (Remez method).
+- **Call:**
+
+```c
+int32_t rm_cheb_minimax(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, double tol, size_t max_iter, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_minimax_result *result, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_minimax_f32`.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `f` | `rm_cheb_fn` | function value | the function; it must not unwind | not null |
+| `ctx` | `void *` | none | passed to `f` | may be null |
+| `interval` | `rm_cheb_interval` | same as `t` | the range | finite, lower below upper |
+| `tol` | `double` | function value | stop tolerance | finite, above 0 |
+| `max_iter` | `size_t` | count | most solves | at least 1 |
+| `coeffs` | `rm_cheb_slice_mut` | function value | receives the Chebyshev coefficients | `len` = degree + 1 |
+| `work` | `rm_cheb_slice_mut` | mixed | scratch | `len` at least `minimax_work_len(degree)` |
+| `result` | `rm_cheb_minimax_result *` | function value | levelled error, largest error, solves, `status` (0 converged, 1 rounding limit) | not null |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** 0 means success.
+- **Errors:** the function returns a nonzero code. Read the name with `rm_cheb_error_kind`. A value of `f` that is not finite gives `RM_CHEB_INVALID_INPUT`.
+
+
+### `minimax_weighted`
+
+- **In plain words:** The same as `minimax`, with a weight `w(t)` on the error.
+- **Call:**
+
+```c
+int32_t rm_cheb_minimax_weighted(rm_cheb_fn f, void *fctx, rm_cheb_fn w, void *wctx, rm_cheb_interval interval, double tol, size_t max_iter, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_minimax_result *result, rm_cheb_error_detail *detail);
+```
+
+  Single precision: `rm_cheb_minimax_weighted_f32`.
+
+- **Inputs:** the same as `minimax`, with `w` and `wctx` for the weight. `w(t)` must be finite and above 0.
+- **Result:** 0 means success. The errors are in the units of `w f`.
+- **Errors:** the same as `minimax`, and `RM_CHEB_INVALID_INPUT` when `w` is not finite or not above 0.
+
+
 ## Errors
 
 Success returns 0. An error returns `kind + 256 * (position + 1)`. The position is zero-based among all C arguments, including output pointers.
@@ -2030,6 +2096,11 @@ The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blo
 ## Help
 
 Ask a question or report a problem on the [issues page](https://github.com/ricemath/ricemath-cheb/issues).
+
+## Best polynomial (Remez method)
+
+`rm_cheb_minimax_work_len(degree, &len, &detail)` gives the length of `work`: `7 (degree + 2) + 2`, for degree 0 to 50.
+`rm_cheb_minimax(f, ctx, interval, tol, max_iter, coeffs, work, &result, &detail)` fills `coeffs` (degree + 1 Chebyshev coefficients) and writes `result` (levelled error, largest error, solves, `status`: 0 converged, 1 rounding limit). `rm_cheb_minimax_weighted` takes a second callback `w` (finite, above 0) with its own `wctx`. Each has an `_f32` form. A callback must not unwind. A value that is not finite stops the call with `RM_CHEB_INVALID_INPUT`. A degree above 50 gives `RM_CHEB_TOO_LARGE`.
 
 ## Technical notes
 

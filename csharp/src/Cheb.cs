@@ -1162,4 +1162,133 @@ public static partial class Cheb
         ChebException.ThrowIfFailed(status, in detail);
         return checked((int)len);
     }
+
+    /// <summary>Calls <c>rm_cheb_minimax</c>: the best polynomial of degree <c>coeffs.Length - 1</c> (0 to 50). <c>work</c> needs <c>MinimaxWorkLen(degree)</c> values.</summary>
+    public static unsafe MinimaxResult Minimax(Func<double, double> f, Interval interval, double tol, int maxIter, Span<double> coeffs, Span<double> work)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxIter);
+        MinimaxResult result = default;
+        Detail detail = default;
+        int status;
+        var state = new CallbackState<double>(f);
+        var handle = GCHandle.Alloc(state);
+        try
+        {
+            fixed (double* coeffsP = coeffs, workP = work)
+            {
+                status = Native.RmChebMinimax(&Callbacks.Call64, (void*)GCHandle.ToIntPtr(handle), interval, tol, (nuint)maxIter, new NSlice(coeffsP, (nuint)coeffs.Length), new NSlice(workP, (nuint)work.Length), &result, &detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        state.Rethrow();
+        ChebException.ThrowIfFailed(status, in detail);
+        return result;
+    }
+
+    /// <summary>Calls <c>rm_cheb_minimax_f32</c>: the best polynomial of degree <c>coeffs.Length - 1</c> (0 to 50). <c>work</c> needs <c>MinimaxWorkLen(degree)</c> values.</summary>
+    public static unsafe MinimaxResultF32 Minimax(Func<float, float> f, IntervalF32 interval, float tol, int maxIter, Span<float> coeffs, Span<float> work)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxIter);
+        MinimaxResultF32 result = default;
+        Detail detail = default;
+        int status;
+        var state = new CallbackState<float>(f);
+        var handle = GCHandle.Alloc(state);
+        try
+        {
+            fixed (float* coeffsP = coeffs, workP = work)
+            {
+                status = Native.RmChebMinimaxF32(&Callbacks.CallF32, (void*)GCHandle.ToIntPtr(handle), interval, tol, (nuint)maxIter, new NSlice(coeffsP, (nuint)coeffs.Length), new NSlice(workP, (nuint)work.Length), &result, &detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        state.Rethrow();
+        ChebException.ThrowIfFailed(status, in detail);
+        return result;
+    }
+
+    /// <summary>Calls <c>rm_cheb_minimax_weighted</c>: the best polynomial of degree <c>coeffs.Length - 1</c> (0 to 50). <c>work</c> needs <c>MinimaxWorkLen(degree)</c> values.</summary>
+    public static unsafe MinimaxResult MinimaxWeighted(Func<double, double> f, Func<double, double> w, Interval interval, double tol, int maxIter, Span<double> coeffs, Span<double> work)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentNullException.ThrowIfNull(w);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxIter);
+        MinimaxResult result = default;
+        Detail detail = default;
+        int status;
+        var state = new CallbackState<double>(f);
+        var handle = GCHandle.Alloc(state);
+        var wstate = new CallbackState<double>(w);
+        var whandle = GCHandle.Alloc(wstate);
+        try
+        {
+            fixed (double* coeffsP = coeffs, workP = work)
+            {
+                status = Native.RmChebMinimaxWeighted(&Callbacks.Call64, (void*)GCHandle.ToIntPtr(handle), &Callbacks.Call64, (void*)GCHandle.ToIntPtr(whandle), interval, tol, (nuint)maxIter, new NSlice(coeffsP, (nuint)coeffs.Length), new NSlice(workP, (nuint)work.Length), &result, &detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+            whandle.Free();
+        }
+
+        state.Rethrow();
+        wstate.Rethrow();
+        ChebException.ThrowIfFailed(status, in detail);
+        return result;
+    }
+
+    /// <summary>Calls <c>rm_cheb_minimax_weighted_f32</c>: the best polynomial of degree <c>coeffs.Length - 1</c> (0 to 50). <c>work</c> needs <c>MinimaxWorkLen(degree)</c> values.</summary>
+    public static unsafe MinimaxResultF32 MinimaxWeighted(Func<float, float> f, Func<float, float> w, IntervalF32 interval, float tol, int maxIter, Span<float> coeffs, Span<float> work)
+    {
+        ArgumentNullException.ThrowIfNull(f);
+        ArgumentNullException.ThrowIfNull(w);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxIter);
+        MinimaxResultF32 result = default;
+        Detail detail = default;
+        int status;
+        var state = new CallbackState<float>(f);
+        var handle = GCHandle.Alloc(state);
+        var wstate = new CallbackState<float>(w);
+        var whandle = GCHandle.Alloc(wstate);
+        try
+        {
+            fixed (float* coeffsP = coeffs, workP = work)
+            {
+                status = Native.RmChebMinimaxWeightedF32(&Callbacks.CallF32, (void*)GCHandle.ToIntPtr(handle), &Callbacks.CallF32, (void*)GCHandle.ToIntPtr(whandle), interval, tol, (nuint)maxIter, new NSlice(coeffsP, (nuint)coeffs.Length), new NSlice(workP, (nuint)work.Length), &result, &detail);
+            }
+        }
+        finally
+        {
+            handle.Free();
+            whandle.Free();
+        }
+
+        state.Rethrow();
+        wstate.Rethrow();
+        ChebException.ThrowIfFailed(status, in detail);
+        return result;
+    }
+
+    /// <summary>Calls <c>rm_cheb_minimax_work_len</c>: the length of <c>work</c> for a degree (0 to 50), <c>7 (degree + 2) + 2</c>.</summary>
+    public static unsafe int MinimaxWorkLen(int degree)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(degree);
+        nuint len = default;
+        Detail detail = default;
+        int status = Native.RmChebMinimaxWorkLen((nuint)degree, &len, &detail);
+        ChebException.ThrowIfFailed(status, in detail);
+        return checked((int)len);
+    }
 }

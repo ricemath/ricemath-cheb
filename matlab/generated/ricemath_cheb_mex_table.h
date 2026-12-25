@@ -291,6 +291,18 @@ static int32_t rm_call_integral_between_f(const rm_args *a, void *out,
 {
     return rm_cheb_integral_between_f32((rm_cheb_interval_f32){(float)a->iv[0], (float)a->iv[1]}, (rm_cheb_slice_f32){a->v[0], a->nv[0]}, (float)a->x[0], (float)a->x[1], out, d);
 }
+static int32_t rm_call_minimax_work_len_d(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    (void)out;
+    return rm_cheb_minimax_work_len(a->z[0], a->count, d);
+}
+static int32_t rm_call_minimax_work_len_f(const rm_args *a, void *out,
+                                  rm_cheb_error_detail *d)
+{
+    (void)out;
+    return rm_cheb_minimax_work_len(a->z[0], a->count, d);
+}
 static int32_t rm_call_roots_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
@@ -461,6 +473,7 @@ static const rm_entry rm_table[] = {
     {"hessenberg_eigenvalues", "VN", 5, rm_call_hessenberg_eigenvalues_d, rm_call_hessenberg_eigenvalues_f},
     {"integral", "IV", 2, rm_call_integral_d, rm_call_integral_f},
     {"integral_between", "IVSS", 0, rm_call_integral_between_d, rm_call_integral_between_f},
+    {"minimax_work_len", "N", 13, rm_call_minimax_work_len_d, rm_call_minimax_work_len_f},
     {"roots", "IV", 6, rm_call_roots_d, rm_call_roots_f},
     {"series_add", "VV", 3, rm_call_series_add_d, rm_call_series_add_f},
     {"series_compose", "VVN", 4, rm_call_series_compose_d, rm_call_series_compose_f},

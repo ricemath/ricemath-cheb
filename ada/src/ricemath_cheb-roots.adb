@@ -14,7 +14,7 @@ is
    Eps  : constant Real := Real'Model_Epsilon;
 
    type Pair is record
-      Value : Real := Zero;
+      Value      : Real := Zero;
       Derivative : Real;
    end record;
 
@@ -51,7 +51,8 @@ is
          exit when Cur.Derivative = Zero;
          Next := X - Cur.Value / Cur.Derivative;
          exit when not (-One <= Next and then Next <= One);
-         exit when abs Value_Derivative (Poly, Scale, Next).Value >= abs Cur.Value;
+         exit when
+           abs Value_Derivative (Poly, Scale, Next).Value >= abs Cur.Value;
          X := Next;
          pragma Unreferenced (Step);
       end loop;
@@ -127,7 +128,8 @@ is
             Large_Max   => Max_Order);
          return;
       end if;
-      Result := Check_Min_Len ("out", Size_Type (Output'Length), Size_Type (D));
+      Result :=
+        Check_Min_Len ("out", Size_Type (Output'Length), Size_Type (D));
       if Result.Kind /= Ok then
          return;
       end if;
@@ -140,8 +142,7 @@ is
       declare
          H      : E.Vector (0 .. D * D - 1) := [others => Zero];
          Re, Im : E.Vector (0 .. D - 1) := [others => Zero];
-         Poly   : constant Vector :=
-           Coeffs (Coeffs'First .. Coeffs'First + D);
+         Poly   : constant Vector := Coeffs (Coeffs'First .. Coeffs'First + D);
          X      : Real;
          N      : Natural := 0;
          Mid    : constant Real := Half * A + Half * B;
@@ -199,10 +200,10 @@ is
       N      : constant Natural := Coeffs'Length;
       Scale  : Real;
       D      : Natural;
-      Value : Real := Zero;
+      Value  : Real := Zero;
       Count  : Size_Type := 0;
       Cand_T : Real;
-      Y : Real := Zero;
+      Y      : Real := Zero;
       F      : constant Natural := Work'First;
    begin
       Extrema := [others => Zero];
@@ -256,8 +257,7 @@ is
             end if;
          end if;
          for I in 0 .. Natural (Count) loop
-            Cand_T :=
-              (if I < Natural (Count) then Work (F + N + I) else B);
+            Cand_T := (if I < Natural (Count) then Work (F + N + I) else B);
             C.Eval_Series_On (A, B, Coeffs, Cand_T, Y, Result);
             if Result.Kind /= Ok then
                return;

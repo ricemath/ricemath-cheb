@@ -102,7 +102,8 @@ is
    function Derivative
      (Values : Values_Vector; X : Real; First : Boolean) return Real
    is
-      N : constant Positive := Values'Length;
+      N                                                       :
+        constant Positive := Values'Length;
       Sum, Center, Numerator, Denominator, Term, Delta_X, P_X : Real;
    begin
       if N = 1 then
@@ -138,7 +139,10 @@ is
    end Derivative;
 
    procedure Barycentric_Eval
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error) is
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error) is
    begin
       Check_Inputs (Values, X, Result);
       if Result.Kind = Ok then
@@ -147,7 +151,10 @@ is
    end Barycentric_Eval;
 
    procedure Barycentric_Eval_First
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error) is
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error) is
    begin
       Check_Inputs (Values, X, Result);
       if Result.Kind = Ok then
@@ -156,7 +163,10 @@ is
    end Barycentric_Eval_First;
 
    procedure Barycentric_Derivative
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error) is
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error) is
    begin
       Check_Inputs (Values, X, Result);
       if Result.Kind = Ok then
@@ -165,7 +175,10 @@ is
    end Barycentric_Derivative;
 
    procedure Barycentric_Derivative_First
-     (Values : Values_Vector; X : Real; Value : in out Real; Result : out Error) is
+     (Values : Values_Vector;
+      X      : Real;
+      Value  : in out Real;
+      Result : out Error) is
    begin
       Check_Inputs (Values, X, Result);
       if Result.Kind = Ok then

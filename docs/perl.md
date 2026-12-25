@@ -164,6 +164,7 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`hessenberg_eigenvalues`](#hessenberg_eigenvalues), `hessenberg_eigenvalues_f32` | Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. |
 | [`roots`](#roots), `roots_f32` | Finds the places where a curve equals zero. |
 | [`series_extrema`](#series_extrema), `series_extrema_f32` | Finds the lowest and the highest value of a curve on its interval. |
+| `minimax`, `minimax_f32`, `minimax_weighted`, `minimax_weighted_f32`, `minimax_work_len` | Finds the polynomial of a given degree with the smallest largest error (the Remez method). See [Best polynomial](#best-polynomial-remez-method). |
 
 #### Points
 
@@ -1394,6 +1395,10 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 ## Help
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-cheb/issues).
+
+## Best polynomial (Remez method)
+
+`minimax_work_len($degree)` gives the length of `work`. `minimax($f, [$a, $b], $tol, $max_iter, \@coeffs, \@work)` fills `@coeffs` (degree + 1 numbers) and returns a hash reference with `levelled_error`, `max_error`, `iterations` and `status` (0 converged, 1 rounding limit). `minimax_weighted($f, $w, ...)` takes a weight. Each has an `_f32` form. An exception in a callback is thrown again after the C call.
 
 ## Technical notes
 

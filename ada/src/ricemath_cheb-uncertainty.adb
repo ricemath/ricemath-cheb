@@ -21,32 +21,34 @@ is
    begin
       if Std_Dev'Length /= 1 and then Size_Type (Std_Dev'Length) /= N then
          return
-           (Kind     => Length_Mismatch,
+           (Kind          => Length_Mismatch,
             Mismatch_Name => Name ("std_dev"),
-            Expected => N,
-            Found    => Size_Type (Std_Dev'Length));
+            Expected      => N,
+            Found         => Size_Type (Std_Dev'Length));
       end if;
       for S of Std_Dev loop
          if not (Finite (S) and then S >= 0.0) then
-            return Bad ("std_dev", "every std_dev must be finite and not negative");
+            return
+              Bad ("std_dev", "every std_dev must be finite and not negative");
          end if;
       end loop;
       return (Kind => Ok);
    end Check_Std;
 
    function Sd (Std_Dev : Vector; I : Natural) return Real
-   is (if Std_Dev'Length = 1 then Std_Dev (Std_Dev'First)
+   is (if Std_Dev'Length = 1
+       then Std_Dev (Std_Dev'First)
        else Std_Dev (Std_Dev'First + I));
 
    procedure Values_To_Coeffs_U
-     (Values, Std_Dev : Vector;
+     (Values, Std_Dev    : Vector;
       Coeffs, Coeffs_Std : in out Vector;
-      Result : out Error)
+      Result             : out Error)
    is
-      N     : constant Natural := Values'Length;
-      M     : constant Integer := N - 1;
-      Plain : Vector (0 .. Coeffs'Length - 1) := [others => 0.0];
-      Out_S : Vector (0 .. Coeffs'Length - 1) := [others => 0.0];
+      N                : constant Natural := Values'Length;
+      M                : constant Integer := N - 1;
+      Plain            : Vector (0 .. Coeffs'Length - 1) := [others => 0.0];
+      Out_S            : Vector (0 .. Coeffs'Length - 1) := [others => 0.0];
       S2, Term, Factor : Real;
    begin
       T.Values_To_Coeffs (Values, Plain, Result);
@@ -58,8 +60,11 @@ is
          return;
       end if;
       if Coeffs_Std'Length /= N then
-         Result := (Kind => Length_Mismatch, Mismatch_Name => Name ("coeffs_std"),
-                    Expected => Size_Type (N), Found => Size_Type (Coeffs_Std'Length));
+         Result :=
+           (Kind          => Length_Mismatch,
+            Mismatch_Name => Name ("coeffs_std"),
+            Expected      => Size_Type (N),
+            Found         => Size_Type (Coeffs_Std'Length));
          return;
       end if;
       if N = 1 then
@@ -70,7 +75,8 @@ is
             for J in 0 .. N - 1 loop
                Term :=
                  Fn.Cos (Pi * Real ((K * J) mod (2 * M)) / Real (M))
-                 * (if J = 0 or else J = M then 0.5 else 1.0) * Sd (Std_Dev, J);
+                 * (if J = 0 or else J = M then 0.5 else 1.0)
+                 * Sd (Std_Dev, J);
                S2 := S2 + Term * Term;
             end loop;
             Factor := 2.0 / Real (M);
@@ -85,14 +91,14 @@ is
    end Values_To_Coeffs_U;
 
    procedure Coeffs_To_Values_U
-     (Coeffs, Std_Dev : Vector;
+     (Coeffs, Std_Dev    : Vector;
       Values, Values_Std : in out Vector;
-      Result : out Error)
+      Result             : out Error)
    is
-      N     : constant Natural := Coeffs'Length;
-      M     : constant Integer := N - 1;
-      Plain : Vector (0 .. Values'Length - 1) := [others => 0.0];
-      Out_S : Vector (0 .. Values'Length - 1) := [others => 0.0];
+      N        : constant Natural := Coeffs'Length;
+      M        : constant Integer := N - 1;
+      Plain    : Vector (0 .. Values'Length - 1) := [others => 0.0];
+      Out_S    : Vector (0 .. Values'Length - 1) := [others => 0.0];
       S2, Term : Real;
    begin
       T.Coeffs_To_Values (Coeffs, Plain, Result);
@@ -104,8 +110,11 @@ is
          return;
       end if;
       if Values_Std'Length /= N then
-         Result := (Kind => Length_Mismatch, Mismatch_Name => Name ("values_std"),
-                    Expected => Size_Type (N), Found => Size_Type (Values_Std'Length));
+         Result :=
+           (Kind          => Length_Mismatch,
+            Mismatch_Name => Name ("values_std"),
+            Expected      => Size_Type (N),
+            Found         => Size_Type (Values_Std'Length));
          return;
       end if;
       if N = 1 then
@@ -115,7 +124,8 @@ is
             S2 := 0.0;
             for K in 0 .. N - 1 loop
                Term :=
-                 Fn.Cos (Pi * Real ((I * K) mod (2 * M)) / Real (M)) * Sd (Std_Dev, K);
+                 Fn.Cos (Pi * Real ((I * K) mod (2 * M)) / Real (M))
+                 * Sd (Std_Dev, K);
                S2 := S2 + Term * Term;
             end loop;
             Out_S (I) := Fn.Sqrt (S2);
@@ -127,16 +137,16 @@ is
 
    procedure Eval_Series_U
      (Coeffs, Std_Dev : Vector;
-      X : Real;
-      Value, Std : in out Real;
-      Result : out Error)
+      X               : Real;
+      Value, Std      : in out Real;
+      Result          : out Error)
    is
-      Plain  : Real := 0.0;
-      Tk     : Real := 1.0;
-      Tn     : Real := X;
-      Next   : Real;
-      S2     : Real := 0.0;
-      Term   : Real;
+      Plain : Real := 0.0;
+      Tk    : Real := 1.0;
+      Tn    : Real := X;
+      Next  : Real;
+      S2    : Real := 0.0;
+      Term  : Real;
    begin
       T.C.Eval_Series (Coeffs, X, Plain, Result);
       if Result.Kind /= Ok then

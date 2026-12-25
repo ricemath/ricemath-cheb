@@ -18,21 +18,21 @@ package Ricemath_Cheb.Uncertainty with SPARK_Mode => Off is
    --  "std_dev", then Length_Mismatch of the std output. Outputs change only on
    --  success.
    procedure Values_To_Coeffs_U
-     (Values, Std_Dev : Vector;
+     (Values, Std_Dev    : Vector;
       Coeffs, Coeffs_Std : in out Vector;
-      Result : out Error);
+      Result             : out Error);
 
    procedure Coeffs_To_Values_U
-     (Coeffs, Std_Dev : Vector;
+     (Coeffs, Std_Dev    : Vector;
       Values, Values_Std : in out Vector;
-      Result : out Error);
+      Result             : out Error);
 
    --  Value and standard deviation of the Clenshaw sum at X.
    procedure Eval_Series_U
      (Coeffs, Std_Dev : Vector;
-      X : Real;
-      Value, Std : in out Real;
-      Result : out Error);
+      X               : Real;
+      Value, Std      : in out Real;
+      Result          : out Error);
 
    --  The value is Re + i Im, with independent standard deviations Re_Std and Im_Std.
    --  Amp and Amp_Std have the units of Re. Phase and Phase_Std are in radians;

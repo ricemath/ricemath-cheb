@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 
 #[used]
 #[rustfmt::skip]
-static KEEP: [AtomicPtr<()>; 90] = [
+static KEEP: [AtomicPtr<()>; 95] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_amplitude_phase as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_amplitude_phase_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_derivative as *const ()).cast_mut()),
@@ -66,6 +66,11 @@ static KEEP: [AtomicPtr<()>; 90] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_integral_between as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_integral_between_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_integral_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_minimax as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_minimax_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_minimax_weighted as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_minimax_weighted_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_minimax_work_len as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_roots as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_roots_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_series_add as *const ()).cast_mut()),

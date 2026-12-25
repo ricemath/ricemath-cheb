@@ -64,6 +64,20 @@ for my $row (@functions) {
     }
 }
 
+for my $single ( 0, 1 ) {
+    my $suffix = $single ? q{_f32} : q{};
+    for my $row ( [ q{minimax}, 0 ], [ q{minimax_weighted}, 1 ] ) {
+        my ( $name, $weighted ) = @{$row};
+        push @EXPORT_OK, $name . $suffix;
+        *{ qualify_to_ref( $name . $suffix, __PACKAGE__ ) }
+            = Math::RiceMath::Cheb::FFI::minimax_binding( q{rm_cheb_} . $name . $suffix,
+            $single, $weighted );
+    }
+}
+push @EXPORT_OK, q{minimax_work_len};
+*{ qualify_to_ref( q{minimax_work_len}, __PACKAGE__ ) }
+    = Math::RiceMath::Cheb::FFI::work_len_binding();
+
 1;
 
 __END__
@@ -120,6 +134,8 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 =item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
 
 =item values_to_coeffs_u / values_to_coeffs_u_f32 / coeffs_to_values_u / coeffs_to_values_u_f32 / eval_series_u / eval_series_u_f32 / amplitude_phase / amplitude_phase_f32
+
+=item minimax_work_len / minimax / minimax_f32 / minimax_weighted / minimax_weighted_f32
 
 =back
 
@@ -280,6 +296,26 @@ Use L</from_fn> with this name. Its call, example, domains, result and errors ap
 =head2 from_fn_adaptive
 
 Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs. C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<tol> (number): the error that you accept, a number above 0 and below 1. C<coeffs> (array reference of numbers): an empty list to fill. Its length must be at least 33. C<work> (array reference of numbers): a work slice. It must hold the largest size that fits in C<coeffs>. The sizes are 17, 33, 65, and so on, up to 4097. Result: an integer. The number of terms that it kept. The coefficients are in the start of C<coeffs>. Errors: C<tol> is not finite or not between 0 and 1, C<coeffs> or C<work> is too short, C<f> returns a number that is not finite, or no size is enough for the tolerance. Classes: C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @coeffs = (0) x 33; my @work   = (0) x 33; my $n = from_fn_adaptive( sub { return $_[0] * $_[0] }, [ 0, 2 ], 1e-9, \@coeffs, \@work ); >>.
+
+=head2 minimax_work_len
+
+Gives the length of the C<work> array that L</minimax> needs. C<degree> (integer): the degree of the polynomial, 0 to 50. Result: an integer, C<7 * (degree + 2) + 2>. Errors: the degree is above 50. Class: C<TooLarge>. Example: C<< my $n = minimax_work_len(2); >> gives 30.
+
+=head2 minimax
+
+Finds the polynomial of a given degree with the smallest largest error on an interval (the Remez method). C<f> (code reference): your function. It must return a finite number. C<interval> (array reference C<[a, b]>): the range. C<tol> (number): stop when the largest error is within this fraction of the levelled error; above 0. C<max_iter> (integer): the most exchange steps, 1 or more. C<coeffs> (array reference): C<degree + 1> numbers to fill. They are Chebyshev coefficients on the interval. C<work> (array reference): C<minimax_work_len(degree)> numbers or more. Result: a hash reference with C<levelled_error>, C<max_error>, C<iterations> and C<status> (0 converged, 1 rounding limit). Errors: a bad interval or tolerance, a short array, a degree above 50, C<f> returns a number that is not finite, or no convergence. Classes: C<InvalidInput>, C<SliceTooShort>, C<TooLarge>, C<NoConvergence>. Example: C<< my @c = (0) x 4; my @w = (0) x minimax_work_len(3); my $r = minimax( sub { return exp $_[0] }, [ -1, 1 ], 1e-8, 60, \@c, \@w ); >>.
+
+=head2 minimax_f32
+
+Use L</minimax> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 minimax_weighted
+
+Like L</minimax>, but it minimises the largest value of C<w(t) * (p(t) - f(t))>. C<w> (code reference) comes after C<f> and must return a finite number above 0. Example: C<< my $r = minimax_weighted( sub { exp $_[0] }, sub { exp( -$_[0] ) }, [ 0, 1 ], 1e-8, 60, \@c, \@w ); >>. Errors and classes are those of L</minimax>.
+
+=head2 minimax_weighted_f32
+
+Use L</minimax_weighted> with this name. Numbers use C<float>.
 
 =head2 from_fn_adaptive_f32
 

@@ -90,17 +90,42 @@ fn ada_names(dir: &Path) -> Vec<String> {
     names
 }
 
+/// Returns every identifier (lower-cased) in the Ada specs, for aliases that
+/// name a constant or a record field.
+fn ada_words(dir: &Path) -> Vec<String> {
+    let mut words = Vec::new();
+    for entry in fs::read_dir(dir).expect("read ada/src") {
+        let path = entry.expect("dir entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("ads") {
+            continue;
+        }
+        let text = fs::read_to_string(&path).expect("read Ada spec");
+        for word in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+            if !word.is_empty() {
+                words.push(word.to_ascii_lowercase());
+            }
+        }
+    }
+    words
+}
+
 #[test]
 fn ada_folder_has_every_c_function_or_a_reason() {
     let root = repo_root();
     let header = fs::read_to_string(root.join("capi/include/ricemath_cheb.h")).expect("read C header");
     let ada = ada_names(&root.join("ada/src"));
+    let words = ada_words(&root.join("ada/src"));
     let mut missing = Vec::new();
     for name in c_names(&header) {
         if EXCEPTIONS.iter().any(|(n, reason)| *n == name && !reason.is_empty()) {
             continue;
         }
-        if !ada.iter().any(|a| *a == name) {
+        let alias = ALIASES.iter().find(|(n, _)| *n == name).map(|(_, a)| *a);
+        let found = match alias {
+            Some(a) => words.iter().any(|x| x == a),
+            None => ada.iter().any(|x| *x == name),
+        };
+        if !found {
             missing.push(name);
         }
     }

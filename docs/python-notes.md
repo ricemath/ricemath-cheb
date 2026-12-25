@@ -140,3 +140,9 @@ assert rc.eval_series.__module__ in {"pyrmathcheb._native_pyo3", "pyrmathcheb._f
   The Python function raises an exception.
 - `roots` and `from_fn_adaptive` return a Python `int`.
   Rust returns a `usize`.
+
+## Source package and free-threaded Python
+
+The source package holds the Rust sources and no built C library.
+The module `_native_pyo3` links the `capi` crate and keeps every C function in its own file (`python/pyo3/src/keep.rs`, made by `tools/gen_keep.py`), so the ctypes layer loads that file as its last choice.
+The free-threaded wheels for Python 3.14t use `--no-default-features --features free-threaded`, which turns off abi3 and marks the module as safe without the GIL; the workflow `wheels.yml` builds both packages under the names `extra-sdist` and `extra-freethreaded-*`.

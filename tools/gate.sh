@@ -588,6 +588,39 @@ env -u PYTHONPATH PYRMATHCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo
   RICEMATH_CHEB_LIB="$PWD/target/release/libricemath_cheb_capi.so" PYTHONPATH="$PWD/python" \
   timeout 60 python3 python/tests/test_pyo3_parity.py
 
+step "Python: keep.rs lists every C export (tools/gen_keep.py)"
+python3 -I tools/gen_keep.py --self-test
+python3 -I tools/gen_keep.py --check
+
+step "Python: source package holds the Rust sources and no built library; install it and replay"
+rm -rf target/sdist-out
+(cd python && CARGO_TARGET_DIR=../target/pyo3 nice -n 10 maturin sdist --out ../target/sdist-out)
+python3 -I - target/sdist-out <<'PY'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("*.tar.gz"))
+if len(archives) != 1:
+    raise SystemExit(f"expected one source package, found {archives}")
+with tarfile.open(archives[0]) as tar:
+    names = tar.getnames()
+top = names[0].split("/")[0]
+for need in ("Cargo.toml", "Cargo.lock", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs",
+             "capi/Cargo.toml", "capi/src/lib.rs", "python/pyo3/Cargo.toml",
+             "python/pyo3/src/lib.rs", "python/pyo3/src/keep.rs"):
+    if f"{top}/{need}" not in names:
+        raise SystemExit(f"source package lacks {need}")
+bad = [n for n in names if n.lower().endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if bad:
+    raise SystemExit(f"source package holds built files: {bad}")
+PY
+RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/target/wheel-run/fixture_results_u.tsv" \
+  timeout 120 bash tools/python/sdist_install_check.sh target/sdist-out target/wheel-run/fixture_results.tsv
+
+step "Python: pyo3 module checks with the free-threaded feature"
+cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --target-dir target/pyo3 --no-default-features --features free-threaded
+
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 

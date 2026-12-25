@@ -31,14 +31,20 @@ test('Given the platform template, when adapted, then all three workflows use th
 });
 
 test('Given built wheels, when tested, then both replay routes use the cheb fixtures', () => {
-  const text = read('wheels.yml');
+  const whole = read('wheels.yml');
+  // The jobs sdist and freethreaded come after the job wheels; their artifacts are named extra-.
+  const text = whole.split('\n  # The source package')[0];
+  assert.match(whole, /\n {2}sdist:/);
+  assert.match(whole, /\n {2}freethreaded:/);
+  assert.match(whole, /name: extra-sdist/);
+  assert.match(whole, /name: extra-freethreaded-/);
   assert.equal((text.match(/python\/tests\/test_replay.py/g) ?? []).length, 2);
   assert.equal((text.match(/PYRMATHCHEB_REQUIRE_PYO3=1/g) ?? []).length, 2);
   assert.equal((text.match(/--example "\$LIB_REPLAY_EXAMPLE"/g) ?? []).length, 2);
   assert.match(text, /LIB_REPLAY_EXAMPLE: fixture_results/);
   assert.match(text, /RICEMATH_CHEB_RESULTS=/);
   for (const image of ['manylinux2014_i686', 'musllinux_1_2_aarch64', 'windows-11-arm']) assert.ok(text.includes(image));
-  assert.match(text, /url: https:\/\/pypi.org\/p\/pyrmathcheb/);
+  assert.match(whole, /url: https:\/\/pypi.org\/p\/pyrmathcheb/);
 });
 
 

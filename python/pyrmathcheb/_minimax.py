@@ -32,7 +32,7 @@ class _Catch:
         """Call `f(t)`. On an exception, save it and return NaN."""
         try:
             return float(f(t))
-        except Exception as error:  # noqa: BLE001 - a callback error must not cross the C call
+        except Exception as error:  # a callback error must not cross the C call
             if self.saved is None:
                 self.saved = error
             return float("nan")

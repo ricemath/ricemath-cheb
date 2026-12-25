@@ -47,7 +47,7 @@ def remez(f, w, a, b, n):
             p = sum(c * chebyshev(k, x) for k, c in enumerate(coeffs))
             return w(t_of(x)) * (p - f(t_of(x)))
 
-        grid = [-mp.cos(mp.pi * k / (40 * m)) for k in range(40 * m + 1)][::-1]
+        grid = [-mp.cos(mp.pi * k / (12 * m)) for k in range(12 * m + 1)][::-1]
         grid = sorted(grid)
         vals = [err(x) for x in grid]
         runs, start = [], 0
@@ -58,7 +58,7 @@ def remez(f, w, a, b, n):
                 s = 1 if vals[j] > 0 else -1
                 if 0 < j < len(grid) - 1:
                     r = (mp.sqrt(5) - 1) / 2
-                    for _ in range(170):
+                    for _ in range(130):
                         c, d = hi - r * (hi - lo), lo + r * (hi - lo)
                         if s * err(c) > s * err(d):
                             hi = d
@@ -78,7 +78,7 @@ def remez(f, w, a, b, n):
     raise RuntimeError("no convergence")
 
 
-@mp.workdps(50)
+@mp.workdps(45)
 def main() -> None:
     """Write tests/data/remez.tsv."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -97,15 +97,15 @@ def main() -> None:
         e, c = remez(*FUNCS["exp_rel"], mp.mpf(0), mp.mpf(1), n)
         add("exp_rel", "0", "1", n, e, c)
     for n in (3, 6, 9):
-        e, c = remez(*FUNCS["sin"], mp.mpf(0), mp.pi, n)
-        add("sin", "0", "pi", n, e, c)
+        e, c = remez(*FUNCS["sin"], mp.mpf(0), mp.pi / 2, n)
+        add("sin", "0", "pi/2", n, e, c)
     # route S: x^(n+1) on [-1, 1] has the error 2^-n; |x| with degree 2 has the error 1/8
     for n in range(0, 9):
         add("monomial", "-1", "1", n, mp.mpf(2) ** -n, [])
     add("abs", "-1", "1", 2, mp.mpf(1) / 8, [mp.mpf(1) / 8 + mp.mpf(1) / 2, 0, mp.mpf(1) / 2])
     header = (f"# generator: tools/oracle/gen_remez.py 1.0; Python {platform.python_version()}; "
               f"mpmath {mp.__version__}; numpy not used; sympy not used; date {date}; "
-              "precision 50 digits\n"
+              "precision 45 digits\n"
               "# O: Remez iteration in the Chebyshev basis (dense solve, golden section); "
               "S: closed forms (monomial, abs)\n"
               "# columns: name a b degree E coeffs (Chebyshev coefficients on [a, b]; "

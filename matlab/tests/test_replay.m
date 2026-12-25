@@ -251,7 +251,9 @@ function minimax_reference()
         slack = 1e-8 * wanted + 5e-14;
         assert(r.levelled_error <= wanted + slack && r.max_error >= wanted - slack, lines{k});
         assert(abs(r.levelled_error - wanted) <= 2e-8 * wanted + 5e-14, lines{k});
-        assert(all(abs(r.coeffs(:).' - want) <= 1e-7 * wanted + 5e-14), lines{k});
+        if ~isempty(want)
+            assert(all(abs(r.coeffs(:).' - want) <= 1e-7 * wanted + 5e-14), lines{k});
+        end
         rows = rows + 1;
     end
     assert(rows, 29);

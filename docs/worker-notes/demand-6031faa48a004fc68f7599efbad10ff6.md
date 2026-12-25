@@ -20,3 +20,4 @@ noqa already gone from _minimax.py at head; running gate to verify.
 - 2026-12-25T05:36:20Z launcher: no commit for 60 s; 1096 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md.
 - 2026-12-25T05:37:20Z launcher: no commit for 60 s; 1157 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md.
 perl test skips when tests/data absent (tarball); rerun gate
+- 2026-12-25T05:38:51Z launcher: no commit for 60 s; 1248 s elapsed. Files changed so far: docs/worker-notes/demand-6031faa48a004fc68f7599efbad10ff6.md, perl/t/05-minimax.t.

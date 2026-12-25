@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when a function of capi/include/ricemath_cheb.h is not in the Fortran module.
 
 Run from the repository root: python3 -I fortran/tools/check_coverage.py [repo-root]
@@ -17,10 +16,8 @@ def main() -> int:
     header = (root / "capi/include/ricemath_cheb.h").read_text()
     module = (root / "fortran/src/ricemath_cheb.f90").read_text()
     names = set()
-    for m in re.finditer(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", header, re.M):
-        base = m.group(1)
-        if base.endswith("_f32"):
-            base = base[:-4]
+    for m in re.finditer(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", header, re.MULTILINE):
+        base = m.group(1).removesuffix("_f32")
         names.add(base)
     if len(names) < 40:
         print(f"the header scan found only {len(names)} functions")
@@ -29,7 +26,7 @@ def main() -> int:
     for n in sorted(names):
         if n in EXCEPTIONS:
             continue
-        if not re.search(rf"^\s*public :: {re.escape(n)}\b", module, re.M) and f'name="rm_cheb_{n}"' not in module:
+        if not re.search(rf"^\s*public :: {re.escape(n)}\b", module, re.MULTILINE) and f'name="rm_cheb_{n}"' not in module:
             missing.append(n)
     if missing:
         print("not in the Fortran module:", ", ".join(missing))

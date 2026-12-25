@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when a function of capi/include/ricemath_cheb.h has no COBOL call and no reason.
 
 Run from the repository root: python3 -I cobol/tools/check_coverage.py [repo-root]
@@ -26,7 +25,7 @@ def main() -> int:
         "cobol/test/replay.cob", "cobol/test/errors.cob", "cobol/example/example.cob"))
     readme = (root / "cobol/README.md").read_text()
     # The float form (ending _f32) of each function is called in the same program as the plain form.
-    names = {m.group(1) for m in re.finditer(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", header, re.M)}
+    names = {m.group(1) for m in re.finditer(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", header, re.MULTILINE)}
     names = {n for n in names if not n.endswith("_f32")}
     if len(names) < 40:
         print(f"the header scan found only {len(names)} functions")

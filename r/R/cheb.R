@@ -232,3 +232,36 @@ from_fn_adaptive <- function(f, interval, tol, capacity = .max_len) {
 }
 
 cheb_version <- function() .Call(rmc_version)
+
+minimax_work_len <- function(degree) {
+  degree <- .size(degree, "degree")
+  n <- .Call(rmc_minimax_work_len, degree)
+  if (n < 0) .fail(2L, "too_large", "degree", "the degree is above 50")
+  n
+}
+
+.minimax <- function(f, w, interval, degree, tol, max_iter) {
+  interval <- .interval(interval)
+  degree <- .size(degree, "degree")
+  f <- match.fun(f)
+  if (!is.null(w)) w <- match.fun(w)
+  if (!is.numeric(tol) || length(tol) != 1L) stop("`tol` must be one number", call. = FALSE)
+  res <- .Call(rmc_minimax, f, w, interval, degree, as.double(tol), .size(max_iter, "max_iter"))
+  if (res$callback_failed == 1L) {
+    stop("ricemath-cheb: the R function raised an error", call. = FALSE)
+  }
+  if (res$callback_failed == 2L || res$status != 0L) {
+    if (res$status == 0L) .fail(1L, "invalid_input", "f", "the function must return one number")
+    .fail(res$status, res$status_name, res$field, res$reason)
+  }
+  list(coeffs = res$coeffs, levelled_error = res$levelled_error, max_error = res$max_error,
+       iterations = res$iterations, converged = res$stop == 0L)
+}
+
+minimax <- function(f, interval, degree, tol = 1e-3, max_iter = 60) {
+  .minimax(f, NULL, interval, degree, tol, max_iter)
+}
+
+minimax_weighted <- function(f, w, interval, degree, tol = 1e-3, max_iter = 60) {
+  .minimax(f, w, interval, degree, tol, max_iter)
+}

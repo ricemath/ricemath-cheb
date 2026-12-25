@@ -10,6 +10,9 @@
 \alias{coeffs_to_values}
 \alias{values_first_to_coeffs}
 \alias{coeffs_to_values_first}
+\alias{values_to_coeffs_u}
+\alias{coeffs_to_values_u}
+\alias{eval_series_u}
 \alias{series_multiply_x}
 \alias{series_from_monomial}
 \alias{series_to_monomial}
@@ -51,6 +54,9 @@ values_to_coeffs(x)
 coeffs_to_values(x)
 values_first_to_coeffs(x)
 coeffs_to_values_first(x)
+values_to_coeffs_u(x, std_dev)
+coeffs_to_values_u(x, std_dev)
+eval_series_u(coeffs, std_dev, x)
 series_multiply_x(x)
 series_from_monomial(x)
 series_to_monomial(coeffs)

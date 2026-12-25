@@ -136,7 +136,7 @@ def check_spec(
         if f in owner:
             errors.append(f"{where}: {f} is also in {owner[f]}")
         owner[f] = where
-        if f"pub fn {f}<" not in text:
+        if f"pub fn {f}<" not in text and f"pub fn {f}(" not in text:
             errors.append(f"{where}: signatures do not name pub fn {f}")
     check_fixture(top["fixture"], where, errors)
     tests = check_validation(text, where, errors)

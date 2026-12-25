@@ -345,6 +345,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Method:** It uses the shifted QR method.
 
 ## Best polynomial
+Rust only: minimax, minimax_weighted, minimax_work_len
 ### minimax
 **In plain words:** Finds the polynomial of a given degree that has the smallest possible largest error against a function. Use it when a near-best series is not good enough.  
 **More detail:** The method is the [Remez algorithm](https://en.wikipedia.org/wiki/Remez_algorithm). It starts with the extreme points of a Chebyshev polynomial, makes the error equal in size and opposite in sign at `degree + 2` points, then moves the points to the largest errors, until the largest error is within `tol` of the levelled error. Example: `minimax(|x: f64| x.abs(), -1.0, 1.0, 2, MinimaxOptions::default(), &mut c, &mut work)` gives the error 1/8.  

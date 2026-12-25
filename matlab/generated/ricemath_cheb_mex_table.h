@@ -314,12 +314,14 @@ static int32_t rm_call_minimax_weighted_f(const rm_args *a, void *out,
 static int32_t rm_call_minimax_work_len_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
+    (void)out;
     return rm_cheb_minimax_work_len(a->z[0], a->count, d);
 }
 static int32_t rm_call_minimax_work_len_f(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
 {
-    return rm_cheb_minimax_work_len_f32(a->z[0], a->count, d);
+    (void)out;
+    return rm_cheb_minimax_work_len(a->z[0], a->count, d);
 }
 static int32_t rm_call_roots_d(const rm_args *a, void *out,
                                   rm_cheb_error_detail *d)
@@ -493,7 +495,7 @@ static const rm_entry rm_table[] = {
     {"integral_between", "IVSS", 0, rm_call_integral_between_d, rm_call_integral_between_f},
     {"minimax", "FISN", 1, rm_call_minimax_d, rm_call_minimax_f},
     {"minimax_weighted", "FFISN", 1, rm_call_minimax_weighted_d, rm_call_minimax_weighted_f},
-    {"minimax_work_len", "N", 1, rm_call_minimax_work_len_d, rm_call_minimax_work_len_f},
+    {"minimax_work_len", "N", 13, rm_call_minimax_work_len_d, rm_call_minimax_work_len_f},
     {"roots", "IV", 6, rm_call_roots_d, rm_call_roots_f},
     {"series_add", "VV", 3, rm_call_series_add_d, rm_call_series_add_f},
     {"series_compose", "VVN", 4, rm_call_series_compose_d, rm_call_series_compose_f},

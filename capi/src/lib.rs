@@ -952,7 +952,9 @@ macro_rules! minimax_export {
             detail: *mut RmChebErrorDetail,
         ) -> i32 {
             let r = run(
-                &["f", "ctx", "interval", "tol", "max_iter", "coeffs", "work", "result"],
+                &[
+                    "f", "ctx", "interval", "tol", "max_iter", "coeffs", "work", "result",
+                ],
                 || {
                     let f = require_fn(f)?;
                     if result.is_null() {
@@ -963,7 +965,15 @@ macro_rules! minimax_export {
                     let m = unsafe {
                         apply_fn(interval, coeffs, work, closure, |g, iv, c, w| {
                             let o = ricemath_cheb::remez::MinimaxOptions { tol, max_iter };
-                            ricemath_cheb::remez::minimax(g, iv.a(), iv.b(), c.len().saturating_sub(1), o, c, w)
+                            ricemath_cheb::remez::minimax(
+                                g,
+                                iv.a(),
+                                iv.b(),
+                                c.len().saturating_sub(1),
+                                o,
+                                c,
+                                w,
+                            )
                         })?
                     };
                     // SAFETY: `result` is nonnull and the caller guarantees storage for one struct.
@@ -995,7 +1005,10 @@ macro_rules! minimax_export {
             detail: *mut RmChebErrorDetail,
         ) -> i32 {
             let r = run(
-                &["f", "fctx", "w", "wctx", "interval", "tol", "max_iter", "coeffs", "work", "result"],
+                &[
+                    "f", "fctx", "w", "wctx", "interval", "tol", "max_iter", "coeffs", "work",
+                    "result",
+                ],
                 || {
                     let f = require_fn(f)?;
                     let w = w.ok_or(Failure::Null("w"))?;
@@ -1008,7 +1021,15 @@ macro_rules! minimax_export {
                     let m = unsafe {
                         apply_fn(interval, coeffs, work, closure, |g, iv, c, wk| {
                             let o = ricemath_cheb::remez::MinimaxOptions { tol, max_iter };
-                            ricemath_cheb::remez::minimax_weighted(g, weight, iv, c.len().saturating_sub(1), o, c, wk)
+                            ricemath_cheb::remez::minimax_weighted(
+                                g,
+                                weight,
+                                iv,
+                                c.len().saturating_sub(1),
+                                o,
+                                c,
+                                wk,
+                            )
                         })?
                     };
                     // SAFETY: `result` is nonnull and the caller guarantees storage for one struct.
@@ -1020,8 +1041,18 @@ macro_rules! minimax_export {
         }
     };
 }
-minimax_export!(rm_cheb_minimax, rm_cheb_minimax_weighted, f64, RmChebMinimax);
-minimax_export!(rm_cheb_minimax_f32, rm_cheb_minimax_weighted_f32, f32, RmChebMinimaxF32);
+minimax_export!(
+    rm_cheb_minimax,
+    rm_cheb_minimax_weighted,
+    f64,
+    RmChebMinimax
+);
+minimax_export!(
+    rm_cheb_minimax_f32,
+    rm_cheb_minimax_weighted_f32,
+    f32,
+    RmChebMinimaxF32
+);
 /// The static, zero-terminated core version string.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_cheb_version() -> *const c_char {

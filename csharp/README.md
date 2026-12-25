@@ -748,6 +748,14 @@ public static string Version()
 
 **It fails when:** The C library rejects an input. A `ChebException` tells the kind.
 
+### `Minimax`, `MinimaxWeighted`, `MinimaxWorkLen`
+
+**In plain words:** `Cheb.Minimax(f, interval, tol, maxIter, coeffs, work)` finds the best polynomial for `f` with the Remez method. `MinimaxWeighted` takes a weight `w`. `MinimaxWorkLen(degree)` gives the length of `work`. The degree is `coeffs.Length - 1`, from 0 to 50.
+
+**Result:** A `MinimaxResult` with the levelled error, the largest error, the number of steps and the status. There are `float` forms. The C# build was not run in the offline session that wrote this page.
+
+**It fails when:** an input is not valid or `work` is too short. An exception in `f` does not cross the C call.
+
 ## From F# and Visual Basic
 
 F# calls the same assembly:

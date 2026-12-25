@@ -1127,4 +1127,167 @@ public final class Cheb {
         }
     }
 
+    /**
+     * Turns n readings of a function into the n numbers of its series, with a fast cosine transform. It does the work of {@code valuesToCoeffs}. The readings come from the second-kind points.
+     *
+     * @param values the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param coeffs the array to fill, with the same length as values; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of values
+     * @throws ChebException when the library rejects the input
+     */
+    public static void valuesToCoeffsFast(double[] values, double[] coeffs, double[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_values_to_coeffs_fast", fr.slice(values), fr.sliceMut(coeffs), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns n readings of a function into the n numbers of its series, with a fast cosine transform. It does the work of {@code valuesToCoeffs}. The readings come from the second-kind points. This is the float form.
+     *
+     * @param values the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param coeffs the array to fill, with the same length as values; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of values
+     * @throws ChebException when the library rejects the input
+     */
+    public static void valuesToCoeffsFast(float[] values, float[] coeffs, float[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_values_to_coeffs_fast_f32", fr.slice(values), fr.sliceMut(coeffs), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns n readings of a function into the n numbers of its series, with a fast cosine transform. It does the work of {@code valuesFirstToCoeffs}. The readings come from the first-kind points.
+     *
+     * @param values the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param coeffs the array to fill, with the same length as values; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of values
+     * @throws ChebException when the library rejects the input
+     */
+    public static void valuesFirstToCoeffsFast(double[] values, double[] coeffs, double[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_values_first_to_coeffs_fast", fr.slice(values), fr.sliceMut(coeffs), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns n readings of a function into the n numbers of its series, with a fast cosine transform. It does the work of {@code valuesFirstToCoeffs}. The readings come from the first-kind points. This is the float form.
+     *
+     * @param values the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param coeffs the array to fill, with the same length as values; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of values
+     * @throws ChebException when the library rejects the input
+     */
+    public static void valuesFirstToCoeffsFast(float[] values, float[] coeffs, float[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_values_first_to_coeffs_fast_f32", fr.slice(values), fr.sliceMut(coeffs), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. It does the work of {@code coeffsToValues}.
+     *
+     * @param coeffs the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param values the array to fill, with the same length as coeffs; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of coeffs
+     * @throws ChebException when the library rejects the input
+     */
+    public static void coeffsToValuesFast(double[] coeffs, double[] values, double[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_coeffs_to_values_fast", fr.slice(coeffs), fr.sliceMut(values), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. It does the work of {@code coeffsToValues}. This is the float form.
+     *
+     * @param coeffs the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param values the array to fill, with the same length as coeffs; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of coeffs
+     * @throws ChebException when the library rejects the input
+     */
+    public static void coeffsToValuesFast(float[] coeffs, float[] values, float[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_coeffs_to_values_fast_f32", fr.slice(coeffs), fr.sliceMut(values), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. It does the work of {@code coeffsToValuesFirst}.
+     *
+     * @param coeffs the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param values the array to fill, with the same length as coeffs; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of coeffs
+     * @throws ChebException when the library rejects the input
+     */
+    public static void coeffsToValuesFirstFast(double[] coeffs, double[] values, double[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_coeffs_to_values_first_fast", fr.slice(coeffs), fr.sliceMut(values), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. It does the work of {@code coeffsToValuesFirst}. This is the float form.
+     *
+     * @param coeffs the input array, 1 to 16777216 finite numbers; the call does not change it
+     * @param values the array to fill, with the same length as coeffs; it holds the result after the call
+     * @param work the work array, at least {@code fastWorkLen(n)} numbers, where n is the length of coeffs
+     * @throws ChebException when the library rejects the input
+     */
+    public static void coeffsToValuesFirstFast(float[] coeffs, float[] values, float[] work) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_coeffs_to_values_first_fast_f32", fr.slice(coeffs), fr.sliceMut(values), fr.sliceMut(work));
+        }
+    }
+
+    /**
+     * Tells you how long the work array of the fast transforms must be.
+     *
+     * @param n the length of the input, 1 to 16777216
+     * @return the number of work values
+     * @throws ChebException when n is 0 or above 16777216
+     */
+    public static int fastWorkLen(long n) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outSize();
+            fr.call("rm_cheb_fast_work_len", fr.size(n), o);
+            return fr.readSize(o);
+        }
+    }
+
+    /**
+     * Turns a real and an imaginary part, each with a standard deviation, into the size and the angle of the complex number.
+     *
+     * @param re the real part, finite
+     * @param reStd the standard deviation of {@code re}, finite and not negative
+     * @param im the imaginary part, finite
+     * @param imStd the standard deviation of {@code im}, finite and not negative
+     * @return the amplitude, the phase in radians and their standard deviations
+     * @throws ChebException when a number is not finite, a deviation is negative, or the amplitude is not larger than its noise
+     */
+    public static AmplitudePhase amplitudePhase(double re, double reStd, double im, double imStd) {
+        double[] out = new double[4];
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_amplitude_phase", fr.value(re), fr.value(reStd), fr.value(im), fr.value(imStd), fr.sliceMut(out));
+        }
+        return new AmplitudePhase(out[0], out[1], out[2], out[3]);
+    }
+
+    /**
+     * Turns a real and an imaginary part, each with a standard deviation, into the size and the angle of the complex number. This is the float form.
+     *
+     * @param re the real part, finite
+     * @param reStd the standard deviation of {@code re}, finite and not negative
+     * @param im the imaginary part, finite
+     * @param imStd the standard deviation of {@code im}, finite and not negative
+     * @return the amplitude, the phase in radians and their standard deviations
+     * @throws ChebException when a number is not finite, a deviation is negative, or the amplitude is not larger than its noise
+     */
+    public static AmplitudePhaseF32 amplitudePhase(float re, float reStd, float im, float imStd) {
+        float[] out = new float[4];
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_amplitude_phase_f32", fr.value(re), fr.value(reStd), fr.value(im), fr.value(imStd), fr.sliceMut(out));
+        }
+        return new AmplitudePhaseF32(out[0], out[1], out[2], out[3]);
+    }
+
 }

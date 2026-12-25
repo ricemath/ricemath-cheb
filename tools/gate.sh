@@ -255,7 +255,7 @@ JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
 mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
 javac -Xlint:all -Werror --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
 javac -Xlint:all -Werror --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
-for jt in CoverageTest ErrorTest ReplayTest ThreadTest NativeTest; do
+for jt in CoverageTest ErrorTest ReplayTest ThreadTest NativeTest FastTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp "$JAVA_BUILD/classes":"$JAVA_BUILD/test" "com.ricemath.cheb.$jt"
 done
 

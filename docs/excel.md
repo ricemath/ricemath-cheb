@@ -11,7 +11,7 @@ The functions are `=CHEB.<NAME>(...)`. This page is the main page. It lists ever
 The code is in this repository. No add-in store holds it. There are two routes. Load only one at a time.
 
 - **Office add-in (folder `excel/`):** use it on Excel for the web, Mac and Windows. It needs a web host. It has all 38 functions of this page.
-- **XLL (folder `excel-xll/`):** use it on 64-bit Excel for Windows only. It runs locally and needs no web server. It can be faster on large sheets. It is not signed. It has 36 functions. Not in the XLL: `BARYCENTRIC_DERIVATIVE`, `BARYCENTRIC_DERIVATIVE_FIRST`, `SERIES_QUOTIENT`, `SERIES_COMPOSE`, `SERIES_EXTREMA`. Its `a, b` interval is two cells, not one range. Its array results use one row, not one column.
+- **XLL (folder `excel-xll/`):** use it on 64-bit Excel for Windows only. It runs locally and needs no web server. It can be faster on large sheets. It is not signed. It has 38 functions, with `BARYCENTRIC_DERIVATIVE` and `BARYCENTRIC_DERIVATIVE_FIRST`. It cannot offer `FROM_FN` and `FROM_FN_ADAPTIVE`, because a worksheet function cannot call back into a formula that you give it. Not in the XLL: `SERIES_QUOTIENT`, `SERIES_COMPOSE`, `SERIES_EXTREMA`. Its `a, b` interval is two cells, not one range. Its array results use one row, not one column.
 - **Choose:** choose the XLL when you use Excel on Windows and want no web host. Choose the add-in in all other cases.
 
 To build the add-in, install Node 22 or later, from the repository root run `node excel/tools/addin.mjs build target/excel/dist`, then host the folder over HTTPS and load `excel/manifest.xml` in Excel as a test add-in. The manifest names `https://localhost:3000/` for its files. To install the XLL, follow the steps on the [XLL page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel-xll.md).
@@ -87,6 +87,8 @@ There are 38 functions. Each one has a section below. U is the unit of the inter
 | [`AMPLITUDE_PHASE`](#amplitude_phase) | Gives amplitude, phase, and their standard uncertainties. |
 
 Not in this language: from_fn, from_fn_adaptive
+
+The reason: each takes a callback, and an Excel function cannot take one. The forms with an uncertainty (`values_to_coeffs_u`, `coeffs_to_values_u`, `eval_series_u`) are the optional `std_dev` argument of `VALUES_TO_COEFFS`, `COEFFS_TO_VALUES` and `EVAL_SERIES`.
 
 ### `CHEBYSHEV_POINTS_FIRST`
 

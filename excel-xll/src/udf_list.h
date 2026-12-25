@@ -21,6 +21,8 @@ UDF(barycentric_weights_second, BARYCENTRIC_WEIGHTS_SECOND, points, "Second kind
 UDF(barycentric_weights_first, BARYCENTRIC_WEIGHTS_FIRST, points, "First kind interpolation weights; dimensionless.")
 UDF(barycentric_eval, BARYCENTRIC_EVAL, eval, "Second kind interpolated value at unit x; input units.")
 UDF(barycentric_eval_first, BARYCENTRIC_EVAL_FIRST, eval, "First kind interpolated value at unit x; input units.")
+UDF(barycentric_derivative, BARYCENTRIC_DERIVATIVE, eval, "Second kind slope at unit x, in unit coordinates; input units per unit coordinate.")
+UDF(barycentric_derivative_first, BARYCENTRIC_DERIVATIVE_FIRST, eval, "First kind slope at unit x, in unit coordinates; input units per unit coordinate.")
 UDF(roots, ROOTS, root, "Real roots on [a,b]; interval units.")
 UDF(values_to_coeffs, VALUES_TO_COEFFS, unary, "Second kind values to coefficients; input units.")
 UDF(coeffs_to_values, COEFFS_TO_VALUES, unary, "Coefficients to second kind values; input units.")

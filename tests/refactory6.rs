@@ -1,7 +1,12 @@
 //! Regression checks for the Python gate checks. These need only the standard library.
 use std::process::Command;
 
+mod tool_present;
+
 fn python(script: &str) {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = match Command::new("python3").args(["-I", "-c", script]).output() {
         Ok(result) => result,
         Err(error) => {

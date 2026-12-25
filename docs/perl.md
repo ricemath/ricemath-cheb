@@ -8,13 +8,21 @@ The Perl module `Math::RiceMath::Cheb` has all 34 routines of the Rust crate `ri
 
 ## Install
 
-Install the module from CPAN:
+Until the module is on CPAN, build it from the source. Run these steps from a copy of this repository:
+
+```sh
+cargo build --release -p ricemath-cheb-capi
+export PERL5LIB=$PWD/perl/lib
+export RICEMATH_CHEB_LIB=$PWD/target/release/libricemath_cheb_capi.so
+```
+
+Use `libricemath_cheb_capi.dylib` on macOS. The section "Build from a checkout" below gives more detail.
+
+When the package is on CPAN, this command installs it:
 
 ```sh
 cpanm Math::RiceMath::Cheb
 ```
-
-The module is on [MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Cheb).
 
 `cpanm` installs the C library `libricemath_cheb_capi` through Alien::RiceMath. To use another build, download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
 
@@ -130,6 +138,10 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`chebyshev_points_second`](#chebyshev_points_second), `chebyshev_points_second_f32` | Gives you the places where you should read a function, when you want n points that include both ends of the interval. |
 | [`values_to_coeffs`](#values_to_coeffs), `values_to_coeffs_f32` | Turns n readings of a function into the n numbers of its series. |
 | [`coeffs_to_values`](#coeffs_to_values), `coeffs_to_values_f32` | Turns the numbers of a series back into readings at the second-kind points. |
+| [`values_to_coeffs_u`](#values_to_coeffs_u), `values_to_coeffs_u_f32` | Turns n readings with standard deviations into the numbers of their series, with a standard deviation for each number. |
+| [`coeffs_to_values_u`](#coeffs_to_values_u), `coeffs_to_values_u_f32` | Turns the numbers of a series, with standard deviations, back into readings at the second-kind points, with a standard deviation for each reading. |
+| [`eval_series_u`](#eval_series_u), `eval_series_u_f32` | Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1. |
+| [`amplitude_phase`](#amplitude_phase), `amplitude_phase_f32` | Gives the amplitude and the phase of a complex number whose real and imaginary parts have standard deviations. |
 | [`values_first_to_coeffs`](#values_first_to_coeffs), `values_first_to_coeffs_f32` | Turns n readings of a function into the n numbers of its series. |
 | [`coeffs_to_values_first`](#coeffs_to_values_first), `coeffs_to_values_first_f32` | Turns the numbers of a series back into readings at the first-kind points. |
 | [`eval_series`](#eval_series), `eval_series_f32` | Tells you the value of a series at one point, when the series lives on the range -1 to 1. |
@@ -160,6 +172,11 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`hessenberg_eigenvalues`](#hessenberg_eigenvalues), `hessenberg_eigenvalues_f32` | Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. |
 | [`roots`](#roots), `roots_f32` | Finds the places where a curve equals zero. |
 | [`series_extrema`](#series_extrema), `series_extrema_f32` | Finds the lowest and the highest value of a curve on its interval. |
+| [`values_to_coeffs_fast`](#values_to_coeffs_fast), `values_to_coeffs_fast_f32` | Turns n readings of a function into the n numbers of its series, with a fast cosine transform. |
+| [`values_first_to_coeffs_fast`](#values_first_to_coeffs_fast), `values_first_to_coeffs_fast_f32` | Turns n readings of a function into the n numbers of its series, with a fast cosine transform. |
+| [`coeffs_to_values_fast`](#coeffs_to_values_fast), `coeffs_to_values_fast_f32` | Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. |
+| [`coeffs_to_values_first_fast`](#coeffs_to_values_first_fast), `coeffs_to_values_first_fast_f32` | Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. |
+| [`amplitude_phase`](#amplitude_phase), `amplitude_phase_f32` | Turns a real and an imaginary part, each with a standard deviation, into the size and the angle of a complex number. |
 | `minimax`, `minimax_f32`, `minimax_weighted`, `minimax_weighted_f32`, `minimax_work_len` | Finds the polynomial of a given degree with the smallest largest error (the Remez method). See [Best polynomial](#best-polynomial-remez-method). |
 
 #### Points
@@ -381,6 +398,87 @@ printf "%.6f\n", $v;
 ```
 
 - **Method:** It uses the Clenshaw method.
+
+### `values_to_coeffs_u`
+
+- **In plain words:** Turns n readings with standard deviations into the numbers of their series, with a standard deviation for each number.
+- **Call:** `my @c = (0) x 3; my @s = (0) x 3; values_to_coeffs_u(\@values, \@std_dev, \@c, \@s);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `values_to_coeffs_u_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my @c = (0) x 3;
+my @s = (0) x 3;
+values_to_coeffs_u( [ 1, 2, 4 ], [0], \@c, \@s );
+print "@s\n";
+```
+
+```text
+0 0 0
+```
+
+### `coeffs_to_values_u`
+
+- **In plain words:** Turns the numbers of a series, with standard deviations, back into readings at the second-kind points, with a standard deviation for each reading.
+- **Call:** `my @v = (0) x 3; my @s = (0) x 3; coeffs_to_values_u(\@coeffs, \@std_dev, \@v, \@s);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `coeffs_to_values_u_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my @v = (0) x 3;
+my @s = (0) x 3;
+coeffs_to_values_u( [ 2.5, 1.5, 1 ], [0], \@v, \@s );
+print "@s\n";
+```
+
+```text
+0 0 0
+```
+
+### `eval_series_u`
+
+- **In plain words:** Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1.
+- **Call:** `my ($value, $std) = eval_series_u(\@coeffs, \@std_dev, $x);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `eval_series_u_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my ( $v, $s ) = eval_series_u( [ 1, 2 ], [0], 0 );
+print "$v $s\n";
+```
+
+```text
+1 0
+```
+
+### `amplitude_phase`
+
+- **In plain words:** Gives the amplitude and the phase of a complex number whose real and imaginary parts have standard deviations.
+- **Call:** `my @out = (0) x 4; amplitude_phase($re, $re_std, $im, $im_std, \@out);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `amplitude_phase_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my @out = (0) x 4;
+amplitude_phase( 3, 0, 4, 0, \@out );
+print "$out[0]\n";
+```
+
+```text
+5
+```
 
 ### `eval_series_on`
 
@@ -1262,6 +1360,182 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @{$ext};
 
 - **Method:** It checks the ends and the roots of the derivative series.
 
+#### Fast transforms and amplitude and phase
+
+### `values_to_coeffs_fast`
+
+- **In plain words:** Turns n readings of a function into the n numbers of its series, with a fast cosine transform. Use it for long lists. It does the work of `values_to_coeffs`.
+- **Call:** `values_to_coeffs_fast(\@values, \@coeffs, \@work);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | array reference of numbers | units of the curve | readings at the second-kind points, in rising order. | Length 1 to 16777216. Each must be finite. |
+| `coeffs` | array reference of numbers | units of the curve | an empty list to fill. | It must have the same length as `values`. |
+| `work` | array reference of numbers | none | a work slice. | At least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. |
+
+- **Result:** nothing (`undef`): the function fills the array that you give it. The coefficients of the series, in `coeffs`.
+- **Single precision:** `values_to_coeffs_fast_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** `values` is empty or longer than 16777216, a value is not finite, `coeffs` has a different length, or `work` is too short.
+  - `Math::RiceMath::Cheb::Error::EmptySlice`: see the cases above. Correct it: Pass at least one number.
+  - `Math::RiceMath::Cheb::Error::TooLarge`: see the cases above. Correct it: Use at most 16777216 numbers.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::LengthMismatch`: see the cases above. Correct it: Give `out` the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+- **Example:**
+
+```perl
+my @coeffs = (0) x 3;
+my @work   = (0) x 76;
+values_to_coeffs_fast( [ 1, 0, 1 ], \@coeffs, \@work );
+printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
+```
+
+```text
+[0.500000 -0.000000 0.500000]
+```
+
+- **Method:** It applies a fast cosine transform. The result matches `values_to_coeffs` to rounding.
+
+### `values_first_to_coeffs_fast`
+
+- **In plain words:** Turns n readings of a function into the n numbers of its series, with a fast cosine transform. The readings come from the first-kind points. It does the work of `values_first_to_coeffs`.
+- **Call:** `values_first_to_coeffs_fast(\@values, \@coeffs, \@work);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | array reference of numbers | units of the curve | readings at the first-kind points, in rising order. | Length 1 to 16777216. Each must be finite. |
+| `coeffs` | array reference of numbers | units of the curve | an empty list to fill. | It must have the same length as `values`. |
+| `work` | array reference of numbers | none | a work slice. | At least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. |
+
+- **Result:** nothing (`undef`): the function fills the array that you give it. The coefficients of the series, in `coeffs`.
+- **Single precision:** `values_first_to_coeffs_fast_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** `values` is empty or longer than 16777216, a value is not finite, `coeffs` has a different length, or `work` is too short.
+  - `Math::RiceMath::Cheb::Error::EmptySlice`: see the cases above. Correct it: Pass at least one number.
+  - `Math::RiceMath::Cheb::Error::TooLarge`: see the cases above. Correct it: Use at most 16777216 numbers.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::LengthMismatch`: see the cases above. Correct it: Give `out` the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+- **Example:**
+
+```perl
+my @coeffs = (0) x 3;
+my @work   = (0) x 76;
+values_first_to_coeffs_fast( [ 1, 0, 1 ], \@coeffs, \@work );
+printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @coeffs;
+```
+
+```text
+[0.666667 -0.000000 0.666667]
+```
+
+- **Method:** It applies a fast cosine transform. The result matches `values_first_to_coeffs` to rounding.
+
+### `coeffs_to_values_fast`
+
+- **In plain words:** Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. It does the work of `coeffs_to_values`.
+- **Call:** `coeffs_to_values_fast(\@coeffs, \@values, \@work);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | array reference of numbers | units of the curve | the series. | Length 1 to 16777216. Each must be finite. |
+| `values` | array reference of numbers | units of the curve | an empty list to fill. | It must have the same length as `coeffs`. |
+| `work` | array reference of numbers | none | a work slice. | At least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. |
+
+- **Result:** nothing (`undef`): the function fills the array that you give it. The readings at the second-kind points, in `values`.
+- **Single precision:** `coeffs_to_values_fast_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** `coeffs` is empty or longer than 16777216, a value is not finite, `values` has a different length, or `work` is too short.
+  - `Math::RiceMath::Cheb::Error::EmptySlice`: see the cases above. Correct it: Pass at least one number.
+  - `Math::RiceMath::Cheb::Error::TooLarge`: see the cases above. Correct it: Use at most 16777216 numbers.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::LengthMismatch`: see the cases above. Correct it: Give `out` the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+- **Example:**
+
+```perl
+my @values = (0) x 3;
+my @work   = (0) x 76;
+coeffs_to_values_fast( [ 0.5, 0, 0.5 ], \@values, \@work );
+printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @values;
+```
+
+```text
+[1.000000 0.000000 1.000000]
+```
+
+- **Method:** It applies a fast cosine transform. The result matches `coeffs_to_values` to rounding.
+
+### `coeffs_to_values_first_fast`
+
+- **In plain words:** Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. It does the work of `coeffs_to_values_first`.
+- **Call:** `coeffs_to_values_first_fast(\@coeffs, \@values, \@work);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | array reference of numbers | units of the curve | the series. | Length 1 to 16777216. Each must be finite. |
+| `values` | array reference of numbers | units of the curve | an empty list to fill. | It must have the same length as `coeffs`. |
+| `work` | array reference of numbers | none | a work slice. | At least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. |
+
+- **Result:** nothing (`undef`): the function fills the array that you give it. The readings at the first-kind points, in `values`.
+- **Single precision:** `coeffs_to_values_first_fast_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** `coeffs` is empty or longer than 16777216, a value is not finite, `values` has a different length, or `work` is too short.
+  - `Math::RiceMath::Cheb::Error::EmptySlice`: see the cases above. Correct it: Pass at least one number.
+  - `Math::RiceMath::Cheb::Error::TooLarge`: see the cases above. Correct it: Use at most 16777216 numbers.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::LengthMismatch`: see the cases above. Correct it: Give `out` the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+- **Example:**
+
+```perl
+my @values = (0) x 3;
+my @work   = (0) x 76;
+coeffs_to_values_first_fast( [ 0.5, 0, 0.5 ], \@values, \@work );
+printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @values;
+```
+
+```text
+[0.750000 0.000000 0.750000]
+```
+
+- **Method:** It applies a fast cosine transform. The result matches `coeffs_to_values_first` to rounding.
+
+### `amplitude_phase`
+
+- **In plain words:** Turns a real part and an imaginary part, each with a standard deviation, into the size and the angle of the complex number, with their standard deviations. Use it when you read a wave and want its amplitude and phase.
+- **Call:** `amplitude_phase($re, $re_std, $im, $im_std, \@out);`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `re` | number | units of the data | the real part. | Must be finite. |
+| `re_std` | number | units of the data | the standard deviation of `re`. | Finite, zero or more. |
+| `im` | number | units of the data | the imaginary part. | Must be finite. |
+| `im_std` | number | units of the data | the standard deviation of `im`. | Finite, zero or more. |
+| `out` | array reference of numbers | amplitude and phase | an empty list to fill. | It must hold 4 entries. |
+
+- **Result:** nothing (`undef`): the function fills the array that you give it. In `out`: the amplitude, its standard deviation, the phase in radians (from -pi to pi), and its standard deviation.
+- **Single precision:** `amplitude_phase_f32` takes the same arguments. It rounds inputs and callback results to a 32-bit `float`.
+- **Errors:** a part is not finite, a standard deviation is negative or not finite, `out` does not hold 4 entries, or the amplitude is not larger than its noise.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside the range in the Inputs table.
+  - `Math::RiceMath::Cheb::Error::LengthMismatch`: see the cases above. Correct it: Give `out` the length that the Inputs table states.
+  - `Math::RiceMath::Cheb::Error::SliceTooShort`: see the cases above. Correct it: Give the work slice or output at least the length that the Inputs table states.
+- **Example:**
+
+```perl
+my @out = (0) x 4;
+amplitude_phase( 3, 0, 4, 0, \@out );
+printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @out;
+```
+
+```text
+[5.000000 0.000000 0.927295 0.000000]
+```
+
+- **Method:** It takes the length and the angle of the complex number, and passes the noise through them.
+
 ## Errors
 
 A nonzero C status throws an object that derives from `Math::RiceMath::Cheb::Error`. Catch it with `eval`. Save `$@` at once, then use `ref` and `->isa` to check its class. The Quick start shows this. The class names start with `Math::RiceMath::Cheb::Error::`.
@@ -1302,7 +1576,8 @@ The tests replay results of the Rust core for a set of inputs, in both forms. Th
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- **Released.** Install the module from CPAN with `cpanm Math::RiceMath::Cheb`. To build it from a checkout instead, use the source in `perl/lib/`, as the Install section shows.
+- **Released.** The module is not on CPAN yet. When it is, `cpanm Math::RiceMath::Cheb` installs it. To build it from a checkout instead, use the source in `perl/lib/`, as the Install section shows.
+- New: `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast` and `amplitude_phase`, each with an `_f32` form.
 - Every routine has an `f64` form and an `_f32` form. Errors are exception objects.
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 - Rust crate `ricemath-cheb` 0.1.0 (2026-12-07): first release of the routines that this page describes.

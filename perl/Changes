@@ -1,6 +1,11 @@
 Revision history for Math-RiceMath-Cheb
 
+v0.1.3 (not released)
+    - Add values_to_coeffs_fast, values_first_to_coeffs_fast, coeffs_to_values_fast,
+      coeffs_to_values_first_fast and amplitude_phase, each with an _f32 form.
+
 v0.1.2 2026-12-14
     - Find the C library on Linux, macOS and Windows.
     - Set a strict CPAN version.
     - Add CPAN metadata and a smoke test.
+    - Add values_to_coeffs_u, coeffs_to_values_u, eval_series_u and amplitude_phase, and a header coverage test.

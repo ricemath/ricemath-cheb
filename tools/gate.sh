@@ -10,6 +10,7 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
+export RICEMATH_REPO_TESTS=1
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 J="-j 2"
 
@@ -255,7 +256,7 @@ JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
 mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
 javac -Xlint:all -Werror --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
 javac -Xlint:all -Werror --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
-for jt in CoverageTest ErrorTest ReplayTest ThreadTest NativeTest; do
+for jt in CoverageTest ErrorTest ReplayTest ThreadTest NativeTest FastTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp "$JAVA_BUILD/classes":"$JAVA_BUILD/test" "com.ricemath.cheb.$jt"
 done
 
@@ -420,7 +421,6 @@ test -s target/wasm/example.expected
 diff -u target/wasm/example.expected target/wasm/example.actual
 
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
-export RICEMATH_REPO_TESTS=1
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod
@@ -700,5 +700,9 @@ step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/xll/fixture_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_cheb.xll target/xll/fixture_results.tsv tests/fixtures
+
+step "user text: no plan row, no task name in the pages, the citations or the doc comments"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
 
 printf '\nGATE GREEN\n'

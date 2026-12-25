@@ -4,6 +4,9 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- Ada coverage test: the minimax names are listed in its exceptions with the reason that the Remez task writes them in Ada; the test now passes on the base.
+
+- R and Perl: `values_to_coeffs_u`, `coeffs_to_values_u`, `eval_series_u` and `amplitude_phase`. Ada: the `_u` forms and the barycentric eval and derivative routines. Excel: header coverage test; `eval_series_u` is the `std_dev` option of `EVAL_SERIES`. Ada: `Roots`, `Series_Extrema` and the four fast transforms with `Work_Length` (packages `Roots` and `Fast`), each replayed on the reference data; a test reads the C header and fails when a function is not in the Ada specs.
 - C library, Python (ctypes), R, Perl and Fortran: `minimax`, `minimax_weighted` and `minimax_work_len` (`rm_cheb_minimax*` in C); a callback error does not cross the C call.
 - Python: the workflow `wheels.yml` builds a source package (`extra-sdist`) and wheels for free-threaded Python 3.14t (`extra-freethreaded-*`); `publish` does not take them; see [docs/python-notes.md](docs/python-notes.md).
 - Rust: `minimax`, `minimax_weighted` and `minimax_work_len` find the best polynomial of degree 0 to 50 for a function (Remez method); see [docs/expansion/remez-minimax.md](docs/expansion/remez-minimax.md).
@@ -20,7 +23,8 @@ Changes after the last release. These tools are in this repository. No package r
   returns standard deviations and rejects amplitude no greater than its uncertainty.
 - Measured transform crossover lengths and error growth through `2^20` are in
   [docs/fast-transforms.md](docs/fast-transforms.md).
-- Ada: `Series_Quotient`, `Series_Compose` (package `Construct`) and `Amplitude_Phase` (package `Uncertainty`), tested against `tests/data/quotient_compose*.tsv`. `series_extrema`, the barycentric evaluation and the fast transforms are not in Ada yet.
+- R, Perl and Java: `amplitude_phase` and the four fast transforms of the C library; Excel XLL: `CHEB.BARYCENTRIC_DERIVATIVE` and `CHEB.BARYCENTRIC_DERIVATIVE_FIRST`. `from_fn_adaptive` cannot be an XLL function (it needs a callback); see [docs/excel-xll.md](docs/excel-xll.md). R has a user page, [r/README.md](r/README.md).
+- Ada: `Series_Quotient`, `Series_Compose` (package `Construct`) and `Amplitude_Phase` (package `Uncertainty`), tested against `tests/data/quotient_compose*.tsv`. `series_extrema` and the fast transforms are added later in this list. The barycentric evaluation and derivative routines are in Ada (see the first item above).
 - Fortran and COBOL: the four fast transforms, `fast_work_len` and `amplitude_phase` of the C library, tested against the reference data. `from_fn_adaptive` stays out of COBOL (a callback cannot be a COBOL program).
 - Plain-language pages for every function in [docs/pages/functions.md](docs/pages/functions.md).
 

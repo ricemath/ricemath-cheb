@@ -40,10 +40,28 @@ my @functions = (
     [ qw(series_extrema rm_cheb_series_extrema),     [qw(interval:i coeffs:s work:m)],       4 ],
     [ qw(values_to_coeffs rm_cheb_values_to_coeffs), [qw(values:s coeffs:m)],                0 ],
     [ qw(coeffs_to_values rm_cheb_coeffs_to_values), [qw(coeffs:s values:m)],                0 ],
-    [ qw(values_first_to_coeffs rm_cheb_values_first_to_coeffs), [qw(values:s coeffs:m)],    0 ],
-    [ qw(coeffs_to_values_first rm_cheb_coeffs_to_values_first), [qw(coeffs:s values:m)],    0 ],
+    [   qw(values_to_coeffs_u rm_cheb_values_to_coeffs_u),
+        [qw(values:s std_dev:s coeffs:m coeffs_std:m)],
+        0
+    ],
+    [   qw(coeffs_to_values_u rm_cheb_coeffs_to_values_u),
+        [qw(coeffs:s std_dev:s values:m values_std:m)],
+        0
+    ],
+    [ qw(eval_series_u rm_cheb_eval_series_u),     [qw(coeffs:s std_dev:s x:v)],            3 ],
+    [ qw(amplitude_phase rm_cheb_amplitude_phase), [qw(re:v re_std:v im:v im_std:v out:m)], 0 ],
+    [ qw(values_first_to_coeffs rm_cheb_values_first_to_coeffs), [qw(values:s coeffs:m)],   0 ],
+    [ qw(coeffs_to_values_first rm_cheb_coeffs_to_values_first), [qw(coeffs:s values:m)],   0 ],
     [   qw(from_fn_adaptive rm_cheb_from_fn_adaptive), [qw(f:c interval:i tol:v coeffs:m work:m)],
         2
+    ],
+    [ qw(values_to_coeffs_fast rm_cheb_values_to_coeffs_fast), [qw(values:s coeffs:m work:m)], 0 ],
+    [   qw(values_first_to_coeffs_fast rm_cheb_values_first_to_coeffs_fast),
+        [qw(values:s coeffs:m work:m)], 0
+    ],
+    [ qw(coeffs_to_values_fast rm_cheb_coeffs_to_values_fast), [qw(coeffs:s values:m work:m)], 0 ],
+    [   qw(coeffs_to_values_first_fast rm_cheb_coeffs_to_values_first_fast),
+        [qw(coeffs:s values:m work:m)], 0
     ],
     [ qw(from_fn rm_cheb_from_fn),                 [qw(f:c interval:i coeffs:m work:m)], 0 ],
     [ qw(series_quotient rm_cheb_series_quotient), [qw(a:s b:s coeffs:m work:m)],        0 ],
@@ -129,6 +147,10 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 
 =item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
 
+=item values_to_coeffs_fast / values_to_coeffs_fast_f32 / values_first_to_coeffs_fast / values_first_to_coeffs_fast_f32 / coeffs_to_values_fast / coeffs_to_values_fast_f32 / coeffs_to_values_first_fast / coeffs_to_values_first_fast_f32 / amplitude_phase / amplitude_phase_f32
+
+=item values_to_coeffs_u / values_to_coeffs_u_f32 / coeffs_to_values_u / coeffs_to_values_u_f32 / eval_series_u / eval_series_u_f32
+
 =item minimax_work_len / minimax / minimax_f32 / minimax_weighted / minimax_weighted_f32
 
 =back
@@ -166,6 +188,38 @@ Turns the numbers of a series back into readings at the second-kind points. Use 
 =head2 coeffs_to_values_f32
 
 Use L</coeffs_to_values> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 values_to_coeffs_u
+
+Turns n readings with standard deviations into the numbers of their series, with a standard deviation for each number. C<values> (array reference of numbers): readings at the second-kind points. Length 1 to 4097. Each must be finite. C<std_dev> (array reference of numbers): the standard deviation of each reading, or one number for all. Each must be finite and not negative. C<coeffs> (array reference of numbers): an empty list to fill, with the same length as C<values>. C<coeffs_std> (array reference of numbers): an empty list to fill, with the same length as C<values>. Result: nothing (C<undef>): the function fills the two arrays that you give it. The series in C<coeffs> and its standard deviations in C<coeffs_std>. Errors: an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @c = (0) x 3; my @s = (0) x 3; values_to_coeffs_u( [ 1, 2, 4 ], [0], \@c, \@s ); >>.
+
+=head2 values_to_coeffs_u_f32
+
+Use L</values_to_coeffs_u> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 coeffs_to_values_u
+
+Turns the numbers of a series, with standard deviations, back into readings at the second-kind points, with a standard deviation for each reading. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<std_dev> (array reference of numbers): the standard deviation of each coefficient, or one number for all. Each must be finite and not negative. C<values> (array reference of numbers): an empty list to fill, with the same length as C<coeffs>. C<values_std> (array reference of numbers): an empty list to fill, with the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the two arrays that you give it. The readings in C<values> and their standard deviations in C<values_std>. Errors: an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @v = (0) x 3; my @s = (0) x 3; coeffs_to_values_u( [ 2.5, 1.5, 1 ], [0], \@v, \@s ); >>.
+
+=head2 coeffs_to_values_u_f32
+
+Use L</coeffs_to_values_u> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 eval_series_u
+
+Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<std_dev> (array reference of numbers): the standard deviation of each coefficient, or one number for all. Each must be finite and not negative. C<x> (number): the point. It must be finite. Result: a list of two numbers. The value of the series at C<x>, and its standard deviation. Errors: C<coeffs> is empty or too long, a number is not finite, or a standard deviation is not valid. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my ( $v, $s ) = eval_series_u( [ 1, 2 ], [0], 0 ); >>.
+
+=head2 eval_series_u_f32
+
+Use L</eval_series_u> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 amplitude_phase
+
+Gives the amplitude and the phase of a complex number whose real and imaginary parts have standard deviations. C<re>, C<re_std>, C<im>, C<im_std> (numbers): the real part and its standard deviation, the imaginary part and its standard deviation. All must be finite, and the deviations must not be negative. C<out> (array reference of numbers): an empty list of 4 numbers to fill. Result: nothing (C<undef>): the function fills C<out> with the amplitude, its standard deviation, the phase in radians and its standard deviation. Errors: an input is not finite, a deviation is negative, or the amplitude is not larger than the combined deviation. Classes: C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 4; amplitude_phase( 3, 0, 4, 0, \@out ); >>.
+
+=head2 amplitude_phase_f32
+
+Use L</amplitude_phase> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
 
 =head2 values_first_to_coeffs
 
@@ -426,6 +480,38 @@ Finds the lowest and the highest value of a curve on its interval. Use it when y
 =head2 series_extrema_f32
 
 Use L</series_extrema> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 values_to_coeffs_fast
+
+Turns n readings of a function into the n numbers of its series, with a fast cosine transform. Use it for long lists. It does the work of C<values_to_coeffs>. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 16777216. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 16777216, a value is not finite, C<coeffs> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 3; my @work = (0) x 76; values_to_coeffs_fast( [ 1, 0, 1 ], \@coeffs, \@work ); >>.
+
+=head2 values_to_coeffs_fast_f32
+
+Use L</values_to_coeffs_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 values_first_to_coeffs_fast
+
+Turns n readings of a function into the n numbers of its series, with a fast cosine transform. The readings come from the first-kind points. It does the work of C<values_first_to_coeffs>. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 16777216. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 16777216, a value is not finite, C<coeffs> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 3; my @work = (0) x 76; values_first_to_coeffs_fast( [ 1, 0, 1 ], \@coeffs, \@work ); >>.
+
+=head2 values_first_to_coeffs_fast_f32
+
+Use L</values_first_to_coeffs_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 coeffs_to_values_fast
+
+Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. It does the work of C<coeffs_to_values>. C<coeffs> (array reference of numbers): the series. Length 1 to 16777216. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The readings at the second-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 16777216, a value is not finite, C<values> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @values = (0) x 3; my @work = (0) x 76; coeffs_to_values_fast( [ 0.5, 0, 0.5 ], \@values, \@work ); >>.
+
+=head2 coeffs_to_values_fast_f32
+
+Use L</coeffs_to_values_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 coeffs_to_values_first_fast
+
+Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. It does the work of C<coeffs_to_values_first>. C<coeffs> (array reference of numbers): the series. Length 1 to 16777216. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The readings at the first-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 16777216, a value is not finite, C<values> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @values = (0) x 3; my @work = (0) x 76; coeffs_to_values_first_fast( [ 0.5, 0, 0.5 ], \@values, \@work ); >>.
+
+=head2 coeffs_to_values_first_fast_f32
+
+Use L</coeffs_to_values_first_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
 
 =head1 ERRORS
 

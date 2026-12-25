@@ -12,13 +12,14 @@ More about the library: [https://ricemath.com/cheb](https://ricemath.com/cheb).
 
 ## Install
 
-With Alire:
+The library is not in the Alire index yet. Use a copy of this repository. The crate name in `ada/alire.toml` is `ricemath_cheb`. In your own Alire crate, run:
 
 ```sh
-alr with ricemath_cheb
+git clone https://github.com/ricemath/ricemath-cheb
+alr with ricemath_cheb --use=/path/to/ricemath-cheb/ada
 ```
 
-From a clone of the repository:
+Or build the project file in `ada/` with `gprbuild`:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-cheb
@@ -213,7 +214,61 @@ In the sections below, `Result` is an `Error` that you declare. Check `Result.Ki
 **Errors:** `Invalid_Input` "re" when `Re` or `Im` is not finite; `Invalid_Input` "std_dev" when a deviation is negative or not finite; `Invalid_Input` "amplitude" when the amplitude is not more than sqrt (Re_Std^2 + Im_Std^2). The outputs do not change on error.
 **Example:** `Unc.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, Ps, Result);` gives `A = 5.0`, `As = 0.0`, `P = 0.927295218001612`, `Ps = 0.0`. The call `Unc.Amplitude_Phase (0.1, 1.0, 0.1, 1.0, ...)` gives the error `invalid input amplitude: zero within its uncertainty`.
 
-Not in the Ada package yet: `series_extrema` (it needs the `roots` routine), the barycentric evaluation and derivative routines, and the fast transforms. They follow.
+### `Barycentric_Eval`
+**In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points.
+
+**Call:** `Bar.Barycentric_Eval (Values, X, Value, Result);`
+**Units:** `Values` and `Value` have the unit of the curve; `X` is a number without unit.
+**Errors:** `Empty_Slice`, `Too_Large` or `Invalid_Input` "values" when the values are empty, too many or not finite; `Invalid_Input` "x" when `X` is not finite. `Value` does not change on error.
+**Example:** `Bar.Barycentric_Eval ([1.0, 0.0, 1.0], 0.5, V, Result);` gives `V = 0.25`.
+
+### `Barycentric_Eval_First`
+**In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.
+
+**Call:** `Bar.Barycentric_Eval_First (Values, X, Value, Result);`
+**Units:** as `Barycentric_Eval`.
+**Errors:** as `Barycentric_Eval`.
+**Example:** `Bar.Barycentric_Eval_First ([0.5, 0.5], 0.0, V, Result);` gives `V = 0.5`.
+
+### `Barycentric_Derivative`
+**In plain words:** Gives the slope of the curve between its samples at the second-kind points, with no series.
+
+**Call:** `Bar.Barycentric_Derivative (Values, X, Value, Result);`
+**Units:** `Value` has the unit of `Values` per unit of `X`.
+**Errors:** `Empty_Slice`, `Too_Large` or `Invalid_Input` "values" when the values are empty, too many or not finite; `Invalid_Input` "x" when `X` is not finite. `Value` does not change on error.
+**Example:** `Bar.Barycentric_Derivative ([1.0, 0.0, 1.0], 0.5, V, Result);` gives `V = 1.0`.
+
+### `Barycentric_Derivative_First`
+**In plain words:** Gives the slope of the curve between its samples at the first-kind points, with no series.
+
+**Call:** `Bar.Barycentric_Derivative_First (Values, X, Value, Result);`
+**Units:** as `Barycentric_Derivative`.
+**Errors:** as `Barycentric_Eval`.
+**Example:** `Bar.Barycentric_Derivative_First ([0.5, 0.5], 0.0, V, Result);` gives `V = 0.0`.
+
+### `Values_To_Coeffs_U`
+**In plain words:** Turns readings with standard deviations into a series with standard deviations.
+
+**Call:** `Unc.Values_To_Coeffs_U (Values, Std_Dev, Coeffs, Coeffs_Std, Result);`
+**Units:** `Coeffs` has the unit of `Values`; `Coeffs_Std` has the same unit.
+**Errors:** The errors of the plain function; `Invalid_Input` or `Length_Mismatch` "std_dev" when a deviation is negative, not finite, or its length is not 1 or the input length; `Length_Mismatch` of the output deviations. The outputs do not change on error.
+**Example:** `Unc.Values_To_Coeffs_U ([1.0, 2.0, 4.0], [0.0], C, S, Result);` gives `S = [0.0, 0.0, 0.0]`.
+
+### `Coeffs_To_Values_U`
+**In plain words:** Turns a series with standard deviations back into readings with standard deviations.
+
+**Call:** `Unc.Coeffs_To_Values_U (Coeffs, Std_Dev, Values, Values_Std, Result);`
+**Units:** `Values` has the unit of `Coeffs`; `Values_Std` has the same unit.
+**Errors:** The errors of the plain function; `Invalid_Input` or `Length_Mismatch` "std_dev" when a deviation is negative, not finite, or its length is not 1 or the input length; `Length_Mismatch` of the output deviations. The outputs do not change on error.
+**Example:** `Unc.Coeffs_To_Values_U ([2.5, 1.5, 1.0], [0.0], V, S, Result);` gives `S = [0.0, 0.0, 0.0]`.
+
+### `Eval_Series_U`
+**In plain words:** Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1.
+
+**Call:** `Unc.Eval_Series_U (Coeffs, Std_Dev, X, Value, Std, Result);`
+**Units:** `Value` and `Std` have the unit of `Coeffs`.
+**Errors:** The errors of the plain function; `Invalid_Input` or `Length_Mismatch` "std_dev" when a deviation is negative, not finiteor its length is not 1 or the input length. The outputs do not change on error.
+**Example:** `Unc.Eval_Series_U ([1.0, 2.0], [0.0], 0.0, V, S, Result);` gives `V = 1.0`, `S = 0.0`.
 
 ### `Hessenberg_Eigenvalues`
 **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
@@ -281,6 +336,83 @@ Not in the Ada package yet: `series_extrema` (it needs the `roots` routine), the
 **Errors:** `Invalid_Input` "tol"; `Slice_Too_Short` "coeffs" or "work"; `Invalid_Input` "f" when a sample is not finite; `No_Convergence`. `Length` is 0 on error.
 **Example:** `Ad.From_Fn_Adaptive (0.0, 2.0, 1.0E-10, Coeffs, Work, Len, Result);`
 
+### `Work_Length`
+**In plain words:** Tells you how much work space a fast transform needs. Use it before you call a fast transform. The C name is `fast_work_len`.
+
+**Call:** `Fa.Work_Length (N, Length, Result);` in the package `Ricemath_Cheb.Fast`. The package is generic in `Real`.
+**Parameters:** `N`: the number of inputs. `Length` (out): the number of entries that `Work` needs.
+**Units:** `N` and `Length` are counts. They have no unit.
+**Limits:** `N` is 1 to 2**24.
+**Result:** the count in `Length`.
+**Errors:** `Empty_Slice` "input" when `N` is 0; `Too_Large` "input" when `N` is more than 2**24. `Length` is 0 on error.
+**Example:** `Fa.Work_Length (16, Len, Result);` gives `Len = 320`.
+
+### `Values_To_Coeffs_Fast`
+**In plain words:** The same as `Values_To_Coeffs`, but it uses an FFT. Use it when you have many readings (up to 2**24). The readings must come from the second-kind points.
+
+**Call:** `Fa.Values_To_Coeffs_Fast (Values, Coeffs, Work, Result);` in the package `Ricemath_Cheb.Fast`.
+**Parameters:** `Values`: the readings. `Coeffs` (in out): the list to fill. `Work` (in out): the work space.
+**Units:** `Values` and `Coeffs` have the same unit.
+**Limits:** 1 to 2**24 values, all finite. `Coeffs` has the same length. `Work` has at least `Work_Length` entries.
+**Result:** the series. The result is near the result of the direct routine, not equal to it.
+**Errors:** `Empty_Slice` or `Too_Large` "input"; `Invalid_Input` "values"; `Length_Mismatch` "coeffs"; `Slice_Too_Short` "work". The outputs do not change on error.
+**Example:** `Fa.Values_To_Coeffs_Fast (Values, Coeffs, Work, Result);`
+
+### `Values_First_To_Coeffs_Fast`
+**In plain words:** The same as `Values_First_To_Coeffs`, but it uses an FFT. The readings must come from the first-kind points.
+
+**Call:** `Fa.Values_First_To_Coeffs_Fast (Values, Coeffs, Work, Result);` in the package `Ricemath_Cheb.Fast`.
+**Parameters:** as `Values_To_Coeffs_Fast`.
+**Units:** `Values` and `Coeffs` have the same unit.
+**Limits:** as `Values_To_Coeffs_Fast`.
+**Result:** the series.
+**Errors:** as `Values_To_Coeffs_Fast`.
+**Example:** `Fa.Values_First_To_Coeffs_Fast (Values, Coeffs, Work, Result);`
+
+### `Coeffs_To_Values_Fast`
+**In plain words:** The same as `Coeffs_To_Values`, but it uses an FFT. It gives the values at the second-kind points.
+
+**Call:** `Fa.Coeffs_To_Values_Fast (Coeffs, Values, Work, Result);` in the package `Ricemath_Cheb.Fast`.
+**Parameters:** `Coeffs`: the series. `Values` (in out): the list to fill. `Work` (in out): the work space.
+**Units:** `Values` and `Coeffs` have the same unit.
+**Limits:** 1 to 2**24 coefficients, all finite. `Values` has the same length. `Work` has at least `Work_Length` entries.
+**Result:** the values at the points.
+**Errors:** `Empty_Slice` or `Too_Large` "input"; `Invalid_Input` "coeffs"; `Length_Mismatch` "values"; `Slice_Too_Short` "work".
+**Example:** `Fa.Coeffs_To_Values_Fast (Coeffs, Values, Work, Result);`
+
+### `Coeffs_To_Values_First_Fast`
+**In plain words:** The same as `Coeffs_To_Values_First`, but it uses an FFT. It gives the values at the first-kind points.
+
+**Call:** `Fa.Coeffs_To_Values_First_Fast (Coeffs, Values, Work, Result);` in the package `Ricemath_Cheb.Fast`.
+**Parameters:** as `Coeffs_To_Values_Fast`.
+**Units:** `Values` and `Coeffs` have the same unit.
+**Limits:** as `Coeffs_To_Values_Fast`.
+**Result:** the values at the points.
+**Errors:** as `Coeffs_To_Values_Fast`.
+**Example:** `Fa.Coeffs_To_Values_First_Fast (Coeffs, Values, Work, Result);`
+
+### `Roots`
+**In plain words:** Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first.
+
+**Call:** `Ro.Roots (A, B, Coeffs, Output, Work, Count, Result);` in the package `Ricemath_Cheb.Roots`. The package is generic in `Real`.
+**Parameters:** `A`, `B`: the interval. `Coeffs`: the series. `Output` (in out): the list for the roots. `Work`: only its length is checked; the Ada code keeps the matrix on the stack. `Count` (out): the number of roots.
+**Units:** the roots have the unit of the interval.
+**Limits:** the degree D is the largest index with |c_k| > epsilon * max |c|. D is at most 256. `Output` has at least D entries. `Work` has at least D * D + 2 * D entries. A double root has no promise of accuracy or of count.
+**Result:** the real roots in `[A, B]`, in rising order, in `Output (Output'First .. Output'First + Count - 1)`. A nonzero constant has no roots.
+**Errors:** `Empty_Slice`, `Too_Large` or `Invalid_Input` "coeffs"; `Invalid_Input` "coeffs" when all are zero; `Too_Large` "coeffs" when D is more than 256; `Slice_Too_Short` "out" or "work"; `No_Convergence`. `Count` is 0 on error.
+**Example:** `Ro.Roots (-1.0, 1.0, [0.25, 1.0], Output, Work, Count, Result);` gives `Count = 1` and `Output (0) = -0.25`.
+
+### `Series_Extrema`
+**In plain words:** Finds the lowest and the highest value of a curve on its interval, and where they are. Use it to find the range of a curve.
+
+**Call:** `Ro.Series_Extrema (A, B, Coeffs, Work, Extrema, Result);` in the package `Ricemath_Cheb.Roots`.
+**Parameters:** `A`, `B`: the interval. `Coeffs`: the series. `Work` (in out): the work space. `Extrema` (out): four numbers, `T_Min`, `Min`, `T_Max`, `Max`.
+**Units:** `T_Min` and `T_Max` have the unit of the interval. `Min` and `Max` have the unit of the curve.
+**Limits:** `Work` has at least N + D * D + 2 * D entries (N is the number of coefficients, D the degree as in `Roots`). D is at most 256. A zero series is allowed. When two places have an equal value, the lower place is kept.
+**Result:** the four numbers. The candidates are the two ends and the real roots of the derivative.
+**Errors:** `Empty_Slice`, `Too_Large` or `Invalid_Input` "coeffs"; `Too_Large` "coeffs" when D is more than 256; `Slice_Too_Short` "work"; the errors of `Roots`.
+**Example:** `Ro.Series_Extrema (-1.0, 1.0, [0.0, 0.0, 1.0], Work, Ext, Result);` gives `Ext = [0.0, -1.0, -1.0, 1.0]`.
+
 ## Helper subprograms
 
 These routines do the shared work of the routines above. They do not check their input.
@@ -303,9 +435,11 @@ These routines do the shared work of the routines above. They do not check their
 | `Series_From_Monomial` | `Algebra` | Turns power coefficients into a series. |
 | `Series_To_Monomial` | `Algebra` | Turns a series into power coefficients. `Work` has 2 n entries. |
 
-Not in this language: barycentric_eval, barycentric_eval_first, from_fn, roots
+Not in this language: from_fn
 
-These four routines of the Rust crate are not in the Ada package yet.
+The routine `from_fn` is not in the Ada package. `From_Fn_Adaptive` takes the function as a generic formal and samples the same points.
+
+The C names `error_kind`, `error_kind_name` and `status_name` are the field `Kind` of the `Error` record and its literals. The C name `version` is the constant `Version`. The C name `fast_work_len` is `Work_Length`.
 
 ## A checked example
 
@@ -394,7 +528,7 @@ error: slice coeffs is empty
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- The Ada package `ricemath_cheb` 0.1.1 has the points, series values, derivatives, integrals, series sums and products, eigenvalues, transforms and adaptive construction of the Rust crate. `Series_Quotient`, `Series_Compose` and `Amplitude_Phase` are new. Barycentric reading, `from_fn`, `roots`, `series_extrema` and the fast transforms follow.
+- The Ada package `ricemath_cheb` 0.1.1 has the points, series values, derivatives, integrals, series sums and products, eigenvalues, transforms and adaptive construction of the Rust crate. `Series_Quotient`, `Series_Compose` and `Amplitude_Phase` are new. Barycentric reading, the `_u` forms, `roots`, `series_extrema` and the four fast transforms are in the unreleased code; see [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 
 ## Licence

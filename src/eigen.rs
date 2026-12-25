@@ -77,6 +77,11 @@ struct Reflector<T: Float> {
 /// # See also
 ///
 /// - [`roots`](fn@crate::roots): real roots of a series through its colleague matrix
+///
+/// # References
+///
+/// - Method: docs/methods/eigen.md#hessenberg_eigenvalues
+/// - Golub and Van Loan (2013), Matrix Computations; locator: missing; read: none.
 pub fn hessenberg_eigenvalues<T: Float>(
     h: &mut [T],
     n: usize,

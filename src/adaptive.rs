@@ -64,6 +64,11 @@ use crate::interval::Interval;
 /// - [`eval_series_on`](fn@crate::eval_series_on): evaluates `coeffs[..L]`
 /// - [`roots`](fn@crate::roots): real roots of the series
 /// - [`definite_integral`](fn@crate::definite_integral): integral of the series
+///
+/// # References
+///
+/// - Method: docs/methods/adaptive.md#from_fn_adaptive
+/// - Aurentz and Trefethen (2017), Chopping a Chebyshev Series; locator: missing; read: none.
 pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     interval: Interval<T>,

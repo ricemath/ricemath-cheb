@@ -151,35 +151,35 @@ refs = [
 
 ["Interval::new"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-new"
+method = "docs/methods/interval.md#intervalnew"
 
 ["Interval::unit"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-unit"
+method = "docs/methods/interval.md#intervalunit"
 
 ["Interval::a"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-a"
+method = "docs/methods/interval.md#intervala"
 
 ["Interval::b"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-b"
+method = "docs/methods/interval.md#intervalb"
 
 ["Interval::mid"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-mid"
+method = "docs/methods/interval.md#intervalmid"
 
 ["Interval::half_width"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-half_width"
+method = "docs/methods/interval.md#intervalhalf_width"
 
 ["Interval::from_unit"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-from_unit"
+method = "docs/methods/interval.md#intervalfrom_unit"
 
 ["Interval::to_unit"]
 kind = "definition"
-method = "docs/methods/interval.md#interval-to_unit"
+method = "docs/methods/interval.md#intervalto_unit"
 
 ["chebyshev_points_first"]
 kind = "definition"

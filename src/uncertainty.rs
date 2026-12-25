@@ -71,6 +71,10 @@ fn sd<T: Float>(std_dev: &[T], i: usize) -> T {
 ///
 /// - [`crate::values_to_coeffs`] is the same without uncertainty.
 /// - [`coeffs_to_values_u`] converts in the reverse direction.
+///
+/// # References
+///
+/// - Method: docs/methods/uncertainty.md#linear-error-propagation
 pub fn values_to_coeffs_u<T: Float>(
     values: &[T],
     std_dev: &[T],
@@ -135,6 +139,10 @@ pub fn values_to_coeffs_u<T: Float>(
 ///
 /// - [`crate::coeffs_to_values`] is the same without uncertainty.
 /// - [`values_to_coeffs_u`] converts in the reverse direction.
+///
+/// # References
+///
+/// - Method: docs/methods/uncertainty.md#linear-error-propagation
 pub fn coeffs_to_values_u<T: Float>(
     coeffs: &[T],
     std_dev: &[T],
@@ -192,6 +200,10 @@ pub fn coeffs_to_values_u<T: Float>(
 ///
 /// - [`crate::eval_series`] is the same without uncertainty.
 /// - [`coeffs_to_values_u`] evaluates at all second-kind points.
+///
+/// # References
+///
+/// - Method: docs/methods/uncertainty.md#linear-error-propagation
 pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, T), Error> {
     let value = eval_series(coeffs, x)?;
     check_std(std_dev, coeffs.len())?;
@@ -237,6 +249,10 @@ pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, 
 /// # See also
 ///
 /// - [`eval_series_u`] gives one part with its standard deviation.
+///
+/// # References
+///
+/// - Method: docs/methods/uncertainty.md#amplitude_phase
 pub fn amplitude_phase<T: Float>(
     re: T,
     re_std: T,

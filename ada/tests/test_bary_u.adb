@@ -14,6 +14,7 @@ package body Test_Bary_U is
 
    package Bar is new Ricemath_Cheb.Barycentric (Long_Float);
    package Unc is new Ricemath_Cheb.Uncertainty (Long_Float);
+   use type Unc.Vector;
 
    procedure Test_Barycentric (T : in out Fixture);
    procedure Test_Uncertainty (T : in out Fixture);
@@ -23,6 +24,7 @@ package body Test_Bary_U is
    procedure Test_Barycentric (T : in out Fixture) is
       pragma Unreferenced (T);
       V      : Long_Float := 0.0;
+      Big    : Long_Float;
       R      : Error;
       Second : constant Bar.Values_Vector := [1.0, 0.0, 1.0];
       First  : constant Bar.Values_Vector := [0.5, 0.5];
@@ -40,7 +42,9 @@ package body Test_Bary_U is
       Assert (R.Kind = Ok and then Near (V, 0.0), "derivative first");
       --  Given an invalid input, when called, then Invalid_Input and the value is unchanged.
       V := 7.0;
-      Bar.Barycentric_Derivative_First (First, Long_Float'Last * 2.0, V, R);
+      Big := Long_Float'Last;
+      Big := Big + Big;
+      Bar.Barycentric_Derivative_First (First, Big, V, R);
       Assert (R.Kind = Invalid_Input and then V = 7.0, "x not finite");
       Bar.Barycentric_Derivative_First (Bar.Values_Vector'(1 .. 0 => 0.0), 0.0, V, R);
       Assert (R.Kind = Empty_Slice, "empty values");
@@ -59,7 +63,8 @@ package body Test_Bary_U is
       Unc.Coeffs_To_Values_U ([2.5, 1.5, 1.0], [0.1], C, S, R);
       Assert (R.Kind = Ok and then S (0) > 0.0, "coeffs to values with a deviation");
       Unc.Eval_Series_U ([0.0, 0.0, 1.0], [0.1], 0.5, V, E, R);
-      Assert (R.Kind = Ok and then Near (V, -0.5) and then abs (E - 0.1 * 1.2247448713915890) < 1.0E-14,
+      Assert (R.Kind = Ok and then Near (V, -0.5)
+              and then abs (E - 0.1 * 1.2247448713915890) < 1.0E-14,
               "eval_series_u");
       --  Given invalid input, then the error names the input and nothing changes.
       Unc.Values_To_Coeffs_U ([1.0, 2.0, 4.0], [0.0], Short, S, R);

@@ -95,12 +95,38 @@ coeffs_to_values_first <- .map_vec(13, "coeffs")
 series_multiply_x <- .map_vec(14, "coeffs", 1)
 series_from_monomial <- .map_vec(15, "a")
 
+.map_vec_u <- function(op, name) {
+  force(op)
+  function(x, std_dev) {
+    x <- .num(x, name)
+    std_dev <- .num(std_dev, "std_dev")
+    n <- length(x)
+    res <- .call(op, x = x, y = std_dev, nout = 2 * n)
+    list(value = res$out[seq_len(n)], std_dev = res$out[n + seq_len(n)])
+  }
+}
+
+values_to_coeffs_u <- .map_vec_u(16, "values")
+coeffs_to_values_u <- .map_vec_u(17, "coeffs")
+
 series_to_monomial <- function(coeffs) {
   coeffs <- .num(coeffs, "coeffs")
   .call(52, x = coeffs, nout = length(coeffs), nwork = 2 * length(coeffs))$out
 }
 
 eval_series <- .point_eval(20)
+
+eval_series_u <- function(coeffs, std_dev, x) {
+  coeffs <- .num(coeffs, "coeffs")
+  std_dev <- .num(std_dev, "std_dev")
+  x <- .num(x, "x")
+  one <- function(t) {
+    res <- .call(25, x = coeffs, y = std_dev, sc = t, nout = 1)
+    c(res$value, res$out[1])
+  }
+  both <- vapply(x, one, numeric(2))
+  list(value = both[1, ], std_dev = both[2, ])
+}
 barycentric_eval <- .point_eval(21)
 barycentric_eval_first <- .point_eval(22)
 barycentric_derivative <- .point_eval(23)
@@ -173,6 +199,13 @@ series_extrema <- function(interval, coeffs) {
   res <- .call(61, interval = .interval(interval), x = coeffs, nout = 4,
                nwork = length(coeffs) + .work_for(length(coeffs)))
   stats::setNames(res$out, c("min_location", "min_value", "max_location", "max_value"))
+}
+
+amplitude_phase <- function(re, re_std, im, im_std) {
+  x <- c(.num(re, "re"), .num(re_std, "re_std"), .num(im, "im"), .num(im_std, "im_std"))
+  if (length(x) != 4L) stop("each argument must be one number", call. = FALSE)
+  res <- .call(26, x = x, nout = 4)$out
+  stats::setNames(res, c("amp", "amp_std", "phase", "phase_std"))
 }
 
 hessenberg_eigenvalues <- function(h) {

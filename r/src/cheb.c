@@ -100,6 +100,25 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
     has_count = 1;
     break;
   case 61: st = rm_cheb_series_extrema(interval, in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 16: case 17: {
+    /* Uncertainty forms: out holds the result, then its standard deviations (2 * no numbers). */
+    R_xlen_t half = no / 2;
+    st = id == 16 ? rm_cheb_values_to_coeffs_u(in_slice(x), in_slice(y), buffer(out, half), buffer(out + half, half), &d)
+                  : rm_cheb_coeffs_to_values_u(in_slice(x), in_slice(y), buffer(out, half), buffer(out + half, half), &d);
+    break;
+  }
+  case 25: {
+    double std = 0.0;
+    st = rm_cheb_eval_series_u(in_slice(x), in_slice(y), s0, &value, &std, &d);
+    out[0] = std;
+    has_value = 1;
+    break;
+  }
+  case 26: {
+    /* x holds re, re_std, im, im_std; out holds amp, amp_std, phase, phase_std. */
+    st = rm_cheb_amplitude_phase(REAL(x)[0], REAL(x)[1], REAL(x)[2], REAL(x)[3], buffer(out, no), &d);
+    break;
+  }
   case 70: {
     /* x holds the n by n matrix in the order of the C library; the matrix is copied, so R data stays unchanged. */
     R_xlen_t n = (R_xlen_t)Rf_asReal(m);

@@ -10,6 +10,10 @@
 \alias{coeffs_to_values}
 \alias{values_first_to_coeffs}
 \alias{coeffs_to_values_first}
+\alias{values_to_coeffs_u}
+\alias{coeffs_to_values_u}
+\alias{eval_series_u}
+\alias{amplitude_phase}
 \alias{series_multiply_x}
 \alias{series_from_monomial}
 \alias{series_to_monomial}
@@ -54,6 +58,10 @@ values_to_coeffs(x)
 coeffs_to_values(x)
 values_first_to_coeffs(x)
 coeffs_to_values_first(x)
+values_to_coeffs_u(x, std_dev)
+coeffs_to_values_u(x, std_dev)
+eval_series_u(coeffs, std_dev, x)
+amplitude_phase(re, re_std, im, im_std)
 series_multiply_x(x)
 series_from_monomial(x)
 series_to_monomial(coeffs)
@@ -86,6 +94,8 @@ cheb_version()
 \arguments{
 \item{n, m}{A whole number: a count of points or coefficients, or a count of derivatives.}
 \item{x, a, b, f, g, coeffs}{Numeric vectors: values or Chebyshev coefficients, lowest degree first. For from_fn, f is an R function.}
+\item{std_dev}{Standard deviations of the input numbers; one number applies to all.}
+\item{re, re_std, im, im_std}{One number each: the real part, the imaginary part and their standard deviations.}
 \item{t, u, v}{Numbers where to evaluate.}
 \item{interval}{Two numbers a and b with a smaller than b.}
 \item{h}{A square numeric matrix in upper Hessenberg form.}
@@ -95,7 +105,7 @@ cheb_version()
 \item{degree}{The degree of the best polynomial, 0 to 50.}
 \item{max_iter}{The most exchange steps of minimax.}
 }
-\value{A numeric vector or one number. roots gives the real roots in the interval. series_extrema gives the minimum and maximum places and values. hessenberg_eigenvalues gives a complex vector.}
+\value{A numeric vector or one number. roots gives the real roots in the interval. series_extrema gives the minimum and maximum places and values. hessenberg_eigenvalues gives a complex vector. The functions with the ending _u give a list with the fields value and std_dev. amplitude_phase gives amp, amp_std, phase and phase_std.}
 \details{A call that the C library rejects stops with an error of class ricemath_cheb_error. The error holds the fields status, status_name, field and reason. R keeps running.}
 \examples{
 chebyshev_points_second(3)

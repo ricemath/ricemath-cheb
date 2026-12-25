@@ -88,6 +88,8 @@ There are 38 functions. Each one has a section below. U is the unit of the inter
 
 Not in this language: from_fn, from_fn_adaptive
 
+The reason: each takes a callback, and an Excel function cannot take one. The forms with an uncertainty (`values_to_coeffs_u`, `coeffs_to_values_u`, `eval_series_u`) are the optional `std_dev` argument of `VALUES_TO_COEFFS`, `COEFFS_TO_VALUES` and `EVAL_SERIES`.
+
 ### `CHEBYSHEV_POINTS_FIRST`
 
 - **In plain words:** Gives you the places where you should read a function, when you want n points that stay inside the interval. Use it before you sample a function.

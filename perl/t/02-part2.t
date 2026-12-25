@@ -56,7 +56,7 @@ for my $name (@Math::RiceMath::Cheb::EXPORT_OK) {
     like( $text, qr/=item [^\n]*\b\Q$name\E\b/x, "Given export $name, then POD names it" );
 }
 is( scalar @Math::RiceMath::Cheb::EXPORT_OK,
-    73, q{all 34 pairs and the 5 minimax functions are exported} );
+    81, q{all 34 pairs, the 5 minimax functions and the 4 uncertainty pairs are exported} );
 done_testing;
 1;
 __DATA__

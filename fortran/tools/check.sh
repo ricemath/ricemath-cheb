@@ -9,6 +9,7 @@ cargo build --offline --locked -j 2 --release -p ricemath-cheb-capi
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results > "$root/target/fortran/results.tsv"
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results -- --matlab-samples > "$root/target/fortran/samples.tsv"
 cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases > "$root/target/fortran/uncertainty.tsv"
+python3 -I fortran/tools/check_coverage.py "$root"
 work=$(mktemp -d)
 cp -r fortran/fpm.toml fortran/src fortran/test fortran/example "$work/"
 cd "$work"

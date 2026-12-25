@@ -37,3 +37,6 @@ UDF(coeffs_to_values_u, COEFFS_TO_VALUES_U, uncertain, "Values then standard unc
 UDF(eval_series_u, EVAL_SERIES_U, ueval, "Value then standard uncertainty at x; independent coefficient errors in input units.")
 UDF(amplitude_phase, AMPLITUDE_PHASE, amplitude, "Amplitude, amplitude uncertainty, phase and phase uncertainty; phase in radians.")
 UDF(fast_work_len, FAST_WORK_LEN, length, "Scratch length for a fast transform of n samples; number of elements.")
+UDF(series_extrema, SERIES_EXTREMA, extrema, "Place of the lowest value, the lowest value, place of the highest value and the highest value; interval units, then input units.")
+UDF(series_quotient, SERIES_QUOTIENT, binwork, "Coefficients of series a divided by series b on the same interval; input units of a per input unit of b.")
+UDF(series_compose, SERIES_COMPOSE, binwork, "Coefficients of series f of series g on the same interval; g values must stay in [-1,1]; units of f.")

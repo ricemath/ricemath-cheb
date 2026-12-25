@@ -32,7 +32,7 @@ def render(functions: list[str]) -> str:
     """Return the Rust text of keep.rs for these function names."""
     count = len(functions)
     body = "".join(
-        f"    AtomicPtr::new({CRATE}::{name} as *const () as *mut ()),\n" for name in functions
+        f"    AtomicPtr::new(({CRATE}::{name} as *const ()).cast_mut()),\n" for name in functions
     )
     return (
         "//! Pointers to every exported C function, so that the linker keeps them in the module file.\n"

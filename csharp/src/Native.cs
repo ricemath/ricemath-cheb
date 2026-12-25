@@ -352,6 +352,26 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int RmChebFromFnAdaptiveF32(delegate* unmanaged[Cdecl]<float, void*, float> f, void* ctx, IntervalF32 interval, float tol, NSlice coeffs, NSlice work, nuint* len, Detail* detail);
 
+    [LibraryImport(Lib, EntryPoint = "rm_cheb_minimax_work_len")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int RmChebMinimaxWorkLen(nuint degree, nuint* len, Detail* detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_cheb_minimax")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int RmChebMinimax(delegate* unmanaged[Cdecl]<double, void*, double> f, void* ctx, Interval interval, double tol, nuint maxIter, NSlice coeffs, NSlice work, MinimaxResult* result, Detail* detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_cheb_minimax_f32")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int RmChebMinimaxF32(delegate* unmanaged[Cdecl]<float, void*, float> f, void* ctx, IntervalF32 interval, float tol, nuint maxIter, NSlice coeffs, NSlice work, MinimaxResultF32* result, Detail* detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_cheb_minimax_weighted")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int RmChebMinimaxWeighted(delegate* unmanaged[Cdecl]<double, void*, double> f, void* fctx, delegate* unmanaged[Cdecl]<double, void*, double> w, void* wctx, Interval interval, double tol, nuint maxIter, NSlice coeffs, NSlice work, MinimaxResult* result, Detail* detail);
+
+    [LibraryImport(Lib, EntryPoint = "rm_cheb_minimax_weighted_f32")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int RmChebMinimaxWeightedF32(delegate* unmanaged[Cdecl]<float, void*, float> f, void* fctx, delegate* unmanaged[Cdecl]<float, void*, float> w, void* wctx, IntervalF32 interval, float tol, nuint maxIter, NSlice coeffs, NSlice work, MinimaxResultF32* result, Detail* detail);
+
     [LibraryImport(Lib, EntryPoint = "rm_cheb_version")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial byte* RmChebVersion();

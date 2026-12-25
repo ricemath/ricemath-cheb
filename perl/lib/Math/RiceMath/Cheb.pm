@@ -45,6 +45,11 @@ my @functions = (
     [   qw(from_fn_adaptive rm_cheb_from_fn_adaptive), [qw(f:c interval:i tol:v coeffs:m work:m)],
         2
     ],
+    [ qw(values_to_coeffs_fast rm_cheb_values_to_coeffs_fast),             [qw(values:s coeffs:m work:m)], 0 ],
+    [ qw(values_first_to_coeffs_fast rm_cheb_values_first_to_coeffs_fast), [qw(values:s coeffs:m work:m)], 0 ],
+    [ qw(coeffs_to_values_fast rm_cheb_coeffs_to_values_fast),             [qw(coeffs:s values:m work:m)], 0 ],
+    [ qw(coeffs_to_values_first_fast rm_cheb_coeffs_to_values_first_fast), [qw(coeffs:s values:m work:m)], 0 ],
+    [ qw(amplitude_phase rm_cheb_amplitude_phase), [qw(re:v re_std:v im:v im_std:v out:m)], 0 ],
     [ qw(from_fn rm_cheb_from_fn),                 [qw(f:c interval:i coeffs:m work:m)], 0 ],
     [ qw(series_quotient rm_cheb_series_quotient), [qw(a:s b:s coeffs:m work:m)],        0 ],
     [ qw(series_compose rm_cheb_series_compose),   [qw(f:s g:s coeffs:m work:m)],        0 ],

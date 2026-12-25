@@ -7,13 +7,17 @@ Functions: `minimax`, `minimax_weighted`, `minimax_work_len`.
 from __future__ import annotations
 
 import ctypes
+import logging
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pyrmathcheb._errors import check
 from pyrmathcheb._native import LIB, PRECISIONS, Detail
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
+
+
+_LOG = logging.getLogger(__name__)
 
 
 class Minimax(NamedTuple):
@@ -38,7 +42,8 @@ class _Catch:
         """Call `f(t)`. On an exception, save it and return NaN."""
         try:
             return float(f(t))
-        except Exception as error:  # noqa: BLE001  # a callback error must not cross the C call
+        except Exception as error:  # a callback error must not cross the C call
+            _LOG.debug("minimax callback raised", exc_info=True)
             if self.saved is None:
                 self.saved = error
             return float("nan")

@@ -4,6 +4,7 @@
 The reference file tests/data/remez.tsv is read in place.
 """
 
+import functools
 import math
 from pathlib import Path
 
@@ -12,6 +13,10 @@ import pytest
 
 DATA = Path(__file__).resolve().parents[2] / "tests" / "data" / "remez.tsv"
 BOUNDS = {"pi": math.pi, "pi/2": math.pi / 2}
+
+
+def _power(p: int, x: float) -> float:
+    return x**p
 
 
 def _bound(text: str) -> float:
@@ -33,7 +38,12 @@ def test_reference_rows() -> None:
         if f[0] == "exp_rel":
             r = rc.minimax_weighted(math.exp, lambda x: math.exp(-x), (a, b), c, work, tol=1e-8)
         else:
-            fn = {"exp": math.exp, "sin": math.sin, "abs": abs, "monomial": functools.partial(_power, p)}[f[0]]
+            fn = {
+                "exp": math.exp,
+                "sin": math.sin,
+                "abs": abs,
+                "monomial": functools.partial(_power, p),
+            }[f[0]]
             r = rc.minimax(fn, (a, b), c, work, tol=1e-8)
         slack = 1e-8 * e_ref + 5e-14
         assert r.levelled_error <= e_ref + slack

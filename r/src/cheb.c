@@ -3,6 +3,7 @@
 #include <R.h>
 #include <Rinternals.h>
 #include <R_ext/Rdynload.h>
+#include <math.h>
 #include <string.h>
 
 #include "ricemath_cheb.h"
@@ -126,10 +127,102 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
   return r;
 }
 
+/* Callback context: an R function, the first error flag and the last value.
+ * An R error is caught by R_ToplevelExec, so no longjmp crosses the C library. */
+typedef struct {
+  SEXP fn;
+  double t;
+  double value;
+  int failed;
+} rmc_cb;
+
+static void rmc_eval(void *data) {
+  rmc_cb *cb = (rmc_cb *)data;
+  SEXP call = PROTECT(Rf_lang2(cb->fn, Rf_ScalarReal(cb->t)));
+  SEXP res = PROTECT(Rf_eval(call, R_GlobalEnv));
+  if (!Rf_isReal(res) && !Rf_isInteger(res) && !Rf_isLogical(res)) {
+    cb->failed = 2;
+    cb->value = NAN;
+  } else if (Rf_xlength(res) != 1) {
+    cb->failed = 2;
+    cb->value = NAN;
+  } else {
+    cb->value = Rf_asReal(res);
+  }
+  UNPROTECT(2);
+}
+
+static double rmc_callback(double t, void *ctx) {
+  rmc_cb *cb = (rmc_cb *)ctx;
+  if (cb->failed) return NAN;
+  cb->t = t;
+  cb->value = NAN;
+  if (!R_ToplevelExec(rmc_eval, cb)) cb->failed = 1;
+  return cb->value;
+}
+
+/* minimax: f, w (R function or NULL), interval, degree, tol, max_iter, work length. */
+SEXP rmc_minimax(SEXP f, SEXP w, SEXP iv, SEXP degree, SEXP tol, SEXP max_iter) {
+  rm_cheb_error_detail d;
+  memset(&d, 0, sizeof d);
+  size_t deg = (size_t)Rf_asReal(degree);
+  size_t wl = 0;
+  int32_t st = rm_cheb_minimax_work_len(deg, &wl, &d);
+  double *coeffs = make((R_xlen_t)deg + 1), *work = make((R_xlen_t)wl);
+  rm_cheb_minimax_result r;
+  memset(&r, 0, sizeof r);
+  rmc_cb cf = {f, 0.0, 0.0, 0}, cw = {w, 0.0, 0.0, 0};
+  rm_cheb_interval interval = {REAL(iv)[0], REAL(iv)[1]};
+  if (st == RM_CHEB_OK) {
+    if (Rf_isNull(w)) {
+      st = rm_cheb_minimax(rmc_callback, &cf, interval, Rf_asReal(tol), (size_t)Rf_asReal(max_iter),
+                           buffer(coeffs, (R_xlen_t)deg + 1), buffer(work, (R_xlen_t)wl), &r, &d);
+    } else {
+      st = rm_cheb_minimax_weighted(rmc_callback, &cf, rmc_callback, &cw, interval, Rf_asReal(tol),
+                                    (size_t)Rf_asReal(max_iter), buffer(coeffs, (R_xlen_t)deg + 1),
+                                    buffer(work, (R_xlen_t)wl), &r, &d);
+    }
+  }
+  int failed = cf.failed ? cf.failed : cw.failed;
+  const char *names[] = {"status", "coeffs", "levelled_error", "max_error", "iterations", "stop",
+                         "status_name", "field", "reason", "callback_failed", ""};
+  SEXP res = PROTECT(Rf_mkNamed(VECSXP, names));
+  SEXP co = PROTECT(Rf_allocVector(REALSXP, (R_xlen_t)deg + 1));
+  memcpy(REAL(co), coeffs, ((size_t)deg + 1) * sizeof(double));
+  char field[33], reason[129];
+  memcpy(field, d.field, 32);
+  field[32] = '\0';
+  memcpy(reason, d.reason, 128);
+  reason[128] = '\0';
+  SET_VECTOR_ELT(res, 0, Rf_ScalarInteger(st));
+  SET_VECTOR_ELT(res, 1, co);
+  SET_VECTOR_ELT(res, 2, Rf_ScalarReal(r.levelled_error));
+  SET_VECTOR_ELT(res, 3, Rf_ScalarReal(r.max_error));
+  SET_VECTOR_ELT(res, 4, Rf_ScalarInteger((int)r.iterations));
+  SET_VECTOR_ELT(res, 5, Rf_ScalarInteger(r.status));
+  SET_VECTOR_ELT(res, 6, Rf_mkString(rm_cheb_status_name(st)));
+  SET_VECTOR_ELT(res, 7, Rf_mkString(field));
+  SET_VECTOR_ELT(res, 8, Rf_mkString(reason));
+  SET_VECTOR_ELT(res, 9, Rf_ScalarInteger(failed));
+  UNPROTECT(2);
+  return res;
+}
+
+SEXP rmc_minimax_work_len(SEXP degree) {
+  rm_cheb_error_detail d;
+  memset(&d, 0, sizeof d);
+  size_t wl = 0;
+  int32_t st = rm_cheb_minimax_work_len((size_t)Rf_asReal(degree), &wl, &d);
+  if (st != RM_CHEB_OK) return Rf_ScalarReal(-1.0);
+  return Rf_ScalarReal((double)wl);
+}
+
 SEXP rmc_version(void) { return Rf_mkString(rm_cheb_version()); }
 
 static const R_CallMethodDef call_methods[] = {{"rmc_call", (DL_FUNC)&rmc_call, 8},
                                                {"rmc_version", (DL_FUNC)&rmc_version, 0},
+                                               {"rmc_minimax", (DL_FUNC)&rmc_minimax, 6},
+                                               {"rmc_minimax_work_len", (DL_FUNC)&rmc_minimax_work_len, 1},
                                                {NULL, NULL, 0}};
 
 void R_init_ricemathcheb(DllInfo *dll) {

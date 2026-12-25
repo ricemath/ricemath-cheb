@@ -13,7 +13,7 @@ static int coverage(HMODULE module)
     char line[1024]; char name[128]; int missing = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL) { continue; }
-        if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
+        if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "minimax", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
             strncmp(name, "barycentric_derivative", 22) == 0 || strcmp(name, "series_extrema") == 0 ||
             strcmp(name, "series_quotient") == 0 || strcmp(name, "series_compose") == 0) { continue; }
         int found = 0;

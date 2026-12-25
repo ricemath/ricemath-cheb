@@ -305,3 +305,7 @@ First Fortran package.
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Best polynomial (Remez method)
+
+`call minimax_work_len(degree, length, err)` gives the length of `work` for degree 0 to 50. `call minimax(f, interval, tol, max_iter, coeffs, work, result, err)` fills `coeffs` (degree + 1 Chebyshev coefficients) and sets `result` (a `cheb_minimax` with `levelled_error`, `max_error`, `iterations` and `status`: 0 converged, 1 rounding limit). `minimax_weighted(f, w, interval, ...)` takes a weight above 0. Both work in `real(c_double)` and `real(c_float)`. A degree above 50 or a value that is not finite sets `err%kind`.

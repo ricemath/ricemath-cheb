@@ -867,6 +867,192 @@ callback_export!(rm_cheb_from_fn, f64, fixed);
 callback_export!(rm_cheb_from_fn_f32, f32, fixed);
 callback_export!(rm_cheb_from_fn_adaptive, f64, adaptive);
 callback_export!(rm_cheb_from_fn_adaptive_f32, f32, adaptive);
+/// The result of a minimax call, in C layout (double).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmChebMinimax {
+    /// The levelled error `|E|`, a lower bound of the best error.
+    pub levelled_error: f64,
+    /// The largest measured weighted error, an upper bound of the best error.
+    pub max_error: f64,
+    /// The number of solves of the reference system.
+    pub iterations: usize,
+    /// 0 for converged, 1 for the rounding limit.
+    pub status: i32,
+}
+/// The result of a minimax call, in C layout (float).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmChebMinimaxF32 {
+    /// The levelled error `|E|`, a lower bound of the best error.
+    pub levelled_error: f32,
+    /// The largest measured weighted error, an upper bound of the best error.
+    pub max_error: f32,
+    /// The number of solves of the reference system.
+    pub iterations: usize,
+    /// 0 for converged, 1 for the rounding limit.
+    pub status: i32,
+}
+/// Writes the length of the work space of `minimax` for a degree to `*len`.
+///
+/// # Safety
+///
+/// `detail` is null, or aligned and valid for a write of one struct. `len` must be aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_cheb_minimax_work_len(
+    degree: usize,
+    len: *mut usize,
+    detail: *mut RmChebErrorDetail,
+) -> i32 {
+    let result = run(&["degree", "len"], || {
+        if len.is_null() {
+            return Err(Failure::Null("len"));
+        }
+        let n = ricemath_cheb::remez::minimax_work_len(degree)?;
+        // SAFETY: `len` is nonnull and the caller guarantees storage for one usize.
+        unsafe { len.write(n) };
+        Ok(())
+    });
+    finish(result, detail)
+}
+macro_rules! minimax_out {
+    ($res:ident, $m:ident) => {
+        $res {
+            levelled_error: $m.levelled_error,
+            max_error: $m.max_error,
+            iterations: $m.iterations,
+            status: match $m.status {
+                ricemath_cheb::remez::MinimaxStatus::Converged => 0,
+                _ => 1,
+            },
+        }
+    };
+}
+macro_rules! minimax_export {
+    ($name:ident, $wname:ident, $t:ty, $res:ident) => {
+        /// Calls `remez::minimax` with the closure `|t| f(t, ctx)`.
+        ///
+        /// `coeffs.len` is the degree plus 1; `work.len` is at least the value of `rm_cheb_minimax_work_len`.
+        /// A null `f` or `result` returns [`RM_CHEB_NULL_POINTER`]. `*result` is written only when the status is 0.
+        ///
+        /// # Safety
+        ///
+        /// `detail` is null, or aligned and valid for a write of one struct. `f` must be safe to call with `ctx`
+        /// and must not unwind. `coeffs` and `work` must be writable, and must not overlap. `result` must be aligned and writable.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $name(
+            f: RmChebFn<$t>,
+            ctx: *mut c_void,
+            interval: RmChebInterval<$t>,
+            tol: $t,
+            max_iter: usize,
+            coeffs: RmChebSliceMut<$t>,
+            work: RmChebSliceMut<$t>,
+            result: *mut $res,
+            detail: *mut RmChebErrorDetail,
+        ) -> i32 {
+            let r = run(
+                &[
+                    "f", "ctx", "interval", "tol", "max_iter", "coeffs", "work", "result",
+                ],
+                || {
+                    let f = require_fn(f)?;
+                    if result.is_null() {
+                        return Err(Failure::Null("result"));
+                    }
+                    let closure = c_closure(f, ctx);
+                    // SAFETY: the C caller guarantees writable slices that do not overlap.
+                    let m = unsafe {
+                        apply_fn(interval, coeffs, work, closure, |g, iv, c, w| {
+                            let o = ricemath_cheb::remez::MinimaxOptions { tol, max_iter };
+                            ricemath_cheb::remez::minimax(
+                                g,
+                                iv.a(),
+                                iv.b(),
+                                c.len().saturating_sub(1),
+                                o,
+                                c,
+                                w,
+                            )
+                        })?
+                    };
+                    // SAFETY: `result` is nonnull and the caller guarantees storage for one struct.
+                    unsafe { result.write(minimax_out!($res, m)) };
+                    Ok(())
+                },
+            );
+            finish(r, detail)
+        }
+        /// Calls `remez::minimax_weighted` with `|t| f(t, fctx)` and the weight `|t| w(t, wctx)`.
+        ///
+        /// The weight must be finite and greater than 0. Other rules are those of the unweighted export.
+        ///
+        /// # Safety
+        ///
+        /// As for the unweighted export. `w` must be safe to call with `wctx` and must not unwind.
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn $wname(
+            f: RmChebFn<$t>,
+            fctx: *mut c_void,
+            w: RmChebFn<$t>,
+            wctx: *mut c_void,
+            interval: RmChebInterval<$t>,
+            tol: $t,
+            max_iter: usize,
+            coeffs: RmChebSliceMut<$t>,
+            work: RmChebSliceMut<$t>,
+            result: *mut $res,
+            detail: *mut RmChebErrorDetail,
+        ) -> i32 {
+            let r = run(
+                &[
+                    "f", "fctx", "w", "wctx", "interval", "tol", "max_iter", "coeffs", "work",
+                    "result",
+                ],
+                || {
+                    let f = require_fn(f)?;
+                    let w = w.ok_or(Failure::Null("w"))?;
+                    if result.is_null() {
+                        return Err(Failure::Null("result"));
+                    }
+                    let closure = c_closure(f, fctx);
+                    let weight = c_closure(w, wctx);
+                    // SAFETY: the C caller guarantees writable slices that do not overlap.
+                    let m = unsafe {
+                        apply_fn(interval, coeffs, work, closure, |g, iv, c, wk| {
+                            let o = ricemath_cheb::remez::MinimaxOptions { tol, max_iter };
+                            ricemath_cheb::remez::minimax_weighted(
+                                g,
+                                weight,
+                                iv,
+                                c.len().saturating_sub(1),
+                                o,
+                                c,
+                                wk,
+                            )
+                        })?
+                    };
+                    // SAFETY: `result` is nonnull and the caller guarantees storage for one struct.
+                    unsafe { result.write(minimax_out!($res, m)) };
+                    Ok(())
+                },
+            );
+            finish(r, detail)
+        }
+    };
+}
+minimax_export!(
+    rm_cheb_minimax,
+    rm_cheb_minimax_weighted,
+    f64,
+    RmChebMinimax
+);
+minimax_export!(
+    rm_cheb_minimax_f32,
+    rm_cheb_minimax_weighted_f32,
+    f32,
+    RmChebMinimaxF32
+);
 /// The static, zero-terminated core version string.
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_cheb_version() -> *const c_char {

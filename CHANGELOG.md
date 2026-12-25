@@ -4,6 +4,7 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- C library, Python (ctypes), R, Perl and Fortran: `minimax`, `minimax_weighted` and `minimax_work_len` (`rm_cheb_minimax*` in C); a callback error does not cross the C call.
 - Python: the workflow `wheels.yml` builds a source package (`extra-sdist`) and wheels for free-threaded Python 3.14t (`extra-freethreaded-*`); `publish` does not take them; see [docs/python-notes.md](docs/python-notes.md).
 - Rust: `minimax`, `minimax_weighted` and `minimax_work_len` find the best polynomial of degree 0 to 50 for a function (Remez method); see [docs/expansion/remez-minimax.md](docs/expansion/remez-minimax.md).
 - C release archives for Windows on ARM64 and for the levels x86-64-v3 and x86-64-v4 (Linux and Windows x86-64), each replayed against the baseline results; see [docs/c-api.md](docs/c-api.md).

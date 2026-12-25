@@ -38,6 +38,22 @@ internal unsafe struct NSlice
     }
 }
 
+/// <summary>The result of <c>Minimax</c>: errors, number of solves and stop reason (0 converged, 1 rounding limit).</summary>
+/// <param name="LevelledError">The levelled error, a lower bound of the best error.</param>
+/// <param name="MaxError">The largest measured error, an upper bound of the best error.</param>
+/// <param name="Iterations">The number of solves of the reference system.</param>
+/// <param name="Status">0 for converged, 1 for the rounding limit.</param>
+[StructLayout(LayoutKind.Sequential)]
+public readonly record struct MinimaxResult(double LevelledError, double MaxError, nuint Iterations, int Status);
+
+/// <summary>The result of <c>Minimax</c> in single precision.</summary>
+/// <param name="LevelledError">The levelled error, a lower bound of the best error.</param>
+/// <param name="MaxError">The largest measured error, an upper bound of the best error.</param>
+/// <param name="Iterations">The number of solves of the reference system.</param>
+/// <param name="Status">0 for converged, 1 for the rounding limit.</param>
+[StructLayout(LayoutKind.Sequential)]
+public readonly record struct MinimaxResultF32(float LevelledError, float MaxError, nuint Iterations, int Status);
+
 /// <summary>The error detail struct of the C library.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal unsafe struct Detail

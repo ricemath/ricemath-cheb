@@ -8,6 +8,7 @@ the ctypes layer over the C library. The public names, error classes and message
 from pyrmathcheb import _errors
 from pyrmathcheb._errors import Kind
 from pyrmathcheb._functions import FUNCTIONS
+from pyrmathcheb._minimax import MINIMAX_FUNCTIONS, Minimax
 from pyrmathcheb._native import LIB, LibraryNotFoundError
 
 _CLASS_NAMES = (
@@ -38,9 +39,10 @@ else:
     _BACKEND_NAME = _BACKEND.__name__
     globals().update({name: getattr(_BACKEND, name) for name in _CLASS_NAMES})
     globals().update({name: getattr(_BACKEND, name) for name in FUNCTIONS})
+globals().update(MINIMAX_FUNCTIONS)
 
 __version__ = LIB.rm_cheb_version().decode()
 __all__ = list(_CLASS_NAMES)
-__all__ += ["Kind", "LibraryNotFoundError"]
+__all__ += ["Kind", "LibraryNotFoundError", "Minimax"]
 __all__.sort()
-__all__ += list(FUNCTIONS)
+__all__ += list(FUNCTIONS) + list(MINIMAX_FUNCTIONS)

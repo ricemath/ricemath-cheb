@@ -43,6 +43,28 @@ use Math::RiceMath::Cheb::Error;
         q{string(128)} => q{reason}
     );
 }
+{
+
+    package Math::RiceMath::Cheb::FFI::MinimaxResult;
+    use FFI::Platypus::Record;
+    record_layout_1(
+        q{double} => q{levelled_error},
+        q{double} => q{max_error},
+        q{size_t} => q{iterations},
+        q{sint32} => q{status}
+    );
+}
+{
+
+    package Math::RiceMath::Cheb::FFI::MinimaxResult32;
+    use FFI::Platypus::Record;
+    record_layout_1(
+        q{float}  => q{levelled_error},
+        q{float}  => q{max_error},
+        q{size_t} => q{iterations},
+        q{sint32} => q{status}
+    );
+}
 my $ffi;
 my $releases = q{https://github.com/ricemath/ricemath-cheb/releases};
 
@@ -222,6 +244,87 @@ sub binding {
             @{ $output->[0] } = unpack $pack, $buffers->[ $output->[1] ];
         }
         return $scalar ? $result : undef;
+    };
+}
+
+# The minimax functions: a result record, one or two callbacks, and `tol` and `max_iter` before the buffers.
+sub minimax_binding {
+    my ( $name, $single, $weighted ) = @_;
+    my $type   = $single ? q{float} : q{double};
+    my $pack   = $single ? q{f*}    : q{d*};
+    my $suffix = $single ? q{32}    : q{};
+    my $slice  = q{record(Math::RiceMath::Cheb::FFI::Slice)};
+    my @types  = ( "($type,opaque)->$type", q{opaque} );
+    push @types, "($type,opaque)->$type", q{opaque} if $weighted;
+    push @types, q{record(Math::RiceMath::Cheb::FFI::Interval} . $suffix . q{)},
+        $type, q{size_t}, $slice, $slice,
+        q{record(Math::RiceMath::Cheb::FFI::MinimaxResult} . $suffix . q{)*},
+        q{record(Math::RiceMath::Cheb::FFI::Detail)*};
+    my $function;
+    my $count = $weighted ? 7 : 6;
+    return sub {
+        croak "Wrong argument count for $name\n" if @_ != $count;
+        $function //= instance()->function( $name => \@types => q{sint32} );
+        my @saved;
+        my ( $f, @rest ) = @_;
+        my $w = $weighted ? shift @rest : undef;
+        my ( $interval, $tol, $max_iter, $coeffs, $work ) = @rest;
+        my @buffers = ( pack( $pack, @{$coeffs} ), pack( $pack, @{$work} ) );
+        my @slices  = map {
+            Math::RiceMath::Cheb::FFI::Slice->new(
+                ptr => scalar_to_pointer( $buffers[$_] ),
+                len => scalar @{ [ $coeffs, $work ]->[$_] }
+            )
+        } 0, 1;
+        my $class = q{Math::RiceMath::Cheb::FFI::Interval} . $suffix;
+        my @args  = ( callback( $f, \@saved ), undef );
+        push @args, callback( $w, \@saved ), undef if $weighted;
+        my $result = ( q{Math::RiceMath::Cheb::FFI::MinimaxResult} . $suffix )->new(
+            levelled_error => 0,
+            max_error      => 0,
+            iterations     => 0,
+            status         => 0
+        );
+        my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
+        my $status
+            = $function->call( @args, $class->new( a => $interval->[0], b => $interval->[1] ),
+            $tol, $max_iter, @slices, $result, $detail );
+        ## no critic (ErrorHandling::RequireCarping) -- Preserve the callback exception unchanged.
+        die $saved[0] if @saved;
+        if ($status) {
+            my $kind_name
+                = instance()->function( q{rm_cheb_error_kind_name} => [q{sint32}] => q{string} );
+            croak( Math::RiceMath::Cheb::Error->from_detail( $detail, $kind_name->call($status) ) );
+        }
+        @{$coeffs} = unpack $pack, $buffers[0];
+        @{$work}   = unpack $pack, $buffers[1];
+        return {
+            levelled_error => $result->levelled_error,
+            max_error      => $result->max_error,
+            iterations     => $result->iterations,
+            status         => $result->status,
+        };
+    };
+}
+
+sub work_len_binding {
+    my $function;
+    return sub {
+        croak "Wrong argument count for minimax_work_len\n" if @_ != 1;
+        $function
+            //= instance()
+            ->function( q{rm_cheb_minimax_work_len} =>
+                [ q{size_t}, q{size_t*}, q{record(Math::RiceMath::Cheb::FFI::Detail)*} ] =>
+                q{sint32} );
+        my $len    = 0;
+        my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
+        my $status = $function->call( $_[0], \$len, $detail );
+        if ($status) {
+            my $kind_name
+                = instance()->function( q{rm_cheb_error_kind_name} => [q{sint32}] => q{string} );
+            croak( Math::RiceMath::Cheb::Error->from_detail( $detail, $kind_name->call($status) ) );
+        }
+        return $len;
     };
 }
 1;

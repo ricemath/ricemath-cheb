@@ -35,8 +35,8 @@ for my $line (@lines) {
     chomp $line;
     my %r;
     @r{@head} = split /\t/x, $line;
-    my @v = split /,/x, $r{values};
-    my @c = split /,/x, $r{coeffs};
+    my @v     = split /,/x, $r{values};
+    my @c     = split /,/x, $r{coeffs};
     my $n     = scalar @v;
     my $first = $r{kind} eq 'first';
     my @got   = (0) x $n;

@@ -169,7 +169,7 @@ SEXP rmc_minimax(SEXP f, SEXP w, SEXP iv, SEXP degree, SEXP tol, SEXP max_iter) 
   size_t wl = 0;
   int32_t st = rm_cheb_minimax_work_len(deg, &wl, &d);
   double *coeffs = make((R_xlen_t)deg + 1), *work = make((R_xlen_t)wl);
-  rm_cheb_minimax r;
+  rm_cheb_minimax_result r;
   memset(&r, 0, sizeof r);
   rmc_cb cf = {f, 0.0, 0.0, 0}, cw = {w, 0.0, 0.0, 0};
   rm_cheb_interval interval = {REAL(iv)[0], REAL(iv)[1]};

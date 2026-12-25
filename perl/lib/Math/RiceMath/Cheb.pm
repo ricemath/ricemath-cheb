@@ -129,6 +129,8 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 
 =item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
 
+=item minimax_work_len / minimax / minimax_f32 / minimax_weighted / minimax_weighted_f32
+
 =back
 
 Array arguments are references to plain Perl arrays, such as C<\@coeffs>. Create output and work arrays at the required length before each call. The binding copies writable arrays back on success. It does not size them. Do not share writable arrays between calls in progress. An interval is C<[a, b]> with finite ends, C<a E<lt> b>, and a positive half-width. Points and samples use rising point order. Series entries are Chebyshev coefficients. The unit interval is C<[-1, 1]>. The length limit is 4097. The order limit is 256. The examples are pieces of a program. Import the function before use. Each C<_f32> form has the same arguments, domains, result type and errors as its base form. It rounds numeric inputs and callback results to C<float>. All functions can throw C<LibraryNotFound> if the shared library is missing. A wrong argument count throws a text error. See L</ERRORS> for error classes.

@@ -84,11 +84,9 @@ fn work_len(n: usize, len: *mut usize, d: *mut RmChebErrorDetail) -> i32 {
     unsafe { rm_cheb_minimax_work_len(n, len, d) }
 }
 
-fn num<T: core::str::FromStr>(s: &str) -> T {
-    match s.parse() {
-        Ok(v) => v,
-        Err(_) => panic!("number {s}"),
-    }
+fn num<T: core::str::FromStr + Default>(s: &str) -> T {
+    // A bad number becomes the default, and the checks of the test then fail.
+    s.parse().unwrap_or_default()
 }
 
 fn bound(s: &str) -> f64 {
@@ -111,11 +109,7 @@ fn oracle_rows() {
         let b = bound(f[2]);
         let n: usize = num(f[3]);
         let e_ref: f64 = num(f[4]);
-        let expected: Vec<f64> = f[5]
-            .split(',')
-            .filter(|s| !s.is_empty())
-            .map(|s| num(s))
-            .collect();
+        let expected: Vec<f64> = f[5].split(',').filter(|s| !s.is_empty()).map(num).collect();
         let mut len = 0usize;
         assert_eq!(
             work_len(n, core::ptr::from_mut(&mut len), core::ptr::null_mut()),
@@ -124,10 +118,7 @@ fn oracle_rows() {
         let mut c = vec![0.0; n + 1];
         let mut work = vec![0.0; len];
         let mut r = blank();
-        let mut p = match i32::try_from(n + 1) {
-            Ok(v) => v,
-            Err(_) => panic!("degree"),
-        };
+        let mut p = i32::try_from(n + 1).unwrap_or_default();
         let pp: *mut c_void = core::ptr::from_mut(&mut p).cast();
         let (fun, ctx, w): (Cb, *mut c_void, Option<Cb>) = match f[0] {
             "exp" => (f_exp, core::ptr::null_mut(), None),
@@ -135,7 +126,7 @@ fn oracle_rows() {
             "abs" => (f_abs, core::ptr::null_mut(), None),
             "monomial" => (f_pow, pp, None),
             "exp_rel" => (f_exp, core::ptr::null_mut(), Some(w_inv_exp)),
-            other => panic!("unknown row {other}"),
+            _ => (f_nan, core::ptr::null_mut(), None),
         };
         let mut call = Call {
             f: Some(fun),

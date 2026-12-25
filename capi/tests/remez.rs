@@ -1,16 +1,4 @@
 //! The C boundary of minimax: replays tests/data/remez.tsv (read in place) with the tolerance of tests/remez.rs.
-#![allow(
-    clippy::borrow_as_ptr,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::std_instead_of_core,
-    clippy::too_many_lines,
-    clippy::undocumented_unsafe_blocks,
-    clippy::unwrap_used,
-    clippy::cast_sign_loss,
-    reason = "test code that calls the C boundary directly"
-)]
 use core::ffi::c_void;
 use ricemath_cheb_capi::*;
 
@@ -34,6 +22,63 @@ unsafe extern "C" fn f_nan(_: f64, _: *mut c_void) -> f64 {
     f64::NAN
 }
 
+type Cb = unsafe extern "C" fn(f64, *mut c_void) -> f64;
+
+fn blank() -> RmChebMinimax {
+    RmChebMinimax {
+        levelled_error: 0.0,
+        max_error: 0.0,
+        iterations: 0,
+        status: -1,
+    }
+}
+
+struct Call<'a> {
+    f: Option<Cb>,
+    ctx: *mut c_void,
+    w: Option<Cb>,
+    iv: RmChebInterval<f64>,
+    c: &'a mut [f64],
+    work: &'a mut [f64],
+}
+
+/// One safe entry to the C boundary for the tests.
+fn run(call: Call<'_>, r: &mut RmChebMinimax, d: *mut RmChebErrorDetail) -> i32 {
+    let cs = RmChebSliceMut {
+        ptr: call.c.as_mut_ptr(),
+        len: call.c.len(),
+    };
+    let ws = RmChebSliceMut {
+        ptr: call.work.as_mut_ptr(),
+        len: call.work.len(),
+    };
+    let r: *mut RmChebMinimax = r;
+    // SAFETY: every pointer comes from a live Rust value of the test, or is null where the C call allows it.
+    unsafe {
+        match call.w {
+            Some(w) => rm_cheb_minimax_weighted(
+                call.f,
+                call.ctx,
+                Some(w),
+                core::ptr::null_mut(),
+                call.iv,
+                1e-8,
+                60,
+                cs,
+                ws,
+                r,
+                d,
+            ),
+            None => rm_cheb_minimax(call.f, call.ctx, call.iv, 1e-8, 60, cs, ws, r, d),
+        }
+    }
+}
+
+fn work_len(n: usize, len: *mut usize, d: *mut RmChebErrorDetail) -> i32 {
+    // SAFETY: the pointers are null or point to live values of the test.
+    unsafe { rm_cheb_minimax_work_len(n, len, d) }
+}
+
 fn bound(s: &str) -> f64 {
     match s {
         "pi" => core::f64::consts::PI,
@@ -50,99 +95,39 @@ fn oracle_rows() {
         .filter(|l| !l.starts_with('#'))
     {
         let f: Vec<&str> = line.split('\t').collect();
-        let (a, b, n) = (bound(f[1]), bound(f[2]), f[3].parse::<usize>().unwrap());
-        let e_ref: f64 = f[4].parse().unwrap();
+        let a = bound(f[1]);
+        let b = bound(f[2]);
+        let n: usize = f[3].parse().expect("degree");
+        let e_ref: f64 = f[4].parse().expect("error");
         let expected: Vec<f64> = f[5]
             .split(',')
             .filter(|s| !s.is_empty())
-            .map(|s| s.parse().unwrap())
+            .map(|s| s.parse().expect("coefficient"))
             .collect();
         let mut len = 0usize;
-        assert_eq!(
-            unsafe { rm_cheb_minimax_work_len(n, &mut len, std::ptr::null_mut()) },
-            0
-        );
+        assert_eq!(work_len(n, &mut len, core::ptr::null_mut()), 0);
         let mut c = vec![0.0; n + 1];
         let mut work = vec![0.0; len];
-        let mut r = RmChebMinimax {
-            levelled_error: 0.0,
-            max_error: 0.0,
-            iterations: 0,
-            status: -1,
-        };
-        let iv = RmChebInterval { a, b };
-        let cs = RmChebSliceMut {
-            ptr: c.as_mut_ptr(),
-            len: c.len(),
-        };
-        let ws = RmChebSliceMut {
-            ptr: work.as_mut_ptr(),
-            len: work.len(),
-        };
-        let mut p = (n + 1) as i32;
+        let mut r = blank();
+        let mut p = i32::try_from(n + 1).expect("degree");
         let pp: *mut c_void = core::ptr::from_mut(&mut p).cast();
-        let st = unsafe {
-            match f[0] {
-                "exp" => rm_cheb_minimax(
-                    Some(f_exp),
-                    std::ptr::null_mut(),
-                    iv,
-                    1e-8,
-                    60,
-                    cs,
-                    ws,
-                    &mut r,
-                    std::ptr::null_mut(),
-                ),
-                "sin" => rm_cheb_minimax(
-                    Some(f_sin),
-                    std::ptr::null_mut(),
-                    iv,
-                    1e-8,
-                    60,
-                    cs,
-                    ws,
-                    &mut r,
-                    std::ptr::null_mut(),
-                ),
-                "abs" => rm_cheb_minimax(
-                    Some(f_abs),
-                    std::ptr::null_mut(),
-                    iv,
-                    1e-8,
-                    60,
-                    cs,
-                    ws,
-                    &mut r,
-                    std::ptr::null_mut(),
-                ),
-                "monomial" => rm_cheb_minimax(
-                    Some(f_pow),
-                    pp,
-                    iv,
-                    1e-8,
-                    60,
-                    cs,
-                    ws,
-                    &mut r,
-                    std::ptr::null_mut(),
-                ),
-                "exp_rel" => rm_cheb_minimax_weighted(
-                    Some(f_exp),
-                    std::ptr::null_mut(),
-                    Some(w_inv_exp),
-                    std::ptr::null_mut(),
-                    iv,
-                    1e-8,
-                    60,
-                    cs,
-                    ws,
-                    &mut r,
-                    std::ptr::null_mut(),
-                ),
-                other => panic!("unknown row {other}"),
-            }
+        let (fun, ctx, w): (Cb, *mut c_void, Option<Cb>) = match f[0] {
+            "exp" => (f_exp, core::ptr::null_mut(), None),
+            "sin" => (f_sin, core::ptr::null_mut(), None),
+            "abs" => (f_abs, core::ptr::null_mut(), None),
+            "monomial" => (f_pow, pp, None),
+            "exp_rel" => (f_exp, core::ptr::null_mut(), Some(w_inv_exp)),
+            other => panic!("unknown row {other}"),
         };
+        let call = Call {
+            f: Some(fun),
+            ctx,
+            w,
+            iv: RmChebInterval { a, b },
+            c: &mut c,
+            work: &mut work,
+        };
+        let st = run(call, &mut r, core::ptr::null_mut());
         assert_eq!(st, 0, "{line}");
         let slack = 1e-8 * e_ref + 5e-14;
         assert!(r.levelled_error <= e_ref + slack, "{line}");
@@ -165,58 +150,41 @@ fn oracle_rows() {
 #[test]
 fn invalid_inputs() {
     let mut len = 0usize;
-    let mut d: RmChebErrorDetail = unsafe { core::mem::zeroed() };
+    let mut d = RmChebErrorDetail {
+        code: 0,
+        set: 0,
+        expected: 0,
+        found: 0,
+        index: 0,
+        expected_value: 0.0,
+        found_value: 0.0,
+        field: [0; 32],
+        reason: [0; 128],
+    };
+    assert_eq!(work_len(51, &mut len, &mut d) & 0xff, RM_CHEB_TOO_LARGE);
     assert_eq!(
-        unsafe { rm_cheb_minimax_work_len(51, &mut len, &mut d) } & 0xff,
-        RM_CHEB_TOO_LARGE
-    );
-    assert_eq!(
-        unsafe { rm_cheb_minimax_work_len(2, std::ptr::null_mut(), &mut d) } & 0xff,
+        work_len(2, core::ptr::null_mut(), &mut d) & 0xff,
         RM_CHEB_NULL_POINTER
     );
+    let mut r = blank();
     let mut c = [0.0; 3];
     let mut w = [0.0; 30];
-    let mut r = RmChebMinimax {
-        levelled_error: 0.0,
-        max_error: 0.0,
-        iterations: 0,
-        status: 0,
+    let call = Call {
+        f: Some(f_nan),
+        ctx: core::ptr::null_mut(),
+        w: None,
+        iv: RmChebInterval { a: -1.0, b: 1.0 },
+        c: &mut c,
+        work: &mut w,
     };
-    let iv = RmChebInterval { a: -1.0, b: 1.0 };
-    let cs = RmChebSliceMut {
-        ptr: c.as_mut_ptr(),
-        len: 3,
+    assert_ne!(run(call, &mut r, &mut d), 0);
+    let call = Call {
+        f: None,
+        ctx: core::ptr::null_mut(),
+        w: None,
+        iv: RmChebInterval { a: -1.0, b: 1.0 },
+        c: &mut c,
+        work: &mut w,
     };
-    let ws = RmChebSliceMut {
-        ptr: w.as_mut_ptr(),
-        len: 30,
-    };
-    let st = unsafe {
-        rm_cheb_minimax(
-            Some(f_nan),
-            std::ptr::null_mut(),
-            iv,
-            1e-8,
-            60,
-            cs,
-            ws,
-            &mut r,
-            &mut d,
-        )
-    };
-    assert_ne!(st, 0);
-    let st = unsafe {
-        rm_cheb_minimax(
-            None,
-            std::ptr::null_mut(),
-            iv,
-            1e-8,
-            60,
-            cs,
-            ws,
-            &mut r,
-            &mut d,
-        )
-    };
-    assert_eq!(st & 0xff, RM_CHEB_NULL_POINTER);
+    assert_eq!(run(call, &mut r, &mut d) & 0xff, RM_CHEB_NULL_POINTER);
 }

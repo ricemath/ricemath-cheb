@@ -8,22 +8,31 @@ function [out, err] = ricemath_cheb_call(nout, name, varargin)
     % Errors:
     %   ricemath:cheb:<kind name> when nout is less than two.
     % Copyright (c) 2026 Kevin J. Rice
-    check = @() [];
-    if ~isempty(varargin) && isa(varargin{1}, 'function_handle')
-        [varargin{1}, check] = ricemath_cheb_guard(varargin{1});
+    checks = {};
+    for k = 1:numel(varargin)
+        if isa(varargin{k}, 'function_handle')
+            [varargin{k}, checks{end + 1}] = ricemath_cheb_guard(varargin{k});
+        end
     end
     try
         [out, err] = ricemath_cheb_mex(name, varargin{:});
     catch thrown
-        check();
+        run_checks(checks);
         rethrow(thrown);
     end
-    check();
+    run_checks(checks);
     if ~isempty(err)
         err.message = error_message(err);
         if nout < 2
             error(['ricemath:cheb:' err.kind_name], '%s', err.message);
         end
+    end
+end
+
+function run_checks(checks)
+    % Rethrow the first callback error that the guards kept.
+    for k = 1:numel(checks)
+        checks{k}();
     end
 end
 

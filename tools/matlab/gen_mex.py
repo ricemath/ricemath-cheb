@@ -25,12 +25,14 @@ MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
          "series_quotient": 4, "series_compose": 4,
          "values_to_coeffs_u": 10, "coeffs_to_values_u": 10,
          "eval_series_u": 11, "amplitude_phase": 12, "fast_work_len": 13,
-         "minimax_work_len": 13}
+         "minimax_work_len": 13, "minimax": 14, "minimax_weighted": 14}
 # Exports that the C header offers for double only; both thunks call it.
 DOUBLE_ONLY = ("minimax_work_len",)
-# Exports that this gateway cannot offer: the degree and the result record have no slot.
-UNSUPPORTED = {"minimax": "needs a degree and a result record",
-               "minimax_weighted": "needs a degree, two callbacks and a result record"}
+# Exports that this gateway cannot offer, with the reason. None today.
+UNSUPPORTED: dict[str, str] = {}
+# Minimax fits take the degree as a last argument; the output vector holds the
+# coefficients, then levelled_error, max_error, iterations and status.
+MINIMAX = ("minimax", "minimax_weighted")
 Bound = dict[str, tuple[str, list[str]]]
 PARAMS: dict[str, list[str]] = {}
 
@@ -49,9 +51,9 @@ def parse() -> tuple[Bound, dict[str, str]]:
             parts.insert(0, ("rm_cheb_slice", " ", "h"))
         sig = "".join(CODE[p[0]] for p in parts)
         names = [p[2] for p in parts]
-        if mode(name) in (4, 7, 8) or not parts:
+        if mode(name) in (4, 7, 8, 14) or not parts:
             sig += "N"
-            names.append("n")
+            names.append("degree" if name in MINIMAX else "n")
         bound[name] = (sig, names)
     skipped = {n: "missing C export" for n in MISSING if n not in bound}
     skipped.update(UNSUPPORTED)
@@ -79,8 +81,14 @@ def thunk(name: str, *, single: bool) -> str:
                          "V": f"(rm_cheb_slice{suffix}){{a->v[{slot}], a->nv[{slot}]}}",
                          "N": f"a->z[{slot}]", "F": f"callback_{tag}"}[c])
             slots[c] = slot + 1
-        elif param == "void *ctx":
+        elif param in ("void *ctx", "void *fctx"):
             args.append("a->ctx")
+        elif param == "void *wctx":
+            args.append("a->ctx2")
+        elif name in MINIMAX and arg == "*result":
+            args.append("&res")
+        elif name in MINIMAX and arg == "coeffs":
+            args.append(f"(rm_cheb_slice_mut{suffix}){{out, a->z[1] + 1}}")
         elif typ == "rm_cheb_slice_mut":
             ptr, length = {"work": ("a->work", "a->nw"),
                            "h": ("a->v[0]", "a->nv[0]"),
@@ -95,6 +103,19 @@ def thunk(name: str, *, single: bool) -> str:
         else:
             args.append("out")
     call = ", ".join([*args, "d"])
+    if name in MINIMAX:
+        return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
+                f"                                  rm_cheb_error_detail *d)\n"
+                f"{{\n    rm_cheb_minimax_result{suffix} res = {{0}};\n"
+                f"    const int32_t status = rm_cheb_{name}{suffix}({call});\n"
+                f"    if (status == 0) {{\n"
+                f"        {real} *o = ({real} *)out;\n"
+                f"        const size_t k = a->z[1] + 1;\n"
+                f"        o[k] = res.levelled_error;\n"
+                f"        o[k + 1] = res.max_error;\n"
+                f"        o[k + 2] = ({real})res.iterations;\n"
+                f"        o[k + 3] = ({real})res.status;\n"
+                f"    }}\n    return status;\n}}\n")
     unused = "(void)out;\n    " if name in ("fast_work_len", "minimax_work_len") else ""
     return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
             f"                                  rm_cheb_error_detail *d)\n"
@@ -121,7 +142,18 @@ def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -
     if name != "version":
         output = ("result column vector; input precision" if mode(name) else
                   "result; input shape and precision")
+    if name in MINIMAX:
+        output = ("struct with coeffs (column), levelled_error, max_error, iterations\n"
+                  "    %      and status (0 converged, 1 rounding limit); input precision")
     extra_call = ", varargin{:}" if extra else ""
+    unpack = ""
+    if name in MINIMAX:
+        unpack = """    if isempty(err)
+        k = degree + 1;
+        out = struct('coeffs', out(1:k), 'levelled_error', out(k + 1), ...
+                     'max_error', out(k + 2), 'iterations', out(k + 3), 'status', out(k + 4));
+    end
+"""
     call_args = ", " + shown if shown else ""
     return f"""function [out, err] = {name}({shown}{extra})
     % {name.upper()}  Chebyshev C library routine.
@@ -134,7 +166,7 @@ def wrapper(name: str, sig: str = "", names: tuple[str, ...] | list[str] = ()) -
     %   ricemath:cheb:<kind name> with C error detail text.
     {COPYRIGHT}
     [out, err] = ricemath_cheb_call(nargout, '{name}'{call_args}{extra_call});
-end
+{unpack}end
 """
 
 def files(bound: Bound) -> dict[pathlib.Path, str]:

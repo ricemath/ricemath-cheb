@@ -44,7 +44,7 @@ test('Given built wheels, when tested, then both replay routes use the cheb fixt
   assert.match(text, /LIB_REPLAY_EXAMPLE: fixture_results/);
   assert.match(text, /RICEMATH_CHEB_RESULTS=/);
   for (const image of ['manylinux2014_i686', 'musllinux_1_2_aarch64', 'windows-11-arm']) assert.ok(text.includes(image));
-  assert.match(text, /url: https:\/\/pypi.org\/p\/pyrmathcheb/);
+  assert.match(whole, /url: https:\/\/pypi.org\/p\/pyrmathcheb/);
 });
 
 

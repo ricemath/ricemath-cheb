@@ -177,99 +177,77 @@ fn f32_runs() {
     assert!((f64::from(r.levelled_error) - 0.000_546_667_6).abs() < 2e-6);
 }
 
-#[test]
-fn invalid_inputs() {
+fn call(
+    (a, b): (f64, f64),
+    deg: usize,
+    o: MinimaxOptions<f64>,
+    c: &mut [f64],
+    w: &mut [f64],
+) -> Error {
+    minimax(f64::exp, a, b, deg, o, c, w).unwrap_err()
+}
+
+fn bad_options(tol: f64, max_iter: usize) -> Error {
     let mut c = [0.0_f64; 3];
-    let mut work = vec![0.0; 100];
-    let call =
-        |a: f64, b: f64, deg: usize, o: MinimaxOptions<f64>, c: &mut [f64], w: &mut [f64]| {
-            minimax(f64::exp, a, b, deg, o, c, w).unwrap_err()
-        };
+    let o = MinimaxOptions { tol, max_iter };
+    call((0.0, 1.0), 2, o, &mut c, &mut [0.0; 100])
+}
+
+#[test]
+fn invalid_degree_interval_and_options() {
+    let (mut c, mut work) = ([0.0_f64; 3], vec![0.0; 100]);
     let d = MinimaxOptions::default();
+    let e = call((0.0, 1.0), 51, d, &mut c, &mut work);
     assert_eq!(
-        call(0.0, 1.0, 51, d, &mut c, &mut work),
+        e,
         Error::TooLarge {
             name: "degree",
             value: 51,
             max: 50
         }
     );
+    let e = call((1.0, 1.0), 2, d, &mut c, &mut work);
+    assert!(matches!(e, Error::InvalidInput { name: "b", .. }));
+    let e = call((f64::NAN, 1.0), 2, d, &mut c, &mut work);
+    assert!(matches!(e, Error::InvalidInput { name: "a", .. }));
     assert!(matches!(
-        call(1.0, 1.0, 2, d, &mut c, &mut work),
-        Error::InvalidInput { name: "b", .. }
-    ));
-    assert!(matches!(
-        call(f64::NAN, 1.0, 2, d, &mut c, &mut work),
-        Error::InvalidInput { name: "a", .. }
-    ));
-    assert!(matches!(
-        call(
-            0.0,
-            1.0,
-            2,
-            MinimaxOptions {
-                tol: 0.0,
-                max_iter: 5
-            },
-            &mut c,
-            &mut work
-        ),
+        bad_options(0.0, 5),
         Error::InvalidInput { name: "tol", .. }
     ));
     assert!(matches!(
-        call(
-            0.0,
-            1.0,
-            2,
-            MinimaxOptions {
-                tol: f64::NAN,
-                max_iter: 5
-            },
-            &mut c,
-            &mut work
-        ),
+        bad_options(f64::NAN, 5),
         Error::InvalidInput { name: "tol", .. }
     ));
     assert!(matches!(
-        call(
-            0.0,
-            1.0,
-            2,
-            MinimaxOptions {
-                tol: 1e-3,
-                max_iter: 0
-            },
-            &mut c,
-            &mut work
-        ),
+        bad_options(1e-3, 0),
         Error::InvalidInput {
             name: "max_iter",
             ..
         }
     ));
-    assert!(matches!(
-        call(0.0, 1.0, 3, d, &mut c, &mut work),
-        Error::LengthMismatch { name: "coeffs", .. }
-    ));
-    assert!(matches!(
-        call(0.0, 1.0, 2, d, &mut c, &mut work[..5]),
-        Error::SliceTooShort { name: "work", .. }
-    ));
+}
+
+#[test]
+fn invalid_slices() {
+    let (mut c, mut work) = ([0.0_f64; 3], vec![0.0; 100]);
+    let d = MinimaxOptions::default();
+    let e = call((0.0, 1.0), 3, d, &mut c, &mut work);
+    assert!(matches!(e, Error::LengthMismatch { name: "coeffs", .. }));
+    let e = call((0.0, 1.0), 2, d, &mut c, &mut work[..5]);
+    assert!(matches!(e, Error::SliceTooShort { name: "work", .. }));
     assert_eq!(c, [0.0; 3]);
     assert!(matches!(
         minimax_work_len(51),
         Err(Error::TooLarge { name: "degree", .. })
     ));
-    let e = minimax(
-        |x: f64| if x > 0.5 { f64::NAN } else { x },
-        0.0,
-        1.0,
-        2,
-        d,
-        &mut c,
-        &mut work,
-    )
-    .unwrap_err();
+}
+
+#[test]
+fn invalid_function_and_weight() {
+    let (mut c, mut work) = ([0.0_f64; 3], vec![0.0; 100]);
+    let d = MinimaxOptions::default();
+    let nan_f = |x: f64| if x > 0.5 { f64::NAN } else { x };
+    let e = minimax(nan_f, 0.0, 1.0, 2, d, &mut c, &mut work).unwrap_err();
     assert!(matches!(e, Error::InvalidInput { name: "f", .. }));
     let iv = Interval::new(0.0, 1.0).unwrap();
     let e = minimax_weighted(f64::exp, |_| 0.0, iv, 2, d, &mut c, &mut work).unwrap_err();

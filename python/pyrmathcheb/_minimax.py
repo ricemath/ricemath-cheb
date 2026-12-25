@@ -1,5 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""The best polynomial approximation (Remez method): `minimax`, `minimax_weighted`, `minimax_work_len`."""
+"""The best polynomial approximation (Remez method).
+
+Functions: `minimax`, `minimax_weighted`, `minimax_work_len`.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +17,10 @@ if TYPE_CHECKING:
 
 
 class Minimax(NamedTuple):
-    """The result of a minimax call: errors, number of solves and stop reason (0 converged, 1 rounding limit)."""
+    """The result of a minimax call.
+
+    Holds errors, number of solves and stop reason (0 converged, 1 rounding limit).
+    """
 
     levelled_error: float
     max_error: float
@@ -32,7 +38,7 @@ class _Catch:
         """Call `f(t)`. On an exception, save it and return NaN."""
         try:
             return float(f(t))
-        except Exception as error:  # a callback error must not cross the C call
+        except Exception as error:  # noqa: BLE001  # a callback error must not cross the C call
             if self.saved is None:
                 self.saved = error
             return float("nan")
@@ -68,7 +74,7 @@ def _make_work_len() -> Callable[[int], int]:
     return minimax_work_len
 
 
-def _make(suffix: str, weighted: bool) -> Callable[..., Minimax]:
+def _make(suffix: str, *, weighted: bool) -> Callable[..., Minimax]:
     scalar, kinds = PRECISIONS[suffix]
     callback = ctypes.CFUNCTYPE(scalar, scalar, ctypes.c_void_p)
     result_type = _result_type(scalar)
@@ -87,7 +93,12 @@ def _make(suffix: str, weighted: bool) -> Callable[..., Minimax]:
         ctypes.POINTER(Detail),
     ]
 
-    def call(f: Callable[[float], float], *args: Any, tol: float = 1e-3, max_iter: int = 60) -> Minimax:
+    def call(
+        f: Callable[[float], float],
+        *args: Callable[[float], float] | Sequence[float] | tuple[float, float],
+        tol: float = 1e-3,
+        max_iter: int = 60,
+    ) -> Minimax:
         saved = _Catch()
         if weighted:
             w, interval, coeffs, work = args
@@ -118,7 +129,9 @@ def _make(suffix: str, weighted: bool) -> Callable[..., Minimax]:
         return Minimax(result.levelled_error, result.max_error, result.iterations, result.status)
 
     call.__name__ = call.__qualname__ = name
-    call.__doc__ = f"Call `rm_cheb_{name}`. `coeffs` (degree + 1 values) and `work` are filled in place."
+    call.__doc__ = (
+        f"Call `rm_cheb_{name}`. `coeffs` (degree + 1 values) and `work` are filled in place."
+    )
     return call
 
 

@@ -1,5 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Tests of the minimax (Remez) functions. The reference file tests/data/remez.tsv is read in place."""
+"""Tests of the minimax (Remez) functions.
+
+The reference file tests/data/remez.tsv is read in place.
+"""
 
 import math
 from pathlib import Path
@@ -30,7 +33,7 @@ def test_reference_rows() -> None:
         if f[0] == "exp_rel":
             r = rc.minimax_weighted(math.exp, lambda x: math.exp(-x), (a, b), c, work, tol=1e-8)
         else:
-            fn = {"exp": math.exp, "sin": math.sin, "abs": abs, "monomial": lambda x: x**p}[f[0]]
+            fn = {"exp": math.exp, "sin": math.sin, "abs": abs, "monomial": functools.partial(_power, p)}[f[0]]
             r = rc.minimax(fn, (a, b), c, work, tol=1e-8)
         slack = 1e-8 * e_ref + 5e-14
         assert r.levelled_error <= e_ref + slack
@@ -49,7 +52,7 @@ def test_f32_runs() -> None:
     r = rc.minimax_f32(math.exp, (-1.0, 1.0), c, work)
     assert 0 < r.max_error < 1e-3
     c2, w2 = [0.0] * 5, [0.0] * rc.minimax_work_len(4)
-    r2 = rc.minimax_weighted_f32(math.exp, lambda x: 1.0, (-1.0, 1.0), c2, w2)
+    r2 = rc.minimax_weighted_f32(math.exp, lambda _x: 1.0, (-1.0, 1.0), c2, w2)
     assert r2.max_error < 1e-3
 
 

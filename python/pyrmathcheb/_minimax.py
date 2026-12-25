@@ -14,7 +14,7 @@ from pyrmathcheb._errors import check
 from pyrmathcheb._native import LIB, PRECISIONS, Detail
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, MutableSequence, Sequence
+    from collections.abc import Callable, Sequence
 
 
 logger = logging.getLogger(__name__)
@@ -113,8 +113,8 @@ def _make(suffix: str, *, weighted: bool) -> Callable[..., Minimax]:
         else:
             rest = args
         interval = cast("tuple[float, float]", rest[0])
-        coeffs = cast("MutableSequence[float]", rest[1])
-        work = cast("MutableSequence[float]", rest[2])
+        coeffs = cast("list[float]", rest[1])
+        work = cast("list[float]", rest[2])
         cf = callback(lambda t, _c: saved.run(f, t))
         cw = callback(lambda t, _c: saved.run(w, t)) if w is not None else None
         hc = (scalar * len(coeffs))(*coeffs)

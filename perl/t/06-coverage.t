@@ -36,3 +36,4 @@ for my $name ( sort keys %names ) {
 }
 ok( ( !grep { !length } values %exceptions ), 'Given the exceptions, then each has a reason' );
 done_testing;
+1;

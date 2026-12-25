@@ -59,3 +59,4 @@ ok( !eval { amplitude_phase( 1, 1, 1, 1, [ 0, 0, 0, 0 ] ); 1 } && ref $@
         && $@->isa('Math::RiceMath::Cheb::Error::InvalidInput'),
     'Given a small amplitude, when amplitude_phase runs, then InvalidInput' );
 done_testing;
+1;

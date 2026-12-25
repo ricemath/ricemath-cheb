@@ -373,34 +373,68 @@ static XLOPER12 case_a;
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF
+/* Split a tab-separated line in place; returns the field count (at most 8). */
+static SIZE_T split_tabs(char *line, char **fields)
+{
+    SIZE_T count = 0; char *cursor = line;
+    while (count < 8) {
+        fields[count++] = cursor;
+        char *tab = strchr(cursor, '\t');
+        if (tab == NULL) { break; }
+        *tab = '\0'; cursor = tab + 1;
+    }
+    return count;
+}
+/* Parse "token,oracle,unit,k" in place; returns 1 when all four parts exist. */
+static int parse_query(char *query, double *oracle, double *unit, double *k)
+{
+    char *end = NULL; double out[3];
+    for (int i = 0; i < 3; ++i) {
+        char *comma = strchr(query, ',');
+        if (comma == NULL) { return 0; }
+        query = comma + 1;
+        out[i] = strtod(query, &end);
+        if (end == query) { return 0; }
+    }
+    *oracle = out[0]; *unit = out[1]; *k = out[2];
+    return 1;
+}
+/* Run one query against one UDF; returns 1 when the slope is outside the bound. */
+static int query_is_bad(HMODULE module, int kind, char *query, const double *nodes, const double *values, SIZE_T n)
+{
+    static double args[4098]; double oracle = 0; double unit = 0; double k = 0;
+    if (!parse_query(query, &oracle, &unit, &k)) { return -1; }
+    args[0] = query[0] == 'n' ? nodes[strtoull(query + 1, NULL, 10)] : strtod(query, NULL);
+    for (SIZE_T i = 0; i < n; ++i) { args[1 + i] = values[i]; }
+    const XLOPER12 *got = invoke(module, kind == 0 ? "barycentric_derivative" : "barycentric_derivative_first", args, n + 1);
+    return (got == NULL || got->xltype != xltypeNum || !(fabs(got->val.num - oracle) <= unit * k)) ? 1 : 0;
+}
+/* Run every query of one field pair; counts rows and bad rows. */
+static void run_kind(HMODULE module, int kind, char *list, char *queries, SIZE_T *rows, int *bad)
+{
+    static double values[4097]; static double nodes[4097]; SIZE_T n = 0; char *save = NULL;
+    for (char *item = strtok(list, ","); item != NULL && n < 4097; item = strtok(NULL, ",")) { values[n++] = strtod(item, NULL); }
+    check((kind == 0 ? rm_cheb_chebyshev_points_second((rm_cheb_slice_mut){nodes, n}, NULL) : rm_cheb_chebyshev_points_first((rm_cheb_slice_mut){nodes, n}, NULL)) == 0);
+    for (char *query = strtok_r(queries, ";\n", &save); query != NULL; query = strtok_r(NULL, ";\n", &save)) {
+        int state = query_is_bad(module, kind, query, nodes, values, n);
+        if (state < 0) { continue; }
+        *bad += state; ++*rows;
+    }
+}
 /* Given tests/data/bary_derivative.tsv, when the UDFs run, then each slope is within the bound of the Rust test. */
 static int reference_derivative(HMODULE module)
 {
     FILE *file = fopen("tests/data/bary_derivative.tsv", "r");
     if (file == NULL) { fprintf(stderr, "missing tests/data/bary_derivative.tsv\n"); return 1; }
-    static char line[200000]; static double values[4097]; static double nodes[4097]; static double args[4098];
+    static char line[200000];
     SIZE_T rows = 0; int bad = 0;
     while (fgets(line, sizeof line, file) != NULL) {
+        char *fields[8]; SIZE_T count = 0;
         if (line[0] == '#' || strncmp(line, "barycentric_derivative\t", 23) != 0) { continue; }
-        char *fields[8]; SIZE_T count = 0; char *cursor = line;
-        while (count < 8) { fields[count++] = cursor; char *tab = strchr(cursor, '\t'); if (tab == NULL) { break; } *tab = '\0'; cursor = tab + 1; }
+        count = split_tabs(line, fields);
         if (count < 6) { continue; }
-        for (SIZE_T kind = 0; kind < 2; ++kind) {
-            char *list = fields[2 + 2 * kind]; char *queries = fields[3 + 2 * kind]; SIZE_T n = 0;
-            for (char *item = strtok(list, ","); item != NULL && n < 4097; item = strtok(NULL, ",")) { values[n++] = strtod(item, NULL); }
-            check((kind == 0 ? rm_cheb_chebyshev_points_second((rm_cheb_slice_mut){nodes, n}, NULL) : rm_cheb_chebyshev_points_first((rm_cheb_slice_mut){nodes, n}, NULL)) == 0);
-            char *save = NULL;
-            for (char *query = strtok_r(queries, ";\n", &save); query != NULL; query = strtok_r(NULL, ";\n", &save)) {
-                char token[64]; double oracle = 0; double unit = 0; double k = 0;
-                if (sscanf(query, "%63[^,],%lf,%lf,%lf", token, &oracle, &unit, &k) != 4) { continue; }
-                args[0] = token[0] == 'n' ? nodes[strtoull(token + 1, NULL, 10)] : strtod(token, NULL);
-                for (SIZE_T i = 0; i < n; ++i) { args[1 + i] = values[i]; }
-                const XLOPER12 *got = invoke(module, kind == 0 ? "barycentric_derivative" : "barycentric_derivative_first", args, n + 1);
-                double bound = unit * k;
-                if (got == NULL || got->xltype != xltypeNum || !(fabs(got->val.num - oracle) <= bound)) { ++bad; }
-                ++rows;
-            }
-        }
+        run_kind(module, 0, fields[2], fields[3], &rows, &bad);
+        run_kind(module, 1, fields[4], fields[5], &rows, &bad);
     }
     (void)fclose(file);
     if (rows < 150 || bad != 0) { fprintf(stderr, "XLL slope reference: %llu rows, %d outside the bound\n", (unsigned long long)rows, bad); return 1; }

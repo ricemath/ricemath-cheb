@@ -400,7 +400,7 @@ static int parse_query(const char *query, double *oracle, double *unit, double *
     return 1;
 }
 /* Run one query against one UDF; returns 1 when the slope is outside the bound. */
-static int query_is_bad(HMODULE module, int kind, char *query, const double *nodes, const double *values, SIZE_T n)
+static int query_is_bad(HMODULE module, int kind, const char *query, const double *nodes, const double *values, SIZE_T n)
 {
     static double args[4098]; double oracle = 0; double unit = 0; double k = 0;
     if (!parse_query(query, &oracle, &unit, &k)) { return -1; }

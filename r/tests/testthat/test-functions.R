@@ -96,6 +96,12 @@ test_that("Given input the C library rejects, when called, then R gets an error 
   expect_equal(chebyshev_points_second(2), c(-1, 1))
 })
 
+test_that("Given an empty series, when evaluated, then the error names its kind and argument", {
+  e <- tryCatch(eval_series(numeric(), 0.5), ricemath_cheb_error = function(e) e)
+  expect_equal(e$status_name, "empty_slice")
+  expect_equal(e$field, "coeffs")
+})
+
 test_that("Given numbers with an uncertainty, when the _u functions run, then values equal the plain functions and the error bars are right", {
   v <- c(1, 4, 2, 8, 5)
   r <- values_to_coeffs_u(v, 0)
@@ -108,7 +114,7 @@ test_that("Given numbers with an uncertainty, when the _u functions run, then va
   expect_equal(e$value, -0.5, tolerance = 1e-15)
   # s^2 = 0.1^2 (T0^2 + T1(0.5)^2 + T2(0.5)^2)
   expect_equal(e$std_dev, 0.1 * sqrt(1 + 0.25 + 0.25), tolerance = 1e-14)
-  expect_equal(amplitude_phase(3, 0.1, 4, 0.1)[["amp"]], 5, tolerance = 1e-14)
+  expect_equal(amplitude_phase(3, 0.1, 4, 0.1)[["amplitude"]], 5, tolerance = 1e-14)
 })
 
 test_that("Given an invalid input, when a _u function is called, then the caller gets a ricemath_cheb_error", {

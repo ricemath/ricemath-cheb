@@ -12,6 +12,8 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <math.h>
 
 static int failures, registrations[64], frees;
 static int fail_register, fail_coerce;
@@ -185,7 +187,7 @@ static SIZE_T input_start(const char *name)
     if (strcmp(name, "eval_series_on") == 0 || strcmp(name, "derivative_at") == 0 || strcmp(name, "derivative_n") == 0) { return 3; }
     if (strcmp(name, "integral_between") == 0) { return 4; }
     if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { return 2; }
-    return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
+    return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strncmp(name, "barycentric_derivative", 22) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
 }
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
 {
@@ -371,6 +373,73 @@ static XLOPER12 case_a;
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF
+/* Split a tab-separated line in place; returns the field count (at most 8). */
+static SIZE_T split_tabs(char *line, char **fields)
+{
+    SIZE_T count = 0; char *cursor = line;
+    while (count < 8) {
+        fields[count++] = cursor;
+        char *tab = strchr(cursor, '\t');
+        if (tab == NULL) { break; }
+        *tab = '\0'; cursor = tab + 1;
+    }
+    return count;
+}
+/* Parse "token,oracle,unit,k" in place; returns 1 when all four parts exist. */
+static int parse_query(const char *query, double *oracle, double *unit, double *k)
+{
+    char *end = NULL; double out[3];
+    for (int i = 0; i < 3; ++i) {
+        char *comma = strchr(query, ',');
+        if (comma == NULL) { return 0; }
+        query = comma + 1;
+        out[i] = strtod(query, &end);
+        if (end == query) { return 0; }
+    }
+    *oracle = out[0]; *unit = out[1]; *k = out[2];
+    return 1;
+}
+/* Run one query against one UDF; returns 1 when the slope is outside the bound. */
+static int query_is_bad(HMODULE module, int kind, const char *query, const double *nodes, const double *values, SIZE_T n)
+{
+    static double args[4098]; double oracle = 0; double unit = 0; double k = 0;
+    if (!parse_query(query, &oracle, &unit, &k)) { return -1; }
+    args[0] = query[0] == 'n' ? nodes[strtoull(query + 1, NULL, 10)] : strtod(query, NULL);
+    for (SIZE_T i = 0; i < n; ++i) { args[1 + i] = values[i]; }
+    const XLOPER12 *got = invoke(module, kind == 0 ? "barycentric_derivative" : "barycentric_derivative_first", args, n + 1);
+    return (got == NULL || got->xltype != xltypeNum || !(fabs(got->val.num - oracle) <= unit * k)) ? 1 : 0;
+}
+/* Run every query of one field pair; counts rows and bad rows. */
+static void run_kind(HMODULE module, int kind, char *list, char *queries, SIZE_T *rows, int *bad)
+{
+    static double values[4097]; static double nodes[4097]; SIZE_T n = 0; char *save = NULL;
+    for (const char *item = strtok(list, ","); item != NULL && n < 4097; item = strtok(NULL, ",")) { values[n++] = strtod(item, NULL); }
+    check((kind == 0 ? rm_cheb_chebyshev_points_second((rm_cheb_slice_mut){nodes, n}, NULL) : rm_cheb_chebyshev_points_first((rm_cheb_slice_mut){nodes, n}, NULL)) == 0);
+    for (const char *query = strtok_r(queries, ";\n", &save); query != NULL; query = strtok_r(NULL, ";\n", &save)) {
+        int state = query_is_bad(module, kind, query, nodes, values, n);
+        if (state < 0) { continue; }
+        *bad += state; ++*rows;
+    }
+}
+/* Given tests/data/bary_derivative.tsv, when the UDFs run, then each slope is within the bound of the Rust test. */
+static int reference_derivative(HMODULE module)
+{
+    FILE *file = fopen("tests/data/bary_derivative.tsv", "r");
+    if (file == NULL) { fprintf(stderr, "missing tests/data/bary_derivative.tsv\n"); return 1; }
+    static char line[200000];
+    SIZE_T rows = 0; int bad = 0;
+    while (fgets(line, sizeof line, file) != NULL) {
+        char *fields[8]; SIZE_T count = 0;
+        if (line[0] == '#' || strncmp(line, "barycentric_derivative\t", 23) != 0) { continue; }
+        count = split_tabs(line, fields);
+        if (count < 6) { continue; }
+        run_kind(module, 0, fields[2], fields[3], &rows, &bad);
+        run_kind(module, 1, fields[4], fields[5], &rows, &bad);
+    }
+    (void)fclose(file);
+    if (rows < 150 || bad != 0) { fprintf(stderr, "XLL slope reference: %llu rows, %d outside the bound\n", (unsigned long long)rows, bad); return 1; }
+    return 0;
+}
 /* Given invalid sizes and interval ends, when called, then UDFs return numeric errors. */
 static void check_edges(HMODULE module)
 {
@@ -396,12 +465,13 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-    check(sizeof ids / sizeof ids[0] == 36);
+    check(sizeof ids / sizeof ids[0] == 38);
     check_registration();
     failures += docs_check(module);
     failures += coverage(module);
     if (argc < 3) { return 2; }
     failures += replay(module, argv[2]);
+    failures += reference_derivative(module);
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
@@ -427,6 +497,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 36 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 38 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

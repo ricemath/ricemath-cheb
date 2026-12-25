@@ -105,7 +105,7 @@ cheb_version()
 \item{degree}{The degree of the best polynomial, 0 to 50.}
 \item{max_iter}{The most exchange steps of minimax.}
 }
-\value{A numeric vector or one number. roots gives the real roots in the interval. series_extrema gives the minimum and maximum places and values. hessenberg_eigenvalues gives a complex vector. The functions with the ending _u give a list with the fields value and std_dev. amplitude_phase gives amp, amp_std, phase and phase_std.}
+\value{A numeric vector or one number. roots gives the real roots in the interval. series_extrema gives the minimum and maximum places and values. hessenberg_eigenvalues gives a complex vector. The functions with the ending _u give a list with the fields value and std_dev. amplitude_phase gives amplitude, amplitude_std, phase and phase_std.}
 \details{A call that the C library rejects stops with an error of class ricemath_cheb_error. The error holds the fields status, status_name, field and reason. R keeps running.}
 \examples{
 chebyshev_points_second(3)

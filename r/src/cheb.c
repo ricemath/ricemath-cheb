@@ -35,7 +35,7 @@ static SEXP named_list(int st, SEXP out, double value, int count, const rm_cheb_
   SET_VECTOR_ELT(res, 1, out);
   SET_VECTOR_ELT(res, 2, Rf_ScalarReal(value));
   SET_VECTOR_ELT(res, 3, Rf_ScalarInteger(count));
-  SET_VECTOR_ELT(res, 4, Rf_mkString(rm_cheb_status_name(st)));
+  SET_VECTOR_ELT(res, 4, Rf_mkString(rm_cheb_error_kind_name(st)));
   char field[33], reason[129];
   memcpy(field, d->field, 32);
   field[32] = '\0';
@@ -78,6 +78,15 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
   case 13: st = rm_cheb_coeffs_to_values_first(in_slice(x), buffer(out, no), &d); break;
   case 14: st = rm_cheb_series_multiply_x(in_slice(x), buffer(out, no), &d); break;
   case 15: st = rm_cheb_series_from_monomial(in_slice(x), buffer(out, no), &d); break;
+  case 80: st = rm_cheb_values_to_coeffs_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 81: st = rm_cheb_values_first_to_coeffs_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 82: st = rm_cheb_coeffs_to_values_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 83: st = rm_cheb_coeffs_to_values_first_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 84:
+    /* x holds re, re_std, im, im_std; out holds amplitude, its std, phase, its std. */
+    if (Rf_xlength(x) != 4) Rf_error("amplitude_phase needs four numbers");
+    st = rm_cheb_amplitude_phase(REAL(x)[0], REAL(x)[1], REAL(x)[2], REAL(x)[3], buffer(out, no), &d);
+    break;
   case 20: st = rm_cheb_eval_series(in_slice(x), s0, &value, &d); has_value = 1; break;
   case 21: st = rm_cheb_barycentric_eval(in_slice(x), s0, &value, &d); has_value = 1; break;
   case 22: st = rm_cheb_barycentric_eval_first(in_slice(x), s0, &value, &d); has_value = 1; break;
@@ -112,11 +121,6 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
     st = rm_cheb_eval_series_u(in_slice(x), in_slice(y), s0, &value, &std, &d);
     out[0] = std;
     has_value = 1;
-    break;
-  }
-  case 26: {
-    /* x holds re, re_std, im, im_std; out holds amp, amp_std, phase, phase_std. */
-    st = rm_cheb_amplitude_phase(REAL(x)[0], REAL(x)[1], REAL(x)[2], REAL(x)[3], buffer(out, no), &d);
     break;
   }
   case 70: {
@@ -219,7 +223,7 @@ SEXP rmc_minimax(SEXP f, SEXP w, SEXP iv, SEXP degree, SEXP tol, SEXP max_iter) 
   SET_VECTOR_ELT(res, 3, Rf_ScalarReal(r.max_error));
   SET_VECTOR_ELT(res, 4, Rf_ScalarInteger((int)r.iterations));
   SET_VECTOR_ELT(res, 5, Rf_ScalarInteger(r.status));
-  SET_VECTOR_ELT(res, 6, Rf_mkString(rm_cheb_status_name(st)));
+  SET_VECTOR_ELT(res, 6, Rf_mkString(rm_cheb_error_kind_name(st)));
   SET_VECTOR_ELT(res, 7, Rf_mkString(field));
   SET_VECTOR_ELT(res, 8, Rf_mkString(reason));
   SET_VECTOR_ELT(res, 9, Rf_ScalarInteger(failed));

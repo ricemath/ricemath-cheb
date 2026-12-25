@@ -53,3 +53,33 @@ test_that("Given coeffs.tsv, when values become coefficients, then the fixture c
     expect_true(all(abs(got - coeffs) <= tol), info = paste(r$kind, r$n))
   }
 })
+
+test_that("Given coeffs.tsv, when the fast transforms run, then the fixture values appear", {
+  rows <- read_fixture("coeffs.tsv")
+  for (i in seq_len(nrow(rows))) {
+    r <- rows[i, ]
+    values <- split_numbers(r$values)
+    coeffs <- split_numbers(r$coeffs)
+    first <- r$kind == "first"
+    got <- if (first) values_first_to_coeffs_fast(values) else values_to_coeffs_fast(values)
+    tol_c <- as.numeric(r$k_vc) * eps * sqrt(as.integer(r$n)) * (as.numeric(r$vscale) + 1)
+    expect_true(all(abs(got - coeffs) <= tol_c), info = paste("coeffs", r$kind, r$n))
+    back <- if (first) coeffs_to_values_first_fast(coeffs) else coeffs_to_values_fast(coeffs)
+    tol_v <- as.numeric(r$k_cv) * eps * sqrt(as.integer(r$n)) * (as.numeric(r$csum) + 1)
+    expect_true(all(abs(back - values) <= tol_v), info = paste("values", r$kind, r$n))
+  }
+})
+
+test_that("Given bad input, when a fast transform runs, then it raises a ricemath_cheb_error", {
+  expect_error(values_to_coeffs_fast(numeric()), class = "ricemath_cheb_error")
+  expect_error(coeffs_to_values_fast(c(1, NaN)), class = "ricemath_cheb_error")
+  expect_error(amplitude_phase(0.1, 1, 0.1, 1), class = "ricemath_cheb_error")
+  expect_error(amplitude_phase(1, -1, 1, 0), class = "ricemath_cheb_error")
+})
+
+test_that("Given 3 and 4, when amplitude_phase runs, then the amplitude is 5", {
+  r <- amplitude_phase(3, 0, 4, 0)
+  expect_equal(unname(r[["amplitude"]]), 5, tolerance = 1e-14)
+  expect_equal(unname(r[["phase"]]), atan2(4, 3), tolerance = 1e-14)
+  expect_equal(values_to_coeffs_fast(c(1, 0, 1)), values_to_coeffs(c(1, 0, 1)), tolerance = 1e-13)
+})

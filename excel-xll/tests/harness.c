@@ -387,7 +387,7 @@ static SIZE_T split_tabs(char *line, char **field, SIZE_T max)
 {
     SIZE_T count = 0; field[count++] = line;
     for (char *c = line; *c != '\0' && *c != '\n' && *c != '\r'; ++c) { if (*c == '\t' && count < max) { *c = '\0'; field[count++] = c + 1; } }
-    line[strcspn(line, "\r\n")] = '\0';
+    char *end = strpbrk(line, "\r\n"); if (end != NULL) { *end = '\0'; }
     return count;
 }
 static SIZE_T parse_list(const char *text, double *out, SIZE_T capacity)
@@ -403,59 +403,74 @@ static SIZE_T parse_list(const char *text, double *out, SIZE_T capacity)
     return n;
 }
 static int near_to(const double got, const double want, const double bound) { return fabs(got - want) <= bound; }
+/* Count the items of one extrema result that are outside the bounds of the row. */
+static int extrema_off(const XLOPER12 *got, char *const *f, const double *want)
+{
+    const double value_bound = strtod(f[7], NULL); const double position_bound = strtod(f[8], NULL);
+    const int positions = strcmp(f[9], "True") == 0; int off = 0;
+    for (SIZE_T i = 0; i < 4; ++i) {
+        const double x = got->val.array.lparray[i].val.num;
+        const double bound = i % 2 == 1 ? value_bound : position_bound;
+        if ((i % 2 == 1 || positions) && !near_to(x, want[i], bound)) { ++off; fprintf(stderr, "extrema difference: item %llu got %.17g want %.17g\n", (unsigned long long)i, x, want[i]); }
+    }
+    return off;
+}
+static int is_error_num(const XLOPER12 *got) { return got != NULL && got->xltype == xltypeErr && got->val.err == xlerrNum; }
+/* Run one row of extrema.tsv; returns the number of differences. */
+static int extrema_row(T_extrema extrema, char *const *f, SIZE_T *rows)
+{
+    static double coeffs[4097]; static double want[4]; static XLOPER12 storage[4097];
+    const int fault = strchr(f[5], ':') != NULL;
+    if (fault && strncmp(f[5], "SliceTooShort", 13) == 0) { return 0; }
+    const SIZE_T n = parse_list(f[3], coeffs, 4097); const SIZE_T m = fault ? 4 : parse_list(f[5], want, 4);
+    if (n > 4097 || m != 4 || (n == 0 && !fault)) { fprintf(stderr, "extrema row not read: %.40s\n", f[3]); return 1; }
+    XLOPER12 series = array(coeffs, n, storage);
+    const XLOPER12 *got = extrema(strtod(f[1], NULL), strtod(f[2], NULL), &series);
+    ++*rows;
+    if (fault) { check(is_error_num(got)); return 0; }
+    if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { fprintf(stderr, "extrema result shape: %.40s\n", f[3]); return 1; }
+    return extrema_off(got, f, want);
+}
 static int reference_extrema(T_extrema extrema, SIZE_T *rows)
 {
-    static char line[400000]; static double coeffs[4097]; static double want[4]; static XLOPER12 storage[4097];
+    static char line[400000];
     FILE *file = fopen("tests/data/extrema.tsv", "r"); if (file == NULL) { fprintf(stderr, "missing tests/data/extrema.tsv\n"); return 1; }
     int bad = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         char *f[10];
-        if (line[0] == '#' || split_tabs(line, f, 10) != 10) { continue; }
-        const int fault = strchr(f[5], ':') != NULL;
-        if (fault && strncmp(f[5], "SliceTooShort", 13) == 0) { continue; }
-        SIZE_T n = parse_list(f[3], coeffs, 4097); SIZE_T m = fault ? 4 : parse_list(f[5], want, 4);
-        if (n > 4097 || m != 4 || (n == 0 && !fault)) { ++bad; fprintf(stderr, "extrema row not read: %.40s\n", f[3]); continue; }
-        XLOPER12 series = array(coeffs, n, storage);
-        const XLOPER12 *got = extrema(strtod(f[1], NULL), strtod(f[2], NULL), &series);
-        ++*rows;
-        if (fault) { check(got != NULL && got->xltype == xltypeErr && got->val.err == xlerrNum); continue; }
-        if (got == NULL || got->xltype != xltypeMulti || got->val.array.columns != 4) { ++bad; fprintf(stderr, "extrema result shape: %.40s\n", f[3]); continue; }
-        const double value_bound = strtod(f[7], NULL); const double position_bound = strtod(f[8], NULL);
-        const int positions = strcmp(f[9], "True") == 0;
-        for (SIZE_T i = 0; i < 4; ++i) {
-            const double x = got->val.array.lparray[i].val.num;
-            const int off = (i % 2 == 1 && !near_to(x, want[i], value_bound)) || (i % 2 == 0 && positions && !near_to(x, want[i], position_bound));
-            if (off) { ++bad; fprintf(stderr, "extrema difference: row %llu item %llu got %.17g want %.17g\n", (unsigned long long)*rows, (unsigned long long)i, x, want[i]); }
-        }
+        if (line[0] != '#' && split_tabs(line, f, 10) == 10) { bad += extrema_row(extrema, f, rows); }
     }
     (void)fclose(file); return bad;
 }
+/* Run one row of quotient_compose.tsv; returns the number of differences. */
+static int quotient_row(Binary quotient, Binary compose, char *const *f, SIZE_T *rows)
+{
+    static double left[4097]; static double right[4097]; static double want[4097]; static XLOPER12 storage_a[4097]; static XLOPER12 storage_b[4097];
+    const SIZE_T na = parse_list(f[1], left, 4097); const SIZE_T nb = parse_list(f[2], right, 4097);
+    if (na > 4097 || nb > 4097) { return 1; }
+    XLOPER12 first = array(left, na, storage_a); XLOPER12 second = array(right, nb, storage_b);
+    const XLOPER12 *got = (strcmp(f[0], "series_quotient") == 0 ? quotient : compose)(&first, &second, strtod(f[3], NULL));
+    ++*rows;
+    if (strcmp(f[4], "error") == 0) {
+        if (strcmp(f[5], "InvalidInput") == 0 || strcmp(f[5], "EmptySlice") == 0) { check(is_error_num(got)); }
+        return 0;
+    }
+    const SIZE_T m = parse_list(f[4], want, 4097);
+    if (got == NULL || got->xltype != xltypeMulti || (SIZE_T)got->val.array.columns != m) { fprintf(stderr, "%s result shape: n=%s\n", f[0], f[3]); return 1; }
+    const double bound = strtod(f[6], NULL) * strtod(f[7], NULL); int off = 0;
+    for (SIZE_T i = 0; i < m; ++i) {
+        if (!near_to(got->val.array.lparray[i].val.num, want[i], bound)) { ++off; fprintf(stderr, "%s difference: item %llu\n", f[0], (unsigned long long)i); }
+    }
+    return off;
+}
 static int reference_quotient(Binary quotient, Binary compose, SIZE_T *rows)
 {
-    static char line[400000]; static double left[4097]; static double right[4097]; static double want[4097];
-    static XLOPER12 storage_a[4097]; static XLOPER12 storage_b[4097];
+    static char line[400000];
     FILE *file = fopen("tests/data/quotient_compose.tsv", "r"); if (file == NULL) { fprintf(stderr, "missing tests/data/quotient_compose.tsv\n"); return 1; }
     int bad = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         char *f[8];
-        if (line[0] == '#' || split_tabs(line, f, 8) != 8) { continue; }
-        const int is_quotient = strcmp(f[0], "series_quotient") == 0;
-        SIZE_T na = parse_list(f[1], left, 4097); SIZE_T nb = parse_list(f[2], right, 4097);
-        const double count = strtod(f[3], NULL);
-        if (na > 4097 || nb > 4097) { ++bad; continue; }
-        XLOPER12 first = array(left, na, storage_a); XLOPER12 second = array(right, nb, storage_b);
-        const XLOPER12 *got = (is_quotient ? quotient : compose)(&first, &second, count);
-        ++*rows;
-        if (strcmp(f[4], "error") == 0) {
-            if (strcmp(f[5], "InvalidInput") == 0 || strcmp(f[5], "EmptySlice") == 0) { check(got != NULL && got->xltype == xltypeErr && got->val.err == xlerrNum); }
-            continue;
-        }
-        SIZE_T m = parse_list(f[4], want, 4097);
-        if (got == NULL || got->xltype != xltypeMulti || (SIZE_T)got->val.array.columns != m) { ++bad; fprintf(stderr, "%s result shape: n=%s type=%d\n", f[0], f[3], got == NULL ? -1 : (int)got->xltype); continue; }
-        const double bound = strtod(f[6], NULL) * strtod(f[7], NULL);
-        for (SIZE_T i = 0; i < m; ++i) {
-            if (!near_to(got->val.array.lparray[i].val.num, want[i], bound)) { ++bad; fprintf(stderr, "%s difference: row %llu item %llu got %.17g want %.17g\n", f[0], (unsigned long long)*rows, (unsigned long long)i, got->val.array.lparray[i].val.num, want[i]); }
-        }
+        if (line[0] != '#' && split_tabs(line, f, 8) == 8) { bad += quotient_row(quotient, compose, f, rows); }
     }
     (void)fclose(file); return bad;
 }

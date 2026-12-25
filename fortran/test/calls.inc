@@ -166,6 +166,22 @@ case ("values_to_coeffs_fast", "values_first_to_coeffs_fast", "coeffs_to_values_
 case ("fast_work_len")
     call fast_work_len(nint(a(1)), n, err)
     out = [real(n, kind(a))]
+case ("values_to_coeffs_u", "coeffs_to_values_u")
+    ! Arguments: n, then n numbers, then n standard deviations. Result: n numbers, then n standard deviations.
+    n = nint(a(1))
+    deallocate (out)
+    allocate (out(2 * n))
+    if (name == "values_to_coeffs_u") then
+        call values_to_coeffs_u(a(2:n + 1), a(n + 2:2 * n + 1), out(1:n), out(n + 1:2 * n), err)
+    else
+        call coeffs_to_values_u(a(2:n + 1), a(n + 2:2 * n + 1), out(1:n), out(n + 1:2 * n), err)
+    end if
+case ("eval_series_u")
+    ! Arguments: x, n, then n coefficients, then n standard deviations. Result: value, standard deviation.
+    n = nint(a(2))
+    deallocate (out)
+    allocate (out(2))
+    call eval_series_u(a(3:n + 2), a(n + 3:2 * n + 2), a(1), out(1), out(2), err)
 case ("amplitude_phase")
     deallocate (out)
     allocate (out(4))

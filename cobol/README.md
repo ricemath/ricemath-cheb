@@ -102,7 +102,9 @@ For more, pass the structure `RM-CHEB-ERROR-DETAIL` (copybook `RMCHEB-DETAIL.cpy
 - You make each list before the call. The lengths are the sizes of your tables.
 - The functions with a callback, `from_fn` and `from_fn_adaptive` (and their float forms), cannot be called from COBOL. A COBOL program that you name with `SET ... TO ENTRY` takes its arguments by address and returns an integer. The C library calls your function with a double or float in a register and reads a double or float back. The library takes no other route.
 
-Not in this language: from_fn, from_fn_adaptive
+Not in this language: from_fn, from_fn_adaptive, `minimax`, `minimax_weighted`, `minimax_work_len`
+
+The minimax functions take callbacks, so a COBOL program cannot call them. `minimax_work_len` gives the work size for `minimax` only.
 
 ## Functions
 
@@ -255,6 +257,11 @@ Example. The program `cobol/test/replay.cob` calls these functions on the refere
 `from_fn_adaptive` is not in this language, for the reason in the common rules: a callback cannot be a COBOL program.
 
 ## More functions
+
+### Readings with a standard deviation
+C names: `rm_cheb_values_to_coeffs_u`, `rm_cheb_coeffs_to_values_u` and `rm_cheb_eval_series_u` (each with a float form that ends in `_f32`).
+
+`rm_cheb_values_to_coeffs_u` (values, std_dev, coeffs, coeffs_std) does the work of [values_to_coeffs](#values_to_coeffs) and gives a standard deviation for each number. `rm_cheb_coeffs_to_values_u` (coeffs, std_dev, values, values_std) does the work of [coeffs_to_values](#coeffs_to_values). `rm_cheb_eval_series_u` (coeffs, std_dev, x, y, y_std) does the work of [eval_series](#eval_series) and gives the value and its standard deviation. Each standard deviation must be finite and not negative. Errors: invalid input for NaN, infinity or a negative standard deviation, length mismatch for unequal lengths. `cobol/test/replay.cob` and `cobol/test/errors.cob` call all three.
 
 ### Slopes between samples
 `rm_cheb_barycentric_derivative` (values, x, y) and `rm_cheb_barycentric_derivative_first` (values, x, y) give the slope at `x` (-1 to 1) from readings at the second-kind or first-kind points. The slope is per unit of the range -1 to 1.

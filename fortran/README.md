@@ -291,7 +291,17 @@ call amplitude_phase(3.0d0, 0.0d0, 4.0d0, 0.0d0, o, err)
                                                      ! o = 5.000000 0.000000 0.927295 0.000000
 ```
 
-Not in this package: `from_fn_adaptive` is present. The `_u` routines (a value with its standard deviation) are not part of this package yet.
+### Numbers with an uncertainty
+`call values_to_coeffs_u(values, std_dev, coeffs, coeffs_std, err)` does the work of [values_to_coeffs](#values_to_coeffs) for readings with a standard deviation each. `coeffs` and `coeffs_std` have the length of `values`. `call coeffs_to_values_u(coeffs, std_dev, values, values_std, err)` does the work of [coeffs_to_values](#coeffs_to_values) and gives a standard deviation for each reading. `call eval_series_u(coeffs, std_dev, x, y, y_std, err)` does the work of [eval_series](#eval_series) and gives the value `y` and its standard deviation `y_std`. `x` is from -1 to 1. Each standard deviation must be finite and not negative. Errors: `CHEB_INVALID_INPUT` for NaN, infinity or a negative standard deviation, `CHEB_EMPTY_SLICE` or `CHEB_LENGTH_MISMATCH` for a wrong length. All three have a real64 form and a real32 form.
+
+Example:
+
+```fortran
+call eval_series_u([1.0d0, 2.0d0, 3.0d0], [0.0d0, 0.0d0, 0.0d0], 0.5d0, y, y_std, err)
+                                                     ! y = 0.5, y_std = 0.0
+```
+
+Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/check_coverage.py` reads the C header and fails when a function is not in the module. It has no exceptions.
 
 ## Release notes
 

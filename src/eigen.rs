@@ -80,7 +80,7 @@ struct Reflector<T: Float> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/eigen.md#hessenberg_eigenvalues
+/// - Method: `docs/methods/eigen.md#hessenberg_eigenvalues`
 /// - Golub and Van Loan (2013), Matrix Computations; locator: missing; read: none.
 pub fn hessenberg_eigenvalues<T: Float>(
     h: &mut [T],

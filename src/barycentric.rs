@@ -72,7 +72,7 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 ///
 /// # References
 ///
-/// - Method: docs/methods/barycentric.md#barycentric_weights_second
+/// - Method: `docs/methods/barycentric.md#barycentric_weights_second`
 /// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
 pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
@@ -125,7 +125,7 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 ///
 /// # References
 ///
-/// - Method: docs/methods/barycentric.md#barycentric_weights_first
+/// - Method: `docs/methods/barycentric.md#barycentric_weights_first`
 /// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
 pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
@@ -213,7 +213,7 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/barycentric.md#barycentric_eval
+/// - Method: `docs/methods/barycentric.md#barycentric_eval`
 /// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
@@ -265,7 +265,7 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/barycentric.md#barycentric_eval_first
+/// - Method: `docs/methods/barycentric.md#barycentric_eval_first`
 /// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
@@ -334,7 +334,7 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/barycentric.md#barycentric_derivative
+/// - Method: `docs/methods/barycentric.md#barycentric_derivative`
 pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, false)
 }
@@ -356,7 +356,7 @@ pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> 
 ///
 /// # References
 ///
-/// - Method: docs/methods/barycentric.md#barycentric_derivative
+/// - Method: `docs/methods/barycentric.md#barycentric_derivative`
 pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, true)
 }

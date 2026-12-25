@@ -111,7 +111,7 @@ pub struct Minimax<T: Float> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/remez.md#minimax_work_len
+/// - Method: `docs/methods/remez.md#minimax_work_len`
 pub fn minimax_work_len(degree: usize) -> Result<usize, Error> {
     check_degree(degree)?;
     Ok(7 * (degree + 2) + 2)
@@ -530,7 +530,7 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/remez.md#minimax
+/// - Method: `docs/methods/remez.md#minimax`
 pub fn minimax<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,

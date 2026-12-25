@@ -73,7 +73,7 @@ use crate::interval::Interval;
 ///
 /// # References
 ///
-/// - Method: docs/methods/roots.md#roots
+/// - Method: `docs/methods/roots.md#roots`
 /// - Good (1961), The colleague matrix, a Chebyshev analogue of the companion matrix; locator: missing; read: none.
 /// - Trefethen (2013), Approximation Theory and Approximation Practice; locator: missing; read: none.
 pub fn roots<T: Float>(
@@ -242,7 +242,7 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
 ///
 /// # References
 ///
-/// - Method: docs/methods/roots.md#series_extrema
+/// - Method: `docs/methods/roots.md#series_extrema`
 pub fn series_extrema<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],

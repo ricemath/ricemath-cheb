@@ -116,12 +116,10 @@ class CheckTests(unittest.TestCase):
         self.assertIn("zeta: no such public function", out.stderr)
 
     def test_ref_without_work_fails(self) -> None:
-        root = self.sample(
-            docs__bibliography__functions_dot_toml=FUNCS.replace(
-                'work = "w1"', 'work = "nope"'
-            )
-        )
-        self.assertIn("names no work", run(root).stderr)
+        funcs = FUNCS.replace('work = "w1"', 'work = "nope"')
+        out = run(self.sample(docs__bibliography__functions_dot_toml=funcs))
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("'nope'", out.stderr)
 
     def test_via_without_work_fails(self) -> None:
         funcs = FUNCS.replace('read = "direct"', 'read = "via"')

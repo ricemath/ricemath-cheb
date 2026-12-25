@@ -66,7 +66,7 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
 ///
 /// # References
 ///
-/// - Method: docs/methods/clenshaw.md#eval_series
+/// - Method: `docs/methods/clenshaw.md#eval_series`
 /// - Clenshaw (1955), A note on the summation of Chebyshev series; locator: missing; read: none.
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {

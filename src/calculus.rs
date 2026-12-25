@@ -60,7 +60,7 @@ use crate::interval::Interval;
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#derivative
+/// - Method: `docs/methods/calculus.md#derivative`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn derivative<T: Float>(
     interval: Interval<T>,
@@ -142,7 +142,7 @@ pub fn derivative<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#integral
+/// - Method: `docs/methods/calculus.md#integral`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
@@ -221,7 +221,7 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#definite_integral
+/// - Method: `docs/methods/calculus.md#definite_integral`
 pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     let mut sum = T::ZERO;
@@ -250,7 +250,7 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#derivative_at
+/// - Method: `docs/methods/calculus.md#derivative_at`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
@@ -284,7 +284,7 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#derivative_n
+/// - Method: `docs/methods/calculus.md#derivative_n`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn derivative_n<T: Float>(
     interval: Interval<T>,
@@ -331,7 +331,7 @@ pub fn derivative_n<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#integral_between
+/// - Method: `docs/methods/calculus.md#integral_between`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn integral_between<T: Float>(
     interval: Interval<T>,
@@ -375,7 +375,7 @@ pub fn integral_between<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#clenshaw_curtis_weights
+/// - Method: `docs/methods/calculus.md#clenshaw_curtis_weights`
 /// - Trefethen (2013), Approximation Theory and Approximation Practice; locator: missing; read: none.
 pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
     quadrature_weights(out, false)
@@ -394,7 +394,7 @@ pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/calculus.md#fejer_weights
+/// - Method: `docs/methods/calculus.md#fejer_weights`
 /// - Trefethen (2013), Approximation Theory and Approximation Practice; locator: missing; read: none.
 pub fn fejer_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
     quadrature_weights(out, true)

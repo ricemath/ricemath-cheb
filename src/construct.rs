@@ -69,7 +69,7 @@ use crate::interval::Interval;
 ///
 /// # References
 ///
-/// - Method: docs/methods/construct.md#from_fn
+/// - Method: `docs/methods/construct.md#from_fn`
 pub fn from_fn<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     interval: Interval<T>,
@@ -144,7 +144,7 @@ fn prepare<'a, T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/construct.md#series_quotient
+/// - Method: `docs/methods/construct.md#series_quotient`
 pub fn series_quotient<T: Float>(
     a: &[T],
     b: &[T],
@@ -201,7 +201,7 @@ pub fn series_quotient<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/construct.md#series_compose
+/// - Method: `docs/methods/construct.md#series_compose`
 pub fn series_compose<T: Float>(
     f: &[T],
     g: &[T],

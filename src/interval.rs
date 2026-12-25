@@ -55,7 +55,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalnew
+    /// - Method: `docs/methods/interval.md#intervalnew`
     pub fn new(a: T, b: T) -> Result<Self, Error> {
         check_finite("a", a)?;
         check_finite("b", b)?;
@@ -108,7 +108,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalunit
+    /// - Method: `docs/methods/interval.md#intervalunit`
     #[must_use]
     pub fn unit() -> Self {
         Self {
@@ -151,7 +151,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervala
+    /// - Method: `docs/methods/interval.md#intervala`
     pub fn a(self) -> T {
         self.a
     }
@@ -190,7 +190,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalb
+    /// - Method: `docs/methods/interval.md#intervalb`
     pub fn b(self) -> T {
         self.b
     }
@@ -229,7 +229,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalmid
+    /// - Method: `docs/methods/interval.md#intervalmid`
     pub fn mid(self) -> T {
         T::HALF * self.a + T::HALF * self.b
     }
@@ -268,7 +268,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalhalf_width
+    /// - Method: `docs/methods/interval.md#intervalhalf_width`
     pub fn half_width(self) -> T {
         T::HALF * self.b - T::HALF * self.a
     }
@@ -309,7 +309,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalfrom_unit
+    /// - Method: `docs/methods/interval.md#intervalfrom_unit`
     pub fn from_unit(self, x: T) -> T {
         if x == -T::ONE {
             self.a
@@ -357,7 +357,7 @@ impl<T: Float> Interval<T> {
     ///
     /// # References
     ///
-    /// - Method: docs/methods/interval.md#intervalto_unit
+    /// - Method: `docs/methods/interval.md#intervalto_unit`
     pub fn to_unit(self, t: T) -> T {
         if t == self.a {
             -T::ONE

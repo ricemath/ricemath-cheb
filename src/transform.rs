@@ -66,7 +66,7 @@ use crate::points::{point_first, point_second};
 ///
 /// # References
 ///
-/// - Method: docs/methods/transform.md#values_to_coeffs
+/// - Method: `docs/methods/transform.md#values_to_coeffs`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error> {
     check_values("values", values)?;
@@ -140,7 +140,7 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
 ///
 /// # References
 ///
-/// - Method: docs/methods/transform.md#coeffs_to_values
+/// - Method: `docs/methods/transform.md#coeffs_to_values`
 pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("values", values.len(), coeffs.len())?;
@@ -201,7 +201,7 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
 ///
 /// # References
 ///
-/// - Method: docs/methods/transform.md#values_first_to_coeffs
+/// - Method: `docs/methods/transform.md#values_first_to_coeffs`
 /// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error> {
     check_values("values", values)?;
@@ -273,7 +273,7 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
 ///
 /// # References
 ///
-/// - Method: docs/methods/transform.md#coeffs_to_values_first
+/// - Method: `docs/methods/transform.md#coeffs_to_values_first`
 pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("values", values.len(), coeffs.len())?;
@@ -315,7 +315,7 @@ fn fast_len(n: usize) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/transform.md#fast_work_len
+/// - Method: `docs/methods/transform.md#fast_work_len`
 pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
     fast_len(n)?;
     let l = 2 * n;

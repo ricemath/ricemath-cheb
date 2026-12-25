@@ -90,7 +90,7 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
 ///
 /// # References
 ///
-/// - Method: docs/methods/points.md#chebyshev_points_first
+/// - Method: `docs/methods/points.md#chebyshev_points_first`
 pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -144,7 +144,7 @@ pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/points.md#chebyshev_points_second
+/// - Method: `docs/methods/points.md#chebyshev_points_second`
 pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();

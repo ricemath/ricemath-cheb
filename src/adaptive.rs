@@ -67,7 +67,7 @@ use crate::interval::Interval;
 ///
 /// # References
 ///
-/// - Method: docs/methods/adaptive.md#from_fn_adaptive
+/// - Method: `docs/methods/adaptive.md#from_fn_adaptive`
 /// - Aurentz and Trefethen (2017), Chopping a Chebyshev Series; locator: missing; read: none.
 pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
     mut f: F,

@@ -59,7 +59,7 @@ use crate::float::Float;
 ///
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#series_add
+/// - Method: `docs/methods/algebra.md#series_add`
 pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("a", a)?;
     check_values("b", b)?;
@@ -125,7 +125,7 @@ pub fn series_add<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error
 ///
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#series_multiply
+/// - Method: `docs/methods/algebra.md#series_multiply`
 pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("a", a)?;
     check_values("b", b)?;
@@ -173,7 +173,7 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
 ///
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#series_multiply_x
+/// - Method: `docs/methods/algebra.md#series_multiply_x`
 pub fn series_multiply_x<T: Float>(coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("out", out.len(), coeffs.len() + 1)?;
@@ -217,7 +217,7 @@ fn multiply_x_in_place<T: Float>(out: &mut [T]) -> Result<(), Error> {
 ///
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#series_from_monomial
+/// - Method: `docs/methods/algebra.md#series_from_monomial`
 pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("a", a)?;
     check_len("out", out.len(), a.len())?;
@@ -255,7 +255,7 @@ pub fn series_from_monomial<T: Float>(a: &[T], out: &mut [T]) -> Result<(), Erro
 ///
 /// # References
 ///
-/// - Method: docs/methods/algebra.md#series_to_monomial
+/// - Method: `docs/methods/algebra.md#series_to_monomial`
 pub fn series_to_monomial<T: Float>(
     coeffs: &[T],
     out: &mut [T],

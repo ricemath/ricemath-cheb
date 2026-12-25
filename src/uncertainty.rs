@@ -74,7 +74,7 @@ fn sd<T: Float>(std_dev: &[T], i: usize) -> T {
 ///
 /// # References
 ///
-/// - Method: docs/methods/uncertainty.md#linear-error-propagation
+/// - Method: `docs/methods/uncertainty.md#linear-error-propagation`
 pub fn values_to_coeffs_u<T: Float>(
     values: &[T],
     std_dev: &[T],
@@ -142,7 +142,7 @@ pub fn values_to_coeffs_u<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/uncertainty.md#linear-error-propagation
+/// - Method: `docs/methods/uncertainty.md#linear-error-propagation`
 pub fn coeffs_to_values_u<T: Float>(
     coeffs: &[T],
     std_dev: &[T],
@@ -203,7 +203,7 @@ pub fn coeffs_to_values_u<T: Float>(
 ///
 /// # References
 ///
-/// - Method: docs/methods/uncertainty.md#linear-error-propagation
+/// - Method: `docs/methods/uncertainty.md#linear-error-propagation`
 pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, T), Error> {
     let value = eval_series(coeffs, x)?;
     check_std(std_dev, coeffs.len())?;
@@ -252,7 +252,7 @@ pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, 
 ///
 /// # References
 ///
-/// - Method: docs/methods/uncertainty.md#amplitude_phase
+/// - Method: `docs/methods/uncertainty.md#amplitude_phase`
 pub fn amplitude_phase<T: Float>(
     re: T,
     re_std: T,

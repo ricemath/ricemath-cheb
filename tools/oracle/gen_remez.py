@@ -18,7 +18,7 @@ mp = import_module("mpmath")
 Num = mp.mpf
 Fn = Callable[[Num], Num]
 
-FUNCS = {
+FUNCS: dict[str, tuple[Fn, Fn]] = {
     "exp": (mp.exp, lambda _x: mp.mpf(1)),
     "exp_rel": (mp.exp, lambda x: mp.exp(-x)),
     "sin": (mp.sin, lambda _x: mp.mpf(1)),
@@ -119,13 +119,13 @@ def main() -> None:
         )
 
     for n in range(1, 13):
-        e, c = remez(*FUNCS["exp"], mp.mpf(-1), mp.mpf(1), n)
+        e, c = remez(FUNCS["exp"][0], FUNCS["exp"][1], mp.mpf(-1), mp.mpf(1), n)
         add("exp", ("-1", "1"), n, e, c)
     for n in (1, 2, 3, 4):
-        e, c = remez(*FUNCS["exp_rel"], mp.mpf(0), mp.mpf(1), n)
+        e, c = remez(FUNCS["exp_rel"][0], FUNCS["exp_rel"][1], mp.mpf(0), mp.mpf(1), n)
         add("exp_rel", ("0", "1"), n, e, c)
     for n in (3, 6, 9):
-        e, c = remez(*FUNCS["sin"], mp.mpf(0), mp.pi / 2, n)
+        e, c = remez(FUNCS["sin"][0], FUNCS["sin"][1], mp.mpf(0), mp.pi / 2, n)
         add("sin", ("0", "pi/2"), n, e, c)
     # route S: x^(n+1) on [-1, 1] has the error 2^-n; |x| with degree 2 has the error 1/8
     for n in range(9):

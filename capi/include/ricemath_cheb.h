@@ -64,6 +64,8 @@ typedef struct rm_cheb_slice_mut { double *ptr; size_t len; } rm_cheb_slice_mut;
 typedef struct rm_cheb_slice_mut_f32 { float *ptr; size_t len; } rm_cheb_slice_mut_f32;
 typedef struct rm_cheb_interval { double a; double b; } rm_cheb_interval;
 typedef struct rm_cheb_interval_f32 { float a; float b; } rm_cheb_interval_f32;
+typedef struct rm_cheb_minimax { double levelled_error; double max_error; size_t iterations; int32_t status; } rm_cheb_minimax;
+typedef struct rm_cheb_minimax_f32 { float levelled_error; float max_error; size_t iterations; int32_t status; } rm_cheb_minimax_f32;
 typedef double (*rm_cheb_fn)(double t, void *ctx);
 typedef float (*rm_cheb_fn_f32)(float t, void *ctx);
 
@@ -193,6 +195,14 @@ int32_t rm_cheb_from_fn_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 in
  * 17, 33, 65, ... <= min(coeffs.len, MAX_LEN). *len is the chopped length. */
 int32_t rm_cheb_from_fn_adaptive(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, double tol, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, size_t *len, rm_cheb_error_detail *detail);
 int32_t rm_cheb_from_fn_adaptive_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 interval, float tol, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, size_t *len, rm_cheb_error_detail *detail);
+/* Best polynomial (Remez). degree <= 50; *len is the work length for the degree. */
+int32_t rm_cheb_minimax_work_len(size_t degree, size_t *len, rm_cheb_error_detail *detail);
+/* coeffs.len = degree + 1; work.len >= rm_cheb_minimax_work_len(degree). status in result: 0 converged, 1 rounding limit. */
+int32_t rm_cheb_minimax(rm_cheb_fn f, void *ctx, rm_cheb_interval interval, double tol, size_t max_iter, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_minimax *result, rm_cheb_error_detail *detail);
+int32_t rm_cheb_minimax_f32(rm_cheb_fn_f32 f, void *ctx, rm_cheb_interval_f32 interval, float tol, size_t max_iter, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_minimax_f32 *result, rm_cheb_error_detail *detail);
+/* Weighted form: w(t) must be finite and greater than 0. */
+int32_t rm_cheb_minimax_weighted(rm_cheb_fn f, void *fctx, rm_cheb_fn w, void *wctx, rm_cheb_interval interval, double tol, size_t max_iter, rm_cheb_slice_mut coeffs, rm_cheb_slice_mut work, rm_cheb_minimax *result, rm_cheb_error_detail *detail);
+int32_t rm_cheb_minimax_weighted_f32(rm_cheb_fn_f32 f, void *fctx, rm_cheb_fn_f32 w, void *wctx, rm_cheb_interval_f32 interval, float tol, size_t max_iter, rm_cheb_slice_mut_f32 coeffs, rm_cheb_slice_mut_f32 work, rm_cheb_minimax_f32 *result, rm_cheb_error_detail *detail);
 
 
 int32_t rm_cheb_error_kind(int32_t code);

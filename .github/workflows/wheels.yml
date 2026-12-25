@@ -119,6 +119,84 @@ jobs:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
 
+  # The source package and the free-threaded wheels: artifacts named extra-*, so `publish` never takes them.
+  sdist:
+    name: source package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: stable
+      - name: Build the source package and install it with no C library
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install "maturin>=1.7,<2" pytest
+          cmp python/LICENSE-MIT LICENSE-MIT
+          cmp python/LICENSE-APACHE LICENSE-APACHE
+          (cd python && python -m maturin sdist --out ../sdist-out)
+          cargo run --release --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > target/fixture_results.tsv
+          cargo run --release --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" -- --uncertainty-cases > target/fixture_results_u.tsv
+          RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/target/fixture_results_u.tsv" CARGO_NET_OFFLINE=false bash tools/python/sdist_install_check.sh sdist-out target/fixture_results.tsv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extra-sdist
+          path: sdist-out/*.tar.gz
+
+  freethreaded:
+    name: free-threaded ${{ matrix.python }} ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '.0.0'))
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14t"]
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: stable
+      - name: Build the free-threaded wheel
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install "maturin>=1.7,<2" pytest
+          cd python
+          cargo build --manifest-path ../Cargo.toml --release --locked -p "$LIB_CAPI_PACKAGE"
+          mkdir -p "$LIB_PYTHON_PACKAGE/_lib"
+          lib_stem=$(echo "$LIB_CAPI_PACKAGE" | tr '-' '_')
+          for lib in ../target/release/lib${lib_stem}.so ../target/release/lib${lib_stem}.dylib ../target/release/${lib_stem}.dll; do
+            if [ -f "$lib" ]; then cp "$lib" "$LIB_PYTHON_PACKAGE/_lib/"; fi
+          done
+          python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse
+      - name: Test the wheel with the fixture replay and 4 threads
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: |
+          python -m pip install --no-deps --no-index --find-links wheelhouse "$LIB_PYTHON_PACKAGE"
+          python -c "import sys, pyrmathcheb; assert not sys._is_gil_enabled()"
+          cargo run --release --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > target/fixture_results.tsv
+          cargo run --release --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" -- --uncertainty-cases > target/fixture_results_u.tsv
+          cargo build --release --locked --quiet -p "$LIB_WASM_PACKAGE"
+          export RICEMATH_CHEB_RESULTS="$PWD/target/fixture_results.tsv" RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/target/fixture_results_u.tsv"
+          PYRMATHCHEB_REQUIRE_PYO3=1 python python/tests/test_replay.py
+          python python/tests/test_threads_four.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extra-freethreaded-${{ matrix.python }}-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
   publish:
     name: publish to PyPI
     needs: wheels

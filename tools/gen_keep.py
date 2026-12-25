@@ -36,11 +36,12 @@ def render(functions: list[str]) -> str:
     )
     return (
         "//! Pointers to every exported C function, so that the linker keeps them in the module file.\n"
-        "//! Made by tools/gen_keep.py from the C header. Do not edit by hand.\n"
+        "//! Made by `tools/gen_keep.py` from the C header. Do not edit by hand.\n"
         "\n"
         "use core::sync::atomic::AtomicPtr;\n"
         "\n"
         "#[used]\n"
+        "#[rustfmt::skip]\n"
         f"static KEEP: [AtomicPtr<()>; {count}] = [\n"
         f"{body}"
         "];\n"

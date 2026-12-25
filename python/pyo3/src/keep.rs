@@ -1,64 +1,39 @@
 //! Pointers to every exported C function, so that the linker keeps them in the module file.
-//! Made by tools/gen_keep.py from the C header. Do not edit by hand.
+//! Made by `tools/gen_keep.py` from the C header. Do not edit by hand.
 
 use core::sync::atomic::AtomicPtr;
 
 #[used]
+#[rustfmt::skip]
 static KEEP: [AtomicPtr<()>; 90] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_amplitude_phase as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_amplitude_phase_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_derivative as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_derivative_f32 as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_derivative_first as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_derivative_first_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_derivative_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_derivative_first as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_derivative_first_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_eval as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_eval_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_eval_first as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_eval_first_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_eval_first_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_weights_first as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_weights_first_f32 as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_weights_second as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_barycentric_weights_second_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_weights_first_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_weights_second as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_weights_second_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_chebyshev_points_first as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_chebyshev_points_first_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_chebyshev_points_first_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_chebyshev_points_second as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_chebyshev_points_second_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_chebyshev_points_second_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_clenshaw_curtis_weights as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_clenshaw_curtis_weights_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_clenshaw_curtis_weights_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_fast as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_fast_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_first as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_coeffs_to_values_first_f32 as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_coeffs_to_values_first_fast as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_coeffs_to_values_first_fast_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_first_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_first_fast as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_first_fast_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_u as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_coeffs_to_values_u_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_definite_integral as *const ()).cast_mut()),
@@ -86,9 +61,7 @@ static KEEP: [AtomicPtr<()>; 90] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_from_fn_adaptive_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_from_fn_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_hessenberg_eigenvalues as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_hessenberg_eigenvalues_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_hessenberg_eigenvalues_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_integral as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_integral_between as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_integral_between_f32 as *const ()).cast_mut()),
@@ -113,15 +86,9 @@ static KEEP: [AtomicPtr<()>; 90] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_series_to_monomial_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_status_name as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_first_to_coeffs as *const ()).cast_mut()),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_values_first_to_coeffs_f32 as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_values_first_to_coeffs_fast as *const ()).cast_mut(),
-    ),
-    AtomicPtr::new(
-        (ricemath_cheb_capi::rm_cheb_values_first_to_coeffs_fast_f32 as *const ()).cast_mut(),
-    ),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_first_to_coeffs_f32 as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_first_to_coeffs_fast as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_first_to_coeffs_fast_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_to_coeffs as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_to_coeffs_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_values_to_coeffs_fast as *const ()).cast_mut()),

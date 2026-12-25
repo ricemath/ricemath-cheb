@@ -1,0 +1,87 @@
+# One table for each work. `checked` tells where the publication data were checked.
+# It proves the publication data, not that the work was read.
+
+[aurentz2017]
+kind = "paper"
+authors = ["Aurentz, J. L.", "Trefethen, L. N."]
+title = "Chopping a Chebyshev Series"
+year = 2017
+container = "ACM Transactions on Mathematical Software"
+volume = "43"
+issue = "4"
+pages = "1-21"
+doi = "10.1145/2998442"
+checked = "Crossref register, 2026-12-25"
+
+[berrut2004]
+kind = "paper"
+authors = ["Berrut, J. P.", "Trefethen, L. N."]
+title = "Barycentric Lagrange Interpolation"
+year = 2004
+container = "SIAM Review"
+volume = "46"
+issue = "3"
+pages = "501-517"
+doi = "10.1137/s0036144502417715"
+checked = "Crossref register, 2026-12-25"
+
+[higham2004]
+kind = "paper"
+authors = ["Higham, N. J."]
+title = "The numerical stability of barycentric Lagrange interpolation"
+year = 2004
+container = "IMA Journal of Numerical Analysis"
+volume = "24"
+issue = "4"
+pages = "547-556"
+doi = "10.1093/imanum/24.4.547"
+checked = "Crossref register, 2026-12-25"
+
+[clenshaw1955]
+kind = "paper"
+authors = ["Clenshaw, C. W."]
+title = "A note on the summation of Chebyshev series"
+year = 1955
+container = "Mathematics of Computation"
+volume = "9"
+issue = "51"
+pages = "118-120"
+doi = "10.1090/s0025-5718-1955-0071856-0"
+checked = "Crossref register, 2026-12-25"
+
+[good1961]
+kind = "paper"
+authors = ["Good, I. J."]
+title = "The colleague matrix, a Chebyshev analogue of the companion matrix"
+year = 1961
+container = "The Quarterly Journal of Mathematics"
+volume = "12"
+issue = "1"
+pages = "61-68"
+doi = "10.1093/qmath/12.1.61"
+checked = "Crossref register, 2026-12-25"
+
+[mason2003]
+kind = "book"
+authors = ["Mason, J. C.", "Handscomb, D. C."]
+title = "Chebyshev Polynomials"
+year = 2002
+publisher = "Chapman and Hall/CRC"
+doi = "10.1201/9781420036114"
+checked = "Crossref register, 2026-12-25"
+
+[trefethen2013]
+kind = "book"
+authors = ["Trefethen, L. N."]
+title = "Approximation Theory and Approximation Practice"
+year = 2013
+publisher = "SIAM"
+checked = "no"
+
+[golub2013]
+kind = "book"
+authors = ["Golub, G. H.", "Van Loan, C. F."]
+title = "Matrix Computations"
+year = 2013
+edition = "4th"
+checked = "no"

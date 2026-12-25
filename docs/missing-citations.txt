@@ -1,0 +1,22 @@
+from_fn_adaptive	source not read: read none and locator missing
+barycentric_weights_second	source not read: read none and locator missing
+barycentric_weights_first	source not read: read none and locator missing
+barycentric_eval	source not read: read none and locator missing
+barycentric_eval_first	source not read: read none and locator missing
+derivative	source not read: read none and locator missing
+integral	source not read: read none and locator missing
+derivative_at	source not read: read none and locator missing
+derivative_n	source not read: read none and locator missing
+integral_between	source not read: read none and locator missing
+clenshaw_curtis_weights	source not read: read none and locator missing
+fejer_weights	source not read: read none and locator missing
+eval_series	source not read: read none and locator missing
+eval_series_on	same method as eval_series, which is a gap
+hessenberg_eigenvalues	source not read: read none and locator missing
+minimax	no source with a locator: the spec names a web article that has no locator
+minimax_weighted	same method as minimax, which is a gap
+roots	source not read: read none and locator missing
+values_to_coeffs	source not read: read none and locator missing
+values_first_to_coeffs	source not read: read none and locator missing
+values_to_coeffs_fast	same method as values_to_coeffs, which is a gap
+values_first_to_coeffs_fast	same method as values_first_to_coeffs, which is a gap

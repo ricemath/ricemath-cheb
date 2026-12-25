@@ -286,11 +286,13 @@ def render(root: Path, src, works, funcs, gaps) -> dict[str, str]:
     total = len(src)
     done = sum(1 for n in src if complete(funcs, n))
     rm = (root / "README.md").read_text(encoding="utf-8").split("\n")
-    rm = [x for x in rm if not x.startswith("**Sources and methods:**")]
+    while any(x.startswith("**Sources and methods:**") for x in rm):
+        at = next(i for i, x in enumerate(rm) if x.startswith("**Sources and methods:**"))
+        del rm[at:at + 2]
     note = (f"**Sources and methods:** {done} of {total} functions in the checked part have a complete "
             f"source or derivation; the others are in [the gap list](docs/missing-citations.txt). "
             f"See [the bibliography](docs/pages/bibliography.md).")
-    rm[3:3] = [note, ""]
+    rm[4:4] = [note, ""]
     out["README.md"] = "\n".join(rm)
     return out
 

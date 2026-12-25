@@ -5,3 +5,4 @@
 - Coverage test for ada/ reading capi/include/ricemath_cheb.h.
 - Docs: ada user page, docs/pages/functions.md, CHANGELOG line.
 - Run only focused tests and the gate steps for changed files (not the whole gate).
+- Found: Ada already has Barycentric_Eval and _First (ada/src/ricemath_cheb-barycentric.ads, test_bary_u). Adding tests/ada_coverage.rs header coverage test; next run it.

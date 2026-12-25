@@ -26,13 +26,13 @@ class _Catch:
     """Saves the first exception of a callback and stops it at the C boundary."""
 
     def __init__(self) -> None:
-        self.saved: BaseException | None = None
+        self.saved: Exception | None = None
 
     def run(self, f: Callable[[float], float], t: float) -> float:
         """Call `f(t)`. On an exception, save it and return NaN."""
         try:
             return float(f(t))
-        except BaseException as error:  # a callback error must not cross the C call
+        except Exception as error:  # noqa: BLE001 - a callback error must not cross the C call
             if self.saved is None:
                 self.saved = error
             return float("nan")

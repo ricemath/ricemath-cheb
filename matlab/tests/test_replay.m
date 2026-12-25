@@ -221,7 +221,8 @@ end
 function minimax_reference()
     % Compare minimax with tests/data/remez.tsv, read in place, within the Rust tolerance.
     here = fileparts(mfilename('fullpath'));
-    lines = strsplit(strtrim(fileread(fullfile(here, '..', '..', 'tests', 'data', 'remez.tsv'))), '\n');
+    path = fullfile(here, '..', '..', 'tests', 'data', 'remez.tsv');
+    lines = strsplit(strtrim(fileread(path)), '\n');
     rows = 0;
     for k = 1:numel(lines)
         if strncmp(lines{k}, '#', 1)
@@ -238,7 +239,8 @@ function minimax_reference()
         p = degree + 1;
         switch f{1}
             case 'exp_rel'
-                [r, err] = ricemath.cheb.minimax_weighted(@exp, @(x) exp(-x), interval, 1e-8, 60, degree);
+                [r, err] = ricemath.cheb.minimax_weighted(@exp, @(x) exp(-x), interval, ...
+                                                          1e-8, 60, degree);
             case 'exp'
                 [r, err] = ricemath.cheb.minimax(@exp, interval, 1e-8, 60, degree);
             case 'sin'
@@ -268,6 +270,7 @@ function x = bound(text)
         x = str2double(text);
     end
 end
+
 %!test
 %! % Invalid input returns the C status and detail; a callback error does not cross the C call.
 %! [r, err] = ricemath.cheb.minimax(@exp, [-1 1], 0, 60, 3);

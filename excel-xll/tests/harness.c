@@ -12,10 +12,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
-<<<<<<< HEAD
-=======
 #include <stdlib.h>
->>>>>>> b4c5c868142ee7de8e6cc573a9caab19a0430d8b
 #include <math.h>
 
 static int failures, registrations[64], frees;
@@ -194,13 +191,8 @@ static SIZE_T input_start(const char *name)
 {
     if (strcmp(name, "eval_series_on") == 0 || strcmp(name, "derivative_at") == 0 || strcmp(name, "derivative_n") == 0) { return 3; }
     if (strcmp(name, "integral_between") == 0) { return 4; }
-<<<<<<< HEAD
     if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0 || strcmp(name, "series_extrema") == 0) { return 2; }
-    return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
-=======
-    if (strcmp(name, "derivative") == 0 || strcmp(name, "integral") == 0 || strcmp(name, "definite_integral") == 0 || strcmp(name, "roots") == 0) { return 2; }
     return strcmp(name, "eval_series") == 0 || strncmp(name, "barycentric_eval", 16) == 0 || strncmp(name, "barycentric_derivative", 22) == 0 || strcmp(name, "hessenberg_eigenvalues") == 0 ? 1U : 0U;
->>>>>>> b4c5c868142ee7de8e6cc573a9caab19a0430d8b
 }
 static XLOPER12 *invoke(HMODULE module, const char *name, const double *v, SIZE_T n)
 {
@@ -390,7 +382,6 @@ static XLOPER12 case_a;
 #define UDF(name, id, shape, help) static void test_##name(HMODULE module) { TEST_##shape(name); }
 #include "udf_list.h"
 #undef UDF
-<<<<<<< HEAD
 /* Given the reference tables of tests/data, when the three series UDFs run, then each result is inside the bound of the Rust test. */
 static SIZE_T split_tabs(char *line, char **field, SIZE_T max)
 {
@@ -479,9 +470,9 @@ static int reference(HMODULE module)
     XLOPER12 nan_series = array(broken, 3, storage); check(extrema(-1, 1, &nan_series)->val.err == xlerrNum);
     printf("XLL reference: %llu rows, %d differences\n", (unsigned long long)rows, bad);
     return bad != 0 || rows < 60;
-=======
+}
 /* Split a tab-separated line in place; returns the field count (at most 8). */
-static SIZE_T split_tabs(char *line, char **fields)
+static SIZE_T bary_split_tabs(char *line, char **fields)
 {
     SIZE_T count = 0; char *cursor = line;
     while (count < 8) {
@@ -538,7 +529,7 @@ static int reference_derivative(HMODULE module)
     while (fgets(line, sizeof line, file) != NULL) {
         char *fields[8]; SIZE_T count = 0;
         if (line[0] == '#' || strncmp(line, "barycentric_derivative\t", 23) != 0) { continue; }
-        count = split_tabs(line, fields);
+        count = bary_split_tabs(line, fields);
         if (count < 6) { continue; }
         run_kind(module, 0, fields[2], fields[3], &rows, &bad);
         run_kind(module, 1, fields[4], fields[5], &rows, &bad);
@@ -546,7 +537,6 @@ static int reference_derivative(HMODULE module)
     (void)fclose(file);
     if (rows < 150 || bad != 0) { fprintf(stderr, "XLL slope reference: %llu rows, %d outside the bound\n", (unsigned long long)rows, bad); return 1; }
     return 0;
->>>>>>> b4c5c868142ee7de8e6cc573a9caab19a0430d8b
 }
 /* Given invalid sizes and interval ends, when called, then UDFs return numeric errors. */
 static void check_edges(HMODULE module)
@@ -573,21 +563,14 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-<<<<<<< HEAD
-    check(sizeof ids / sizeof ids[0] == 39);
-=======
-    check(sizeof ids / sizeof ids[0] == 38);
->>>>>>> b4c5c868142ee7de8e6cc573a9caab19a0430d8b
+    check(sizeof ids / sizeof ids[0] == 41);
     check_registration();
     failures += docs_check(module);
     failures += coverage(module);
     if (argc < 3) { return 2; }
     failures += replay(module, argv[2]);
-<<<<<<< HEAD
     failures += reference(module);
-=======
     failures += reference_derivative(module);
->>>>>>> b4c5c868142ee7de8e6cc573a9caab19a0430d8b
     XLOPER12 cells[4] = {{.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum}, {.val.num = 3, .xltype = xltypeNum}, {.val.num = 4, .xltype = xltypeNum}};
     XLOPER12 a = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
     XLOPER12 query = {.val.num = 1, .xltype = xltypeNum};
@@ -613,10 +596,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-<<<<<<< HEAD
-    printf("XLL: 39 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
-=======
-    printf("XLL: 38 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
->>>>>>> b4c5c868142ee7de8e6cc573a9caab19a0430d8b
+    printf("XLL: 41 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

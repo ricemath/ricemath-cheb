@@ -8,7 +8,8 @@
     clippy::too_many_lines,
     clippy::undocumented_unsafe_blocks,
     clippy::unwrap_used,
-    clippy::cast_sign_loss
+    clippy::cast_sign_loss,
+    reason = "test code that calls the C boundary directly"
 )]
 use core::ffi::c_void;
 use ricemath_cheb_capi::*;

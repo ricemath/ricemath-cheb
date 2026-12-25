@@ -2,13 +2,18 @@
 //! and every routine of the header has its own section.
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(all(unix, not(target_env = "musl")))]
 use std::process::Command;
+
+#[cfg(all(unix, not(target_env = "musl")))]
+mod tool_present;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
 /// The `c` blocks that a `text` block follows: (code, expected output).
+#[cfg(all(unix, not(target_env = "musl")))]
 fn examples(page: &str) -> Vec<(String, String)> {
     let lines: Vec<&str> = page.lines().collect();
     let mut out = Vec::new();
@@ -43,7 +48,11 @@ fn examples(page: &str) -> Vec<(String, String)> {
 }
 
 #[test]
+#[cfg(all(unix, not(target_env = "musl")))]
 fn each_example_compiles_runs_and_prints_the_text_block() {
+    if !tool_present::tool_present("cc", "--version") {
+        return;
+    }
     let root = root();
     let page = fs::read_to_string(root.join("docs/c-api.md")).expect("page");
     let blocks = examples(&page);

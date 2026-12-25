@@ -3,20 +3,24 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Test2::V0;
-use FindBin qw($Bin);
+use FindBin              qw($Bin);
 use Math::RiceMath::Cheb ();
 
 # The names of the C header, without the prefix, that this folder has no function for. Each has a reason.
 my %exceptions = (
-    coeffs_to_values_fast       => 'same numbers as coeffs_to_values; the binding takes no work buffer for it',
-    coeffs_to_values_first_fast => 'same numbers as coeffs_to_values_first; the binding takes no work buffer for it',
-    values_to_coeffs_fast       => 'same numbers as values_to_coeffs; the binding takes no work buffer for it',
-    values_first_to_coeffs_fast => 'same numbers as values_first_to_coeffs; the binding takes no work buffer for it',
-    fast_work_len               => 'sizes the work buffer of the fast functions, which this folder does not have',
-    error_kind                  => 'the error class of the call gives the kind',
-    error_kind_name             => 'the loader uses it to name the error class',
-    status_name                 => 'the error object gives the status name',
-    version                     => 'the module has $VERSION',
+    coeffs_to_values_fast =>
+        'same numbers as coeffs_to_values; the binding takes no work buffer for it',
+    coeffs_to_values_first_fast =>
+        'same numbers as coeffs_to_values_first; the binding takes no work buffer for it',
+    values_to_coeffs_fast =>
+        'same numbers as values_to_coeffs; the binding takes no work buffer for it',
+    values_first_to_coeffs_fast =>
+        'same numbers as values_first_to_coeffs; the binding takes no work buffer for it',
+    fast_work_len => 'sizes the work buffer of the fast functions, which this folder does not have',
+    error_kind    => 'the error class of the call gives the kind',
+    error_kind_name => 'the loader uses it to name the error class',
+    status_name     => 'the error object gives the status name',
+    version         => 'the module has $VERSION',
 );
 
 my $header = "$Bin/../../capi/include/ricemath_cheb.h";
@@ -27,6 +31,7 @@ my $text = <$fh>;
 close $fh or croak "$header: $!";
 my %names = map { $_ => 1 } grep { !/_f32$/x } $text =~ /\brm_cheb_([a-z0-9_]+)\(/gx;
 ok( scalar( keys %names ) > 40, 'Given the header, when read, then it lists the functions' );
+
 for my $name ( sort keys %names ) {
     next if exists $exceptions{$name};
     for my $suffix ( q{}, q{_f32} ) {

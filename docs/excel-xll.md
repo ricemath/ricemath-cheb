@@ -53,6 +53,8 @@ derivative orders are dimensionless integers.
 | `CHEB.BARYCENTRIC_WEIGHTS_FIRST` | `out` (count) | `barycentric_weights_first` | First-kind interpolation weights (dimensionless). |
 | `CHEB.BARYCENTRIC_EVAL` | `v` (V), `x` (dimensionless) | `barycentric_eval` | Second-kind interpolated value (V). |
 | `CHEB.BARYCENTRIC_EVAL_FIRST` | `v` (V), `x` (dimensionless) | `barycentric_eval_first` | First-kind interpolated value (V). |
+| `CHEB.BARYCENTRIC_DERIVATIVE` | `v` (V), `x` (dimensionless) | `barycentric_derivative` | Slope at x from second-kind samples, in unit coordinates (V per unit of x). Example: `=CHEB.BARYCENTRIC_DERIVATIVE({1,0,1}, 0.5)` gives 1. |
+| `CHEB.BARYCENTRIC_DERIVATIVE_FIRST` | `v` (V), `x` (dimensionless) | `barycentric_derivative_first` | Slope at x from first-kind samples, in unit coordinates (V per unit of x). Example: `=CHEB.BARYCENTRIC_DERIVATIVE_FIRST({1,0.5,1}, 0.5)` gives 0.666666666667. |
 | `CHEB.ROOTS` | `a, b` (U), `c` (V), `out` (capacity) | `roots` | Real roots (U); capacity >= trimmed degree, degree <= 256; returns only the roots found. |
 | `CHEB.VALUES_TO_COEFFS` | `v` (V), `out` (count) | `values_to_coeffs` | Second-kind coefficients (V); out = N. |
 | `CHEB.COEFFS_TO_VALUES` | `c` (V), `out` (count) | `coeffs_to_values` | Second-kind values (V); out = N. |
@@ -63,7 +65,7 @@ derivative orders are dimensionless integers.
 | `CHEB.SERIES_COMPOSE` | `F` (V), `G` (W), `out` (count) | `series_compose` | Coefficients of F of G (V); out = N. The values of G must stay from -1 to 1. |
 
 The wrapper supplies C output buffers and scratch space. It passes null for the C error detail. It copies the matrix for
-eigenvalues, so input cells do not change. The XLL does not expose callbacks, f32, or the other C routines. A function that takes a callback (`from_fn`, `from_fn_adaptive`, `minimax`, `minimax_weighted`) cannot be in a worksheet.
+eigenvalues, so input cells do not change. The XLL does not expose callbacks, f32, or the other C routines. A function that takes a callback (`from_fn`, `from_fn_adaptive`, `minimax`, `minimax_weighted`) cannot be in a worksheet: a worksheet function cannot pass a formula to the C library as a function to call, and an error in such a callback must not cross the C call.
 
 | `CHEB.VALUES_TO_COEFFS_FAST` | Samples or coefficients, output length | Fast transform; input units. |
 | `CHEB.VALUES_FIRST_TO_COEFFS_FAST` | Samples or coefficients, output length | Fast transform; input units. |
@@ -136,7 +138,7 @@ It runs clang-tidy with `excel-xll/.clang-tidy` and the Windows GNU target. It r
 C11, and the warning, style, performance, and portability checks. A lint exception must use `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`. The project lint baseline checks exception counts.
 
-The harness supplies the Excel callback, loads the XLL, and checks all 27 registrations, UDF results against the C
+The harness supplies the Excel callback, loads the XLL, and checks all 38 registrations, UDF results against the C
 library, invalid inputs, and fixture replay. `excel-xll/tests/docs.c` checks that each registered Excel id has one
 function table row. It calls the exported UDFs for the example below and prints the first differing example line. The
 gate compiles only the harness translation unit; it includes the document check.

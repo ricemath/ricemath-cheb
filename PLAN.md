@@ -28,7 +28,7 @@ offline gate); dependency `libm` only, no dev-dependency.
 
 Adjustments to the recommended scope (2026-11-30):
 
-1. Minimax approximation by the Remez algorithm is later, not in 0.1. It needs a robust extremum search
+1. Minimax approximation by the Remez algorithm was later, not in 0.1; it is now in `src/remez.rs` (`docs/expansion/remez-minimax.md`). It needs a robust extremum search
    and an exchange step with its own fixtures; it does not fit a row of size m next to the other rows.
 2. Roots use the colleague matrix, not recursive subdivision. The crate holds its own eigenvalue solver
    (Francis double-shift QR on an upper Hessenberg matrix, caller work space). The solver is a row of its
@@ -46,7 +46,7 @@ Adjustments to the recommended scope (2026-11-30):
 5. There is no series type: a series is a coefficient slice of the caller, and an interval is the small
    copy type `Interval<T>`. Points are in rising order (from -1 to 1).
 
-Later, not in 0.1: the Remez algorithm (minimax); piecewise
+Later, not in 0.1: piecewise
 series (splitting at singularities, as chebfun does); recursive subdivision for roots of very high degree;
 the series of a quotient or of a composition; Chebyshev series in two dimensions; complex coefficients;
 Chebyshev polynomials of the third and fourth kind; the Python package (its own repository), calculator

@@ -115,6 +115,11 @@ def check_page(root, rel, funcs, ref):
     secs = sections(text)
     skip = {norm(n).removeprefix("new") if norm(n) not in map(norm, funcs) else norm(n)
             for m in re.finditer(r"^Not in this language:\s*(.*)$", text, re.MULTILINE) for n in m.group(1).split(",")}
+    # functions that only the Rust crate has so far (docs/pages/functions.md: "Rust only: ...")
+    fpath = root / "docs/pages/functions.md"
+    rust_only = fpath.read_text(encoding="utf-8") if fpath.is_file() else ""
+    skip |= {norm(n) for m in re.finditer(r"^Rust only:\s*(.*)$", rust_only, re.MULTILINE)
+             for n in m.group(1).split(",")}
     for fn in funcs:
         body = find(secs, fn)
         if body is None:

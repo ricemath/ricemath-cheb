@@ -65,48 +65,57 @@ def mode(name: str) -> int:
         return 0
     return MODES.get(name, 4 if len(PARAMS[name]) == 1 else 1)
 
+SLICE_ARGS = {"work": ("a->work", "a->nw"), "h": ("a->v[0]", "a->nv[0]"),
+              "im": ("a->imag", "a->nout"), "coeffs_std": ("a->imag", "a->nout"),
+              "values_std": ("a->imag", "a->nout")}
+CTX = {"void *ctx": "a->ctx", "void *fctx": "a->ctx", "void *wctx": "a->ctx2",
+       "double *out_std": "a->imag", "size_t *out": "a->count",
+       "size_t *count": "a->count", "size_t *len": "a->count"}
+
+def typed_arg(c: str, slot: int, real: str, suffix: str, tag: str) -> str:
+    """Return the C text for one typed input of code c."""
+    return {"S": f"({real})a->x[{slot}]",
+            "I": f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}",
+            "V": f"(rm_cheb_slice{suffix}){{a->v[{slot}], a->nv[{slot}]}}",
+            "N": f"a->z[{slot}]", "F": f"callback_{tag}"}[c]
+
+def other_arg(name: str, param: str, suffix: str) -> str:
+    """Return the C text for a context, count, buffer or result parameter."""
+    typ, _, arg = param.rpartition(" ")
+    if param in CTX:
+        return CTX[param]
+    if name in MINIMAX and arg == "*result":
+        return "&res"
+    if name in MINIMAX and arg == "coeffs":
+        return f"(rm_cheb_slice_mut{suffix}){{out, a->z[1] + 1}}"
+    if typ == "rm_cheb_slice_mut":
+        ptr, length = SLICE_ARGS.get(arg, ("out", "a->nout"))
+        return f"(rm_cheb_slice_mut{suffix}){{{ptr}, {length}}}"
+    return "out"
+
+def call_text(name: str, suffix: str, real: str, tag: str) -> str:
+    """Return the comma list of C arguments for the export."""
+    args, slots = [], {"S": 0, "V": 0, "N": 0}
+    for param in PARAMS[name]:
+        typ = param.rpartition(" ")[0]
+        if typ in CODE and "*" not in param:
+            c = CODE[typ]
+            args.append(typed_arg(c, slots.get(c, 0), real, suffix, tag))
+            slots[c] = slots.get(c, 0) + 1
+        else:
+            args.append(other_arg(name, param, suffix))
+    return ", ".join([*args, "d"])
+
 def thunk(name: str, *, single: bool) -> str:
     """Build a call from the header, with private output and scratch buffers."""
     suffix, real, tag = ("_f32", "float", "f") if single else ("", "double", "d")
     if name in DOUBLE_ONLY:
         suffix = ""
-    args, slots = [], {"S": 0, "V": 0, "N": 0}
-    for param in PARAMS[name]:
-        typ, _, arg = param.rpartition(" ")
-        if typ in CODE and "*" not in param:
-            c = CODE[typ]
-            slot = slots.get(c, 0)
-            args.append({"S": f"({real})a->x[{slot}]",
-                         "I": f"(rm_cheb_interval{suffix}){{({real})a->iv[0], ({real})a->iv[1]}}",
-                         "V": f"(rm_cheb_slice{suffix}){{a->v[{slot}], a->nv[{slot}]}}",
-                         "N": f"a->z[{slot}]", "F": f"callback_{tag}"}[c])
-            slots[c] = slot + 1
-        elif param in ("void *ctx", "void *fctx"):
-            args.append("a->ctx")
-        elif param == "void *wctx":
-            args.append("a->ctx2")
-        elif name in MINIMAX and arg == "*result":
-            args.append("&res")
-        elif name in MINIMAX and arg == "coeffs":
-            args.append(f"(rm_cheb_slice_mut{suffix}){{out, a->z[1] + 1}}")
-        elif typ == "rm_cheb_slice_mut":
-            ptr, length = {"work": ("a->work", "a->nw"),
-                           "h": ("a->v[0]", "a->nv[0]"),
-                           "im": ("a->imag", "a->nout"),
-                           "coeffs_std": ("a->imag", "a->nout"),
-                           "values_std": ("a->imag", "a->nout")}.get(arg, ("out", "a->nout"))
-            args.append(f"(rm_cheb_slice_mut{suffix}){{{ptr}, {length}}}")
-        elif param == "double *out_std":
-            args.append("a->imag")
-        elif param in ("size_t *out", "size_t *count", "size_t *len"):
-            args.append("a->count")
-        else:
-            args.append("out")
-    call = ", ".join([*args, "d"])
+    call = call_text(name, suffix, real, tag)
+    head = (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
+            f"                                  rm_cheb_error_detail *d)\n{{\n")
     if name in MINIMAX:
-        return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
-                f"                                  rm_cheb_error_detail *d)\n"
-                f"{{\n    rm_cheb_minimax_result{suffix} res = {{0}};\n"
+        return (f"{head}    rm_cheb_minimax_result{suffix} res = {{0}};\n"
                 f"    const int32_t status = rm_cheb_{name}{suffix}({call});\n"
                 f"    if (status == 0) {{\n"
                 f"        {real} *o = ({real} *)out;\n"
@@ -117,9 +126,7 @@ def thunk(name: str, *, single: bool) -> str:
                 f"        o[k + 3] = ({real})res.status;\n"
                 f"    }}\n    return status;\n}}\n")
     unused = "(void)out;\n    " if name in ("fast_work_len", "minimax_work_len") else ""
-    return (f"static int32_t rm_call_{name}_{tag}(const rm_args *a, void *out,\n"
-            f"                                  rm_cheb_error_detail *d)\n"
-            f"{{\n    {unused}return rm_cheb_{name}{suffix}({call});\n}}\n")
+    return f"{head}    {unused}return rm_cheb_{name}{suffix}({call});\n}}\n"
 
 def table(bound: Bound) -> str:
     """Return the text of the gateway table header."""

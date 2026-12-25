@@ -15,6 +15,7 @@ sub bound { my ($text) = @_; return exists $bound{$text} ? $bound{$text} : 0 + $
 
 # Reference data of tests/data/remez.tsv, read in place.
 my $path = "$Bin/../../tests/data/remez.tsv";
+plan( skip_all => 'repository checkout required' ) if !-r $path;
 open my $fh, '<', $path or croak "cannot open $path";
 my @lines = <$fh>;
 close $fh or croak "cannot close $path";

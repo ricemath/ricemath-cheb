@@ -30,7 +30,7 @@ def test_import_keeps_the_gil_off() -> None:
         "import pyrmathcheb\n"
         "assert not sys._is_gil_enabled()\n"
     )
-    subprocess.run([sys.executable, "-X", "gil=0", "-c", code], check=True)  # noqa: S603
+    subprocess.run([sys.executable, "-X", "gil=0", "-c", code], check=True)
 
 
 if __name__ == "__main__":

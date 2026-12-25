@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Fail when a function of capi/include/ricemath_cheb.h has no COBOL call and no reason.
+
+Run from the repository root: python3 -I cobol/tools/check_coverage.py [repo-root]
+A function is in COBOL when the replay program cobol/test/replay.cob calls it, or when
+cobol/test/errors.cob or cobol/example/example.cob does. A function that COBOL cannot call has an
+entry in EXCEPTIONS with the reason, and the page cobol/README.md names it.
+"""
+import re
+import sys
+from pathlib import Path
+
+EXCEPTIONS: dict[str, str] = {
+    "from_fn": "takes a callback; a COBOL program takes its arguments by address",
+    "from_fn_adaptive": "takes a callback; a COBOL program takes its arguments by address",
+    "minimax": "takes a callback; a COBOL program takes its arguments by address",
+    "minimax_weighted": "takes callbacks; a COBOL program takes its arguments by address",
+}
+
+
+def main() -> int:
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+    header = (root / "capi/include/ricemath_cheb.h").read_text()
+    sources = "".join((root / p).read_text() for p in (
+        "cobol/test/replay.cob", "cobol/test/errors.cob", "cobol/example/example.cob"))
+    readme = (root / "cobol/README.md").read_text()
+    names = {m.group(1) for m in re.finditer(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", header, re.M)}
+    if len(names) < 60:
+        print(f"the header scan found only {len(names)} functions")
+        return 1
+    missing = []
+    for n in sorted(names):
+        if n in EXCEPTIONS:
+            if f"`{n}`" not in readme:
+                missing.append(n + " (exception not named in cobol/README.md)")
+        elif f'"rm_cheb_{n}"' not in sources:
+            missing.append(n)
+    if missing:
+        print("not in COBOL:", ", ".join(missing))
+        return 1
+    print(f"cobol coverage: ok, {len(names)} functions, {len(EXCEPTIONS)} exceptions")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -35,28 +35,59 @@ jobs:
             os: ubuntu-24.04
             shared: so
             static: a
+            level: baseline
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
             shared: so
             static: a
+            level: baseline
           - target: x86_64-apple-darwin
             os: macos-15-intel
             shared: dylib
             static: a
+            level: baseline
           - target: aarch64-apple-darwin
             os: macos-15
             shared: dylib
             static: a
+            level: baseline
           - target: x86_64-pc-windows-msvc
             os: windows-2025
             shared: dll
             static: lib
+            level: baseline
+          - target: aarch64-pc-windows-msvc
+            os: windows-11-arm
+            shared: dll
+            static: lib
+            level: baseline
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v3
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: so
+            static: a
+            level: x86-64-v4
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            level: x86-64-v3
+          - target: x86_64-pc-windows-msvc
+            os: windows-2025
+            shared: dll
+            static: lib
+            level: x86-64-v4
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
       TARGET: ${{ matrix.target }}
+      LEVEL: ${{ matrix.level }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
@@ -65,6 +96,26 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Fetch locked dependencies before the offline build
         run: cargo fetch --locked --target "$TARGET"
+      - name: Check the processor level of the runner
+        if: matrix.level != 'baseline'
+        run: |
+          mkdir -p target
+          rustc -O tests/c-archives/cpu.rs -o target/cpu
+          if target/cpu "$LEVEL"; then
+            echo "RUN_LEVEL=yes" >> "$GITHUB_ENV"
+          elif [[ "$LEVEL" == x86-64-v4 ]]; then
+            echo "RUN_LEVEL=no" >> "$GITHUB_ENV"
+          else
+            echo "ERROR: the runner has no $LEVEL" >&2
+            exit 1
+          fi
+      - name: Make the baseline fixture results
+        run: |
+          mkdir -p target
+          cargo run --release --locked --quiet -p ricemath-cheb-wasm --example fixture_results > target/fixture_results.tsv
+      - name: Set the flags of the processor level
+        if: matrix.level != 'baseline'
+        run: echo 'RUSTFLAGS=-C target-cpu=${{ matrix.level }} -C target-feature=-fma' >> "$GITHUB_ENV"
       - name: Build the C libraries
         run: cargo build --offline --locked --release --target "$TARGET" -p "$LIB_CAPI_PACKAGE"
       - name: Name the library files
@@ -76,6 +127,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' capi/Cargo.toml)
           package="${LIB_CAPI_PACKAGE}-${version}-${TARGET}"
+          if [[ "$LEVEL" != baseline ]]; then package="${package}-${LEVEL}"; fi
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
           mkdir -p "$package/include" "$package/lib" dist
           cp capi/include/"$LIB_HEADER" "$package/include/"
@@ -96,20 +148,32 @@ jobs:
           if [[ "$TARGET" == x86_64-apple-darwin ]]; then flags+=(-arch x86_64); fi
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c "$PACKAGE/lib/$STATIC" "${libs[@]}" -o target/capi-smoke-static
           cc -std=c99 -Wall -Wextra -Werror -pedantic "${flags[@]}" -I "$PACKAGE/include" capi/tests/smoke.c -L "$PACKAGE/lib" "-l${LIB_CAPI_FILE}" "${libs[@]}" -o target/capi-smoke-shared
-          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+          if [[ "$TARGET" != x86_64-apple-darwin && "${RUN_LEVEL:-yes}" == yes ]]; then
             target/capi-smoke-static
             LD_LIBRARY_PATH="$PWD/$PACKAGE/lib" DYLD_LIBRARY_PATH="$PWD/$PACKAGE/lib" target/capi-smoke-shared
           fi
       - name: Compile, link and run the staged Windows DLL
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.RUN_LEVEL != 'no'
         shell: pwsh
         run: |
+          $arch = if ($env:TARGET -like 'aarch64*') { 'arm64' } else { 'x64' }
+          $component = if ($arch -eq 'arm64') { 'Microsoft.VisualStudio.Component.VC.Tools.ARM64' } else { 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64' }
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $vs = & $vswhere -latest -products '*' -requires $component -property installationPath
           if (-not $vs) { throw 'MSVC was not found' }
           $env:PATH = "$pwd\$env:PACKAGE\lib;$env:PATH"
-          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=x64 && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
+          & cmd.exe /c "`"$vs\Common7\Tools\VsDevCmd.bat`" -arch=$arch -host_arch=$arch && cl /nologo /W3 /I $env:PACKAGE\include capi\tests\smoke.c $env:PACKAGE\lib\$($env:LIB_CAPI_FILE).dll.lib /Fe:target\capi-smoke.exe && target\capi-smoke.exe"
           if ($LASTEXITCODE -ne 0) { throw 'C DLL smoke check failed' }
+      - name: Replay the fixture results through the library of the archive
+        if: env.RUN_LEVEL != 'no'
+        run: |
+          python -m pip install --quiet pytest
+          mkdir -p python/pyrmathcheb/_lib
+          cp "$PACKAGE/lib/$SHARED" python/pyrmathcheb/_lib/
+          export PYTHONPATH="$PWD/python"
+          python -c "import pyrmathcheb as r; assert vars(r)['_BACKEND_NAME'] == 'pyrmathcheb._native', vars(r)['_BACKEND_NAME']"
+          RICEMATH_CHEB_RESULTS="$PWD/target/fixture_results.tsv" python python/tests/test_replay.py
+          rm -f "python/pyrmathcheb/_lib/$SHARED"
       - name: Pack with stable entry order and timestamps
         run: |
           python - <<'PY'
@@ -158,9 +222,13 @@ jobs:
             grep -q "lib/" listing.txt
             rm -f listing.txt
           done
+      - name: Write the built-and-not-run line
+        if: env.RUN_LEVEL == 'no'
+        run: |
+          echo "$TARGET $LEVEL: built and not run" > "dist/$PACKAGE.not-run.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: c-archive-${{ matrix.target }}
+          name: c-archive-${{ matrix.target }}-${{ matrix.level }}
           path: dist/*
           if-no-files-found: error
 
@@ -186,19 +254,26 @@ jobs:
           test "${tag_version#v}" = "$version"
           test "$capi_version" = "$version"
           cd dist
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc; do
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-msvc aarch64-pc-windows-msvc x86_64-unknown-linux-gnu-x86-64-v3 x86_64-unknown-linux-gnu-x86-64-v4 x86_64-pc-windows-msvc-x86-64-v3 x86_64-pc-windows-msvc-x86-64-v4; do
             extension=tar.gz
             if [[ "$target" == *windows* ]]; then extension=zip; fi
             test -s "${LIB_CAPI_PACKAGE}-${version}-${target}.${extension}"
           done
-          archives=(*.tar.gz *.zip)
-          test "${#archives[@]}" -eq 5
-          sha256sum *.tar.gz *.zip > SHA256SUMS.txt
+          archives=()
+          for f in *.tar.gz *.zip; do
+            if [ -f "$f" ]; then archives+=("$f"); fi
+          done
+          test "${#archives[@]}" -eq 10
+          echo 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.' > ../release-notes.txt
+          for n in *.txt; do
+            case "$n" in SHA256SUMS.txt) ;; *) cat "$n" >> ../release-notes.txt ;; esac
+          done
+          sha256sum "${archives[@]}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - name: Attach the verified archives to the tag release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes 'Prebuilt C libraries. Verify the archives with SHA256SUMS.txt.'
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.txt
           gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/SHA256SUMS.txt --clobber

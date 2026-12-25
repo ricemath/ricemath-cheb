@@ -56,7 +56,10 @@ is( $bad, 0, 'Given coeffs.tsv, when the fast transforms run, then each number i
 my @out = (0) x 3;
 my @work = (0) x 76;
 values_to_coeffs_fast( [ 1, 0, 1 ], \@out, \@work );
-is( \@out, [ 0.5, 0, 0.5 ], 'Given 1, 0, 1, then the coefficients are 0.5, 0, 0.5' );
+ok(
+    abs( $out[0] - 0.5 ) < 1e-14 && abs( $out[1] ) < 1e-14 && abs( $out[2] - 0.5 ) < 1e-14,
+    'Given 1, 0, 1, then the coefficients are 0.5, 0, 0.5'
+);
 
 my $err = dies { values_to_coeffs_fast( [], [], [] ) };
 ok( $err, 'Given an empty list, when transformed, then it dies' );

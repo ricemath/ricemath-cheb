@@ -20,3 +20,4 @@ t/01-smoke.t
 t/22-pod.t
 t/04-alien.t
 t/05-minimax.t
+t/06-fast.t

@@ -28,7 +28,7 @@ package Ricemath_Cheb.Roots with SPARK_Mode => Off is
      (A, B   : Real;
       Coeffs : Vector;
       Output : in out Vector;
-      Work   : in out Vector;
+      Work   : Vector;
       Count  : out Size_Type;
       Result : out Error);
 

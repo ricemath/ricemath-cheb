@@ -14,7 +14,7 @@ is
    Eps  : constant Real := Real'Model_Epsilon;
 
    type Pair is record
-      Value      : Real;
+      Value : Real := Zero;
       Derivative : Real;
    end record;
 
@@ -97,7 +97,7 @@ is
      (A, B   : Real;
       Coeffs : Vector;
       Output : in out Vector;
-      Work   : in out Vector;
+      Work   : Vector;
       Count  : out Size_Type;
       Result : out Error)
    is
@@ -199,10 +199,10 @@ is
       N      : constant Natural := Coeffs'Length;
       Scale  : Real;
       D      : Natural;
-      Value  : Real;
+      Value : Real := Zero;
       Count  : Size_Type := 0;
       Cand_T : Real;
-      Y      : Real;
+      Y : Real := Zero;
       F      : constant Natural := Work'First;
    begin
       Extrema := [others => Zero];

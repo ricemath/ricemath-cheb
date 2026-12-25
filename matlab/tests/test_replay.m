@@ -274,11 +274,11 @@ end
 %!test
 %! % Invalid input returns the C status and detail; a callback error does not cross the C call.
 %! [r, err] = ricemath.cheb.minimax(@exp, [-1 1], 0, 60, 3);
-%! assert(isempty(r)); assert(err.kind_name, 'InvalidInput'); assert(err.field, 'tol');
+%! assert(isempty(r)); assert(err.kind_name, 'invalid_input'); assert(err.field, 'tol');
 %! [r, err] = ricemath.cheb.minimax_weighted(@exp, @(x) -1, [-1 1], 1e-8, 60, 3);
 %! assert(isempty(r)); assert(err.status ~= 0);
 %! [r, err] = ricemath.cheb.minimax(@exp, [-1 1], 1e-8, 60, 51);
-%! assert(isempty(r)); assert(err.kind_name, 'TooLarge');
+%! assert(isempty(r)); assert(err.kind_name, 'too_large');
 %! try
 %!   ricemath.cheb.minimax(@(x) error('user:cb', 'failed'), [-1 1], 1e-8, 60, 3);
 %!   assert(false);

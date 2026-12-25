@@ -66,7 +66,6 @@ my @functions = (
     [ qw(from_fn rm_cheb_from_fn),                 [qw(f:c interval:i coeffs:m work:m)],    0 ],
     [ qw(series_quotient rm_cheb_series_quotient), [qw(a:s b:s coeffs:m work:m)],           0 ],
     [ qw(series_compose rm_cheb_series_compose),   [qw(f:s g:s coeffs:m work:m)],           0 ],
-    [ qw(amplitude_phase rm_cheb_amplitude_phase), [qw(re:v re_std:v im:v im_std:v out:m)], 0 ],
 );
 
 for my $row (@functions) {
@@ -513,14 +512,6 @@ Turns the numbers of a series back into readings at the first-kind points, with 
 =head2 coeffs_to_values_first_fast_f32
 
 Use L</coeffs_to_values_first_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
-
-=head2 amplitude_phase
-
-Turns a real part and an imaginary part, each with a standard deviation, into the size and the angle of the complex number. Use it when you read a wave and want its amplitude and phase. C<re> (number): the real part, finite. C<re_std> (number): its standard deviation, finite, zero or more. C<im> (number): the imaginary part, finite. C<im_std> (number): its standard deviation, finite, zero or more. C<out> (array reference of numbers): an empty list of 4 entries to fill. Result: nothing (C<undef>): the function fills the array that you give it. The amplitude, its standard deviation, the phase in radians, and its standard deviation, in C<out>. Errors: a part is not finite, a standard deviation is negative or not finite, C<out> does not hold 4 entries, or the amplitude is not larger than its noise. Classes: C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @out = (0) x 4; amplitude_phase( 3, 0, 4, 0, \@out ); >>.
-
-=head2 amplitude_phase_f32
-
-Use L</amplitude_phase> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
 
 =head1 ERRORS
 

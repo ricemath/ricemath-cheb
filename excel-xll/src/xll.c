@@ -130,6 +130,21 @@ static XLOPER12 *ueval(XLOPER12 *a, XLOPER12 *b, double x)
     if (code_s != 0) { return error(code_s); }
     return finish(rm_cheb_eval_series_u(in, (rm_cheb_slice){sigma, ns}, x, values, values + 1, NULL), 2);
 }
+typedef int32_t (*WorkCore)(rm_cheb_slice, rm_cheb_slice, rm_cheb_slice_mut, rm_cheb_slice_mut, rm_cheb_error_detail *);
+static XLOPER12 *binwork(WorkCore core, XLOPER12 *a, XLOPER12 *b, double count)
+{
+    if (!valid_length(count, 4097)) { return error(xlerrNum); }
+    double left[4097]; double right[4097]; SIZE_T na = 0; SIZE_T nb = 0;
+    int code = read_array(a, left, &na, 4097);
+    if (code == 0) { code = read_array(b, right, &nb, 4097); }
+    if (code != 0) { return error(code); }
+    return finish(core((rm_cheb_slice){left, na}, (rm_cheb_slice){right, nb}, (rm_cheb_slice_mut){values, (SIZE_T)count}, (rm_cheb_slice_mut){scratch, 8194}, NULL), (SIZE_T)count);
+}
+static XLOPER12 *extrema(double lo, double hi, XLOPER12 *a)
+{
+    INPUT;
+    return finish(rm_cheb_series_extrema((rm_cheb_interval){lo, hi}, in, (rm_cheb_slice_mut){values, 4}, (rm_cheb_slice_mut){scratch, 262144}, NULL), 4);
+}
 static XLOPER12 *amplitude(double re, double rs, double im, double is)
 {
     return finish(rm_cheb_amplitude_phase(re, rs, im, is, (rm_cheb_slice_mut){values, 4}, NULL), 4);
@@ -152,6 +167,14 @@ static XLOPER12 *length(double n)
 #define CALL_ueval(name) ueval(a, b, x)
 #define TYPE_ueval "QQQB$"
 #define ARGS_ueval "coeffs,std_dev,x"
+#define DECL_binwork(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b, double count)
+#define CALL_binwork(name) binwork(rm_cheb_##name, a, b, count)
+#define TYPE_binwork "QQQB$"
+#define ARGS_binwork "a,b,out"
+#define DECL_extrema(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double lo, double hi, XLOPER12 *a)
+#define CALL_extrema(name) extrema(lo, hi, a)
+#define TYPE_extrema "QBBQ$"
+#define ARGS_extrema "a,b,coeffs"
 #define DECL_amplitude(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double re, double rs, double im, double is)
 #define CALL_amplitude(name) amplitude(re, rs, im, is)
 #define TYPE_amplitude "QBBBB$"

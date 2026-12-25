@@ -6,7 +6,7 @@ program errors
     use ricemath_cheb
     implicit none
     type(cheb_error) :: err
-    real(c_double) :: y, none(0), one(1), out(2), coeffs(33), work(33)
+    real(c_double) :: yf2, y, none(0), one(1), out(2), coeffs(33), work(33)
     real(c_float) :: yf, nonef(0)
     real(c_double) :: shape4(4), values3(3), series3(3), small_work(1)
     integer :: length
@@ -39,6 +39,14 @@ program errors
     call check(err%kind /= CHEB_OK, "fast_work_len of zero")
     call amplitude_phase(0.1_c_double, 1.0_c_double, 0.1_c_double, 1.0_c_double, shape4, err)
     call check(err%kind == CHEB_INVALID_INPUT, "amplitude_phase: noise larger than signal")
+
+    ! The routines with a standard deviation give errors too.
+    call eval_series_u(values3, values3, ieee_value(y, ieee_quiet_nan), y, yf2, err)
+    call check(err%kind == CHEB_INVALID_INPUT, "eval_series_u: point not finite")
+    call values_to_coeffs_u(values3, values3, series3(1:2), out, err)
+    call check(err%kind /= CHEB_OK, "values_to_coeffs_u: output too short")
+    call coeffs_to_values_u(none, none, none, none, err)
+    call check(err%kind /= CHEB_OK, "coeffs_to_values_u: empty input")
 
     call from_fn_adaptive(identity, cheb_interval(), 1.0e-12_c_double, coeffs, work, length, err)
     call check(err%kind == CHEB_OK .and. length == 2, "a good call after the errors")

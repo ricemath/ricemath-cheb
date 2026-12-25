@@ -461,6 +461,60 @@ public static void coeffsToValues(float[] coeffs, float[] values)
 
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `values` has a different length.
 
+### `valuesToCoeffsU`
+
+```java
+public static void valuesToCoeffsU(double[] values, double[] stdDev, double[] coeffs, double[] coeffsStd)
+```
+
+```java
+public static void valuesToCoeffsU(float[] values, float[] stdDev, float[] coeffs, float[] coeffsStd)
+```
+
+**In plain words:** Does the work of `valuesToCoeffs` for readings that have an uncertainty. It also gives the standard deviation of each number of the series.
+
+**Inputs:** `values`: the readings at the second-kind points. `stdDev`: the standard deviation of each reading, same length. `coeffs` and `coeffsStd`: empty lists to fill, same length as `values`.
+
+**Result:** The series in `coeffs` and its standard deviations in `coeffsStd`.
+
+**It fails when:** An input is empty, too long, or not finite, a standard deviation is negative, or the lengths differ.
+
+### `coeffsToValuesU`
+
+```java
+public static void coeffsToValuesU(double[] coeffs, double[] stdDev, double[] values, double[] valuesStd)
+```
+
+```java
+public static void coeffsToValuesU(float[] coeffs, float[] stdDev, float[] values, float[] valuesStd)
+```
+
+**In plain words:** Does the work of `coeffsToValues` for a series that has an uncertainty. It also gives the standard deviation of each reading.
+
+**Inputs:** `coeffs`: the series. `stdDev`: the standard deviation of each number, same length. `values` and `valuesStd`: empty lists to fill, same length as `coeffs`.
+
+**Result:** The readings in `values` and their standard deviations in `valuesStd`.
+
+**It fails when:** An input is empty, too long, or not finite, a standard deviation is negative, or the lengths differ.
+
+### `evalSeriesU`
+
+```java
+public static UncertainValue evalSeriesU(double[] coeffs, double[] stdDev, double x)
+```
+
+```java
+public static UncertainValueF32 evalSeriesU(float[] coeffs, float[] stdDev, float x)
+```
+
+**In plain words:** Does the work of `evalSeries` for a series that has an uncertainty. It gives the value and its standard deviation.
+
+**Inputs:** `coeffs`: the series. `stdDev`: the standard deviation of each number, same length. `x`: the point, from -1 to 1.
+
+**Result:** A record with `value()` and `stdDev()`.
+
+**It fails when:** `coeffs` is empty, a number is not finite, a standard deviation is negative, the lengths differ, or `x` is not finite.
+
 ### `coeffsToValuesFirst`
 
 ```java

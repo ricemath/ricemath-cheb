@@ -417,9 +417,9 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
         }
         let level = T::from_usize(ROUNDING_UNITS) * T::EPSILON * scale;
         let max_error = ctx.max_seen.max(e);
-        let status = if found == m && max_error <= (T::ONE + options.tol) * e {
+        let status = if found == m && max_error <= (T::ONE + options.tol) * e + level {
             Some(MinimaxStatus::Converged)
-        } else if e <= level {
+        } else if max_error <= T::from_usize(4) * level {
             Some(MinimaxStatus::RoundingLimit)
         } else {
             None

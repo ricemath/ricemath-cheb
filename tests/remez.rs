@@ -77,12 +77,13 @@ fn oracle_rows() {
         }
         .unwrap();
         // the levelled error is a lower bound, the measured error an upper bound
-        let slack = 1e-8 * e_ref + 4.0 * f64::EPSILON;
+        // the rounding level of the run (16 eps max |f|) is the floor of the stop rule
+        let slack = 1e-8 * e_ref + 5e-14;
         assert!(r.levelled_error <= e_ref + slack, "{line}: {r:?}");
         assert!(r.max_error >= e_ref - slack, "{line}: {r:?}");
-        assert!((r.levelled_error - e_ref).abs() <= 2e-8 * e_ref + 1e-15, "{line}: {r:?}");
+        assert!((r.levelled_error - e_ref).abs() <= 2e-8 * e_ref + 5e-14, "{line}: {r:?}");
         for (k, want) in expected.iter().enumerate() {
-            assert!((c[k] - want).abs() <= 1e-7 * e_ref + 1e-14, "{line}: c[{k}] {} vs {want}", c[k]);
+            assert!((c[k] - want).abs() <= 1e-7 * e_ref + 5e-14, "{line}: c[{k}] {} vs {want}", c[k]);
         }
         rows += 1;
     }
@@ -151,7 +152,7 @@ fn f32_runs() {
 fn invalid_inputs() {
     let mut c = [0.0_f64; 3];
     let mut work = vec![0.0; 100];
-    let mut call = |a: f64, b: f64, deg: usize, o: MinimaxOptions<f64>, c: &mut [f64], w: &mut [f64]| {
+    let call = |a: f64, b: f64, deg: usize, o: MinimaxOptions<f64>, c: &mut [f64], w: &mut [f64]| {
         minimax(f64::exp, a, b, deg, o, c, w).unwrap_err()
     };
     let d = MinimaxOptions::default();

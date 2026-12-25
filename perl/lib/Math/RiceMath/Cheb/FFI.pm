@@ -246,12 +246,13 @@ sub binding {
         return $scalar ? $result : undef;
     };
 }
+
 # The minimax functions: a result record, one or two callbacks, and `tol` and `max_iter` before the buffers.
 sub minimax_binding {
     my ( $name, $single, $weighted ) = @_;
-    my $type   = $single ? q{float}                       : q{double};
-    my $pack   = $single ? q{f*}                          : q{d*};
-    my $suffix = $single ? q{32}                          : q{};
+    my $type   = $single ? q{float} : q{double};
+    my $pack   = $single ? q{f*}    : q{d*};
+    my $suffix = $single ? q{32}    : q{};
     my $slice  = q{record(Math::RiceMath::Cheb::FFI::Slice)};
     my @types  = ( "($type,opaque)->$type", q{opaque} );
     push @types, "($type,opaque)->$type", q{opaque} if $weighted;
@@ -285,10 +286,9 @@ sub minimax_binding {
             status         => 0
         );
         my $detail = Math::RiceMath::Cheb::FFI::Detail->new;
-        my $status = $function->call(
-            @args, $class->new( a => $interval->[0], b => $interval->[1] ),
-            $tol, $max_iter, @slices, $result, $detail
-        );
+        my $status
+            = $function->call( @args, $class->new( a => $interval->[0], b => $interval->[1] ),
+            $tol, $max_iter, @slices, $result, $detail );
         ## no critic (ErrorHandling::RequireCarping) -- Preserve the callback exception unchanged.
         die $saved[0] if @saved;
         if ($status) {
@@ -311,8 +311,9 @@ sub work_len_binding {
     my $function;
     return sub {
         croak "Wrong argument count for minimax_work_len\n" if @_ != 1;
-        $function //= instance()->function(
-            q{rm_cheb_minimax_work_len} =>
+        $function
+            //= instance()
+            ->function( q{rm_cheb_minimax_work_len} =>
                 [ q{size_t}, q{size_t*}, q{record(Math::RiceMath::Cheb::FFI::Detail)*} ] =>
                 q{sint32} );
         my $len    = 0;

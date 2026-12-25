@@ -146,7 +146,7 @@ fn ada_folder_has_every_c_function_or_a_reason() {
         let alias = ALIASES.iter().find(|(n, _)| *n == name).map(|(_, a)| *a);
         let found = match alias {
             Some(a) => words.iter().any(|x| x == a),
-            None => ada.iter().any(|x| *x == name),
+            None => ada.contains(&name),
         };
         if !found {
             missing.push(name);
@@ -164,7 +164,7 @@ fn ada_coverage_detects_a_missing_function() {
     let extra = "int32_t rm_cheb_no_such_function(rm_cheb_slice values, double *out);";
     let names = c_names(extra);
     assert_eq!(names, vec!["no_such_function".to_string()]);
-    let ada = vec!["barycentric_eval".to_string()];
+    let ada = ["barycentric_eval".to_string()];
     let missing: Vec<&String> = names.iter().filter(|n| !ada.contains(n)).collect();
     assert_eq!(missing, vec![&"no_such_function".to_string()]);
 }

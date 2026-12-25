@@ -134,6 +134,8 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 
 =item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
 
+=item values_to_coeffs_fast / values_to_coeffs_fast_f32 / values_first_to_coeffs_fast / values_first_to_coeffs_fast_f32 / coeffs_to_values_fast / coeffs_to_values_fast_f32 / coeffs_to_values_first_fast / coeffs_to_values_first_fast_f32 / amplitude_phase / amplitude_phase_f32
+
 =item minimax_work_len / minimax / minimax_f32 / minimax_weighted / minimax_weighted_f32
 
 =back
@@ -431,6 +433,46 @@ Finds the lowest and the highest value of a curve on its interval. Use it when y
 =head2 series_extrema_f32
 
 Use L</series_extrema> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 values_to_coeffs_fast
+
+Turns n readings of a function into the n numbers of its series, with a fast cosine transform. Use it for long lists. It does the work of C<values_to_coeffs>. C<values> (array reference of numbers): readings at the second-kind points, in rising order. Length 1 to 16777216. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 16777216, a value is not finite, C<coeffs> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 3; my @work = (0) x 76; values_to_coeffs_fast( [ 1, 0, 1 ], \@coeffs, \@work ); >>.
+
+=head2 values_to_coeffs_fast_f32
+
+Use L</values_to_coeffs_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 values_first_to_coeffs_fast
+
+Turns n readings of a function into the n numbers of its series, with a fast cosine transform. The readings come from the first-kind points. It does the work of C<values_first_to_coeffs>. C<values> (array reference of numbers): readings at the first-kind points, in rising order. Length 1 to 16777216. Each must be finite. C<coeffs> (array reference of numbers): an empty list to fill. It must have the same length as C<values>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The coefficients of the series, in C<coeffs>. Errors: C<values> is empty or longer than 16777216, a value is not finite, C<coeffs> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @coeffs = (0) x 3; my @work = (0) x 76; values_first_to_coeffs_fast( [ 1, 0, 1 ], \@coeffs, \@work ); >>.
+
+=head2 values_first_to_coeffs_fast_f32
+
+Use L</values_first_to_coeffs_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 coeffs_to_values_fast
+
+Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. It does the work of C<coeffs_to_values>. C<coeffs> (array reference of numbers): the series. Length 1 to 16777216. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The readings at the second-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 16777216, a value is not finite, C<values> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @values = (0) x 3; my @work = (0) x 76; coeffs_to_values_fast( [ 0.5, 0, 0.5 ], \@values, \@work ); >>.
+
+=head2 coeffs_to_values_fast_f32
+
+Use L</coeffs_to_values_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 coeffs_to_values_first_fast
+
+Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. It does the work of C<coeffs_to_values_first>. C<coeffs> (array reference of numbers): the series. Length 1 to 16777216. Each must be finite. C<values> (array reference of numbers): an empty list to fill. It must have the same length as C<coeffs>. C<work> (array reference of numbers): a work slice with at least 2 times l plus 4 times p entries, where l is 2 times n and p is the smallest power of 2 that is at least 2 times l minus 1. For n = 3 this is 76. Result: nothing (C<undef>): the function fills the array that you give it. The readings at the first-kind points, in C<values>. Errors: C<coeffs> is empty or longer than 16777216, a value is not finite, C<values> has a different length, or C<work> is too short. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @values = (0) x 3; my @work = (0) x 76; coeffs_to_values_first_fast( [ 0.5, 0, 0.5 ], \@values, \@work ); >>.
+
+=head2 coeffs_to_values_first_fast_f32
+
+Use L</coeffs_to_values_first_fast> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 amplitude_phase
+
+Turns a real part and an imaginary part, each with a standard deviation, into the size and the angle of the complex number. Use it when you read a wave and want its amplitude and phase. C<re> (number): the real part, finite. C<re_std> (number): its standard deviation, finite, zero or more. C<im> (number): the imaginary part, finite. C<im_std> (number): its standard deviation, finite, zero or more. C<out> (array reference of numbers): an empty list of 4 entries to fill. Result: nothing (C<undef>): the function fills the array that you give it. The amplitude, its standard deviation, the phase in radians, and its standard deviation, in C<out>. Errors: a part is not finite, a standard deviation is negative or not finite, C<out> does not hold 4 entries, or the amplitude is not larger than its noise. Classes: C<InvalidInput>, C<LengthMismatch>, C<SliceTooShort>. Example: C<< my @out = (0) x 4; amplitude_phase( 3, 0, 4, 0, \@out ); >>.
+
+=head2 amplitude_phase_f32
+
+Use L</amplitude_phase> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
 
 =head1 ERRORS
 

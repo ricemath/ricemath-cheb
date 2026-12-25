@@ -8,6 +8,19 @@ The assembly `RiceMath.Cheb` (target `net10.0`) calls the C library `ricemath_ch
 
 ## Install
 
+Until the package is on NuGet, build it from the source. Run these steps from a copy of this repository:
+
+```sh
+cargo build --release -p ricemath-cheb-capi
+dotnet build csharp/src/RiceMath.Cheb.csproj -c Release
+dotnet add reference /path/to/ricemath-cheb/csharp/src/RiceMath.Cheb.csproj
+export RICEMATH_CHEB_LIB=/path/to/ricemath-cheb/target/release/libricemath_cheb_capi.so
+```
+
+Run `dotnet add reference` in the folder of your own project. Set `RICEMATH_CHEB_LIB` to the full path of the C library (`libricemath_cheb_capi.dylib` on macOS, `ricemath_cheb_capi.dll` on Windows).
+
+When the package is on NuGet, this command installs it:
+
 ```text
 dotnet add package RiceMath.Cheb
 ```

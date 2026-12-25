@@ -15,7 +15,7 @@ citations:
   - source: "Wikipedia, article Remez algorithm, read on 2026-12-24"
     locator: missing
     read: via
-    via: "task CHEB-REMEZ-MINIMAX-RS (the task text states the method and the equations)"
+    via: "the text that asked for this function; the source was not read"
 validation:
   - route: O
     what: "mpmath at 45 digits: a Remez iteration in the Chebyshev basis (exp degrees 1 to 12, relative exp, sin)"

@@ -130,6 +130,10 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`chebyshev_points_second`](#chebyshev_points_second), `chebyshev_points_second_f32` | Gives you the places where you should read a function, when you want n points that include both ends of the interval. |
 | [`values_to_coeffs`](#values_to_coeffs), `values_to_coeffs_f32` | Turns n readings of a function into the n numbers of its series. |
 | [`coeffs_to_values`](#coeffs_to_values), `coeffs_to_values_f32` | Turns the numbers of a series back into readings at the second-kind points. |
+| [`values_to_coeffs_u`](#values_to_coeffs_u), `values_to_coeffs_u_f32` | Turns n readings with standard deviations into the numbers of their series, with a standard deviation for each number. |
+| [`coeffs_to_values_u`](#coeffs_to_values_u), `coeffs_to_values_u_f32` | Turns the numbers of a series, with standard deviations, back into readings at the second-kind points, with a standard deviation for each reading. |
+| [`eval_series_u`](#eval_series_u), `eval_series_u_f32` | Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1. |
+| [`amplitude_phase`](#amplitude_phase), `amplitude_phase_f32` | Gives the amplitude and the phase of a complex number whose real and imaginary parts have standard deviations. |
 | [`values_first_to_coeffs`](#values_first_to_coeffs), `values_first_to_coeffs_f32` | Turns n readings of a function into the n numbers of its series. |
 | [`coeffs_to_values_first`](#coeffs_to_values_first), `coeffs_to_values_first_f32` | Turns the numbers of a series back into readings at the first-kind points. |
 | [`eval_series`](#eval_series), `eval_series_f32` | Tells you the value of a series at one point, when the series lives on the range -1 to 1. |
@@ -380,6 +384,87 @@ printf "%.6f\n", $v;
 ```
 
 - **Method:** It uses the Clenshaw method.
+
+### `values_to_coeffs_u`
+
+- **In plain words:** Turns n readings with standard deviations into the numbers of their series, with a standard deviation for each number.
+- **Call:** `my @c = (0) x 3; my @s = (0) x 3; values_to_coeffs_u(\@values, \@std_dev, \@c, \@s);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `values_to_coeffs_u_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my @c = (0) x 3;
+my @s = (0) x 3;
+values_to_coeffs_u( [ 1, 2, 4 ], [0], \@c, \@s );
+print "@s\n";
+```
+
+```text
+0 0 0
+```
+
+### `coeffs_to_values_u`
+
+- **In plain words:** Turns the numbers of a series, with standard deviations, back into readings at the second-kind points, with a standard deviation for each reading.
+- **Call:** `my @v = (0) x 3; my @s = (0) x 3; coeffs_to_values_u(\@coeffs, \@std_dev, \@v, \@s);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `coeffs_to_values_u_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my @v = (0) x 3;
+my @s = (0) x 3;
+coeffs_to_values_u( [ 2.5, 1.5, 1 ], [0], \@v, \@s );
+print "@s\n";
+```
+
+```text
+0 0 0
+```
+
+### `eval_series_u`
+
+- **In plain words:** Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1.
+- **Call:** `my ($value, $std) = eval_series_u(\@coeffs, \@std_dev, $x);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `eval_series_u_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my ( $v, $s ) = eval_series_u( [ 1, 2 ], [0], 0 );
+print "$v $s\n";
+```
+
+```text
+1 0
+```
+
+### `amplitude_phase`
+
+- **In plain words:** Gives the amplitude and the phase of a complex number whose real and imaginary parts have standard deviations.
+- **Call:** `my @out = (0) x 4; amplitude_phase($re, $re_std, $im, $im_std, \@out);`
+- **Inputs:** see the list below; each array is an array reference of finite numbers, length 1 to 4097. A standard deviation is finite and not negative.
+- **Single precision:** `amplitude_phase_f32` takes the same arguments with 32-bit `float` numbers.
+- **Errors:** an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length.
+  - `Math::RiceMath::Cheb::Error::InvalidInput`: see the cases above. Correct it: Pass finite numbers, and keep each number inside its range.
+- **Example:**
+
+```perl
+my @out = (0) x 4;
+amplitude_phase( 3, 0, 4, 0, \@out );
+print "$out[0]\n";
+```
+
+```text
+5
+```
 
 ### `eval_series_on`
 

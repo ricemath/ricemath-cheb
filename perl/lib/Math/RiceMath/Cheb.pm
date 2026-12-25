@@ -119,6 +119,8 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 
 =item series_compose / series_compose_f32 / hessenberg_eigenvalues / hessenberg_eigenvalues_f32 / roots / roots_f32 / series_extrema / series_extrema_f32
 
+=item values_to_coeffs_u / values_to_coeffs_u_f32 / coeffs_to_values_u / coeffs_to_values_u_f32 / eval_series_u / eval_series_u_f32 / amplitude_phase / amplitude_phase_f32
+
 =back
 
 Array arguments are references to plain Perl arrays, such as C<\@coeffs>. Create output and work arrays at the required length before each call. The binding copies writable arrays back on success. It does not size them. Do not share writable arrays between calls in progress. An interval is C<[a, b]> with finite ends, C<a E<lt> b>, and a positive half-width. Points and samples use rising point order. Series entries are Chebyshev coefficients. The unit interval is C<[-1, 1]>. The length limit is 4097. The order limit is 256. The examples are pieces of a program. Import the function before use. Each C<_f32> form has the same arguments, domains, result type and errors as its base form. It rounds numeric inputs and callback results to C<float>. All functions can throw C<LibraryNotFound> if the shared library is missing. A wrong argument count throws a text error. See L</ERRORS> for error classes.
@@ -154,6 +156,38 @@ Turns the numbers of a series back into readings at the second-kind points. Use 
 =head2 coeffs_to_values_f32
 
 Use L</coeffs_to_values> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 values_to_coeffs_u
+
+Turns n readings with standard deviations into the numbers of their series, with a standard deviation for each number. C<values> (array reference of numbers): readings at the second-kind points. Length 1 to 4097. Each must be finite. C<std_dev> (array reference of numbers): the standard deviation of each reading, or one number for all. Each must be finite and not negative. C<coeffs> (array reference of numbers): an empty list to fill, with the same length as C<values>. C<coeffs_std> (array reference of numbers): an empty list to fill, with the same length as C<values>. Result: nothing (C<undef>): the function fills the two arrays that you give it. The series in C<coeffs> and its standard deviations in C<coeffs_std>. Errors: an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @c = (0) x 3; my @s = (0) x 3; values_to_coeffs_u( [ 1, 2, 4 ], [0], \@c, \@s ); >>.
+
+=head2 values_to_coeffs_u_f32
+
+Use L</values_to_coeffs_u> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 coeffs_to_values_u
+
+Turns the numbers of a series, with standard deviations, back into readings at the second-kind points, with a standard deviation for each reading. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<std_dev> (array reference of numbers): the standard deviation of each coefficient, or one number for all. Each must be finite and not negative. C<values> (array reference of numbers): an empty list to fill, with the same length as C<coeffs>. C<values_std> (array reference of numbers): an empty list to fill, with the same length as C<coeffs>. Result: nothing (C<undef>): the function fills the two arrays that you give it. The readings in C<values> and their standard deviations in C<values_std>. Errors: an input is empty, too long or not finite, a standard deviation is not valid, or an output has a different length. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>, C<LengthMismatch>. Example: C<< my @v = (0) x 3; my @s = (0) x 3; coeffs_to_values_u( [ 2.5, 1.5, 1 ], [0], \@v, \@s ); >>.
+
+=head2 coeffs_to_values_u_f32
+
+Use L</coeffs_to_values_u> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 eval_series_u
+
+Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1. C<coeffs> (array reference of numbers): the series. Length 1 to 4097. Each must be finite. C<std_dev> (array reference of numbers): the standard deviation of each coefficient, or one number for all. Each must be finite and not negative. C<x> (number): the point. It must be finite. Result: a list of two numbers. The value of the series at C<x>, and its standard deviation. Errors: C<coeffs> is empty or too long, a number is not finite, or a standard deviation is not valid. Classes: C<EmptySlice>, C<TooLarge>, C<InvalidInput>. Example: C<< my ( $v, $s ) = eval_series_u( [ 1, 2 ], [0], 0 ); >>.
+
+=head2 eval_series_u_f32
+
+Use L</eval_series_u> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
+
+=head2 amplitude_phase
+
+Gives the amplitude and the phase of a complex number whose real and imaginary parts have standard deviations. C<re>, C<re_std>, C<im>, C<im_std> (numbers): the real part and its standard deviation, the imaginary part and its standard deviation. All must be finite, and the deviations must not be negative. C<out> (array reference of numbers): an empty list of 4 numbers to fill. Result: nothing (C<undef>): the function fills C<out> with the amplitude, its standard deviation, the phase in radians and its standard deviation. Errors: an input is not finite, a deviation is negative, or the amplitude is not larger than the combined deviation. Classes: C<InvalidInput>, C<LengthMismatch>. Example: C<< my @out = (0) x 4; amplitude_phase( 3, 0, 4, 0, \@out ); >>.
+
+=head2 amplitude_phase_f32
+
+Use L</amplitude_phase> with this name. Its call, example, domains, result and errors apply. Numbers use C<float>.
 
 =head2 values_first_to_coeffs
 

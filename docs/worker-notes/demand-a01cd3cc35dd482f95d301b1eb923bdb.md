@@ -1,1 +1,2 @@
 Plan: read AGENTS.md, check r/ perl/ java/ excel-xll/ for missing fns, add in order, commit per language.
+R: added ops 80-84 in cheb.c, R wrappers, NAMESPACE, tests in test-replay.R; building capi to test

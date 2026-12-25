@@ -100,6 +100,32 @@ series_to_monomial <- function(coeffs) {
   .call(52, x = coeffs, nout = length(coeffs), nwork = 2 * length(coeffs))$out
 }
 
+# Work length of the fast transforms: the same rule as fast_work_len of the C library.
+.fast_work <- function(n) {
+  l <- 2 * n
+  2 * l + 4 * 2^ceiling(log2(max(2 * l - 1, 1)))
+}
+
+.fast_vec <- function(op, name) {
+  force(op)
+  function(x) {
+    x <- .num(x, name)
+    .call(op, x = x, nout = length(x), nwork = if (length(x) > 16777216) 0 else .fast_work(length(x)))$out
+  }
+}
+
+values_to_coeffs_fast <- .fast_vec(80, "values")
+values_first_to_coeffs_fast <- .fast_vec(81, "values")
+coeffs_to_values_fast <- .fast_vec(82, "coeffs")
+coeffs_to_values_first_fast <- .fast_vec(83, "coeffs")
+
+amplitude_phase <- function(re, re_std, im, im_std) {
+  args <- c(re, re_std, im, im_std)
+  if (length(args) != 4L) stop("each argument must be one number", call. = FALSE)
+  res <- .call(84, x = .num(args, "re"), nout = 4)$out
+  stats::setNames(res, c("amplitude", "amplitude_std", "phase", "phase_std"))
+}
+
 eval_series <- .point_eval(20)
 barycentric_eval <- .point_eval(21)
 barycentric_eval_first <- .point_eval(22)

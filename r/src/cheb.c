@@ -78,6 +78,15 @@ SEXP rmc_call(SEXP op, SEXP iv, SEXP x, SEXP y, SEXP sc, SEXP m, SEXP nout, SEXP
   case 13: st = rm_cheb_coeffs_to_values_first(in_slice(x), buffer(out, no), &d); break;
   case 14: st = rm_cheb_series_multiply_x(in_slice(x), buffer(out, no), &d); break;
   case 15: st = rm_cheb_series_from_monomial(in_slice(x), buffer(out, no), &d); break;
+  case 80: st = rm_cheb_values_to_coeffs_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 81: st = rm_cheb_values_first_to_coeffs_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 82: st = rm_cheb_coeffs_to_values_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 83: st = rm_cheb_coeffs_to_values_first_fast(in_slice(x), buffer(out, no), buffer(work, nw), &d); break;
+  case 84:
+    /* x holds re, re_std, im, im_std; out holds amplitude, its std, phase, its std. */
+    if (Rf_xlength(x) != 4) Rf_error("amplitude_phase needs four numbers");
+    st = rm_cheb_amplitude_phase(REAL(x)[0], REAL(x)[1], REAL(x)[2], REAL(x)[3], buffer(out, no), &d);
+    break;
   case 20: st = rm_cheb_eval_series(in_slice(x), s0, &value, &d); has_value = 1; break;
   case 21: st = rm_cheb_barycentric_eval(in_slice(x), s0, &value, &d); has_value = 1; break;
   case 22: st = rm_cheb_barycentric_eval_first(in_slice(x), s0, &value, &d); has_value = 1; break;

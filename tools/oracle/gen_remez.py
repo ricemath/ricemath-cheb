@@ -13,9 +13,9 @@ from pathlib import Path
 mp = import_module("mpmath")
 
 FUNCS = {
-    "exp": (lambda x: mp.exp(x), lambda x: mp.mpf(1)),
-    "exp_rel": (lambda x: mp.exp(x), lambda x: mp.exp(-x)),
-    "sin": (lambda x: mp.sin(x), lambda x: mp.mpf(1)),
+    "exp": (mp.exp, lambda x: mp.mpf(1)),
+    "exp_rel": (mp.exp, lambda x: mp.exp(-x)),
+    "sin": (mp.sin, lambda x: mp.mpf(1)),
 }
 
 
@@ -27,6 +27,38 @@ def chebyshev(k, x):
     for _ in range(k - 1):
         a, b = b, 2 * x * b - a
     return b
+
+
+def _refine(err, grid, vals, start, k):
+    """Extreme point of the error inside one run of equal sign (golden section)."""
+    j = max(range(start, k), key=lambda i: abs(vals[i]))
+    if not 0 < j < len(grid) - 1:
+        return grid[j]
+    lo, hi = grid[j - 1], grid[j + 1]
+    s = 1 if vals[j] > 0 else -1
+    r = (mp.sqrt(5) - 1) / 2
+    for _ in range(130):
+        c, d = hi - r * (hi - lo), lo + r * (hi - lo)
+        if s * err(c) > s * err(d):
+            hi = d
+        else:
+            lo = c
+    return (lo + hi) / 2
+
+
+def _extremes(err, m):
+    """Local extreme points of the error, one per run of equal sign, as (x, error)."""
+    grid = sorted(-mp.cos(mp.pi * k / (12 * m)) for k in range(12 * m + 1))
+    vals = [err(x) for x in grid]
+    runs, start = [], 0
+    for k in range(1, len(grid) + 1):
+        if k == len(grid) or (vals[k] < 0) != (vals[start] < 0):
+            x = _refine(err, grid, vals, start, k)
+            runs.append((x, err(x)))
+            start = k
+    while len(runs) > m:
+        runs.pop(0 if abs(runs[0][1]) < abs(runs[-1][1]) else -1)
+    return runs
 
 
 def remez(f, w, a, b, n):
@@ -43,34 +75,11 @@ def remez(f, w, a, b, n):
         sol = mp.lu_solve(mp.matrix(rows), mp.matrix([f(t_of(x)) for x in xs]))
         coeffs, lev = [sol[k] for k in range(n + 1)], sol[n + 1]
 
-        def err(x):
+        def err(x, coeffs=coeffs):
             p = sum(c * chebyshev(k, x) for k, c in enumerate(coeffs))
             return w(t_of(x)) * (p - f(t_of(x)))
 
-        grid = [-mp.cos(mp.pi * k / (12 * m)) for k in range(12 * m + 1)][::-1]
-        grid = sorted(grid)
-        vals = [err(x) for x in grid]
-        runs, start = [], 0
-        for k in range(1, len(grid) + 1):
-            if k == len(grid) or (vals[k] < 0) != (vals[start] < 0):
-                j = max(range(start, k), key=lambda i: abs(vals[i]))
-                lo, hi = grid[max(j - 1, 0)], grid[min(j + 1, len(grid) - 1)]
-                s = 1 if vals[j] > 0 else -1
-                if 0 < j < len(grid) - 1:
-                    r = (mp.sqrt(5) - 1) / 2
-                    for _ in range(130):
-                        c, d = hi - r * (hi - lo), lo + r * (hi - lo)
-                        if s * err(c) > s * err(d):
-                            hi = d
-                        else:
-                            lo = c
-                    x = (lo + hi) / 2
-                else:
-                    x = grid[j]
-                runs.append((x, err(x)))
-                start = k
-        while len(runs) > m:
-            runs.pop(0 if abs(runs[0][1]) < abs(runs[-1][1]) else -1)
+        runs = _extremes(err, m)
         top = max(abs(e) for _, e in runs)
         if len(runs) == m and top - abs(lev) < mp.mpf(10) ** -30 * abs(lev):
             return abs(lev), coeffs
@@ -100,7 +109,7 @@ def main() -> None:
         e, c = remez(*FUNCS["sin"], mp.mpf(0), mp.pi / 2, n)
         add("sin", "0", "pi/2", n, e, c)
     # route S: x^(n+1) on [-1, 1] has the error 2^-n; |x| with degree 2 has the error 1/8
-    for n in range(0, 9):
+    for n in range(9):
         add("monomial", "-1", "1", n, mp.mpf(2) ** -n, [])
     add("abs", "-1", "1", 2, mp.mpf(1) / 8, [mp.mpf(1) / 8 + mp.mpf(1) / 2, 0, mp.mpf(1) / 2])
     header = (f"# generator: tools/oracle/gen_remez.py 1.0; Python {platform.python_version()}; "

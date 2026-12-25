@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -14,7 +15,7 @@ REASON_BYTES = 128
 
 
 class LibraryNotFoundError(OSError):
-    """The C library file is in none of the three places that `load` looks at."""
+    """The C library file is in none of the four places that `load` looks at."""
 
 
 class Detail(ctypes.Structure):
@@ -97,25 +98,43 @@ def library_name() -> str:
     return f"libricemath_cheb_capi{extension}"
 
 
+def module_file() -> Path | None:
+    """Return the file of the pyo3 module, found without an import, or None."""
+    try:
+        spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    except (ImportError, ValueError):
+        return None
+    if spec is None or not spec.origin:
+        return None
+    return Path(spec.origin)
+
+
 def load() -> ctypes.CDLL:
     """Find the C library, load it and set the prototypes of its functions.
 
     The order is: the file named by `RICEMATH_CHEB_LIB`, then `_lib/` next to this
-    module (an installed wheel), then `target/release/` of the source checkout.
+    module (an installed wheel), then `target/release/` of the source checkout, then the
+    file of the pyo3 module, which holds the C functions (a build from a source package).
     """
     here = Path(__file__).resolve().parent
     name = library_name()
     bundled = here / "_lib" / name
     default = here.parents[1] / "target" / "release" / name
+    module = module_file()
     chosen = os.environ.get(LIB_ENV)
     if chosen:
         path = Path(chosen)
     elif bundled.is_file():
         path = bundled
-    else:
+    elif default.is_file() or module is None:
         path = default
+    else:
+        path = module
     if not path.is_file():
-        message = f"C library not found: tried {LIB_ENV}={chosen!r}, {bundled} and {default}"
+        message = (
+            f"C library not found: tried {LIB_ENV}={chosen!r}, {bundled}, {default} "
+            f"and the pyo3 module file {module}"
+        )
         raise LibraryNotFoundError(message)
     lib = ctypes.CDLL(str(path))
     for name, (result, arguments) in FIXED.items():

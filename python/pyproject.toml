@@ -51,6 +51,6 @@ manifest-path = "pyo3/Cargo.toml"
 module-name = "pyrmathcheb._native_pyo3"
 python-source = "."
 python-packages = ["pyrmathcheb"]
-features = ["pyo3/abi3-py311", "pyo3/extension-module"]
+features = ["pyo3/extension-module"]
 include = [{ path = "pyrmathcheb/_lib/*", format = "wheel" }]
 exclude = ["tests/**", "examples/**", "pyo3/**"]

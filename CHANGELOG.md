@@ -5,6 +5,7 @@
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
 - Rust: `minimax`, `minimax_weighted` and `minimax_work_len` find the best polynomial of degree 0 to 50 for a function (Remez method); see [docs/expansion/remez-minimax.md](docs/expansion/remez-minimax.md).
+- C release archives for Windows on ARM64 and for the levels x86-64-v3 and x86-64-v4 (Linux and Windows x86-64), each replayed against the baseline results; see [docs/c-api.md](docs/c-api.md).
 - C# package `RiceMath.Cheb` in `csharp/`, with the C library for five platforms. The workflow `.github/workflows/nuget.yml` builds it. Nothing is published yet; see [csharp/README.md](csharp/README.md).
 - C library in `capi/`: a static and a shared library with the header `capi/include/ricemath_cheb.h`. Every routine works in `f64` and `f32`. Build it from a checkout; see [docs/c-api.md](docs/c-api.md).
 - Go package in `go/`. `go get` does not work yet. Build it from a checkout; see [docs/go.md](docs/go.md).

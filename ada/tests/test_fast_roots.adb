@@ -123,7 +123,13 @@ package body Test_Fast_Roots is
                      X : constant Fields := Split (Line);
                   begin
                      if To_String (X (1)) /= Header then
-                        Body_Of (X, Line);
+                        begin
+                           Body_Of (X, Line);
+                        exception
+                           when Constraint_Error =>
+                              Ada.Text_IO.Put_Line ("DEBUG " & Path & ": " & Line);
+                              raise;
+                        end;
                      end if;
                   end;
                end if;

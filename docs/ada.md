@@ -12,13 +12,14 @@ More about the library: [https://ricemath.com/cheb](https://ricemath.com/cheb).
 
 ## Install
 
-With Alire:
+The library is not in the Alire index yet. Use a copy of this repository. The crate name in `ada/alire.toml` is `ricemath_cheb`. In your own Alire crate, run:
 
 ```sh
-alr with ricemath_cheb
+git clone https://github.com/ricemath/ricemath-cheb
+alr with ricemath_cheb --use=/path/to/ricemath-cheb/ada
 ```
 
-From a clone of the repository:
+Or build the project file in `ada/` with `gprbuild`:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-cheb

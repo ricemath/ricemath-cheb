@@ -8,7 +8,18 @@ The Java package `com.ricemath.cheb` calls the C library `ricemath_cheb_capi`. I
 
 ## Install
 
-The jar on Maven Central holds the C library for each platform. You install no C library. Add one dependency (the version is the version of the release):
+Until then, build it from the source. Run these steps from a copy of this repository:
+
+```sh
+cargo build --release -p ricemath-cheb-capi
+mkdir -p target/java/classes
+javac --release 22 -d target/java/classes java/src/main/java/com/ricemath/cheb/*.java
+jar --create --file target/java/ricemath-cheb.jar -C target/java/classes .
+```
+
+Put `target/java/ricemath-cheb.jar` on your class path. Name the C library with the system property `ricemath.cheb.lib`, for example `-Dricemath.cheb.lib=target/release/libricemath_cheb_capi.so`. You can set the environment variable `RICEMATH_CHEB_LIB` instead.
+
+When the package is on Maven Central, this command installs it. The jar holds the C library for each platform, so you install no C library. Add one dependency (the version is the version of the release):
 
 Maven:
 

@@ -8,13 +8,21 @@ The Perl module `Math::RiceMath::Cheb` has all 34 routines of the Rust crate `ri
 
 ## Install
 
-Install the module from CPAN:
+Until the module is on CPAN, build it from the source. Run these steps from a copy of this repository:
+
+```sh
+cargo build --release -p ricemath-cheb-capi
+export PERL5LIB=$PWD/perl/lib
+export RICEMATH_CHEB_LIB=$PWD/target/release/libricemath_cheb_capi.so
+```
+
+Use `libricemath_cheb_capi.dylib` on macOS. The section "Build from a checkout" below gives more detail.
+
+When the package is on CPAN, this command installs it:
 
 ```sh
 cpanm Math::RiceMath::Cheb
 ```
-
-The module is on [MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Cheb).
 
 `cpanm` installs the C library `libricemath_cheb_capi` through Alien::RiceMath. To use another build, download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
 
@@ -1387,7 +1395,7 @@ The tests replay results of the Rust core for a set of inputs, in both forms. Th
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- **Released.** Install the module from CPAN with `cpanm Math::RiceMath::Cheb`. To build it from a checkout instead, use the source in `perl/lib/`, as the Install section shows.
+- **Released.** The module is not on CPAN yet. When it is, `cpanm Math::RiceMath::Cheb` installs it. To build it from a checkout instead, use the source in `perl/lib/`, as the Install section shows.
 - Every routine has an `f64` form and an `_f32` form. Errors are exception objects.
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 - Rust crate `ricemath-cheb` 0.1.0 (2026-12-07): first release of the routines that this page describes.

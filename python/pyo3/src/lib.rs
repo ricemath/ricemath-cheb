@@ -434,7 +434,10 @@ fn raise_core(py: Python<'_>, kind: i32, inputs: &Bound<'_, PyList>) -> PyResult
 
 /// The module `pyrmathcheb._native_pyo3`.
 #[cfg_attr(not(feature = "free-threaded"), pymodule(name = "_native_pyo3"))]
-#[cfg_attr(feature = "free-threaded", pymodule(name = "_native_pyo3", gil_used = false))]
+#[cfg_attr(
+    feature = "free-threaded",
+    pymodule(name = "_native_pyo3", gil_used = false)
+)]
 fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let source = classes(m.py())?;
     for name in CLASS_NAMES {

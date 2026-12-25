@@ -9,6 +9,8 @@ with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
 with Example_Text;
 
+pragma Style_Checks ("-s-l");
+
 package body Test_Docs is
    package Line_Vectors is new Ada.Containers.Indefinite_Vectors
      (Natural, String);
@@ -269,6 +271,7 @@ package body Test_Docs is
                         end if;
                      end;
                   end if;
+                  end;
                end loop;
             end loop;
          end loop;

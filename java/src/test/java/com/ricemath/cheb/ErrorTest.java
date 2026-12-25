@@ -46,8 +46,8 @@ public final class ErrorTest {
             check(e.kind() == ErrorKind.INVALID_INPUT, "kind " + e.kind());
         }
         try {
-            Cheb.valuesToCoeffsU(new double[] {1, 2}, new double[] {0}, new double[2], new double[2]);
-            throw new AssertionError("no exception for a short std_dev in valuesToCoeffsU");
+            Cheb.valuesToCoeffsU(new double[] {1, 2}, new double[] {0, 0}, new double[2], new double[1]);
+            throw new AssertionError("no exception for a short output in valuesToCoeffsU");
         } catch (ChebException e) {
             check(e.kind() != null, "kind");
         }

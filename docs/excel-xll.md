@@ -138,7 +138,7 @@ It runs clang-tidy with `excel-xll/.clang-tidy` and the Windows GNU target. It r
 C11, and the warning, style, performance, and portability checks. A lint exception must use `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`. The project lint baseline checks exception counts.
 
-The harness supplies the Excel callback, loads the XLL, and checks all 38 registrations, UDF results against the C
+The harness supplies the Excel callback, loads the XLL, and checks all 41 registrations, UDF results against the C
 library, invalid inputs, and fixture replay. `excel-xll/tests/docs.c` checks that each registered Excel id has one
 function table row. It calls the exported UDFs for the example below and prints the first differing example line. The
 gate compiles only the harness translation unit; it includes the document check.

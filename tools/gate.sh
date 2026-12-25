@@ -701,4 +701,8 @@ cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/xll/fixture_results.tsv
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_cheb.xll target/xll/fixture_results.tsv tests/fixtures
 
+step "user text: no plan row, no task name in the pages, the citations or the doc comments"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
 printf '\nGATE GREEN\n'

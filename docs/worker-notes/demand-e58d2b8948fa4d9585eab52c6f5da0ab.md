@@ -1,1 +1,0 @@
-- 15:43 Plan: fix ruff/refurb findings in tools/check_user_text.py (exec bit, f-strings, startswith tuple, list comp). Keep behaviour; rerun its self-test.

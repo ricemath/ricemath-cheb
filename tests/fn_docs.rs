@@ -2,8 +2,13 @@
 
 use std::process::Command;
 
+mod tool_present;
+
 #[test]
 fn public_function_docs_reject_missing_sections() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let output = match Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py", "--self-test"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
@@ -25,6 +30,9 @@ fn public_function_docs_reject_missing_sections() {
 
 #[test]
 fn public_function_docs_pass_on_crate() {
+    if !tool_present::tool_present("python3", "--version") {
+        return;
+    }
     let status = match Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
         .current_dir(env!("CARGO_MANIFEST_DIR"))

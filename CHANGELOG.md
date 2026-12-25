@@ -21,7 +21,7 @@ Changes after the last release. These tools are in this repository. No package r
   returns standard deviations and rejects amplitude no greater than its uncertainty.
 - Measured transform crossover lengths and error growth through `2^20` are in
   [docs/fast-transforms.md](docs/fast-transforms.md).
-- Ada: `Series_Quotient`, `Series_Compose` (package `Construct`) and `Amplitude_Phase` (package `Uncertainty`), tested against `tests/data/quotient_compose*.tsv`. `series_extrema`, the barycentric evaluation and the fast transforms are not in Ada yet.
+- Ada: `Series_Quotient`, `Series_Compose` (package `Construct`) and `Amplitude_Phase` (package `Uncertainty`), tested against `tests/data/quotient_compose*.tsv`. `series_extrema` and the fast transforms are added later in this list. The barycentric evaluation and derivative routines are in Ada (see the first item above).
 - Fortran and COBOL: the four fast transforms, `fast_work_len` and `amplitude_phase` of the C library, tested against the reference data. `from_fn_adaptive` stays out of COBOL (a callback cannot be a COBOL program).
 - Plain-language pages for every function in [docs/pages/functions.md](docs/pages/functions.md).
 

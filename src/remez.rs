@@ -301,24 +301,38 @@ impl<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T> Ctx<'_, T, F, W> {
         Ok(())
     }
 
-    fn finish_run(
-        &mut self,
-        count: &mut usize,
-        k: usize,
-        g: usize,
-        e: T,
-    ) -> Result<(), Error> {
+    fn finish_run(&mut self, count: &mut usize, k: usize, g: usize, e: T) -> Result<(), Error> {
         let x = grid_x::<T>(k, g);
         if k == 0 || k == g {
             return self.push(count, x, e);
         }
-        let s = if e.is_sign_negative() { -T::ONE } else { T::ONE };
+        let s = if e.is_sign_negative() {
+            -T::ONE
+        } else {
+            T::ONE
+        };
         let (xr, er) = self.refine(grid_x(k - 1, g), grid_x(k + 1, g), s)?;
         if er.is_sign_negative() == e.is_sign_negative() && er.abs() > e.abs() {
             self.push(count, xr, er)
         } else {
             self.push(count, x, e)
         }
+    }
+
+    /// Writes the Chebyshev coefficients of `p` into `coeffs` (length `n + 1`).
+    fn write_coeffs(&mut self, coeffs: &mut [T]) -> Result<(), Error> {
+        let degree = self.n;
+        for j in 0..=degree {
+            let v = self.p_at(point_second(j, degree + 1))?;
+            wr(self.ce, j, v)?;
+        }
+        let vals = self.ce.get(..=degree).ok_or(Error::SliceTooShort {
+            name: "work",
+            needed: degree + 1,
+            found: 0,
+        })?;
+        values_to_coeffs(vals, coeffs)?;
+        Ok(())
     }
 
     /// Finds the extreme points of the weighted error. Returns their number.
@@ -351,14 +365,7 @@ impl<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T> Ctx<'_, T, F, W> {
     }
 }
 
-fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
-    (f, w): (F, W),
-    iv: Interval<T>,
-    degree: usize,
-    options: MinimaxOptions<T>,
-    coeffs: &mut [T],
-    work: &mut [T],
-) -> Result<Minimax<T>, Error> {
+fn check_options<T: Float>(options: MinimaxOptions<T>) -> Result<(), Error> {
     check_finite("tol", options.tol)?;
     if options.tol <= T::ZERO {
         return Err(Error::InvalidInput {
@@ -372,6 +379,18 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
             reason: "must be 1 or more",
         });
     }
+    Ok(())
+}
+
+fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
+    (f, w): (F, W),
+    iv: Interval<T>,
+    degree: usize,
+    options: MinimaxOptions<T>,
+    coeffs: &mut [T],
+    work: &mut [T],
+) -> Result<Minimax<T>, Error> {
+    check_options(options)?;
     check_len("coeffs", coeffs.len(), degree + 1)?;
     let need = minimax_work_len(degree)?;
     check_min_len("work", work.len(), need)?;
@@ -425,16 +444,7 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
             None
         };
         if let Some(status) = status {
-            for j in 0..=degree {
-                let v = ctx.p_at(point_second(j, degree + 1))?;
-                wr(ctx.ce, j, v)?;
-            }
-            let vals = ctx.ce.get(..=degree).ok_or(Error::SliceTooShort {
-                name: "work",
-                needed: degree + 1,
-                found: 0,
-            })?;
-            values_to_coeffs(vals, coeffs)?;
+            ctx.write_coeffs(coeffs)?;
             return Ok(Minimax {
                 levelled_error: e,
                 max_error,

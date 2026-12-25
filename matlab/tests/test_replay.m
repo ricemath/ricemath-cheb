@@ -48,8 +48,9 @@ function test_replay()
     names = ricemath_cheb_mex('functions');
     for precision = {'f64', 'f32'}
         for name = names
-            % minimax_work_len gives a length, not a series: no record in the results file.
-            if strcmp(name{1}, 'minimax_work_len')
+            % The minimax functions have their own reference file, tests/data/remez.tsv,
+            % and minimax_work_len gives a length: no record in the results file.
+            if strncmp(name{1}, 'minimax', 7)
                 continue
             end
             if ~any(strcmp(seen, [precision{1} ':' name{1}]))

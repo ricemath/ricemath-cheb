@@ -9,7 +9,7 @@
 //! input.
 //!
 //! [`points`], [`clenshaw`], [`transform`], [`barycentric`], [`construct`], [`adaptive`],
-//! [`calculus`], [`algebra`], [`eigen`] and [`mod@roots`] are written. Each public routine of
+//! [`calculus`], [`algebra`], [`eigen`], [`mod@roots`] and [`remez`] are written. Each public routine of
 //! those modules is re-exported at the crate root.
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: a routine
@@ -74,9 +74,7 @@ pub use clenshaw::{eval_series, eval_series_on};
 pub use construct::from_fn;
 pub use eigen::hessenberg_eigenvalues;
 pub use points::{chebyshev_points_first, chebyshev_points_second};
-pub use remez::{
-    Minimax, MinimaxOptions, MinimaxStatus, minimax, minimax_weighted, minimax_work_len,
-};
+// `remez` is used by its module path: `ricemath_cheb::remez::minimax`.
 pub use roots::roots;
 pub use transform::{
     coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs,

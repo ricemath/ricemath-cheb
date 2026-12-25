@@ -1,9 +1,9 @@
 //! Tests of the minimax (Remez) routines. Reference values: `tests/data/remez.tsv`, made by
 //! `tools/oracle/gen_remez.py` (mpmath; closed forms for `x^(n+1)` and `|x|`).
-use ricemath_cheb::remez::{MAX_DEGREE, MinimaxOptions, MinimaxStatus};
-use ricemath_cheb::{
-    Error, Interval, Minimax, eval_series_on, from_fn, minimax, minimax_weighted, minimax_work_len,
+use ricemath_cheb::remez::{
+    MAX_DEGREE, Minimax, MinimaxOptions, MinimaxStatus, minimax, minimax_weighted, minimax_work_len,
 };
+use ricemath_cheb::{Error, Interval, eval_series_on, from_fn};
 
 fn bound(s: &str) -> f64 {
     match s {

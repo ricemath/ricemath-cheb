@@ -1,7 +1,6 @@
 //! `minimax` converges for exp (degrees 1 to 12) and for `x^(n+1)` (degrees 0 to 8) with a tight
 //! `tol`, and the levelled error is at most the measured error.
-use ricemath_cheb::remez::MinimaxOptions;
-use ricemath_cheb::{minimax, minimax_work_len};
+use ricemath_cheb::remez::{MinimaxOptions, minimax, minimax_work_len};
 
 #[test]
 fn tight_tol_converges() {

@@ -95,3 +95,9 @@ test_that("Given input the C library rejects, when called, then R gets an error 
   expect_error(eval_series("a", 1))
   expect_equal(chebyshev_points_second(2), c(-1, 1))
 })
+
+test_that("Given an empty series, when evaluated, then the error names its kind and argument", {
+  e <- tryCatch(eval_series(numeric(), 0.5), ricemath_cheb_error = function(e) e)
+  expect_equal(e$status_name, "empty_slice")
+  expect_equal(e$field, "coeffs")
+})

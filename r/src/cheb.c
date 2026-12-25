@@ -35,7 +35,7 @@ static SEXP named_list(int st, SEXP out, double value, int count, const rm_cheb_
   SET_VECTOR_ELT(res, 1, out);
   SET_VECTOR_ELT(res, 2, Rf_ScalarReal(value));
   SET_VECTOR_ELT(res, 3, Rf_ScalarInteger(count));
-  SET_VECTOR_ELT(res, 4, Rf_mkString(rm_cheb_status_name(st)));
+  SET_VECTOR_ELT(res, 4, Rf_mkString(rm_cheb_error_kind_name(st)));
   char field[33], reason[129];
   memcpy(field, d->field, 32);
   field[32] = '\0';
@@ -209,7 +209,7 @@ SEXP rmc_minimax(SEXP f, SEXP w, SEXP iv, SEXP degree, SEXP tol, SEXP max_iter) 
   SET_VECTOR_ELT(res, 3, Rf_ScalarReal(r.max_error));
   SET_VECTOR_ELT(res, 4, Rf_ScalarInteger((int)r.iterations));
   SET_VECTOR_ELT(res, 5, Rf_ScalarInteger(r.status));
-  SET_VECTOR_ELT(res, 6, Rf_mkString(rm_cheb_status_name(st)));
+  SET_VECTOR_ELT(res, 6, Rf_mkString(rm_cheb_error_kind_name(st)));
   SET_VECTOR_ELT(res, 7, Rf_mkString(field));
   SET_VECTOR_ELT(res, 8, Rf_mkString(reason));
   SET_VECTOR_ELT(res, 9, Rf_ScalarInteger(failed));

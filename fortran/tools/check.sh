@@ -13,10 +13,11 @@ work=$(mktemp -d)
 cp -r fortran/fpm.toml fortran/src fortran/test fortran/example "$work/"
 cd "$work"
 flags=(--flag "-O1 -Wall -Werror -std=f2018 -fimplicit-none" --link-flag "-L$lib -Wl,-rpath,$lib")
-RICEMATH_CHEB_RESULTS="$root/target/fortran/results.tsv" RICEMATH_CHEB_UNCERTAINTY="$root/target/fortran/uncertainty.tsv" RICEMATH_CHEB_SAMPLES="$root/target/fortran/samples.tsv" \
+RICEMATH_CHEB_REMEZ="$root/tests/data/remez.tsv" RICEMATH_CHEB_RESULTS="$root/target/fortran/results.tsv" RICEMATH_CHEB_UNCERTAINTY="$root/target/fortran/uncertainty.tsv" RICEMATH_CHEB_SAMPLES="$root/target/fortran/samples.tsv" \
   fpm test "${flags[@]}" | tee "$root/target/fortran/test.out"
 grep -q '^replay: [1-9][0-9]* cases, 0 differences$' "$root/target/fortran/test.out"
 grep -q '^errors: ok$' "$root/target/fortran/test.out"
+grep -q '^minimax: ok$' "$root/target/fortran/test.out"
 fpm run --example example "${flags[@]}" > "$root/target/fortran/example.actual"
 awk '
   /^<!-- expected output of fortran\/example\/example.f90 -->$/ { marker = 1; next }

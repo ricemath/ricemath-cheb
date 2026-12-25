@@ -566,7 +566,7 @@ pub fn minimax<T: Float, F: FnMut(T) -> T>(
 /// let iv = ricemath_cheb::Interval::new(0.0, 1.0).unwrap();
 /// let r = minimax_weighted(|x: f64| x.exp(), |x: f64| (-x).exp(), iv, 1,
 ///     MinimaxOptions::default(), &mut c, &mut work).unwrap();
-/// assert!(r.levelled_error < 0.05);
+/// assert!((r.levelled_error - 0.0616).abs() < 1e-3);
 /// ```
 ///
 /// # How it fits

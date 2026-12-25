@@ -356,7 +356,7 @@ Rust only: minimax, minimax_weighted, minimax_work_len
 **Method:** It uses the Remez exchange with barycentric weights.
 ### minimax_weighted
 **In plain words:** Finds the polynomial that makes the largest weighted error `w (p - f)` as small as possible. Use the weight `1 / |f|` for the relative error.  
-**More detail:** It is the same method as [minimax](#minimax), with a weight `w(t) > 0`. Example: with `f = exp` and `w = exp(-t)` on `[0, 1]`, degree 1, the relative error is about 0.05 or less.  
+**More detail:** It is the same method as [minimax](#minimax), with a weight `w(t) > 0`. Example: with `f = exp` and `w = exp(-t)` on `[0, 1]`, degree 1, the relative error is about 0.0616.  
 **How it fits:** [minimax](#minimax) is this function with `w = 1`.  
 **Inputs:** `f`, `w`: the function and the weight. `interval`: the range. The other inputs are the same as for [minimax](#minimax).  
 **Result:** The same as [minimax](#minimax), in the units of `w f`.  

@@ -10,7 +10,7 @@
 //!
 //! [`points`], [`clenshaw`], [`transform`], [`barycentric`], [`construct`], [`adaptive`],
 //! [`calculus`], [`algebra`], [`eigen`], [`mod@roots`] and [`remez`] are written. Each public routine of
-//! those modules is re-exported at the crate root.
+//! those modules is re-exported at the crate root. [`remez`] is used by its path.
 //!
 //! The crate is `no_std` without the default feature `std`. It allocates nothing: a routine
 //! that makes an array writes it into a slice of the caller. All transcendental math goes

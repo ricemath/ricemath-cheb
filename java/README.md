@@ -119,28 +119,17 @@ A status number of the C library never reaches your code. When a function that y
 
 Every method is a `static` method of the class `Cheb`. Each method has a `double` form and a `float` form. An interval is an `Interval` (or an `IntervalF32` for the `float` form). An array that a method fills is a normal Java array that you create: the method writes the result into it. Length limits: 4097 for a series, 256 for a degree or an order. Each call uses its own memory. The methods are safe to call from more than one thread.
 
-Not in Java: these three functions of the C header have no Java method, because the package does the work for you:
+Not in Java: these functions of the C header have no Java method yet, or the package does the work for you:
 
 - `rm_cheb_error_kind`: the package decodes the status number itself and gives `ErrorKind`.
 - `rm_cheb_error_kind_name`: `ErrorKind.name()` gives the name of a kind.
-- `rm_cheb_values_to_coeffs_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
-- `rm_cheb_values_to_coeffs_fast_f32`: not yet in Java; same reason.
-- `rm_cheb_values_first_to_coeffs_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
-- `rm_cheb_values_first_to_coeffs_fast_f32`: not yet in Java; same reason.
-- `rm_cheb_coeffs_to_values_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
-- `rm_cheb_coeffs_to_values_fast_f32`: not yet in Java; same reason.
-- `rm_cheb_coeffs_to_values_first_fast`: not yet in Java; this row binds C, JavaScript, Python and Go only.
-- `rm_cheb_coeffs_to_values_first_fast_f32`: not yet in Java; same reason.
 - `rm_cheb_values_to_coeffs_u`: not yet in Java; this row binds C, JavaScript, Python and Go only.
 - `rm_cheb_values_to_coeffs_u_f32`: not yet in Java; same reason.
 - `rm_cheb_coeffs_to_values_u`: not yet in Java; this row binds C, JavaScript, Python and Go only.
 - `rm_cheb_coeffs_to_values_u_f32`: not yet in Java; same reason.
 - `rm_cheb_eval_series_u`: not yet in Java; this row binds C, JavaScript, Python and Go only.
 - `rm_cheb_eval_series_u_f32`: not yet in Java; same reason.
-- `rm_cheb_amplitude_phase`: not yet in Java; this row binds C, JavaScript, Python and Go only.
-- `rm_cheb_amplitude_phase_f32`: not yet in Java; same reason.
-- `rm_cheb_fast_work_len`: not yet in Java; this row binds C, JavaScript, Python and Go only.
-- `rm_cheb_fast_work_len_f32`: not yet in Java; same reason.
+- `rm_cheb_fast_work_len_f32`: `fastWorkLen` gives the same number for the `float` form, so it has no second method.
 - `rm_cheb_status_name`: a status number never reaches the caller, so no name of it is needed.
 
 ### `fromFnAdaptive`
@@ -685,6 +674,183 @@ public static void fejerWeights(float[] out)
 
 **It fails when:** an input is not valid or `work` is too short. An exception in `f` is kept, the C call gets NaN, and the same exception is thrown after the call.
 
+### `valuesToCoeffsFast`
+
+```java
+public static void valuesToCoeffsFast(double[] values, double[] coeffs, double[] work)
+```
+
+```java
+public static void valuesToCoeffsFast(float[] values, float[] coeffs, float[] work)
+```
+
+**In plain words:** Turns n readings of a function into the n numbers of its series, with a fast cosine transform. It does the work of `valuesToCoeffs`. Use it for long arrays.
+
+**Inputs:** `values`: the input, 1 to 16777216 finite numbers, in the units of your curve. `coeffs`: the array to fill, with the same length. `work`: a work array with at least `fastWorkLen(n)` numbers, where n is the length of the input (76 for n = 3).
+
+**Result:** The result is in `coeffs`.
+
+**It fails when:** the input is empty or longer than 16777216, a value is not finite, the output has a different length, or `work` is too short. Java throws `ChebException`.
+
+**Example, real output:**
+
+```java
+double[] coeffs = new double[3];
+Cheb.valuesToCoeffsFast(new double[] {1, 0, 1}, coeffs, new double[Cheb.fastWorkLen(3)]);
+System.out.println(java.util.Arrays.toString(coeffs));
+```
+
+```text
+[0.5, 0.0, 0.5]
+```
+
+### `valuesFirstToCoeffsFast`
+
+```java
+public static void valuesFirstToCoeffsFast(double[] values, double[] coeffs, double[] work)
+```
+
+```java
+public static void valuesFirstToCoeffsFast(float[] values, float[] coeffs, float[] work)
+```
+
+**In plain words:** Turns n readings at the first-kind points into the n numbers of a series, with a fast cosine transform. It does the work of `valuesFirstToCoeffs`.
+
+**Inputs:** `values`: the input, 1 to 16777216 finite numbers, in the units of your curve. `coeffs`: the array to fill, with the same length. `work`: a work array with at least `fastWorkLen(n)` numbers, where n is the length of the input (76 for n = 3).
+
+**Result:** The result is in `coeffs`.
+
+**It fails when:** the input is empty or longer than 16777216, a value is not finite, the output has a different length, or `work` is too short. Java throws `ChebException`.
+
+**Example, real output:**
+
+```java
+double[] coeffs = new double[3];
+Cheb.valuesFirstToCoeffsFast(new double[] {1, 0, 1}, coeffs, new double[Cheb.fastWorkLen(3)]);
+System.out.printf("%.6f %.6f %.6f%n", coeffs[0], coeffs[1], coeffs[2]);
+```
+
+```text
+0.666667 -0.000000 0.666667
+```
+
+### `coeffsToValuesFast`
+
+```java
+public static void coeffsToValuesFast(double[] coeffs, double[] values, double[] work)
+```
+
+```java
+public static void coeffsToValuesFast(float[] coeffs, float[] values, float[] work)
+```
+
+**In plain words:** Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. It does the work of `coeffsToValues`.
+
+**Inputs:** `coeffs`: the input, 1 to 16777216 finite numbers, in the units of your curve. `values`: the array to fill, with the same length. `work`: a work array with at least `fastWorkLen(n)` numbers, where n is the length of the input (76 for n = 3).
+
+**Result:** The result is in `values`.
+
+**It fails when:** the input is empty or longer than 16777216, a value is not finite, the output has a different length, or `work` is too short. Java throws `ChebException`.
+
+**Example, real output:**
+
+```java
+double[] values = new double[3];
+Cheb.coeffsToValuesFast(new double[] {0.5, 0, 0.5}, values, new double[Cheb.fastWorkLen(3)]);
+System.out.println(java.util.Arrays.toString(values));
+```
+
+```text
+[1.0, 0.0, 1.0]
+```
+
+### `coeffsToValuesFirstFast`
+
+```java
+public static void coeffsToValuesFirstFast(double[] coeffs, double[] values, double[] work)
+```
+
+```java
+public static void coeffsToValuesFirstFast(float[] coeffs, float[] values, float[] work)
+```
+
+**In plain words:** Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. It does the work of `coeffsToValuesFirst`.
+
+**Inputs:** `coeffs`: the input, 1 to 16777216 finite numbers, in the units of your curve. `values`: the array to fill, with the same length. `work`: a work array with at least `fastWorkLen(n)` numbers, where n is the length of the input (76 for n = 3).
+
+**Result:** The result is in `values`.
+
+**It fails when:** the input is empty or longer than 16777216, a value is not finite, the output has a different length, or `work` is too short. Java throws `ChebException`.
+
+**Example, real output:**
+
+```java
+double[] values = new double[3];
+Cheb.coeffsToValuesFirstFast(new double[] {0.5, 0, 0.5}, values, new double[Cheb.fastWorkLen(3)]);
+System.out.printf("%.6f %.6f %.6f%n", values[0], values[1], values[2]);
+```
+
+```text
+0.750000 0.000000 0.750000
+```
+
+### `fastWorkLen`
+
+```java
+public static int fastWorkLen(long n)
+```
+
+```java
+public static int fastWorkLen(long n)
+```
+
+**In plain words:** Tells you how long the work array of the fast transforms must be. The `float` form uses the same method.
+
+**Inputs:** `n`: the length of the input, 1 to 16777216.
+
+**Result:** The number of work values, as an `int`.
+
+**It fails when:** `n` is 0 or above 16777216. Java throws `ChebException`.
+
+**Example, real output:**
+
+```java
+System.out.println(Cheb.fastWorkLen(3));
+```
+
+```text
+76
+```
+
+### `amplitudePhase`
+
+```java
+public static AmplitudePhase amplitudePhase(double re, double reStd, double im, double imStd)
+```
+
+```java
+public static AmplitudePhaseF32 amplitudePhase(float re, float reStd, float im, float imStd)
+```
+
+**In plain words:** Turns a real part and an imaginary part, each with a standard deviation, into the size and the angle of the complex number, with their standard deviations. Use it when you read a wave and want its amplitude and phase.
+
+**Inputs:** `re` and `im`: the parts, finite, in the unit of your data. `reStd` and `imStd`: their standard deviations, finite and zero or more. Write the numbers with a decimal point (`3.0`) so that Java picks the `double` form.
+
+**Result:** An `AmplitudePhase` record: `amplitude` (unit of the data), `amplitudeStd`, `phase` (radians, from -pi to pi) and `phaseStd`. The `float` form gives an `AmplitudePhaseF32`.
+
+**It fails when:** a part is not finite, a standard deviation is negative, or the amplitude is not larger than its noise. Java throws `ChebException`.
+
+**Example, real output:**
+
+```java
+AmplitudePhase r = Cheb.amplitudePhase(3.0, 0.0, 4.0, 0.0);
+System.out.printf("%.6f %.6f%n", r.amplitude(), r.phase());
+```
+
+```text
+5.000000 0.927295
+```
+
 ## Number types
 
 - The `double` form uses `double[]` and `Interval`. The `float` form uses `float[]` and `IntervalF32`.
@@ -695,7 +861,7 @@ public static void fejerWeights(float[] out)
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
 
-- **Not released yet.** The Java package in `java/` has a method for every function of the C library, except the three above. Build it from a checkout, as the Install section shows.
+- **Not released yet.** The Java package in `java/` has a method for every function of the C library, except the ones listed above. New: `valuesToCoeffsFast`, `valuesFirstToCoeffsFast`, `coeffsToValuesFast`, `coeffsToValuesFirstFast`, `fastWorkLen` and `amplitudePhase`. Build it from a checkout, as the Install section shows.
 
 ## Help
 

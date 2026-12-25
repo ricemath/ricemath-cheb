@@ -3,3 +3,4 @@ R: added ops 80-84 in cheb.c, R wrappers, NAMESPACE, tests in test-replay.R; bui
 R passes tests (fast + amplitude_phase). next: R docs/user page, then Perl, Java, XLL
 R done+committed (page too). next Perl
 Perl done+committed, untested (no FFI::Platypus on box). next Java
+Java code + FastTest written; next java README, coverage list, docs

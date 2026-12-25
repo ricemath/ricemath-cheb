@@ -37,10 +37,10 @@ for my $line (@lines) {
     @r{@head} = split /\t/x, $line;
     my @v = split /,/x, $r{values};
     my @c = split /,/x, $r{coeffs};
-    my $n = scalar @v;
+    my $n     = scalar @v;
     my $first = $r{kind} eq 'first';
-    my @got = (0) x $n;
-    my @work = (0) x work_len($n);
+    my @got   = (0) x $n;
+    my @work  = (0) x work_len($n);
     ( $first ? \&values_first_to_coeffs_fast : \&values_to_coeffs_fast )->( \@v, \@got, \@work );
     my $tol = $r{k_vc} * $eps * sqrt($n) * ( $r{vscale} + 1 );
     for my $i ( 0 .. $n - 1 ) { $bad++ if abs( $got[$i] - $c[$i] ) > $tol; }
@@ -53,7 +53,7 @@ for my $line (@lines) {
 ok( $rows > 10, 'Given coeffs.tsv, then it has rows' );
 is( $bad, 0, 'Given coeffs.tsv, when the fast transforms run, then each number is within its bound' );
 
-my @out = (0) x 3;
+my @out  = (0) x 3;
 my @work = (0) x 76;
 values_to_coeffs_fast( [ 1, 0, 1 ], \@out, \@work );
 ok(

@@ -241,6 +241,18 @@ module ricemath_cheb
     interface amplitude_phase
         module procedure amplitude_phase_r64, amplitude_phase_r32
     end interface
+    public :: values_to_coeffs_u
+    interface values_to_coeffs_u
+        module procedure values_to_coeffs_u_r64, values_to_coeffs_u_r32
+    end interface
+    public :: coeffs_to_values_u
+    interface coeffs_to_values_u
+        module procedure coeffs_to_values_u_r64, coeffs_to_values_u_r32
+    end interface
+    public :: eval_series_u
+    interface eval_series_u
+        module procedure eval_series_u_r64, eval_series_u_r32
+    end interface
     public :: minimax_work_len
     interface minimax_work_len
         module procedure minimax_work_len_r64
@@ -1219,6 +1231,94 @@ module ricemath_cheb
             type(c_detail), intent(inout) :: detail
             integer(c_int32_t) :: code
         end function c_amplitude_phase_f32
+        function c_values_to_coeffs_u(values, &
+                    std_dev, &
+                    coeffs, &
+                    coeffs_std, &
+                    detail) &
+                bind(c, name="rm_cheb_values_to_coeffs_u") result(code)
+            import
+            type(slice), value :: values
+            type(slice), value :: std_dev
+            type(slice), value :: coeffs
+            type(slice), value :: coeffs_std
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_values_to_coeffs_u
+        function c_values_to_coeffs_u_f32(values, &
+                    std_dev, &
+                    coeffs, &
+                    coeffs_std, &
+                    detail) &
+                bind(c, name="rm_cheb_values_to_coeffs_u_f32") result(code)
+            import
+            type(slice_f32), value :: values
+            type(slice_f32), value :: std_dev
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: coeffs_std
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_values_to_coeffs_u_f32
+        function c_coeffs_to_values_u(coeffs, &
+                    std_dev, &
+                    values, &
+                    values_std, &
+                    detail) &
+                bind(c, name="rm_cheb_coeffs_to_values_u") result(code)
+            import
+            type(slice), value :: coeffs
+            type(slice), value :: std_dev
+            type(slice), value :: values
+            type(slice), value :: values_std
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_coeffs_to_values_u
+        function c_coeffs_to_values_u_f32(coeffs, &
+                    std_dev, &
+                    values, &
+                    values_std, &
+                    detail) &
+                bind(c, name="rm_cheb_coeffs_to_values_u_f32") result(code)
+            import
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: std_dev
+            type(slice_f32), value :: values
+            type(slice_f32), value :: values_std
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_coeffs_to_values_u_f32
+        function c_eval_series_u(coeffs, &
+                    std_dev, &
+                    x, &
+                    y, &
+                    y_std, &
+                    detail) &
+                bind(c, name="rm_cheb_eval_series_u") result(code)
+            import
+            type(slice), value :: coeffs
+            type(slice), value :: std_dev
+            real(c_double), value :: x
+            real(c_double), intent(inout) :: y
+            real(c_double), intent(inout) :: y_std
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_eval_series_u
+        function c_eval_series_u_f32(coeffs, &
+                    std_dev, &
+                    x, &
+                    y, &
+                    y_std, &
+                    detail) &
+                bind(c, name="rm_cheb_eval_series_u_f32") result(code)
+            import
+            type(slice_f32), value :: coeffs
+            type(slice_f32), value :: std_dev
+            real(c_float), value :: x
+            real(c_float), intent(inout) :: y
+            real(c_float), intent(inout) :: y_std
+            type(c_detail), intent(inout) :: detail
+            integer(c_int32_t) :: code
+        end function c_eval_series_u_f32
         function c_minimax_work_len(degree, &
                     length, &
                     detail) &
@@ -2580,6 +2680,110 @@ contains
                 detail)
         call fill(err, code, detail)
     end subroutine amplitude_phase_r32
+
+    subroutine values_to_coeffs_u_r64(values, std_dev, coeffs, coeffs_std, err)
+        real(c_double), intent(in), contiguous, target :: values(:)
+        real(c_double), intent(in), contiguous, target :: std_dev(:)
+        real(c_double), intent(inout), contiguous, target :: coeffs(:)
+        real(c_double), intent(inout), contiguous, target :: coeffs_std(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_values_to_coeffs_u(view(values), &
+                view(std_dev), &
+                view(coeffs), &
+                view(coeffs_std), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine values_to_coeffs_u_r64
+
+    subroutine values_to_coeffs_u_r32(values, std_dev, coeffs, coeffs_std, err)
+        real(c_float), intent(in), contiguous, target :: values(:)
+        real(c_float), intent(in), contiguous, target :: std_dev(:)
+        real(c_float), intent(inout), contiguous, target :: coeffs(:)
+        real(c_float), intent(inout), contiguous, target :: coeffs_std(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_values_to_coeffs_u_f32(view_f32(values), &
+                view_f32(std_dev), &
+                view_f32(coeffs), &
+                view_f32(coeffs_std), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine values_to_coeffs_u_r32
+
+    subroutine coeffs_to_values_u_r64(coeffs, std_dev, values, values_std, err)
+        real(c_double), intent(in), contiguous, target :: coeffs(:)
+        real(c_double), intent(in), contiguous, target :: std_dev(:)
+        real(c_double), intent(inout), contiguous, target :: values(:)
+        real(c_double), intent(inout), contiguous, target :: values_std(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_coeffs_to_values_u(view(coeffs), &
+                view(std_dev), &
+                view(values), &
+                view(values_std), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine coeffs_to_values_u_r64
+
+    subroutine coeffs_to_values_u_r32(coeffs, std_dev, values, values_std, err)
+        real(c_float), intent(in), contiguous, target :: coeffs(:)
+        real(c_float), intent(in), contiguous, target :: std_dev(:)
+        real(c_float), intent(inout), contiguous, target :: values(:)
+        real(c_float), intent(inout), contiguous, target :: values_std(:)
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        code = c_coeffs_to_values_u_f32(view_f32(coeffs), &
+                view_f32(std_dev), &
+                view_f32(values), &
+                view_f32(values_std), &
+                detail)
+        call fill(err, code, detail)
+    end subroutine coeffs_to_values_u_r32
+
+    subroutine eval_series_u_r64(coeffs, std_dev, x, y, y_std, err)
+        real(c_double), intent(in), contiguous, target :: coeffs(:)
+        real(c_double), intent(in), contiguous, target :: std_dev(:)
+        real(c_double), intent(in) :: x
+        real(c_double), intent(out) :: y
+        real(c_double), intent(out) :: y_std
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        y = 0
+        y_std = 0
+        code = c_eval_series_u(view(coeffs), &
+                view(std_dev), &
+                x, &
+                y, &
+                y_std, &
+                detail)
+        call fill(err, code, detail)
+    end subroutine eval_series_u_r64
+
+    subroutine eval_series_u_r32(coeffs, std_dev, x, y, y_std, err)
+        real(c_float), intent(in), contiguous, target :: coeffs(:)
+        real(c_float), intent(in), contiguous, target :: std_dev(:)
+        real(c_float), intent(in) :: x
+        real(c_float), intent(out) :: y
+        real(c_float), intent(out) :: y_std
+        type(cheb_error), intent(out) :: err
+        type(c_detail) :: detail
+        integer(c_int32_t) :: code
+        y = 0
+        y_std = 0
+        code = c_eval_series_u_f32(view_f32(coeffs), &
+                view_f32(std_dev), &
+                x, &
+                y, &
+                y_std, &
+                detail)
+        call fill(err, code, detail)
+    end subroutine eval_series_u_r32
 
     subroutine minimax_work_len_r64(degree, length, err)
         integer, intent(in) :: degree

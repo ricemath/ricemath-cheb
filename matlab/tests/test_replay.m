@@ -3,6 +3,7 @@ function test_replay()
     %   Run through run_tests with RICEMATH_CHEB_RESULTS set.
     % Copyright (c) 2026 Kevin J. Rice
     started = tic;
+    minimax_reference();
     path = getenv('RICEMATH_CHEB_RESULTS');
     assert(~isempty(path), 'RICEMATH_CHEB_RESULTS must name the native results file');
     lines = strsplit(strtrim(fileread(path)), '\n');
@@ -47,8 +48,9 @@ function test_replay()
     names = ricemath_cheb_mex('functions');
     for precision = {'f64', 'f32'}
         for name = names
-            % minimax_work_len gives a length, not a series: no record in the results file.
-            if strcmp(name{1}, 'minimax_work_len')
+            % The minimax functions have their own reference file, tests/data/remez.tsv,
+            % and minimax_work_len gives a length: no record in the results file.
+            if strncmp(name{1}, 'minimax', 7)
                 continue
             end
             if ~any(strcmp(seen, [precision{1} ':' name{1}]))
@@ -214,4 +216,78 @@ end
 %!   end
 %! unwind_protect_cleanup
 %!   setenv('RICEMATH_CHEB_RESULTS', saved);
+%! end
+
+function minimax_reference()
+    % Compare minimax with tests/data/remez.tsv, read in place, within the Rust tolerance.
+    here = fileparts(mfilename('fullpath'));
+    path = fullfile(here, '..', '..', 'tests', 'data', 'remez.tsv');
+    lines = strsplit(strtrim(fileread(path)), '\n');
+    rows = 0;
+    for k = 1:numel(lines)
+        if strncmp(lines{k}, '#', 1)
+            continue
+        end
+        f = strsplit(lines{k}, '\t', 'collapsedelimiters', false);
+        interval = [bound(f{2}), bound(f{3})];
+        degree = str2double(f{4});
+        wanted = str2double(f{5});
+        want = [];
+        if numel(f) > 5 && ~isempty(f{6})
+            want = str2double(strsplit(f{6}, ','));
+        end
+        p = degree + 1;
+        switch f{1}
+            case 'exp_rel'
+                [r, err] = ricemath.cheb.minimax_weighted(@exp, @(x) exp(-x), interval, ...
+                                                          1e-8, 60, degree);
+            case 'exp'
+                [r, err] = ricemath.cheb.minimax(@exp, interval, 1e-8, 60, degree);
+            case 'sin'
+                [r, err] = ricemath.cheb.minimax(@sin, interval, 1e-8, 60, degree);
+            case 'abs'
+                [r, err] = ricemath.cheb.minimax(@abs, interval, 1e-8, 60, degree);
+            otherwise
+                [r, err] = ricemath.cheb.minimax(@(x) x^p, interval, 1e-8, 60, degree);
+        end
+        assert(isempty(err), 'minimax failed on %s', lines{k});
+        slack = 1e-8 * wanted + 5e-14;
+        assert(r.levelled_error <= wanted + slack && r.max_error >= wanted - slack, lines{k});
+        assert(abs(r.levelled_error - wanted) <= 2e-8 * wanted + 5e-14, lines{k});
+        if ~isempty(want)
+            assert(all(abs(r.coeffs(:).' - want) <= 1e-7 * wanted + 5e-14), lines{k});
+        end
+        rows = rows + 1;
+    end
+    assert(rows, 29);
+end
+
+function x = bound(text)
+    % The file writes the bound pi/2 as a word.
+    if strcmp(text, 'pi/2')
+        x = pi / 2;
+    else
+        x = str2double(text);
+    end
+end
+
+%!test
+%! % Invalid input returns the C status and detail; a callback error does not cross the C call.
+%! [r, err] = ricemath.cheb.minimax(@exp, [-1 1], 0, 60, 3);
+%! assert(isempty(r)); assert(err.kind_name, 'invalid_input'); assert(err.field, 'tol');
+%! [r, err] = ricemath.cheb.minimax_weighted(@exp, @(x) -1, [-1 1], 1e-8, 60, 3);
+%! assert(isempty(r)); assert(err.status ~= 0);
+%! [r, err] = ricemath.cheb.minimax(@exp, [-1 1], 1e-8, 60, 51);
+%! assert(isempty(r)); assert(err.kind_name, 'too_large');
+%! try
+%!   ricemath.cheb.minimax(@(x) error('user:cb', 'failed'), [-1 1], 1e-8, 60, 3);
+%!   assert(false);
+%! catch e
+%!   assert(e.identifier, 'user:cb');
+%! end
+%! try
+%!   ricemath.cheb.minimax_weighted(@exp, @(x) error('user:wcb', 'failed'), [-1 1], 1e-8, 60, 3);
+%!   assert(false);
+%! catch e
+%!   assert(e.identifier, 'user:wcb');
 %! end

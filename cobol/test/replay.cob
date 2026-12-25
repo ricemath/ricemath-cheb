@@ -726,6 +726,41 @@ RUN-F64.
         CALL "rm_cheb_fast_work_len" USING BY VALUE LA BY REFERENCE CNT
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
         MOVE CNT TO OUT-D(1)
+    WHEN "values_to_coeffs_u"
+        COMPUTE LA ROUNDED = ARG-D(1)
+        MOVE LA TO LO
+        COMPUTE OUT-N = 2 * LA
+        SET P1 TO ADDRESS OF ARG-D(2)
+        SET P2 TO ADDRESS OF ARG-D(LA + 2)
+        SET P3 TO ADDRESS OF OUT-D(1)
+        SET P4 TO ADDRESS OF OUT-D(LA + 1)
+        CALL "rm_cheb_values_to_coeffs_u" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LA
+            BY VALUE P3 BY VALUE LO
+            BY VALUE P4 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_u"
+        COMPUTE LA ROUNDED = ARG-D(1)
+        MOVE LA TO LO
+        COMPUTE OUT-N = 2 * LA
+        SET P1 TO ADDRESS OF ARG-D(2)
+        SET P2 TO ADDRESS OF ARG-D(LA + 2)
+        SET P3 TO ADDRESS OF OUT-D(1)
+        SET P4 TO ADDRESS OF OUT-D(LA + 1)
+        CALL "rm_cheb_coeffs_to_values_u" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LA
+            BY VALUE P3 BY VALUE LO
+            BY VALUE P4 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series_u"
+        COMPUTE LA ROUNDED = ARG-D(2)
+        MOVE 2 TO OUT-N
+        SET P1 TO ADDRESS OF ARG-D(3)
+        SET P2 TO ADDRESS OF ARG-D(LA + 3)
+        CALL "rm_cheb_eval_series_u" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LA
+            BY VALUE ARG-D(1) BY REFERENCE OUT-D(1) BY REFERENCE OUT-D(2)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "amplitude_phase"
         MOVE 4 TO LO
         MOVE 4 TO OUT-N
@@ -999,6 +1034,42 @@ RUN-F32.
         CALL "rm_cheb_fast_work_len_f32" USING BY VALUE LA BY REFERENCE CNT
             BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
         MOVE CNT TO OUT-F(1)
+    WHEN "values_to_coeffs_u"
+        COMPUTE LA ROUNDED = ARG-D(1)
+        MOVE LA TO LO
+        COMPUTE OUT-N = 2 * LA
+        SET P1 TO ADDRESS OF ARG-F(2)
+        SET P2 TO ADDRESS OF ARG-F(LA + 2)
+        SET P3 TO ADDRESS OF OUT-F(1)
+        SET P4 TO ADDRESS OF OUT-F(LA + 1)
+        CALL "rm_cheb_values_to_coeffs_u_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LA
+            BY VALUE P3 BY VALUE LO
+            BY VALUE P4 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "coeffs_to_values_u"
+        COMPUTE LA ROUNDED = ARG-D(1)
+        MOVE LA TO LO
+        COMPUTE OUT-N = 2 * LA
+        SET P1 TO ADDRESS OF ARG-F(2)
+        SET P2 TO ADDRESS OF ARG-F(LA + 2)
+        SET P3 TO ADDRESS OF OUT-F(1)
+        SET P4 TO ADDRESS OF OUT-F(LA + 1)
+        CALL "rm_cheb_coeffs_to_values_u_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LA
+            BY VALUE P3 BY VALUE LO
+            BY VALUE P4 BY VALUE LO
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
+    WHEN "eval_series_u"
+        COMPUTE LA ROUNDED = ARG-D(2)
+        MOVE 2 TO OUT-N
+        MOVE ARG-F(1) TO RM-F32-VALUE
+        SET P1 TO ADDRESS OF ARG-F(3)
+        SET P2 TO ADDRESS OF ARG-F(LA + 3)
+        CALL "rm_cheb_eval_series_u_f32" USING BY VALUE P1 BY VALUE LA
+            BY VALUE P2 BY VALUE LA
+            BY VALUE RM-F32-PACKED BY REFERENCE OUT-F(1) BY REFERENCE OUT-F(2)
+            BY REFERENCE RM-CHEB-ERROR-DETAIL RETURNING RC
     WHEN "amplitude_phase"
         MOVE 4 TO LO
         MOVE 4 TO OUT-N

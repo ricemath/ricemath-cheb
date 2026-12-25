@@ -402,6 +402,9 @@ Rust, C, Python (ctypes), R, Perl, Fortran, Java and C#: minimax, minimax_weight
 **It fails when:** `degree` is above 50.  
 **Method:** It counts.
 **Sources:** none; status: complete. See [the bibliography](bibliography.md).  
+## Forms with a standard deviation in Java, Fortran, COBOL and Excel XLL
+Java, Fortran and COBOL now have `values_to_coeffs_u`, `coeffs_to_values_u` and `eval_series_u` (Java: `valuesToCoeffsU`, `coeffsToValuesU`, `evalSeriesU`). Each input has a standard deviation, and each result has one. They fail for a NaN, an infinity, a negative standard deviation or unequal lengths. The Excel XLL has `series_extrema`, `series_quotient` and `series_compose`, and the `_U` forms of the three functions. The XLL does not offer the functions with a callback (`from_fn`, `from_fn_adaptive`, `minimax`): a worksheet cannot pass a function as an argument.
+
 ## Fast transforms and amplitude and phase in Fortran and COBOL
 The Fortran package ([fortran/README.md](https://github.com/ricemath/ricemath-cheb/blob/main/fortran/README.md)) and the COBOL binding ([cobol/README.md](https://github.com/ricemath/ricemath-cheb/blob/main/cobol/README.md)) now have these functions of the C library: `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast`, `fast_work_len` and `amplitude_phase`.
 - **Fast transforms.** They do the work of [values_to_coeffs](#values_to_coeffs), [values_first_to_coeffs](#values_first_to_coeffs), [coeffs_to_values](#coeffs_to_values) and [coeffs_to_values_first](#coeffs_to_values_first) with a fast cosine transform, for 1 to 16777216 entries. Units are the same as in the plain forms. You give a `work` list that is at least `fast_work_len(n)` entries long. They fail for unequal lengths, a short `work` or a value that is not finite.

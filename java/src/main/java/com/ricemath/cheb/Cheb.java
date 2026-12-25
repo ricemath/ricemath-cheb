@@ -199,6 +199,106 @@ public final class Cheb {
     }
 
     /**
+     * Turns n readings with an uncertainty into the n numbers of a series, each with its standard deviation.
+     *
+     * @param values the readings; the call does not change them
+     * @param stdDev the standard deviation of each reading; the call does not change it
+     * @param coeffs the array to fill with the numbers of the series
+     * @param coeffsStd the array to fill with the standard deviation of each number
+     * @throws ChebException when the library rejects the input
+     */
+    public static void valuesToCoeffsU(double[] values, double[] stdDev, double[] coeffs, double[] coeffsStd) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_values_to_coeffs_u", fr.slice(values), fr.slice(stdDev), fr.sliceMut(coeffs),
+                    fr.sliceMut(coeffsStd));
+        }
+    }
+
+    /**
+     * Turns the numbers of a series, each with an uncertainty, back into readings with their standard deviation.
+     *
+     * @param coeffs the numbers of the series; the call does not change them
+     * @param stdDev the standard deviation of each number; the call does not change it
+     * @param values the array to fill with the readings
+     * @param valuesStd the array to fill with the standard deviation of each reading
+     * @throws ChebException when the library rejects the input
+     */
+    public static void coeffsToValuesU(double[] coeffs, double[] stdDev, double[] values, double[] valuesStd) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_coeffs_to_values_u", fr.slice(coeffs), fr.slice(stdDev), fr.sliceMut(values),
+                    fr.sliceMut(valuesStd));
+        }
+    }
+
+    /**
+     * Tells you the value of a series at one point, and the standard deviation of that value, when each number of the series has a standard deviation.
+     *
+     * @param coeffs the numbers of the series; the call does not change them
+     * @param stdDev the standard deviation of each number; the call does not change it
+     * @param x the point
+     * @return the value and its standard deviation
+     * @throws ChebException when the library rejects the input
+     */
+    public static UncertainValue evalSeriesU(double[] coeffs, double[] stdDev, double x) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outDouble();
+            Frame.Arg s = fr.outDouble();
+            fr.call("rm_cheb_eval_series_u", fr.slice(coeffs), fr.slice(stdDev), fr.value(x), o, s);
+            return new UncertainValue(fr.readDouble(o), fr.readDouble(s));
+        }
+    }
+
+    /**
+     * Turns n readings with an uncertainty into the n numbers of a series, each with its standard deviation. This is the float form.
+     *
+     * @param values the readings; the call does not change them
+     * @param stdDev the standard deviation of each reading; the call does not change it
+     * @param coeffs the array to fill with the numbers of the series
+     * @param coeffsStd the array to fill with the standard deviation of each number
+     * @throws ChebException when the library rejects the input
+     */
+    public static void valuesToCoeffsU(float[] values, float[] stdDev, float[] coeffs, float[] coeffsStd) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_values_to_coeffs_u_f32", fr.slice(values), fr.slice(stdDev), fr.sliceMut(coeffs),
+                    fr.sliceMut(coeffsStd));
+        }
+    }
+
+    /**
+     * Turns the numbers of a series, each with an uncertainty, back into readings with their standard deviation. This is the float form.
+     *
+     * @param coeffs the numbers of the series; the call does not change them
+     * @param stdDev the standard deviation of each number; the call does not change it
+     * @param values the array to fill with the readings
+     * @param valuesStd the array to fill with the standard deviation of each reading
+     * @throws ChebException when the library rejects the input
+     */
+    public static void coeffsToValuesU(float[] coeffs, float[] stdDev, float[] values, float[] valuesStd) {
+        try (Frame fr = new Frame()) {
+            fr.call("rm_cheb_coeffs_to_values_u_f32", fr.slice(coeffs), fr.slice(stdDev), fr.sliceMut(values),
+                    fr.sliceMut(valuesStd));
+        }
+    }
+
+    /**
+     * Tells you the value of a series at one point, and the standard deviation of that value, when each number of the series has a standard deviation. This is the float form.
+     *
+     * @param coeffs the numbers of the series; the call does not change them
+     * @param stdDev the standard deviation of each number; the call does not change it
+     * @param x the point
+     * @return the value and its standard deviation
+     * @throws ChebException when the library rejects the input
+     */
+    public static UncertainValueF32 evalSeriesU(float[] coeffs, float[] stdDev, float x) {
+        try (Frame fr = new Frame()) {
+            Frame.Arg o = fr.outFloat();
+            Frame.Arg s = fr.outFloat();
+            fr.call("rm_cheb_eval_series_u_f32", fr.slice(coeffs), fr.slice(stdDev), fr.value(x), o, s);
+            return new UncertainValueF32(fr.readFloat(o), fr.readFloat(s));
+        }
+    }
+
+    /**
      * Turns n readings of a function into the n numbers of its series. Use it when your samples come from the first-kind points.
      *
      * @param values the input array; the call does not change it

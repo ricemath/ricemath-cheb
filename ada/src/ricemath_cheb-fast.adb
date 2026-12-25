@@ -243,7 +243,8 @@ is
       Result  : out Error)
    is
       N  : constant Natural := Input'Length;
-      L  : constant Natural := (if First then 2 * N else 2 * (N - 1));
+      L  : constant Natural :=
+        (if N = 0 then 0 elsif First then 2 * N else 2 * (N - 1));
       S  : constant Natural := Work'First;
       Ph : Cx;
       X  : Real;

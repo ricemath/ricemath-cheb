@@ -98,7 +98,19 @@ package body Test_Fast_Roots is
          return V;
       end Vec;
 
-      procedure Each (Path : String; Header : String; Body_Of : access procedure (X : Fields; L : String)) is
+      function Vec_R (S : String) return R.Vector is
+         V : R.Vector (0 .. List (S) - 1);
+      begin
+         for K in V'Range loop
+            V (K) := Real (Item (S, K + 1));
+         end loop;
+         return V;
+      end Vec_R;
+
+      procedure Each
+        (Path, Header : String;
+         Body_Of      : access procedure (X : Fields; L : String))
+      is
          File : Ada.Text_IO.File_Type;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
@@ -132,7 +144,7 @@ package body Test_Fast_Roots is
          Bc    : constant Long_Float := 256.0 * Eps * Num (X, 8) * S * S;
          Bv    : constant Long_Float := 256.0 * Eps * Num (X, 9) * S * S;
          Got   : Vector (V'Range);
-         Work  : Vector (0 .. 20 * V'Length + 16);
+         Work  : Vector (0 .. 40 * V'Length + 16);
          Len   : Size_Type;
       begin
          F.Work_Length (Size_Type (V'Length), Len, E);
@@ -163,11 +175,11 @@ package body Test_Fast_Roots is
       --  Given the rows of roots.tsv, when roots runs, then the count is exact and each
       --  root is within k * unit of the oracle.
       procedure Root_Row (X : Fields; L : String) is
-         C     : constant Vector := Vec (To_String (X (4)));
+         C     : constant R.Vector := Vec_R (To_String (X (4)));
          Want  : constant Natural := Natural (Num (X, 6));
          Units : constant String := To_String (X (8));
-         Roots : Vector (0 .. 300) := [others => 0.0];
-         Work  : Vector (0 .. 70_000);
+         Roots : R.Vector (0 .. 300) := [others => 0.0];
+         Work  : constant R.Vector (0 .. 70_000) := [others => 0.0];
          Count : Size_Type;
       begin
          if To_String (X (10)) /= "-" then
@@ -189,11 +201,11 @@ package body Test_Fast_Roots is
       --  Given the rows of extrema.tsv, when series_extrema runs, then the values are
       --  within the bound of the row and the places too when the row checks them.
       procedure Extrema_Row (X : Fields; L : String) is
-         C     : constant Vector := Vec (To_String (X (4)));
+         C     : constant R.Vector := Vec_R (To_String (X (4)));
          O     : constant String := To_String (X (6));
          Vb    : constant Long_Float := Num (X, 8);
          Pb    : constant Long_Float := Num (X, 9);
-         Work  : Vector (0 .. C'Length + 70_000);
+         Work  : R.Vector (0 .. C'Length + 70_000);
          Got   : R.Extrema_Array;
       begin
          R.Series_Extrema
@@ -229,12 +241,15 @@ package body Test_Fast_Roots is
          Out2 : Vector (0 .. 1) := [others => 7.0];
          Out1 : Vector (0 .. 0) := [others => 7.0];
          W    : Vector (0 .. 63) := [others => 0.0];
+         WR   : R.Vector (0 .. 63) := [others => 0.0];
          Tiny : Vector (0 .. 3) := [others => 0.0];
-         Rt   : Vector (0 .. 3) := [others => 7.0];
+         TinyR : R.Vector (0 .. 3) := [others => 0.0];
+         Rt   : R.Vector (0 .. 3) := [others => 7.0];
          Count : Size_Type;
          Ext  : R.Extrema_Array;
          Len  : Size_Type;
          Nil  : constant Vector (1 .. 0) := [others => 0.0];
+         NilR : constant R.Vector (1 .. 0) := [others => 0.0];
       begin
          pragma Warnings (Off, Big);
          Nan := Big + Big;
@@ -255,20 +270,20 @@ package body Test_Fast_Roots is
          Assert (E.Kind = Empty_Slice, "work length of zero");
          F.Work_Length (2**24 + 1, Len, E);
          Assert (E.Kind = Too_Large, "work length too large");
-         R.Roots (-1.0, 1.0, [0.0, 0.0], Rt, W, Count, E);
+         R.Roots (-1.0, 1.0, [0.0, 0.0], Rt, WR, Count, E);
          Assert (E.Kind = Invalid_Input and then Rt (0) = 7.0, "roots of zero series");
-         R.Roots (-1.0, 1.0, [1.0, Nan], Rt, W, Count, E);
+         R.Roots (-1.0, 1.0, [1.0, Nan], Rt, WR, Count, E);
          Assert (E.Kind = Invalid_Input, "roots not finite");
-         R.Roots (-1.0, 1.0, [0.0, 0.0, 1.0], Rt (0 .. 0), W, Count, E);
+         R.Roots (-1.0, 1.0, [0.0, 0.0, 1.0], Rt (0 .. 0), WR, Count, E);
          Assert (E.Kind = Slice_Too_Short and then E.Short_Name = Name ("out"),
                  "roots short out");
-         R.Roots (-1.0, 1.0, [0.0, 0.0, 1.0], Rt, Tiny (0 .. 2), Count, E);
+         R.Roots (-1.0, 1.0, [0.0, 0.0, 1.0], Rt, TinyR (0 .. 2), Count, E);
          Assert (E.Kind = Slice_Too_Short and then E.Short_Name = Name ("work"),
                  "roots short work");
-         R.Series_Extrema (-1.0, 1.0, [0.0, 0.0, 1.0], Tiny, Ext, E);
+         R.Series_Extrema (-1.0, 1.0, [0.0, 0.0, 1.0], TinyR, Ext, E);
          Assert (E.Kind = Slice_Too_Short and then E.Short_Name = Name ("work"),
                  "extrema short work");
-         R.Series_Extrema (-1.0, 1.0, Nil, W, Ext, E);
+         R.Series_Extrema (-1.0, 1.0, NilR, WR, Ext, E);
          Assert (E.Kind = Empty_Slice, "extrema empty");
       end Errors;
    end Replay;

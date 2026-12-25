@@ -4,7 +4,7 @@
 //! `[a, b]` as small as possible. `minimax_weighted` does the same for the weighted error
 //! `w(t) (p(t) - f(t))` with a weight `w(t) > 0`; `w = 1 / |f|` gives the relative error.
 //! Spec: `spec/remez.yaml`. Source: the article "Remez algorithm" of Wikipedia, read on
-//! 2026-12-24 (`read: via` this task). The code is written from the equations of the task text.
+//! 2026-12-24 (`read: via`). The code is written from the equations in the text that asked for it.
 //!
 //! Method, for degree `n` and `m = n + 2` reference points `x_i` in `[-1, 1]` (the unit
 //! coordinate of the interval):

@@ -391,7 +391,7 @@ In the sections below, `Result` is an `Error` that you declare. Check `Result.Ki
 **Example:** `Fa.Coeffs_To_Values_First_Fast (Coeffs, Values, Work, Result);`
 
 ### `Roots`
-**In plain words:** Finds the places where a curve is zero. Use it to find where a value reaches a level: subtract the level from the first coefficient first.
+**In plain words:** Finds the places where a curve equals zero. Use it when you ask where a value reaches a level. Subtract the level from the series first.
 
 **Call:** `Ro.Roots (A, B, Coeffs, Output, Work, Count, Result);` in the package `Ricemath_Cheb.Roots`. The package is generic in `Real`.
 **Parameters:** `A`, `B`: the interval. `Coeffs`: the series. `Output` (in out): the list for the roots. `Work`: only its length is checked; the Ada code keeps the matrix on the stack. `Count` (out): the number of roots.
@@ -434,7 +434,9 @@ These routines do the shared work of the routines above. They do not check their
 | `Series_From_Monomial` | `Algebra` | Turns power coefficients into a series. |
 | `Series_To_Monomial` | `Algebra` | Turns a series into power coefficients. `Work` has 2 n entries. |
 
-Not in this language: from_fn. It is outside the task of this page. `From_Fn_Adaptive` takes the function as a generic formal and samples the same points.
+Not in this language: from_fn
+
+The routine `from_fn` is not in the Ada package. `From_Fn_Adaptive` takes the function as a generic formal and samples the same points.
 
 The C names `error_kind`, `error_kind_name` and `status_name` are the field `Kind` of the `Error` record and its literals. The C name `version` is the constant `Version`. The C name `fast_work_len` is `Work_Length`.
 

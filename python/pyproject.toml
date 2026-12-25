@@ -52,4 +52,4 @@ python-source = "."
 python-packages = ["pyrmathcheb"]
 features = ["pyo3/extension-module"]
 include = [{ path = "pyrmathcheb/_lib/*", format = "wheel" }]
-exclude = ["tests/**", "examples/**", "pyo3/**"]
+exclude = ["tests/**", "examples/**", { path = "pyo3/**", format = "wheel" }]

@@ -16,12 +16,11 @@ Usage:
   python3 -I tools/check_user_text.py --self-test
 """
 
-import glob
-import os
 import re
 import sys
+from pathlib import Path
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ROOT = Path(__file__).resolve().parent.parent
 
 # Work notes in docs/ that no page links to. Each entry: path -> reason. They are not read.
 WORK_NOTES = {
@@ -41,66 +40,79 @@ PATTERNS = [
 SPEC_FIELD = re.compile(r"^\s*(?:-\s+)?(" + "|".join(CITATION_FIELDS) + r"):\s*(.*)$")
 
 
-def check_line(path, lineno, text, hits):
+def check_line(path: str, lineno: int, text: str, hits: list[str]) -> None:
+    """Append one hit for each pattern that matches the text of a line."""
     for pattern, what in PATTERNS:
         if pattern.search(text):
             hits.append(f"{path}:{lineno}: {what}: {text.strip()}")
 
 
-def scan_markdown(path, hits):
+def scan_markdown(path: Path, hits: list[str]) -> None:
+    """Check the prose of a Markdown file, skipping fenced code blocks."""
     in_code = False
-    with open(path, encoding="utf-8") as handle:
+    with path.open(encoding="utf-8") as handle:
         for lineno, text in enumerate(handle, 1):
             if text.lstrip().startswith("```"):
                 in_code = not in_code
                 continue
             if not in_code:
-                check_line(path, lineno, text, hits)
+                check_line(rel(path), lineno, text, hits)
 
 
-def scan_spec(path, hits):
-    with open(path, encoding="utf-8") as handle:
+def scan_spec(path: Path, hits: list[str]) -> None:
+    """Check the citation fields of a spec file."""
+    with path.open(encoding="utf-8") as handle:
         for lineno, text in enumerate(handle, 1):
             match = SPEC_FIELD.match(text)
             if match:
-                check_line(path, lineno, match.group(2), hits)
+                check_line(rel(path), lineno, match.group(2), hits)
 
 
-def scan_rust(path, hits):
-    with open(path, encoding="utf-8") as handle:
+def scan_rust(path: Path, hits: list[str]) -> None:
+    """Check the doc comments of a Rust file."""
+    with path.open(encoding="utf-8") as handle:
         for lineno, text in enumerate(handle, 1):
             stripped = text.lstrip()
             if stripped.startswith(("///", "//!")):
-                check_line(path, lineno, stripped, hits)
+                check_line(rel(path), lineno, stripped, hits)
 
 
-def rel(path):
-    return os.path.relpath(path, ROOT).replace(os.sep, "/")
+def rel(path: Path) -> str:
+    """Return the path relative to the repository root, with / separators."""
+    return path.resolve().relative_to(ROOT).as_posix()
 
 
-def collect_files(root):
-    files = [os.path.join(root, name) for name in ("README.md", "CHANGELOG.md")]
-    files += glob.glob(os.path.join(root, "*", "README.md"))
-    files += glob.glob(os.path.join(root, "docs", "*.md"))
+def collect_files(root: Path) -> list[Path]:
+    """Return the Markdown files that a user reads, sorted and without work notes."""
+    files = [root / "README.md", root / "CHANGELOG.md"]
+    files += root.glob("*/README.md")
+    files += (root / "docs").glob("*.md")
     for folder in ("docs/pages", "docs/guide", "docs/validation"):
-        files += glob.glob(os.path.join(root, folder, "**", "*.md"), recursive=True)
+        files += (root / folder).glob("**/*.md")
     return sorted(
-        {os.path.normpath(f) for f in files if os.path.isfile(f) and rel(f) not in WORK_NOTES}
+        {f for f in files if f.is_file() and rel_to(f, root) not in WORK_NOTES}
     )
 
 
-def check_repository(root):
-    hits = []
+def rel_to(path: Path, root: Path) -> str:
+    """Return the path relative to root, with / separators."""
+    return path.relative_to(root).as_posix()
+
+
+def check_repository(root: Path) -> list[str]:
+    """Return every hit in the repository rooted at root."""
+    hits: list[str] = []
     for path in collect_files(root):
         scan_markdown(path, hits)
-    for path in sorted(glob.glob(os.path.join(root, "spec", "*.yaml"))):
+    for path in sorted((root / "spec").glob("*.yaml")):
         scan_spec(path, hits)
-    for path in sorted(glob.glob(os.path.join(root, "src", "**", "*.rs"), recursive=True)):
+    for path in sorted((root / "src").rglob("*.rs")):
         scan_rust(path, hits)
-    return [h.replace(root + os.sep, "") for h in hits]
+    return [h.replace(str(root) + "/", "") for h in hits]
 
 
-def self_test():
+def self_test() -> int:
+    """Check the patterns on known texts. Return 0 when all cases agree."""
     cases = [
         ("the plan row is done", True),
         ("see the plan rows", True),
@@ -112,7 +124,7 @@ def self_test():
     ]
     failed = []
     for text, expect_hit in cases:
-        hits = []
+        hits: list[str] = []
         check_line("self-test", 1, text, hits)
         if bool(hits) != expect_hit:
             failed.append(text)
@@ -124,7 +136,8 @@ def self_test():
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the self-test, then check the repository. Return the exit code."""
     if "--self-test" in argv:
         return self_test()
     if self_test() != 0:

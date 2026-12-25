@@ -1,4 +1,15 @@
 //! The C boundary of minimax: replays tests/data/remez.tsv (read in place) with the tolerance of tests/remez.rs.
+#![allow(
+    clippy::borrow_as_ptr,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::std_instead_of_core,
+    clippy::too_many_lines,
+    clippy::undocumented_unsafe_blocks,
+    clippy::unwrap_used,
+    clippy::cast_sign_loss
+)]
 use core::ffi::c_void;
 use ricemath_cheb_capi::*;
 

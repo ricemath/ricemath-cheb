@@ -213,7 +213,63 @@ In the sections below, `Result` is an `Error` that you declare. Check `Result.Ki
 **Errors:** `Invalid_Input` "re" when `Re` or `Im` is not finite; `Invalid_Input` "std_dev" when a deviation is negative or not finite; `Invalid_Input` "amplitude" when the amplitude is not more than sqrt (Re_Std^2 + Im_Std^2). The outputs do not change on error.
 **Example:** `Unc.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, Ps, Result);` gives `A = 5.0`, `As = 0.0`, `P = 0.927295218001612`, `Ps = 0.0`. The call `Unc.Amplitude_Phase (0.1, 1.0, 0.1, 1.0, ...)` gives the error `invalid input amplitude: zero within its uncertainty`.
 
-Not in the Ada package yet: `series_extrema` (it needs the `roots` routine), the barycentric evaluation and derivative routines, and the fast transforms. They follow.
+Not in the Ada package yet: `roots`, `series_extrema` (it needs `roots`) and the fast transforms. They follow.
+
+### `Barycentric_Eval`
+**In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points.
+
+**Call:** `Bar.Barycentric_Eval (Values, X, Value, Result);`
+**Units:** `Values` and `Value` have the unit of the curve; `X` is a number without unit.
+**Errors:** `Empty_Slice`, `Too_Large` or `Invalid_Input` "values" when the values are empty, too many or not finite; `Invalid_Input` "x" when `X` is not finite. `Value` does not change on error.
+**Example:** `Bar.Barycentric_Eval ([1.0, 0.0, 1.0], 0.5, V, Result);` gives `V = 0.25`.
+
+### `Barycentric_Eval_First`
+**In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.
+
+**Call:** `Bar.Barycentric_Eval_First (Values, X, Value, Result);`
+**Units:** as `Barycentric_Eval`.
+**Errors:** as `Barycentric_Eval`.
+**Example:** `Bar.Barycentric_Eval_First ([0.5, 0.5], 0.0, V, Result);` gives `V = 0.5`.
+
+### `Barycentric_Derivative`
+**In plain words:** Gives the slope of the curve between its samples at the second-kind points, with no series.
+
+**Call:** `Bar.Barycentric_Derivative (Values, X, Value, Result);`
+**Units:** `Value` has the unit of `Values` per unit of `X`.
+**Errors:** `Empty_Slice`, `Too_Large` or `Invalid_Input` "values" when the values are empty, too many or not finite; `Invalid_Input` "x" when `X` is not finite. `Value` does not change on error.
+**Example:** `Bar.Barycentric_Derivative ([1.0, 0.0, 1.0], 0.5, V, Result);` gives `V = 1.0`.
+
+### `Barycentric_Derivative_First`
+**In plain words:** Gives the slope of the curve between its samples at the first-kind points, with no series.
+
+**Call:** `Bar.Barycentric_Derivative_First (Values, X, Value, Result);`
+**Units:** as `Barycentric_Derivative`.
+**Errors:** as `Barycentric_Eval`.
+**Example:** `Bar.Barycentric_Derivative_First ([0.5, 0.5], 0.0, V, Result);` gives `V = 0.0`.
+
+### `Values_To_Coeffs_U`
+**In plain words:** Turns readings with standard deviations into a series with standard deviations.
+
+**Call:** `Unc.Values_To_Coeffs_U (Values, Std_Dev, Coeffs, Coeffs_Std, Result);`
+**Units:** `Coeffs` has the unit of `Values`; `Coeffs_Std` has the same unit.
+**Errors:** The errors of the plain function; `Invalid_Input` or `Length_Mismatch` "std_dev" when a deviation is negative, not finite, or its length is not 1 or the input length; `Length_Mismatch` of the output deviations. The outputs do not change on error.
+**Example:** `Unc.Values_To_Coeffs_U ([1.0, 2.0, 4.0], [0.0], C, S, Result);` gives `S = [0.0, 0.0, 0.0]`.
+
+### `Coeffs_To_Values_U`
+**In plain words:** Turns a series with standard deviations back into readings with standard deviations.
+
+**Call:** `Unc.Coeffs_To_Values_U (Coeffs, Std_Dev, Values, Values_Std, Result);`
+**Units:** `Values` has the unit of `Coeffs`; `Values_Std` has the same unit.
+**Errors:** The errors of the plain function; `Invalid_Input` or `Length_Mismatch` "std_dev" when a deviation is negative, not finite, or its length is not 1 or the input length; `Length_Mismatch` of the output deviations. The outputs do not change on error.
+**Example:** `Unc.Coeffs_To_Values_U ([2.5, 1.5, 1.0], [0.0], V, S, Result);` gives `S = [0.0, 0.0, 0.0]`.
+
+### `Eval_Series_U`
+**In plain words:** Tells you the value of a series, and its standard deviation, at one point on the range -1 to 1.
+
+**Call:** `Unc.Eval_Series_U (Coeffs, Std_Dev, X, Value, Std, Result);`
+**Units:** `Value` and `Std` have the unit of `Coeffs`.
+**Errors:** The errors of the plain function; `Invalid_Input` or `Length_Mismatch` "std_dev" when a deviation is negative, not finiteor its length is not 1 or the input length. The outputs do not change on error.
+**Example:** `Unc.Eval_Series_U ([1.0, 2.0], [0.0], 0.0, V, S, Result);` gives `V = 1.0`, `S = 0.0`.
 
 ### `Hessenberg_Eigenvalues`
 **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.
@@ -303,9 +359,9 @@ These routines do the shared work of the routines above. They do not check their
 | `Series_From_Monomial` | `Algebra` | Turns power coefficients into a series. |
 | `Series_To_Monomial` | `Algebra` | Turns a series into power coefficients. `Work` has 2 n entries. |
 
-Not in this language: barycentric_eval, barycentric_eval_first, from_fn, roots
+Not in this language: from_fn, roots
 
-These four routines of the Rust crate are not in the Ada package yet.
+These routines of the Rust crate are not in the Ada package yet.
 
 ## A checked example
 

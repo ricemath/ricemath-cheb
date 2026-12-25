@@ -9,6 +9,7 @@ with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
 with Ricemath_Cheb; use Ricemath_Cheb;
 with Test_Algebra;
+with Test_Bary_U;
 with Test_Calculus;
 with Test_Construct;
 with Test_Docs;
@@ -138,6 +139,7 @@ procedure Test_Main is
       Result.Add_Test (Test_Eigen.Suite);
       Result.Add_Test (Test_Points.Suite);
       Result.Add_Test (Test_Transform.Suite);
+      Result.Add_Test (Test_Bary_U.Suite);
       return Result;
    end Suite;
 

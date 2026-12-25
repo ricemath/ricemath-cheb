@@ -239,10 +239,10 @@ package body Test_Docs is
          (new String'("from_fn"), new String'(""),
           new String'("outside the row of the 17 functions; From_Fn_Adaptive "
                       & "takes the function as a generic formal and samples "
-                      & "the same points"),
+                      & "the same points")),
          (new String'("minimax_work_len"), new String'(""),
           new String'("the minimax row is a separate row; Ada has no minimax "
-                      & "routine and the Ada page names it as open")),
+                      & "routine yet; it gives the work length for that routine")),
          (new String'("minimax"), new String'(""),
           new String'("the minimax row is a separate row; the routine takes "
                       & "a callback and Ada has no minimax routine yet")),

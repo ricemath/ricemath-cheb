@@ -10,6 +10,7 @@ with AUnit.Test_Suites;
 with Ricemath_Cheb; use Ricemath_Cheb;
 with Test_Algebra;
 with Test_Calculus;
+with Test_Construct;
 with Test_Docs;
 with Test_Eigen;
 with Test_Points;
@@ -132,6 +133,7 @@ procedure Test_Main is
            ("Constants, Float and Long_Float", Test_Constants'Access));
       Result.Add_Test (Test_Algebra.Suite);
       Result.Add_Test (Test_Calculus.Suite);
+      Result.Add_Test (Test_Construct.Suite);
       Result.Add_Test (Test_Docs.Suite);
       Result.Add_Test (Test_Eigen.Suite);
       Result.Add_Test (Test_Points.Suite);

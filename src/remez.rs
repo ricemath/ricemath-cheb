@@ -352,17 +352,13 @@ impl<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T> Ctx<'_, T, F, W> {
 }
 
 fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
-    f: F,
-    w: W,
-    a: T,
-    b: T,
+    (f, w): (F, W),
+    iv: Interval<T>,
     degree: usize,
     options: MinimaxOptions<T>,
     coeffs: &mut [T],
     work: &mut [T],
 ) -> Result<Minimax<T>, Error> {
-    check_degree(degree)?;
-    let iv = Interval::new(a, b)?;
     check_finite("tol", options.tol)?;
     if options.tol <= T::ZERO {
         return Err(Error::InvalidInput {
@@ -429,8 +425,6 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
             None
         };
         if let Some(status) = status {
-            let mut values = [T::ZERO; 0];
-            let _ = &mut values;
             for j in 0..=degree {
                 let v = ctx.p_at(point_second(j, degree + 1))?;
                 wr(ctx.ce, j, v)?;
@@ -519,10 +513,6 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
 /// - [`minimax_weighted`]: with a weight
 /// - [`minimax_work_len`]: the work length
 /// - [`from_fn`](fn@crate::from_fn): the near-best series
-#[allow(
-    clippy::too_many_arguments,
-    reason = "the signature is fixed by the task text"
-)]
 pub fn minimax<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
@@ -532,7 +522,9 @@ pub fn minimax<T: Float, F: FnMut(T) -> T>(
     coeffs: &mut [T],
     work: &mut [T],
 ) -> Result<Minimax<T>, Error> {
-    run(f, |_| T::ONE, a, b, degree, options, coeffs, work)
+    check_degree(degree)?;
+    let iv = Interval::new(a, b)?;
+    run((f, |_| T::ONE), iv, degree, options, coeffs, work)
 }
 
 /// Finds the best polynomial for a weighted error. Use it for a relative error, with `w = 1 / |f|`.
@@ -541,7 +533,7 @@ pub fn minimax<T: Float, F: FnMut(T) -> T>(
 ///
 /// # Usage
 ///
-/// As [`minimax`], with the weight `w(t)`, which must be finite and greater than 0 at every
+/// As [`minimax`], on `interval`, with the weight `w(t)`, which must be finite and greater than 0 at every
 /// `t` that the routine tries. `w = 1 / |f|` gives the relative error when `f` has no root on
 /// `[a, b]`. The units of the errors are the units of `w f`.
 ///
@@ -561,7 +553,8 @@ pub fn minimax<T: Float, F: FnMut(T) -> T>(
 /// // The relative error of the best line for exp on [0, 1].
 /// let mut c = [0.0_f64; 2];
 /// let mut work = vec![0.0; minimax_work_len(1).unwrap()];
-/// let r = minimax_weighted(|x: f64| x.exp(), |x: f64| (-x).exp(), 0.0, 1.0, 1,
+/// let iv = ricemath_cheb::Interval::new(0.0, 1.0).unwrap();
+/// let r = minimax_weighted(|x: f64| x.exp(), |x: f64| (-x).exp(), iv, 1,
 ///     MinimaxOptions::default(), &mut c, &mut work).unwrap();
 /// assert!(r.levelled_error < 0.05);
 /// ```
@@ -575,19 +568,15 @@ pub fn minimax<T: Float, F: FnMut(T) -> T>(
 ///
 /// - [`minimax`]: the plain form
 /// - [`minimax_work_len`]: the work length
-#[allow(
-    clippy::too_many_arguments,
-    reason = "the signature is fixed by the task text"
-)]
 pub fn minimax_weighted<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
     f: F,
     w: W,
-    a: T,
-    b: T,
+    interval: Interval<T>,
     degree: usize,
     options: MinimaxOptions<T>,
     coeffs: &mut [T],
     work: &mut [T],
 ) -> Result<Minimax<T>, Error> {
-    run(f, w, a, b, degree, options, coeffs, work)
+    check_degree(degree)?;
+    run((f, w), interval, degree, options, coeffs, work)
 }

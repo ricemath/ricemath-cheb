@@ -27,7 +27,10 @@ const ALIASES: &[(&str, &str)] = &[
 const EXCEPTIONS: &[(&str, &str)] = &[
     // docs/pages/functions.md: From_Fn_Adaptive takes the function as a generic
     // formal, so Ada has no separate from_fn.
-    ("from_fn", "Ada takes the function as a generic formal (From_Fn_Adaptive)"),
+    (
+        "from_fn",
+        "Ada takes the function as a generic formal (From_Fn_Adaptive)",
+    ),
 ];
 
 fn repo_root() -> PathBuf {
@@ -77,7 +80,9 @@ fn ada_names(dir: &Path) -> Vec<String> {
         for line in text.lines() {
             let words: Vec<&str> = line.split_whitespace().collect();
             for pair in words.windows(2) {
-                if pair[0].eq_ignore_ascii_case("function") || pair[0].eq_ignore_ascii_case("procedure") {
+                if pair[0].eq_ignore_ascii_case("function")
+                    || pair[0].eq_ignore_ascii_case("procedure")
+                {
                     let word: String = pair[1]
                         .chars()
                         .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
@@ -112,12 +117,16 @@ fn ada_words(dir: &Path) -> Vec<String> {
 #[test]
 fn ada_folder_has_every_c_function_or_a_reason() {
     let root = repo_root();
-    let header = fs::read_to_string(root.join("capi/include/ricemath_cheb.h")).expect("read C header");
+    let header =
+        fs::read_to_string(root.join("capi/include/ricemath_cheb.h")).expect("read C header");
     let ada = ada_names(&root.join("ada/src"));
     let words = ada_words(&root.join("ada/src"));
     let mut missing = Vec::new();
     for name in c_names(&header) {
-        if EXCEPTIONS.iter().any(|(n, reason)| *n == name && !reason.is_empty()) {
+        if EXCEPTIONS
+            .iter()
+            .any(|(n, reason)| *n == name && !reason.is_empty())
+        {
             continue;
         }
         let alias = ALIASES.iter().find(|(n, _)| *n == name).map(|(_, a)| *a);

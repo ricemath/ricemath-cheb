@@ -31,6 +31,20 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "from_fn",
         "Ada takes the function as a generic formal (From_Fn_Adaptive)",
     ),
+    // Owner decision (question 4e791199): the row CHEB-REMEZ-MINIMAX-NATIVE-PORTS
+    // writes these three in Ada and removes these lines.
+    (
+        "minimax",
+        "written by the Remez task for Ada, which removes this line",
+    ),
+    (
+        "minimax_weighted",
+        "written by the Remez task for Ada, which removes this line",
+    ),
+    (
+        "minimax_work_len",
+        "written by the Remez task for Ada, which removes this line",
+    ),
 ];
 
 fn repo_root() -> PathBuf {

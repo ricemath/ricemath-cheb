@@ -24,8 +24,7 @@ sub fake {
     my $symbols = \%Alien::RiceMath::;
     delete $symbols->{library_for};
     {
-        no warnings 'redefine'
-            ; ## no critic (TestingAndDebugging::ProhibitNoWarnings) -- Replace fake methods between cases.
+        no warnings 'redefine';    ## no critic (TestingAndDebugging::ProhibitNoWarnings) -- Replace fake methods between cases.
         *{ qualify_to_ref('Alien::RiceMath::dynamic_libs') }
             = $arg{dies} ? sub { croak "boom\n" } : sub { @{ $arg{libs} } };
         *{ qualify_to_ref('Alien::RiceMath::library_for') } = $arg{for} if $arg{for};

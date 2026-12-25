@@ -29,12 +29,13 @@ open my $fh, '<', $header or croak "$header: $!";
 local $/ = undef;
 my $text = <$fh>;
 close $fh or croak "$header: $!";
-my %names = map { $_ => 1 } grep { !/_f32$/x } $text =~ /\brm_cheb_([a-z0-9_]+)\(/gx;
+my %names   = map { $_ => 1 } grep { !/_f32$/x } $text =~ /\brm_cheb_([a-z0-9_]+)\(/gx;
+my %has_f32 = map { $_ => 1 } $text =~ /\brm_cheb_([a-z0-9_]+)_f32\(/gx;
 ok( scalar( keys %names ) > 40, 'Given the header, when read, then it lists the functions' );
 
 for my $name ( sort keys %names ) {
     next if exists $exceptions{$name};
-    for my $suffix ( q{}, q{_f32} ) {
+    for my $suffix ( q{}, ( $has_f32{$name} ? q{_f32} : () ) ) {
         ok( Math::RiceMath::Cheb->can( $name . $suffix ),
             "Given the header, then Math::RiceMath::Cheb has $name$suffix" );
     }

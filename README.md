@@ -1164,6 +1164,8 @@ The ranges for each routine are in `spec/*.yaml` in the repository.
 
 ## Sources
 
+**Sources and methods:** 32 of 54 functions in the checked part have a complete source or derivation; the others are in [the gap list](https://github.com/ricemath/ricemath-cheb/blob/main/docs/missing-citations.txt). See [the bibliography](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/bibliography.md).
+
 The code is new. The authors wrote it from the mathematical definitions of the Chebyshev polynomials.
 The methods come from these works:
 

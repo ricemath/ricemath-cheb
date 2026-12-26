@@ -63,6 +63,11 @@ use crate::points::{point_first, point_second};
 /// - [`coeffs_to_values`] converts in the reverse direction.
 /// - [`values_first_to_coeffs`] uses the other node kind.
 /// - [`crate::chebyshev_points_second`] gives the sample coordinates.
+///
+/// # References
+///
+/// - Method: `docs/methods/transform.md#values_to_coeffs`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error> {
     check_values("values", values)?;
     check_len("coeffs", coeffs.len(), values.len())?;
@@ -132,6 +137,10 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
 /// - [`values_to_coeffs`] converts in the reverse direction.
 /// - [`coeffs_to_values_first`] uses the other node kind.
 /// - [`crate::chebyshev_points_second`] gives the sample coordinates.
+///
+/// # References
+///
+/// - Method: `docs/methods/transform.md#coeffs_to_values`
 pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("values", values.len(), coeffs.len())?;
@@ -189,6 +198,11 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
 /// - [`coeffs_to_values_first`] converts in the reverse direction.
 /// - [`values_to_coeffs`] uses the other node kind.
 /// - [`crate::chebyshev_points_first`] gives the sample coordinates.
+///
+/// # References
+///
+/// - Method: `docs/methods/transform.md#values_first_to_coeffs`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), Error> {
     check_values("values", values)?;
     check_len("coeffs", coeffs.len(), values.len())?;
@@ -256,6 +270,10 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
 /// - [`values_first_to_coeffs`] converts in the reverse direction.
 /// - [`coeffs_to_values`] uses the other node kind.
 /// - [`crate::chebyshev_points_first`] gives the sample coordinates.
+///
+/// # References
+///
+/// - Method: `docs/methods/transform.md#coeffs_to_values_first`
 pub fn coeffs_to_values_first<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     check_len("values", values.len(), coeffs.len())?;
@@ -294,6 +312,10 @@ fn fast_len(n: usize) -> Result<(), Error> {
 /// ```
 /// # See also
 /// [`values_to_coeffs_fast`].
+///
+/// # References
+///
+/// - Method: `docs/methods/transform.md#fast_work_len`
 pub fn fast_work_len<T: Float>(n: usize) -> Result<usize, Error> {
     fast_len(n)?;
     let l = 2 * n;
@@ -531,6 +553,10 @@ fn fast_transform<T: Float>(
 /// ```
 /// # See also
 /// [`values_to_coeffs`] and [`fast_work_len`].
+///
+/// # References
+///
+/// - Same method as `values_to_coeffs`.
 pub fn values_to_coeffs_fast<T: Float>(
     input: &[T],
     out: &mut [T],
@@ -555,6 +581,10 @@ pub fn values_to_coeffs_fast<T: Float>(
 /// ```
 /// # See also
 /// [`values_first_to_coeffs`] and [`fast_work_len`].
+///
+/// # References
+///
+/// - Same method as `values_first_to_coeffs`.
 pub fn values_first_to_coeffs_fast<T: Float>(
     input: &[T],
     out: &mut [T],
@@ -579,6 +609,10 @@ pub fn values_first_to_coeffs_fast<T: Float>(
 /// ```
 /// # See also
 /// [`coeffs_to_values`] and [`fast_work_len`].
+///
+/// # References
+///
+/// - Same method as `coeffs_to_values`.
 pub fn coeffs_to_values_fast<T: Float>(
     input: &[T],
     out: &mut [T],
@@ -603,6 +637,10 @@ pub fn coeffs_to_values_fast<T: Float>(
 /// ```
 /// # See also
 /// [`coeffs_to_values_first`] and [`fast_work_len`].
+///
+/// # References
+///
+/// - Same method as `coeffs_to_values_first`.
 pub fn coeffs_to_values_first_fast<T: Float>(
     input: &[T],
     out: &mut [T],

@@ -87,6 +87,10 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
 /// - [`chebyshev_points_second`] includes the ends for lengths above 1.
 /// - [`crate::values_first_to_coeffs`] transforms samples on these nodes.
 /// - [`crate::Interval::from_unit`] maps a node to a physical coordinate.
+///
+/// # References
+///
+/// - Method: `docs/methods/points.md#chebyshev_points_first`
 pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -137,6 +141,10 @@ pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// - [`chebyshev_points_first`] gives interior nodes.
 /// - [`crate::values_to_coeffs`] transforms samples on these nodes.
 /// - [`crate::Interval::from_unit`] maps a node to a physical coordinate.
+///
+/// # References
+///
+/// - Method: `docs/methods/points.md#chebyshev_points_second`
 pub fn chebyshev_points_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();

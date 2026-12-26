@@ -69,6 +69,11 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// - [`barycentric_weights_first`](fn@crate::barycentric_weights_first): weights of the first-kind points
 /// - [`chebyshev_points_second`](fn@crate::chebyshev_points_second): the points of these weights
 /// - [`barycentric_eval`](fn@crate::barycentric_eval): interpolation with these weights
+///
+/// # References
+///
+/// - Method: `docs/methods/barycentric.md#barycentric_weights_second`
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
 pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -117,6 +122,11 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 /// - [`barycentric_weights_second`](fn@crate::barycentric_weights_second): weights of the second-kind points
 /// - [`chebyshev_points_first`](fn@crate::chebyshev_points_first): the points of these weights
 /// - [`barycentric_eval_first`](fn@crate::barycentric_eval_first): interpolation with these weights
+///
+/// # References
+///
+/// - Method: `docs/methods/barycentric.md#barycentric_weights_first`
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
 pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -200,6 +210,12 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// - [`barycentric_eval_first`](fn@crate::barycentric_eval_first): the same for first-kind points
 /// - [`chebyshev_points_second`](fn@crate::chebyshev_points_second): the points to sample at
 /// - [`eval_series`](fn@crate::eval_series): evaluates from coefficients instead of values
+///
+/// # References
+///
+/// - Method: `docs/methods/barycentric.md#barycentric_eval`
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, false)
 }
@@ -246,6 +262,12 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// - [`barycentric_eval`](fn@crate::barycentric_eval): the same for second-kind points
 /// - [`chebyshev_points_first`](fn@crate::chebyshev_points_first): the points to sample at
 /// - [`eval_series`](fn@crate::eval_series): evaluates from coefficients instead of values
+///
+/// # References
+///
+/// - Method: `docs/methods/barycentric.md#barycentric_eval_first`
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, true)
 }
@@ -309,6 +331,10 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// ```
 /// # See also
 /// [`barycentric_derivative_first`] uses first-kind points; [`barycentric_eval`] gives the value.
+///
+/// # References
+///
+/// - Method: `docs/methods/barycentric.md#barycentric_derivative`
 pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, false)
 }
@@ -327,6 +353,10 @@ pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> 
 /// ```
 /// # See also
 /// [`barycentric_derivative`] uses second-kind points; [`barycentric_eval_first`] gives the value.
+///
+/// # References
+///
+/// - Method: `docs/methods/barycentric.md#barycentric_derivative`
 pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, true)
 }

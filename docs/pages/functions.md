@@ -103,6 +103,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The points on the unit interval, from -1 up to 1. The ends are not included.  
 **It fails when:** `out` has length 0, or length above 4097.  
 **Method:** It uses the cosine formula for the first-kind points.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### chebyshev_points_second
 **In plain words:** Gives you the places where you should read a function, when you want n points that include both ends of the interval. Use it before you sample a function.  
 **More detail:** The points are x_j = -cos(πj/(n-1)). They are the extreme points (the tops and bottoms) of the [Chebyshev polynomial](https://en.wikipedia.org/wiki/Chebyshev_polynomials) T_(n-1), and the first and last points are exactly -1 and 1. These are the [Chebyshev nodes](https://en.wikipedia.org/wiki/Chebyshev_nodes) of the second kind. The set is symmetric to the last bit. For n = 1 the one point is 0, not an end.  
@@ -111,6 +112,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The points on the unit interval, from -1 up to 1. The ends are included.  
 **It fails when:** `out` has length 0, or length above 4097.  
 **Method:** It uses the cosine formula for the second-kind points.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 
 ## Interval
 ### Interval::new
@@ -121,6 +123,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** An interval from `a` to `b`.  
 **It fails when:** `a` or `b` is not a finite number, `b` is not greater than `a`, or the half width is zero in the number type.  
 **Method:** It checks the two ends and stores them.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::unit
 **In plain words:** Makes the interval from -1 to 1. Use it when your function already lives on that range.  
 **More detail:** The unit interval is the range from -1 to 1. The Chebyshev points and polynomials live on this range, so it is the natural choice when your function has no units of its own.  
@@ -129,6 +132,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The interval from -1 to 1.  
 **It fails when:** It never fails.  
 **Method:** It stores -1 and 1.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::a
 **In plain words:** Tells you the left end of an interval.  
 **More detail:** The value is the left end that you gave to [Interval::new](#intervalnew), without change. For the unit interval it is -1.  
@@ -137,6 +141,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The left end, in the units of the interval.  
 **It fails when:** It never fails.  
 **Method:** It reads the stored value.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::b
 **In plain words:** Tells you the right end of an interval.  
 **More detail:** The value is the right end that you gave to [Interval::new](#intervalnew), without change. For the unit interval it is 1.  
@@ -145,6 +150,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The right end, in the units of the interval.  
 **It fails when:** It never fails.  
 **Method:** It reads the stored value.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::mid
 **In plain words:** Tells you the middle of an interval.  
 **More detail:** The middle is a/2 + b/2. The functions that move points between your range and -1 to 1 shift by this value.  
@@ -153,6 +159,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The middle point, in the units of the interval.  
 **It fails when:** It never fails.  
 **Method:** It takes half of the sum of the two ends.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::half_width
 **In plain words:** Tells you half the length of an interval.  
 **More detail:** The half width is b/2 - a/2, and it is always above zero. It is the scale between your range and the range -1 to 1. [derivative](#derivative) divides by it, and [integral](#integral) and [definite_integral](#definite_integral) multiply by it.  
@@ -161,6 +168,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** Half of the right end minus the left end, in the units of the interval.  
 **It fails when:** It never fails.  
 **Method:** It takes half of the difference of the two ends.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::from_unit
 **In plain words:** Moves a point from the range -1 to 1 onto your interval. Use it to find where a Chebyshev point lies on your own range.  
 **More detail:** The map is mid + half_width × x, a straight-line scaling and shifting. The ends map to the ends exactly: -1 gives `a` and 1 gives `b`. The function does not check that `x` is in -1 to 1, so a value outside the range gives a point outside your interval.  
@@ -169,6 +177,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The matching point on the interval, in its units. The input -1 gives exactly `a`. The input 1 gives exactly `b`.  
 **It fails when:** It never fails. It does not check the range of `x`.  
 **Method:** It scales and shifts the point.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### Interval::to_unit
 **In plain words:** Moves a point from your interval onto the range -1 to 1. Use it before you read a series on the unit interval.  
 **More detail:** The map is (t - mid) / half_width. The ends map exactly: `a` gives -1 and `b` gives 1. The function does not check the range of `t`. Functions such as [eval_series_on](#eval_series_on) call it for you.  
@@ -177,6 +186,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The matching point from -1 to 1. The input `a` gives exactly -1. The input `b` gives exactly 1.  
 **It fails when:** It never fails. It does not check the range of `t`.  
 **Method:** It shifts and scales the point.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 
 ## Values and coefficients
 ### values_to_coeffs
@@ -187,6 +197,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the series, in `coeffs`.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `coeffs` has a different length.  
 **Method:** It applies a cosine transform to the values.
+**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### coeffs_to_values
 **In plain words:** Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples.  
 **More detail:** It evaluates the series at each second-kind point with the [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm). The result is the same readings that [values_to_coeffs](#values_to_coeffs) started from, up to rounding error. Use it to check a series, or to get values on the grid after you change the coefficients.  
@@ -195,6 +206,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The values at the second-kind points, in `values`.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `values` has a different length.  
 **Method:** It reads the series at each point with the Clenshaw method.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### values_first_to_coeffs
 **In plain words:** Turns n readings of a function into the n numbers of its series. Use it when your samples come from the first-kind points.  
 **More detail:** It is the same idea as [values_to_coeffs](#values_to_coeffs), but the readings sit at the first-kind points (the zeros of T_n). The result is the coefficients of the one polynomial of degree n-1 that passes through the readings. The code uses a [cosine transform](https://en.wikipedia.org/wiki/Discrete_cosine_transform) written for those points, with the direct sums. Do not mix the two kinds of points: values from one kind give wrong coefficients if you treat them as the other kind.  
@@ -203,6 +215,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the series, in `coeffs`.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `coeffs` has a different length.  
 **Method:** It applies a cosine transform for the first-kind points.
+**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### coeffs_to_values_first
 **In plain words:** Turns the numbers of a series back into readings at the first-kind points. Use it when you want samples at those points.  
 **More detail:** It evaluates the series at each first-kind point with the [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm). The result matches the readings that [values_first_to_coeffs](#values_first_to_coeffs) started from, up to rounding error.  
@@ -211,6 +224,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The values at the first-kind points, in `values`.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `values` has a different length.  
 **Method:** It reads the series at each point with the Clenshaw method.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 
 ## Reading a series
 ### eval_series
@@ -221,6 +235,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value of the series at `x`.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `x` is not finite.  
 **Method:** It uses the Clenshaw method.
+**Sources:** clenshaw1955, mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### eval_series_on
 **In plain words:** Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1.  
 **More detail:** It first moves `t` onto -1 to 1 with [Interval::to_unit](#intervalto_unit). Then it runs the [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm) on the coefficients. The result is accurate for `t` from `a` to `b`. Example from the crate docs: the series of t² on [0, 2] gives 2.25 at t = 1.5.  
@@ -229,6 +244,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value of the series at `t`.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `t` is not finite.  
 **Method:** It moves `t` to the unit interval, then uses the Clenshaw method.
+**Sources:** none; status: a gap: same method as eval_series, which is a gap. See [the bibliography](bibliography.md).  
 
 ## Reading values between points
 ### barycentric_weights_second
@@ -239,6 +255,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** n weights, one for each point.  
 **It fails when:** `out` has length 0, or length above 4097.  
 **Method:** It uses the closed formula for the weights, which alternate in sign.
+**Sources:** berrut2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### barycentric_weights_first
 **In plain words:** Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples.  
 **More detail:** The weight of point j has the size sin(π(2j+1)/(2n)), and its sign alternates with j. They are the weights of [barycentric interpolation](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form) for the first-kind points. They do not depend on your function.  
@@ -247,6 +264,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** n weights, one for each point.  
 **It fails when:** `out` has length 0, or length above 4097.  
 **Method:** It uses the closed formula for the first-kind weights.
+**Sources:** berrut2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### barycentric_eval
 **In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points.  
 **More detail:** It uses the second [barycentric formula](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form): the sum of w_j·value_j/(x - x_j), divided by the sum of w_j/(x - x_j). The result is the same polynomial as the series, but you never build the series. If `x` is one of the points, you get that reading back exactly. The result is accurate for x from -1 to 1. Example from the docs: the values 2, 5, 7 at x = -1 give 2.  
@@ -255,6 +273,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value at `x`. If `x` is one of the points, you get that exact reading.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `x` is not finite.  
 **Method:** It uses the barycentric formula with the second-kind weights.
+**Sources:** berrut2004, higham2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### barycentric_eval_first
 **In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.  
 **More detail:** It uses the same [barycentric formula](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form) as [barycentric_eval](#barycentric_eval), with the first-kind weights. If `x` is one of the points, you get that reading back exactly. The result is accurate for x from -1 to 1.  
@@ -263,6 +282,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value at `x`. If `x` is one of the points, you get that exact reading.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `x` is not finite.  
 **Method:** It uses the barycentric formula with the first-kind weights.
+**Sources:** berrut2004, higham2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 
 ## Building a series from a function
 ### from_fn
@@ -273,6 +293,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The n coefficients of the series, in `coeffs`.  
 **It fails when:** `coeffs` is empty or longer than 4097, `work` is shorter than n, or `f` returns a number that is not finite.  
 **Method:** It reads `f` at the second-kind points, then converts the readings to coefficients.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### from_fn_adaptive
 **In plain words:** Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs.  
 **More detail:** It tries 17, 33, 65 points and so on (each size is 2n-1 of the one before), up to 4097 or the room in `coeffs`. At each size it builds the coefficients. A size passes when every coefficient in the upper half is at most a threshold: the largest reading times the larger of `tol` and 8·√n times [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon). It stops at the first two sizes in a row that pass, cuts the tail below the threshold, and returns the kept length L. Your function is called again at every size, so the number of calls is the sum of the sizes. A function with a corner may never pass, and then the call fails with a no-convergence error.  
@@ -281,6 +302,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The number of terms that it kept. The coefficients are in the start of `coeffs`.  
 **It fails when:** `tol` is not finite or not between 0 and 1, `coeffs` or `work` is too short, `f` returns a number that is not finite, or no size is enough for the tolerance.  
 **Method:** It doubles the number of points until the last coefficients are small, then cuts the tail.
+**Sources:** aurentz2017; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 
 ## Slope and area
 ### derivative
@@ -291,6 +313,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the slope series, in `out`. The last one is zero.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `out` has a different length.  
 **Method:** It uses the recurrence for the coefficients of a derivative, then scales by the half width.
+**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### integral
 **In plain words:** Gives you the series of the area under a curve, counted from the left end. Use it when you want a running total.  
 **More detail:** It finds the series of the running area from `a` to `t`. Each new coefficient is (c_(k-1) - c_(k+1)) / (2k), and the constant is chosen so that the area at `a` is zero. All coefficients are multiplied by the half width of the interval. The output has one more entry than the input. See the [integral](https://en.wikipedia.org/wiki/Integral). Example from the docs: the constant 3 on [0, 4] gives the series 6, 6, which is 6 + 6·x, and equals 0 at x = -1 and 12 at x = 1.  
@@ -299,6 +322,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the area series, in `out`. The area at the left end is zero.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `out` has the wrong length.  
 **Method:** It uses the recurrence for the coefficients of an integral, then scales by the half width.
+**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### definite_integral
 **In plain words:** Tells you the total area under a curve from its left end to its right end. Use it when you want one number, not a series.  
 **More detail:** Only the even-numbered terms add area over the whole range, because the odd ones cancel. The area of the term T_k from -1 to 1 is 2/(1-k²) for even k. The function adds c_k times that number and multiplies the sum by the half width. Example from the docs: the constant 3 on [0, 4] gives 12. See [numerical integration](https://en.wikipedia.org/wiki/Numerical_integration) for the wider topic.  
@@ -307,6 +331,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The area, in the units of the curve times the units of the interval.  
 **It fails when:** `coeffs` is empty or longer than 4097, or a coefficient is not finite.  
 **Method:** It adds the known area of each even term and scales by the half width.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 
 ## Adding and multiplying series
 ### series_add
@@ -317,6 +342,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The sum series, in `out`.  
 **It fails when:** `a` or `b` is empty, longer than 4097, or holds a number that is not finite, or `out` has the wrong length.  
 **Method:** It adds the coefficients one by one. A missing coefficient counts as zero.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ### series_multiply
 **In plain words:** Multiplies two series. Use it when you multiply two curves that live on the same interval.  
 **More detail:** The rule is T_i × T_j = (T_(i+j) + T_|i-j|) / 2, a fact about [Chebyshev polynomials](https://en.wikipedia.org/wiki/Chebyshev_polynomials). The function applies it to every pair of terms and adds the results. The exact product has length a + b - 1. If `out` is shorter, the high terms are dropped and not reported. Example from the docs: T_1 times T_1 gives 0.5, 0, 0.5, which is (T_0 + T_2) / 2.  
@@ -325,6 +351,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The product series, in `out`. Terms that do not fit in `out` are dropped.  
 **It fails when:** `a` or `b` is empty, longer than 4097, or holds a number that is not finite, or `out` has length 0 or above 4097.  
 **Method:** It uses the rule that the product of two Chebyshev terms is half the sum of two terms.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 
 ## Roots and eigenvalues
 ### roots
@@ -335,6 +362,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The number of real roots found. The roots are in the start of `out`, in rising order, in the units of the interval.  
 **It fails when:** `coeffs` has a number that is not finite, is empty, is longer than 4097, or is all zero. It also fails when the degree is above 256, `out` or `work` is too short, or the eigenvalue step does not finish.  
 **Method:** It builds a small table from the series and finds its eigenvalues. It keeps the real ones inside the interval.
+**Sources:** good1961, trefethen2013; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 ### hessenberg_eigenvalues
 **In plain words:** Finds the eigenvalues of a square table of numbers that has zeros below its first lower diagonal. Use it when you already have such a table.  
 **More detail:** The input is a real square table with zeros below the first diagonal under the main one (a [Hessenberg matrix](https://en.wikipedia.org/wiki/Hessenberg_matrix)). The method is the [QR algorithm](https://en.wikipedia.org/wiki/QR_algorithm) with Francis double shifts: it repeats a small orthogonal step on the table until the numbers under the diagonal vanish. Some eigenvalues come in pairs of complex numbers, with a real part in `re` and an imaginary part in `im`. The results are sorted by real part, then by imaginary part. The function changes `h`. Example from the docs: the quarter-turn table 0, -1, 1, 0 gives the eigenvalues -i and i.  
@@ -343,6 +371,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The eigenvalues, as real parts in `re` and imaginary parts in `im`.  
 **It fails when:** `n` is 0 or above 256, a list has the wrong length, a number is not finite, or the iteration does not finish in 30 times n steps.  
 **Method:** It uses the shifted QR method.
+**Sources:** golub2013; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
 
 ## Best polynomial
 Rust, Go, Ada, C, Python (ctypes), R, Perl, Fortran, Java and C#: minimax (Go: `Minimax`, `MinimaxWeighted`, `MinimaxWorkLen`; Ada: `Minimax`, `Minimax_Weighted`, `Minimax_Work_Len` in the package `Remez`). WebAssembly and the Excel add-in do not have them yet: the Excel add-in cannot pass a callback, and the WebAssembly module is not done. minimax, minimax_weighted, minimax_work_len. In C, Python, Perl, Fortran, Java and C# the single-precision forms end in `_f32`. COBOL and the Excel XLL cannot offer them, because the functions take callbacks: those pages name the functions with that reason. MATLAB and Octave do not have them yet. Python's pyo3 module does not have them yet; the ctypes layer serves the names. R has no `_f32` forms.
@@ -354,6 +383,7 @@ Rust, Go, Ada, C, Python (ctypes), R, Perl, Fortran, Java and C#: minimax (Go: `
 **Result:** The Chebyshev coefficients in `coeffs`, and the levelled error, the largest measured error, the iteration count and the status.  
 **It fails when:** `degree` is above 50, `a` or `b` is not finite or `b` is not above `a`, `tol` is not above 0, `max_iter` is 0, `coeffs` or `work` has the wrong length, `f` returns a number that is not finite, or the iteration does not finish.  
 **Method:** It uses the Remez exchange with barycentric weights.
+**Sources:** none; status: a gap: no source with a locator: the spec names a web article that has no locator. See [the bibliography](bibliography.md).  
 ### minimax_weighted
 **In plain words:** Finds the polynomial that makes the largest weighted error `w (p - f)` as small as possible. Use the weight `1 / |f|` for the relative error.  
 **More detail:** It is the same method as [minimax](#minimax), with a weight `w(t) > 0`. Example: with `f = exp` and `w = exp(-t)` on `[0, 1]`, degree 1, the relative error is about 0.0616.  
@@ -362,6 +392,7 @@ Rust, Go, Ada, C, Python (ctypes), R, Perl, Fortran, Java and C#: minimax (Go: `
 **Result:** The same as [minimax](#minimax), in the units of `w f`.  
 **It fails when:** The same as [minimax](#minimax), or when `w` is not finite or not above 0.  
 **Method:** The same as [minimax](#minimax).
+**Sources:** none; status: a gap: same method as minimax, which is a gap. See [the bibliography](bibliography.md).  
 ### minimax_work_len
 **In plain words:** Gives the length of the `work` list that [minimax](#minimax) needs. Example: for degree 2 it gives 30.  
 **More detail:** The length is `7 (degree + 2) + 2`.  
@@ -370,6 +401,7 @@ Rust, Go, Ada, C, Python (ctypes), R, Perl, Fortran, Java and C#: minimax (Go: `
 **Result:** The number of entries.  
 **It fails when:** `degree` is above 50.  
 **Method:** It counts.
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 ## Forms with a standard deviation in Java, Fortran, COBOL and Excel XLL
 Java, Fortran and COBOL now have `values_to_coeffs_u`, `coeffs_to_values_u` and `eval_series_u` (Java: `valuesToCoeffsU`, `coeffsToValuesU`, `evalSeriesU`). Each input has a standard deviation, and each result has one. They fail for a NaN, an infinity, a negative standard deviation or unequal lengths. The Excel XLL has `series_extrema`, `series_quotient` and `series_compose`, and the `_U` forms of the three functions. The XLL does not offer the functions with a callback (`from_fn`, `from_fn_adaptive`, `minimax`): a worksheet cannot pass a function as an argument.
 

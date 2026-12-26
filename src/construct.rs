@@ -66,6 +66,10 @@ use crate::interval::Interval;
 /// - [`from_fn_adaptive`](fn@crate::from_fn_adaptive): chooses the length
 /// - [`values_to_coeffs`](fn@crate::values_to_coeffs): for samples that you already have
 /// - [`eval_series_on`](fn@crate::eval_series_on): evaluates the result
+///
+/// # References
+///
+/// - Method: `docs/methods/construct.md#from_fn`
 pub fn from_fn<T: Float, F: FnMut(T) -> T>(
     mut f: F,
     interval: Interval<T>,
@@ -137,6 +141,10 @@ fn prepare<'a, T: Float>(
 ///
 /// - [`series_compose`]: the series of `f(g(x))`
 /// - [`from_fn`]: samples a closure instead
+///
+/// # References
+///
+/// - Method: `docs/methods/construct.md#series_quotient`
 pub fn series_quotient<T: Float>(
     a: &[T],
     b: &[T],
@@ -190,6 +198,10 @@ pub fn series_quotient<T: Float>(
 ///
 /// - [`series_quotient`]: the series of `a / b`
 /// - [`from_fn`]: samples a closure instead
+///
+/// # References
+///
+/// - Method: `docs/methods/construct.md#series_compose`
 pub fn series_compose<T: Float>(
     f: &[T],
     g: &[T],

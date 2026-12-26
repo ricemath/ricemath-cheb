@@ -63,6 +63,12 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
 /// - [`eval_series_on`](fn@crate::eval_series_on): the same on an interval
 /// - [`coeffs_to_values`](fn@crate::coeffs_to_values): values at all second-kind points
 /// - [`barycentric_eval`](fn@crate::barycentric_eval): interpolates from values instead of coefficients
+///
+/// # References
+///
+/// - Method: `docs/methods/clenshaw.md#eval_series`
+/// - Clenshaw (1955), A note on the summation of Chebyshev series; locator: missing; read: none.
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("x", x)?;
@@ -108,6 +114,10 @@ pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
 /// - [`eval_series`](fn@crate::eval_series): the same on `[-1, 1]`
 /// - [`from_fn`](fn@crate::from_fn): makes the coefficients on an interval
 /// - [`roots`](fn@crate::roots): finds `t` where the series is 0
+///
+/// # References
+///
+/// - Same method as `eval_series`.
 pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("t", t)?;

@@ -107,6 +107,9 @@ Interval helpers of the Rust crate (`Interval::new` and the others) are not in t
 | [`barycentricEvalFirst`](#barycentricevalfirst) | Between points |
 | [`fromFn`](#fromfn) | Build a series |
 | [`fromFnAdaptive`](#fromfnadaptive) | Build a series |
+| [`minimax`](#minimax) | Best polynomial |
+| [`minimaxWeighted`](#minimaxweighted) | Best polynomial |
+| [`minimaxWorkLen`](#minimaxworklen) | Best polynomial |
 | [`derivative`](#derivative) | Slope and area |
 | [`integral`](#integral) | Slope and area |
 | [`definiteIntegral`](#definiteintegral) | Slope and area |
@@ -1282,6 +1285,86 @@ console.log(Array.from(r.re), Array.from(r.im));
 ```
 
 - **Method:** The shifted QR iteration (Francis).
+
+### `minimax`
+
+- **In plain words:** Finds the polynomial of a given degree that is closest to a function, so that the largest error is as small as it can be (Remez method). Use it when the largest error matters more than the average.
+- **Call:** `cheb.f64.minimax(fn, a, b, degree, tol = 1e-3, maxIter = 60)`. Single precision: `cheb.f32.minimax(...)` rounds each number argument to `f32` and gives `f32` values stored as `f64`.
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `fn` | `(t: number) => number` | your variable in, function value out | the function to approximate | must return a finite number |
+| `a` | number | your variable | left end of the interval | finite, a < b |
+| `b` | number | your variable | right end of the interval | finite, a < b |
+| `degree` | number | count | degree of the polynomial | whole number, 0 to 50 |
+| `tol` | number | relative | stop when the largest error is at most (1 + tol) times the levelled error | finite, above 0 |
+| `maxIter` | number | count | the largest number of exchange steps | whole number, 1 or more |
+
+- **Result:** `{ coeffs, levelledError, maxError, iterations, status }`. `coeffs` is a `Float64Array` of degree + 1 series numbers on `[a, b]`. `levelledError` is a lower bound of the best error. `maxError` is the largest measured error. `status` is `"converged"` or `"rounding_limit"`.
+- **Errors:** a failed call throws `ChebError`. The causes:
+  - `invalid_input`: `a` is not less than `b`, `tol` is not above 0, `maxIter` is 0, or the function returns a number that is not finite. Fix the input.
+  - `too_large`: `degree` is above 50. Use a lower degree.
+  - `no_convergence`: the exchange did not settle. Use a smoother function or a looser `tol`.
+  - A callback that throws: the call stops and the same error comes out of the call. The error never crosses the WebAssembly call.
+  - `bad_call` (status 100): a number that must be whole is not. Fix the call.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+const r = cheb.f64.minimax(Math.exp, -1, 1, 1, 1e-8);
+console.log(r.coeffs[0].toFixed(6), r.coeffs[1].toFixed(6), r.levelledError.toFixed(6), r.status);
+```
+
+```text
+1.264279 1.175201 0.278802 converged
+```
+
+- **Method:** The Remez exchange, started from the extreme points of a Chebyshev polynomial.
+
+### `minimaxWeighted`
+
+- **In plain words:** The same as `minimax`, with a weight `w(t)`. The largest value of `w(t)` times the error is made as small as possible. Use it for a relative error.
+- **Call:** `cheb.f64.minimaxWeighted(fn, w, a, b, degree, tol = 1e-3, maxIter = 60)`. Single precision: `cheb.f32.minimaxWeighted(...)`.
+- **Inputs:** the same as `minimax`, with `w` after `fn`: `(t: number) => number`, the weight, finite and above 0 on the interval.
+- **Result:** the same as `minimax`, in the units of `w` times `fn`.
+- **Errors:** a failed call throws `ChebError`. The causes:
+  - `invalid_input`: `a` is not less than `b`, `tol` is not above 0, `maxIter` is 0, or the function returns a number that is not finite. Fix the input.
+  - `too_large`: `degree` is above 50. Use a lower degree.
+  - `no_convergence`: the exchange did not settle. Use a smoother function or a looser `tol`.
+  - A callback that throws: the call stops and the same error comes out of the call. The error never crosses the WebAssembly call.
+  - `bad_call` (status 100): a number that must be whole is not. Fix the call.
+  - `invalid_input`: the weight is not finite or not above 0.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+const w = cheb.f64.minimaxWeighted(Math.exp, (t) => Math.exp(-t), 0, 1, 1, 1e-8);
+console.log(w.levelledError.toFixed(6), w.status);
+```
+
+```text
+0.061573 converged
+```
+
+- **Method:** The same as `minimax`.
+
+### `minimaxWorkLen`
+
+- **In plain words:** Gives the length of the work list that `minimax` needs. The module makes this list itself, so you rarely need the number.
+- **Call:** `cheb.f64.minimaxWorkLen(degree)`. Single precision: `cheb.f32.minimaxWorkLen(degree)`.
+- **Inputs:** `degree`: a whole number, 0 to 50.
+- **Result:** a number: 7 times (degree + 2), plus 2.
+- **Errors:** `too_large`: `degree` is above 50. Use a lower degree.
+- **Example:** the example uses `cheb` from the quick start.
+
+```js
+console.log(cheb.f64.minimaxWorkLen(2));
+```
+
+```text
+30
+```
+
+- **Method:** A formula.
 
 ## Errors
 

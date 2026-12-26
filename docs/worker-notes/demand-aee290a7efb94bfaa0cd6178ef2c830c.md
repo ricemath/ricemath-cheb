@@ -1,5 +1,0 @@
-- Plan: gate fails because tests/ci_alpine_script.rs include_str!s a .github file absent from the crate package. Fix the test to read the workflow at runtime and skip when absent, keep all checks.
-- Edited tests/ci_alpine_script.rs to read workflow at runtime, return early when absent (package). Running focused test.
-- fmt fixed, focused test passes 2/2. Committing.
-- wasm names_and_version already compares text via CStr in base; checking remaining address compares.
-- Final: wasm names_and_version passes (text compare already in branch). Alpine test passes. Full gate not run (time budget). Last line written.

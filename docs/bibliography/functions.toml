@@ -31,31 +31,35 @@ method = "docs/methods/algebra.md#series_to_monomial"
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_weights_second"
 refs = [
-  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
+  { work = "berrut2004", locator = "Eqs. (5.3), (5.4), p. 506", read = "direct", role = "formula" },
 ]
+note = "place read by the planner, 2026-12-26"
 
 ["barycentric_weights_first"]
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_weights_first"
 refs = [
-  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
+  { work = "berrut2004", locator = "Eqs. (5.3), (5.4), p. 506", read = "direct", role = "formula" },
 ]
+note = "place read by the planner, 2026-12-26"
 
 ["barycentric_eval"]
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_eval"
 refs = [
-  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
-  { work = "higham2004", locator = "missing", read = "none", role = "formula" },
+  { work = "berrut2004", locator = "Eq. (4.2), p. 505", read = "direct", role = "formula" },
+  { work = "higham2004", locator = "missing", read = "none", role = "see-also" },
 ]
+note = "place read by the planner, 2026-12-26"
 
 ["barycentric_eval_first"]
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_eval_first"
 refs = [
-  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
-  { work = "higham2004", locator = "missing", read = "none", role = "formula" },
+  { work = "berrut2004", locator = "Eq. (4.2), p. 505", read = "direct", role = "formula" },
+  { work = "higham2004", locator = "missing", read = "none", role = "see-also" },
 ]
+note = "place read by the planner, 2026-12-26"
 
 ["barycentric_derivative"]
 kind = "derived"
@@ -66,38 +70,38 @@ kind = "derived"
 method = "docs/methods/barycentric.md#barycentric_derivative"
 
 ["derivative"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#derivative"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["integral"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#integral"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["derivative_at"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#derivative_at"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["derivative_n"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#derivative_n"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["integral_between"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#integral_between"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["definite_integral"]
@@ -105,25 +109,25 @@ kind = "derived"
 method = "docs/methods/calculus.md#definite_integral"
 
 ["clenshaw_curtis_weights"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#clenshaw_curtis_weights"
 refs = [
-  { work = "trefethen2013", locator = "missing", read = "none", role = "formula" },
+  { work = "trefethen2013", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["fejer_weights"]
-kind = "textbook"
+kind = "derived"
 method = "docs/methods/calculus.md#fejer_weights"
 refs = [
-  { work = "trefethen2013", locator = "missing", read = "none", role = "formula" },
+  { work = "trefethen2013", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["eval_series"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/clenshaw.md#eval_series"
 refs = [
-  { work = "clenshaw1955", locator = "missing", read = "none", role = "formula" },
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "clenshaw1955", locator = "missing", read = "none", role = "see-also" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["eval_series_on"]
@@ -215,17 +219,17 @@ kind = "derived"
 method = "docs/methods/roots.md#series_extrema"
 
 ["values_to_coeffs"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/transform.md#values_to_coeffs"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["values_first_to_coeffs"]
-kind = "published"
+kind = "derived"
 method = "docs/methods/transform.md#values_first_to_coeffs"
 refs = [
-  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "see-also" },
 ]
 
 ["coeffs_to_values"]

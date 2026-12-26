@@ -210,6 +210,8 @@ is
             end if;
          end loop;
       end Drive_QR;
+      procedure Scale;
+
       procedure Scale is
       begin
          for V of H loop

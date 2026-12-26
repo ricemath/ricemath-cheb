@@ -378,6 +378,8 @@ is
       Found                      : Natural;
       Done                       : Boolean;
       Stop                       : Status_Type;
+      procedure Validate;
+
       procedure Validate is
       begin
          Result := Check_Degree (Degree);
@@ -405,12 +407,14 @@ is
          end if;
          if Result.Kind = Ok then
             Result :=
-              Check_Len ("coeffs", Size_Type (Coeffs'Length), Size_Type (N + 1));
+              Check_Len
+                ("coeffs", Size_Type (Coeffs'Length), Size_Type (N + 1));
          end if;
          if Result.Kind = Ok then
             Need := 7 * M + 2;
             Result :=
-              Check_Min_Len ("work", Size_Type (Work'Length), Size_Type (Need));
+              Check_Min_Len
+                ("work", Size_Type (Work'Length), Size_Type (Need));
          end if;
       end Validate;
 

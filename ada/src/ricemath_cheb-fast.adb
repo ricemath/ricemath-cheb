@@ -248,6 +248,8 @@ is
       V        : Real;
       Endpoint : Boolean;
       Mirror   : Natural;
+      procedure Fill_Forward;
+
       procedure Fill_Forward is
       begin
          for J in 0 .. N - 1 loop
@@ -259,6 +261,8 @@ is
             end if;
          end loop;
       end Fill_Forward;
+
+      procedure Fill_Inverse;
 
       procedure Fill_Inverse is
       begin
@@ -279,6 +283,8 @@ is
             end if;
          end loop;
       end Fill_Inverse;
+
+      procedure Extract;
 
       procedure Extract is
       begin

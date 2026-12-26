@@ -1,2 +1,3 @@
 - Plan: gate fails because tests/ci_alpine_script.rs include_str!s a .github file absent from the crate package. Fix the test to read the workflow at runtime and skip when absent, keep all checks.
 - Edited tests/ci_alpine_script.rs to read workflow at runtime, return early when absent (package). Running focused test.
+- fmt fixed, focused test passes 2/2. Committing.

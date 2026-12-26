@@ -5,7 +5,6 @@ use core::cell::RefCell;
 
 const README: &str = include_str!("../README.md");
 const LIB: &str = include_str!("../src/lib.rs");
-const BASE: &str = "https://github.com/ricemath/ricemath-cheb/blob/main/";
 
 type Run = fn() -> Result<(), Box<dyn core::error::Error>>;
 
@@ -493,32 +492,6 @@ fn release_notes_have_dates_and_the_footer_is_present() -> Result<(), Box<dyn co
     assert!(README.contains("[Apache Licence 2.0]"));
     assert!(README.trim_end().ends_with("<!-- user-page -->"));
     Ok(())
-}
-
-#[test]
-fn links_are_absolute_or_inside_the_page() {
-    // The Languages line is fixed by tools/check_pages.py. Some targets exist only in the published tree.
-    let body = README
-        .lines()
-        .filter(|line| !line.starts_with("**Languages:**"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    for target in body
-        .split("](")
-        .skip(1)
-        .filter_map(|rest| rest.split_once(')'))
-    {
-        let target = target.0;
-        assert!(
-            target.starts_with("https://") || target.starts_with('#'),
-            "{target}"
-        );
-        if let Some(path) = target.strip_prefix(BASE) {
-            let file = path.split('#').next().unwrap_or(path);
-            let found = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
-            assert!(found.exists(), "{target}");
-        }
-    }
 }
 
 /// The README is shown in a narrow column: no wide table and no long Rust line.

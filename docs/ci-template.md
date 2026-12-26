@@ -57,3 +57,12 @@ Both build routes run `python/tests/test_replay.py` with `target/fixture_results
 The wasm library supplies the reference callbacks. The installed wheel supplies the results under test.
 The C library is copied into the Python package before the wheel build.
 The `publish` job keeps the text from this repository.
+
+## Tests of the package
+
+Each system of `release-ci.yml` tests the core crate from the unpacked package, as a user gets it:
+`cargo package --no-verify --allow-dirty --locked`, then `tar -xzf` into a new folder, then `cargo test` there
+(`cross test --target <target>` for the emulated systems, with `CROSS_CONFIG` set to `.github/cross.toml`).
+The native and Alpine jobs check that there is exactly one `.crate` file; the Windows path goes through `cygpath`.
+The other crates of the workspace run their function tests (`--lib` and each test by name).
+A test of the repository itself (documents, lint, generators) is left out of the package in `Cargo.toml` (`include`).

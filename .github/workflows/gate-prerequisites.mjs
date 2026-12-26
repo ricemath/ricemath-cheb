@@ -284,7 +284,20 @@ exit 73`,
       assert.ok(workflow.includes(`\n  ${job}:`), job);
     assert.match(workflow, /tags: \['v\*'\]/);
     assert.match(workflow, /workflow_dispatch:/);
-    assert.match(workflow, /cargo test --release --locked --workspace/);
+    assert.match(workflow, /cargo test --release --locked --workspace --exclude "\$LIB_CRATE" --lib/);
+    const job = (name) => workflow.split(`\n  ${name}:`)[1].split(/\n  [a-z]+:\n/)[0];
+    for (const name of ["native", "musl", "emulated"]) {
+      const text = job(name);
+      assert.match(text, /cargo package --no-verify --allow-dirty --locked/, name);
+      assert.match(text, /tar -xzf/, name);
+      assert.match(text, /"\$LIB_CRATE"-\*/, name);
+    }
+    for (const name of ["native", "musl"])
+      assert.match(job(name), /-ne 1 \]\s*\|\|\s*\[ ! -f "\$\{crates\[0\]\}" \]/, name);
+    assert.match(job("native"), /if \[ "\$RUNNER_OS" = Windows \]; then pkg_dir="\$\(cygpath -u "\$pkg_dir"\)"; fi/);
+    assert.match(job("musl"), /\$\{CARGO_TARGET_DIR:-target\}"\/package\//);
+    assert.match(job("emulated"), /cross test --release --target/);
+    assert.match(job("emulated"), /CROSS_CONFIG="\$GITHUB_WORKSPACE\/\.github\/cross\.toml"/);
     checkWorkflowPins(resolve(".github/workflows"));
   });
   test("Given the gate targets, when toolchain settings are read, then local and CI builds use the same version and targets", () => {

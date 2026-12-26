@@ -51,6 +51,9 @@ class Result:
 def run(root: Path, flag: str = "--check") -> Result:
     """Run the tool on the sample, in this process, and capture its error text."""
     spec = importlib.util.spec_from_file_location("bibliography_tool", TOOL)
+    if spec is None or spec.loader is None:
+        message = f"cannot load {TOOL}"
+        raise ImportError(message)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     err = io.StringIO()

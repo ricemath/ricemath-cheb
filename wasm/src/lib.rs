@@ -1170,7 +1170,12 @@ mod tests {
         assert_eq!(FUNCTION_NAMES[20], c"from_fn_adaptive");
         assert_eq!(rm_cheb_wasm_function_count(), 46);
         assert_eq!(rm_cheb_wasm_function_name(46), 0);
-        assert_eq!(status_name(100), c"bad_call".as_ptr());
+        // Compare the text, not the address: equal C strings may live at different addresses.
+        assert_eq!(
+            // SAFETY: status_name returns a static zero-terminated string for every status.
+            unsafe { CStr::from_ptr(status_name(100)) }.to_bytes(),
+            c"bad_call".to_bytes()
+        );
         assert_eq!(
             // SAFETY: the C library returns a static zero-terminated version string.
             unsafe { CStr::from_ptr(ricemath_cheb_capi::rm_cheb_version()) }

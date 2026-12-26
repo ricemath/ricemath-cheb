@@ -6,6 +6,7 @@ Changes after the last release. These tools are in this repository. No package r
 
 - Gate workflow: `ci.yml` runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated on the developer's computer before the merge.
 
+- Gate: the Ada gnatcheck step puts `$HOME/.local/opt/gnatcheck/gate-bin` first on PATH when it exists, reads `ada/gnatcheck.rules` by absolute path, and uses the rule name `Metrics_Cyclomatic_Complexity:20`. Three subprograms above 20 are split into private helpers (`Eigen`, `Fast`, `Remez`) with no change of result.
 - Go, Ada, WebAssembly and JavaScript: `minimax`, `minimax_weighted` and `minimax_work_len` (Go and Ada are native ports of `src/remez.rs`; all are replayed on `tests/data/remez.tsv`); the Excel add-in names them as not offered, because a worksheet cannot pass a callback.
 - Gate: when the Ada gnatcheck step fails, it prints the file, line, column and rule of each finding from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before it runs.
 - Java, Fortran, COBOL and Excel XLL: the `_u` forms of `values_to_coeffs`, `coeffs_to_values` and `eval_series` (Excel XLL: also `series_extrema`, `series_quotient`, `series_compose`); the coverage tests of the four folders read the C header.

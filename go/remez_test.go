@@ -60,36 +60,41 @@ func TestMinimaxOracleRows(t *testing.T) {
 		if strings.HasPrefix(line, "#") {
 			continue
 		}
-		f := strings.Split(line, "\t")
-		a, b := remezBound(f[1]), remezBound(f[2])
-		n, _ := strconv.Atoi(f[3])
-		eRef, _ := strconv.ParseFloat(f[4], 64)
-		iv, err := NewInterval(a, b)
-		if err != nil {
-			t.Fatal(err)
-		}
-		c, r, err := runRemezRow(f[0], a, b, n, iv)
-		if err != nil {
-			t.Fatalf("%s: %v", line, err)
-		}
-		slack := 1e-8*eRef + 5e-14
-		if r.LevelledError > eRef+slack || r.MaxError < eRef-slack ||
-			math.Abs(r.LevelledError-eRef) > 2e-8*eRef+5e-14 {
-			t.Fatalf("%s: %+v", line, r)
-		}
-		for k, s := range strings.Split(f[5], ",") {
-			if s == "" {
-				continue
-			}
-			want, _ := strconv.ParseFloat(s, 64)
-			if math.Abs(c[k]-want) > 1e-7*eRef+5e-14 {
-				t.Fatalf("%s: c[%d] %v vs %v", line, k, c[k], want)
-			}
-		}
+		checkRemezRow(t, line)
 		rows++
 	}
 	if rows != 29 {
 		t.Fatalf("%d rows, want 29", rows)
+	}
+}
+
+func checkRemezRow(t *testing.T, line string) {
+	t.Helper()
+	f := strings.Split(line, "\t")
+	a, b := remezBound(f[1]), remezBound(f[2])
+	n, _ := strconv.Atoi(f[3])
+	eRef, _ := strconv.ParseFloat(f[4], 64)
+	iv, err := NewInterval(a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, r, err := runRemezRow(f[0], a, b, n, iv)
+	if err != nil {
+		t.Fatalf("%s: %v", line, err)
+	}
+	slack := 1e-8*eRef + 5e-14
+	if r.LevelledError > eRef+slack || r.MaxError < eRef-slack ||
+		math.Abs(r.LevelledError-eRef) > 2e-8*eRef+5e-14 {
+		t.Fatalf("%s: %+v", line, r)
+	}
+	for k, s := range strings.Split(f[5], ",") {
+		if s == "" {
+			continue
+		}
+		want, _ := strconv.ParseFloat(s, 64)
+		if math.Abs(c[k]-want) > 1e-7*eRef+5e-14 {
+			t.Fatalf("%s: c[%d] %v vs %v", line, k, c[k], want)
+		}
 	}
 }
 

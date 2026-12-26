@@ -95,7 +95,7 @@ func (c *remezCtx[T]) sample(x T) (fx, wx T, err error) {
 		return 0, 0, err
 	}
 	wx = c.w(t)
-	if !(isFinite(wx) && wx > 0) {
+	if !isFinite(wx) || wx <= 0 {
 		return 0, 0, &InvalidInputError{Name: "w", Reason: "must be finite and greater than 0"}
 	}
 	return fx, wx, nil
@@ -300,6 +300,41 @@ func checkMinimaxOptions[T Float](o MinimaxOptions[T]) error {
 	return nil
 }
 
+func newRemezCtx[T Float](f, w func(T) T, iv Interval[T], degree int, work []T) *remezCtx[T] {
+	m := degree + 2
+	c := &remezCtx[T]{iv: iv, n: degree, f: f, w: w}
+	c.x, c.fv, c.wv, c.bw, c.y = work[:m], work[m:2*m], work[2*m:3*m], work[3*m:4*m], work[4*m:5*m]
+	c.cx, c.ce = work[5*m:6*m+1], work[6*m+1:7*m+2]
+	for i := 0; i < m; i++ {
+		switch i {
+		case 0:
+			c.x[i] = -1
+		case m - 1:
+			c.x[i] = 1
+		default:
+			c.x[i] = -cos(fromF64[T](math.Pi) * fromUsize[T](i) / fromUsize[T](m-1))
+		}
+	}
+	return c
+}
+
+// status decides whether the iteration has finished and with which status.
+func (c *remezCtx[T]) status(found int, e, maxError, tol T) (MinimaxStatus, bool) {
+	var scale T
+	for i := range c.wv[:c.n+2] {
+		scale = fmax(scale, abs(c.wv[i]*c.fv[i]))
+	}
+	level := fromUsize[T](remezRoundingUnit) * epsilon[T]() * scale
+	switch {
+	case found == c.n+2 && maxError <= (1+tol)*e+level:
+		return MinimaxConverged, true
+	case maxError <= 4*level:
+		return MinimaxRoundingLimit, true
+	default:
+		return 0, false
+	}
+}
+
 func remezRun[T Float](f, w func(T) T, iv Interval[T], degree int, o MinimaxOptions[T], coeffs, work []T) (MinimaxResult[T], error) {
 	var none MinimaxResult[T]
 	if err := checkMinimaxOptions(o); err != nil {
@@ -316,19 +351,7 @@ func remezRun[T Float](f, w func(T) T, iv Interval[T], degree int, o MinimaxOpti
 		return none, err
 	}
 	m := degree + 2
-	c := &remezCtx[T]{iv: iv, n: degree, f: f, w: w}
-	c.x, c.fv, c.wv, c.bw, c.y = work[:m], work[m:2*m], work[2*m:3*m], work[3*m:4*m], work[4*m:5*m]
-	c.cx, c.ce = work[5*m:6*m+1], work[6*m+1:7*m+2]
-	for i := 0; i < m; i++ {
-		switch i {
-		case 0:
-			c.x[i] = -1
-		case m - 1:
-			c.x[i] = 1
-		default:
-			c.x[i] = -cos(fromF64[T](math.Pi) * fromUsize[T](i) / fromUsize[T](m-1))
-		}
-	}
+	c := newRemezCtx(f, w, iv, degree, work)
 	for iteration := 1; iteration <= o.MaxIter; iteration++ {
 		if err := c.sampleNodes(); err != nil {
 			return none, err
@@ -342,22 +365,8 @@ func remezRun[T Float](f, w func(T) T, iv Interval[T], degree int, o MinimaxOpti
 		if err != nil {
 			return none, err
 		}
-		var scale T
-		for i := 0; i < m; i++ {
-			scale = fmax(scale, abs(c.wv[i]*c.fv[i]))
-		}
-		level := fromUsize[T](remezRoundingUnit) * epsilon[T]() * scale
 		maxError := fmax(c.maxSeen, e)
-		var status MinimaxStatus
-		done := true
-		switch {
-		case found == m && maxError <= (1+o.Tol)*e+level:
-			status = MinimaxConverged
-		case maxError <= 4*level:
-			status = MinimaxRoundingLimit
-		default:
-			done = false
-		}
+		status, done := c.status(found, e, maxError, o.Tol)
 		if done {
 			if err := c.writeCoeffs(coeffs); err != nil {
 				return none, err

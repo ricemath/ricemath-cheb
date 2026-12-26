@@ -479,12 +479,16 @@ else
   echo "SKIPPED: gnatformat"
 fi
 step "Ada: gnatcheck"
+# The tool lives in a folder that is not on the default PATH.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; export PATH
+fi
 if command -v gnatcheck >/dev/null 2>&1; then
   # gnatcheck -q prints nothing on a finding; the findings are in gnatcheck.out in the object folder.
   # Remove an old file first so that this run cannot print findings of an earlier run.
   GNATCHECK_OUT="$ADA_OBJ/gnatcheck.out"
   rm -f "$GNATCHECK_OUT"
-  if ! gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from=ada/gnatcheck.rules; then
+  if ! gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from="$PWD/ada/gnatcheck.rules"; then
     if [ -f "$GNATCHECK_OUT" ] && grep -E '^[^[:space:]].*:[0-9]+:[0-9]+' "$GNATCHECK_OUT"; then
       echo "gnatcheck findings (file:line:column, rule) from $GNATCHECK_OUT:"
       grep -E '^[^[:space:]].*:[0-9]+:[0-9]+' "$GNATCHECK_OUT"

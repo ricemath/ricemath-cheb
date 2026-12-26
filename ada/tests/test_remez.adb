@@ -17,31 +17,31 @@ package body Test_Remez is
    --  The power of the monomial row: x^Power.
    Power : Long_Float := 1.0;
 
-   function Exp_F (X : Long_Float) return Long_Float;
-   function Exp_Rel_W (X : Long_Float) return Long_Float;
-   function Sin_F (X : Long_Float) return Long_Float;
-   function Abs_F (X : Long_Float) return Long_Float;
-   function Mono_F (X : Long_Float) return Long_Float;
-   function Zero_W (X : Long_Float) return Long_Float;
-   function Nan_F (X : Long_Float) return Long_Float;
-   function One_W (X : Long_Float) return Long_Float;
+   type Mode_Kind is (M_Exp, M_Sin, M_Abs, M_Mono, M_Nan);
+   type Weight_Kind is (W_Exp, W_One, W_Zero);
 
-   function Exp_F (X : Long_Float) return Long_Float is (Fn.Exp (X));
-   function Exp_Rel_W (X : Long_Float) return Long_Float is (Fn.Exp (-X));
-   function Sin_F (X : Long_Float) return Long_Float is (Fn.Sin (X));
-   function Abs_F (X : Long_Float) return Long_Float is (abs X);
-   function Mono_F (X : Long_Float) return Long_Float is (X ** Natural (Power));
-   function Zero_W (X : Long_Float) return Long_Float is (0.0 * X);
-   function One_W (X : Long_Float) return Long_Float is (1.0 + 0.0 * X);
-   function Nan_F (X : Long_Float) return Long_Float
-   is (if X > 0.5 then Long_Float'Last * 2.0 else X);
+   --  One instance serves all rows: Mode picks F and Wmode picks W.
+   Mode  : Mode_Kind := M_Exp;
+   Wmode : Weight_Kind := W_One;
 
-   package R_Exp is new Ricemath_Cheb.Remez (Long_Float, Exp_F, Exp_Rel_W);
-   package R_Sin is new Ricemath_Cheb.Remez (Long_Float, Sin_F, One_W);
-   package R_Abs is new Ricemath_Cheb.Remez (Long_Float, Abs_F, One_W);
-   package R_Mono is new Ricemath_Cheb.Remez (Long_Float, Mono_F, One_W);
-   package R_Zero is new Ricemath_Cheb.Remez (Long_Float, Exp_F, Zero_W);
-   package R_Nan is new Ricemath_Cheb.Remez (Long_Float, Nan_F, One_W);
+   function F_Sel (X : Long_Float) return Long_Float;
+   function W_Sel (X : Long_Float) return Long_Float;
+
+   function F_Sel (X : Long_Float) return Long_Float
+   is (case Mode is
+         when M_Exp  => Fn.Exp (X),
+         when M_Sin  => Fn.Sin (X),
+         when M_Abs  => abs X,
+         when M_Mono => X ** Natural (Power),
+         when M_Nan  => (if X > 0.5 then Long_Float'Last * 2.0 else X));
+
+   function W_Sel (X : Long_Float) return Long_Float
+   is (case Wmode is
+         when W_Exp  => Fn.Exp (-X),
+         when W_One  => 1.0 + 0.0 * X,
+         when W_Zero => 0.0 * X);
+
+   package R is new Ricemath_Cheb.Remez (Long_Float, F_Sel, W_Sel);
 
    procedure Check (Ok : Boolean; Text : String);
    function Num (S : String) return Long_Float;
@@ -108,9 +108,9 @@ package body Test_Remez is
                   N       : constant Natural := Natural'Value (Field (Line, 4));
                   E_Ref   : constant Long_Float := Num (Field (Line, 5));
                   Coefs   : constant String := Field (Line, 6);
-                  C       : R_Exp.Vector (0 .. N) := [others => 0.0];
-                  Work    : R_Exp.Vector (0 .. 7 * (N + 2) + 1) := [others => 0.0];
-                  Summary : R_Exp.Minimax_Result;
+                  C       : R.Vector (0 .. N) := [others => 0.0];
+                  Work    : R.Vector (0 .. 7 * (N + 2) + 1) := [others => 0.0];
+                  Summary : R.Minimax_Result;
                   Res     : Error;
                   Slack   : constant Long_Float := 1.0E-8 * E_Ref + 5.0E-14;
                   First   : Positive := Coefs'First;
@@ -118,15 +118,15 @@ package body Test_Remez is
                begin
                   Power := Long_Float (N + 1);
                   if Name = "exp" then
-                     R_Exp.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   elsif Name = "exp_rel" then
-                     R_Exp.Minimax_Weighted (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                     R.Minimax_Weighted (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   elsif Name = "sin" then
-                     R_Sin.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   elsif Name = "abs" then
-                     R_Abs.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   else
-                     R_Mono.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   end if;
                   Check (Res.Kind = Ok, Line & ": error " & Display (Res));
                   Check
@@ -169,15 +169,15 @@ package body Test_Remez is
 
    procedure Test_Abs (T : in out Fixture) is
       pragma Unreferenced (T);
-      C       : R_Abs.Vector (0 .. 2) := [others => 0.0];
-      Work    : R_Abs.Vector (0 .. 29) := [others => 0.0];
-      Summary : R_Abs.Minimax_Result;
+      C       : R.Vector (0 .. 2) := [others => 0.0];
+      Work    : R.Vector (0 .. 29) := [others => 0.0];
+      Summary : R.Minimax_Result;
       Res     : Error;
       Len     : Natural;
    begin
-      R_Abs.Minimax_Work_Len (2, Len, Res);
+      R.Minimax_Work_Len (2, Len, Res);
       Check (Res.Kind = Ok and then Len = 30, "work length of degree 2");
-      R_Abs.Minimax (-1.0, 1.0, 2, (Tol => 1.0E-9, Max_Iter => 60), C, Work, Summary, Res);
+      R.Minimax (-1.0, 1.0, 2, (Tol => 1.0E-9, Max_Iter => 60), C, Work, Summary, Res);
       Check (Res.Kind = Ok, "abs: " & Display (Res));
       Check (abs (Summary.Levelled_Error - 0.125) < 1.0E-9, "abs: E = 1/8");
       Check (abs (C (0) - 0.625) < 1.0E-8 and then abs (C (2) - 0.5) < 1.0E-8, "abs: coefficients");
@@ -185,31 +185,31 @@ package body Test_Remez is
 
    procedure Test_Invalid (T : in out Fixture) is
       pragma Unreferenced (T);
-      C       : R_Exp.Vector (0 .. 2) := [others => 0.0];
-      Work    : R_Exp.Vector (0 .. 99) := [others => 0.0];
-      Summary : R_Exp.Minimax_Result;
+      C       : R.Vector (0 .. 2) := [others => 0.0];
+      Work    : R.Vector (0 .. 99) := [others => 0.0];
+      Summary : R.Minimax_Result;
       Res     : Error;
       Len     : Natural;
-      C4      : R_Exp.Vector (0 .. 50) := [others => 0.0];
+      C4      : R.Vector (0 .. 50) := [others => 0.0];
    begin
-      R_Exp.Minimax_Work_Len (51, Len, Res);
+      R.Minimax_Work_Len (51, Len, Res);
       Check (Res.Kind = Too_Large and then Len = 0, "work length of degree 51");
-      R_Exp.Minimax (0.0, 1.0, 51, (others => <>), C4, Work, Summary, Res);
+      R.Minimax (0.0, 1.0, 51, (others => <>), C4, Work, Summary, Res);
       Check (Res.Kind = Too_Large, "degree 51");
-      R_Exp.Minimax (1.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
+      R.Minimax (1.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "b = a");
-      R_Exp.Minimax (0.0, 1.0, 2, (Tol => 0.0, Max_Iter => 5), C, Work, Summary, Res);
+      R.Minimax (0.0, 1.0, 2, (Tol => 0.0, Max_Iter => 5), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "tol = 0");
-      R_Exp.Minimax (0.0, 1.0, 2, (Tol => 1.0E-3, Max_Iter => 0), C, Work, Summary, Res);
+      R.Minimax (0.0, 1.0, 2, (Tol => 1.0E-3, Max_Iter => 0), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "max_iter = 0");
-      R_Exp.Minimax (0.0, 1.0, 3, (others => <>), C, Work, Summary, Res);
+      R.Minimax (0.0, 1.0, 3, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Length_Mismatch, "coeffs length");
-      R_Exp.Minimax (0.0, 1.0, 2, (others => <>), C, Work (0 .. 4), Summary, Res);
+      R.Minimax (0.0, 1.0, 2, (others => <>), C, Work (0 .. 4), Summary, Res);
       Check (Res.Kind = Slice_Too_Short, "work length");
       Check (C (0) = 0.0 and then C (1) = 0.0 and then C (2) = 0.0, "coeffs unchanged on error");
-      R_Nan.Minimax (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
+      R.Minimax (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "f not finite");
-      R_Zero.Minimax_Weighted (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
+      R.Minimax_Weighted (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "w = 0");
    end Test_Invalid;
 

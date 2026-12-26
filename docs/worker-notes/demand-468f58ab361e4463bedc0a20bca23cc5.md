@@ -3,3 +3,4 @@ Plan: read Cargo.toml include, find repo-only tests, add gate step, update relea
 notes: gate step added; excluded ada_coverage, refactory8, replay_guard; fixtures tests failing in package
 - 2026-12-26T15:25:05Z launcher: no commit for 62 s; 284 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-468f58ab361e4463bedc0a20bca23cc5.md, tools/gate.sh.
 - 2026-12-26T15:26:10Z launcher: no commit for 60 s; 349 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-468f58ab361e4463bedc0a20bca23cc5.md, tools/gate.sh.
+package test run: only readme_for_users links test fails; excluding python3 tests; splitting

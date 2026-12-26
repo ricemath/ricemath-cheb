@@ -2,11 +2,15 @@
 
 ## values_to_coeffs
 
-Coefficients of the degree `n-1` interpolant at the second-kind points. With `m = n-1`: `c_k = (2/m) (-1)^k sum''_j f_j cos(pi j k / m)`, where `sum''` halves the terms `j = 0` and `j = m`, and `c_0` and `c_m` are halved again. `n = 1`: `c_0 = f_0`. O(n^2). The cosine sums are in Mason and Handscomb (2003). Not read: `read: none`, locator missing. Gap.
+Coefficients of the degree `n-1` interpolant at the second-kind points. With `m = n-1`: `c_k = (2/m) (-1)^k sum''_j f_j cos(pi j k / m)`, where `sum''` halves the terms `j = 0` and `j = m`, and `c_0` and `c_m` are halved again. `n = 1`: `c_0 = f_0`. O(n^2).
+
+**Derivation.** The points are `x_j = cos(pi j/m)`, `j = 0..m`, and `T_k(x_j) = cos(pi j k/m)`. For `0 <= k, l <= m`, `sum''_j cos(pi j k/m) cos(pi j l/m) = (1/2) sum''_j [cos(pi j (k-l)/m) + cos(pi j (k+l)/m)]`. A geometric series gives `sum''_j cos(pi j r/m) = 0` for `r` not a multiple of `2m` when `r` is even and `r` not 0, and also for odd `r`; and `= m` for `r = 0` or `r = 2m` (mod `2m`). So the sum is 0 for `k != l`, `m` for `k = l = 0` or `k = l = m`, and `m/2` for other `k = l`. If `f_j = sum_l c_l T_l(x_j)`, multiply by `cos(pi j k/m)` and sum with `sum''`: `sum''_j f_j cos(pi j k/m) = c_k * (m or m/2)`. So `c_k = (2/m) sum''_j f_j cos(pi j k/m)`, with `c_0` and `c_m` halved again. The code orders the points in rising order, `x_j = -cos(pi j/m)`; this replaces `cos(pi j k/m)` by `(-1)^k cos(pi j k/m)`, which is the factor `(-1)^k`.
 
 ## values_first_to_coeffs
 
-First-kind points: `c_k = (2/n) (-1)^k sum_j f_j cos(pi k (2j+1) / (2n))`, with `c_0` halved. Same source and state. Gap.
+First-kind points: `c_k = (2/n) (-1)^k sum_j f_j cos(pi k (2j+1) / (2n))`, with `c_0` halved.
+
+**Derivation.** The points are `x_j = cos(pi (2j+1)/(2n))`, `j = 0..n-1`, and `T_k(x_j) = cos(pi k (2j+1)/(2n))`. For `0 <= k, l < n`, the product-to-sum formula and the geometric series give `sum_j cos(pi k (2j+1)/(2n)) cos(pi l (2j+1)/(2n)) = 0` for `k != l`, `n/2` for `k = l > 0` and `n` for `k = l = 0`. Multiply `f_j = sum_l c_l T_l(x_j)` by `cos(pi k (2j+1)/(2n))` and sum over `j`. Then `c_k = (2/n) sum_j f_j cos(...)` for `k > 0` and `c_0 = (1/n) sum_j f_j`. The rising order of the code gives the factor `(-1)^k`, as for the second kind.
 
 ## coeffs_to_values
 

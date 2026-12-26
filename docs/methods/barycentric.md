@@ -4,19 +4,19 @@ Points: second kind `x_j = -cos(pi j / (n-1))`, first kind `x_j = -cos(pi (2j+1)
 
 ## barycentric_weights_second
 
-Writes `w_j = (-1)^j`, with `w_0` and `w_{n-1}` halved when `n > 1`. For `n = 1`, `w_0 = 1`. The weights have no units. The formula is published in Berrut and Trefethen (2004). Not read: `read: none`, locator missing. The function stays in the gap list.
+Writes `w_j = (-1)^j`, with `w_0` and `w_{n-1}` halved when `n > 1`. For `n = 1`, `w_0 = 1`. The weights have no units. Source: Berrut and Trefethen (2004), Eqs. (5.3), (5.4), p. 506, place read by the planner on 2026-12-26. The code counts `n` points, so the last index is `n-1`. A common factor of all weights cancels in the interpolation formula.
 
 ## barycentric_weights_first
 
-Writes `w_j = (-1)^j sin(pi (2j+1) / (2n))`. The formula is published in Berrut and Trefethen (2004). Not read: `read: none`, locator missing. The function stays in the gap list.
+Writes `w_j = (-1)^j sin(pi (2j+1) / (2n))`. The weights have no units. Source: Berrut and Trefethen (2004), Eqs. (5.3), (5.4), p. 506, place read by the planner on 2026-12-26. The paper has `n+1` points and `2n+2` in the denominator; the code has `n` points and `2n`. The points are in rising order, so the weights may differ from the paper by one global sign. This sign cancels.
 
 ## barycentric_eval
 
-Value at `x` of the polynomial through `(x_j, f_j)` at the second-kind points. **Equation.** `p(x) = (sum_j w_j f_j / (x - x_j)) / (sum_j w_j / (x - x_j))`. **Code.** If `x` equals a point `x_j`, the result is `f_j` exactly. Otherwise the two sums are done in one pass, with points and weights computed on the fly. No allocation. **Range.** `1 <= n <= MAX_LEN`, finite values and `x`. Accuracy is stated for `x` in `[-1, 1]`. The formula is published in Berrut and Trefethen (2004); the stability is discussed in Higham (2004). Not read: `read: none`, locator missing. The function stays in the gap list.
+Value at `x` of the polynomial through `(x_j, f_j)` at the second-kind points. **Equation.** `p(x) = (sum_j w_j f_j / (x - x_j)) / (sum_j w_j / (x - x_j))`. **Code.** If `x` equals a point `x_j`, the result is `f_j` exactly. Otherwise the two sums are done in one pass, with points and weights computed on the fly. No allocation. **Range.** `1 <= n <= MAX_LEN`, finite values and `x`. Accuracy is stated for `x` in `[-1, 1]`. Source: Berrut and Trefethen (2004), Eq. (4.2), p. 505, place read by the planner on 2026-12-26; the weights come from the node polynomial and common factors cancel. Stability is discussed in Higham (2004), not read.
 
 ## barycentric_eval_first
 
-The same as `barycentric_eval`, with the first-kind points and weights. Same range and errors. The formula is published in Berrut and Trefethen (2004). Not read: `read: none`, locator missing. The function stays in the gap list.
+The same as `barycentric_eval`, with the first-kind points and weights. Same range and errors. Source: Berrut and Trefethen (2004), Eq. (4.2), p. 505, place read by the planner on 2026-12-26.
 
 ## barycentric_derivative
 

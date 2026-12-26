@@ -378,40 +378,45 @@ is
       Found                      : Natural;
       Done                       : Boolean;
       Stop                       : Status_Type;
+      procedure Validate is
+      begin
+         Result := Check_Degree (Degree);
+         if Result.Kind = Ok then
+            Result := T.C.Check_Finite ("a", A);
+         end if;
+         if Result.Kind = Ok then
+            Result := T.C.Check_Finite ("b", B);
+         end if;
+         if Result.Kind = Ok and then B <= A then
+            Result := Bad ("b", "must be greater than a");
+         end if;
+         if Result.Kind = Ok and then not (T.C.Half_Width (A, B) > 0.0) then
+            Result :=
+              Bad ("b", "the half width of the interval is 0 in this type");
+         end if;
+         if Result.Kind = Ok then
+            Result := T.C.Check_Finite ("tol", Opts.Tol);
+         end if;
+         if Result.Kind = Ok and then Opts.Tol <= 0.0 then
+            Result := Bad ("tol", "must be greater than 0");
+         end if;
+         if Result.Kind = Ok and then Opts.Max_Iter = 0 then
+            Result := Bad ("max_iter", "must be 1 or more");
+         end if;
+         if Result.Kind = Ok then
+            Result :=
+              Check_Len ("coeffs", Size_Type (Coeffs'Length), Size_Type (N + 1));
+         end if;
+         if Result.Kind = Ok then
+            Need := 7 * M + 2;
+            Result :=
+              Check_Min_Len ("work", Size_Type (Work'Length), Size_Type (Need));
+         end if;
+      end Validate;
+
    begin
       Summary := (others => <>);
-      Result := Check_Degree (Degree);
-      if Result.Kind = Ok then
-         Result := T.C.Check_Finite ("a", A);
-      end if;
-      if Result.Kind = Ok then
-         Result := T.C.Check_Finite ("b", B);
-      end if;
-      if Result.Kind = Ok and then B <= A then
-         Result := Bad ("b", "must be greater than a");
-      end if;
-      if Result.Kind = Ok and then not (T.C.Half_Width (A, B) > 0.0) then
-         Result :=
-           Bad ("b", "the half width of the interval is 0 in this type");
-      end if;
-      if Result.Kind = Ok then
-         Result := T.C.Check_Finite ("tol", Opts.Tol);
-      end if;
-      if Result.Kind = Ok and then Opts.Tol <= 0.0 then
-         Result := Bad ("tol", "must be greater than 0");
-      end if;
-      if Result.Kind = Ok and then Opts.Max_Iter = 0 then
-         Result := Bad ("max_iter", "must be 1 or more");
-      end if;
-      if Result.Kind = Ok then
-         Result :=
-           Check_Len ("coeffs", Size_Type (Coeffs'Length), Size_Type (N + 1));
-      end if;
-      if Result.Kind = Ok then
-         Need := 7 * M + 2;
-         Result :=
-           Check_Min_Len ("work", Size_Type (Work'Length), Size_Type (Need));
-      end if;
+      Validate;
       if Result.Kind /= Ok then
          return;
       end if;

@@ -108,7 +108,6 @@ package body Test_Remez is
                   N       : constant Natural := Natural'Value (Field (Line, 4));
                   E_Ref   : constant Long_Float := Num (Field (Line, 5));
                   Coefs   : constant String := Field (Line, 6);
-                  Opts    : constant R_Exp.Options := (Tol => 1.0E-8, Max_Iter => 60);
                   C       : R_Exp.Vector (0 .. N) := [others => 0.0];
                   Work    : R_Exp.Vector (0 .. 7 * (N + 2) + 1) := [others => 0.0];
                   Summary : R_Exp.Minimax_Result;
@@ -119,15 +118,15 @@ package body Test_Remez is
                begin
                   Power := Long_Float (N + 1);
                   if Name = "exp" then
-                     R_Exp.Minimax (A, B, N, Opts, C, Work, Summary, Res);
+                     R_Exp.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   elsif Name = "exp_rel" then
-                     R_Exp.Minimax_Weighted (A, B, N, Opts, C, Work, Summary, Res);
+                     R_Exp.Minimax_Weighted (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   elsif Name = "sin" then
-                     R_Sin.Minimax (A, B, N, Opts, C, Work, Summary, Res);
+                     R_Sin.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   elsif Name = "abs" then
-                     R_Abs.Minimax (A, B, N, Opts, C, Work, Summary, Res);
+                     R_Abs.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   else
-                     R_Mono.Minimax (A, B, N, Opts, C, Work, Summary, Res);
+                     R_Mono.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
                   end if;
                   Check (Res.Kind = Ok, Line & ": error " & Display (Res));
                   Check
@@ -186,7 +185,6 @@ package body Test_Remez is
 
    procedure Test_Invalid (T : in out Fixture) is
       pragma Unreferenced (T);
-      D       : constant R_Exp.Options := (others => <>);
       C       : R_Exp.Vector (0 .. 2) := [others => 0.0];
       Work    : R_Exp.Vector (0 .. 99) := [others => 0.0];
       Summary : R_Exp.Minimax_Result;
@@ -196,22 +194,22 @@ package body Test_Remez is
    begin
       R_Exp.Minimax_Work_Len (51, Len, Res);
       Check (Res.Kind = Too_Large and then Len = 0, "work length of degree 51");
-      R_Exp.Minimax (0.0, 1.0, 51, D, C4, Work, Summary, Res);
+      R_Exp.Minimax (0.0, 1.0, 51, (others => <>), C4, Work, Summary, Res);
       Check (Res.Kind = Too_Large, "degree 51");
-      R_Exp.Minimax (1.0, 1.0, 2, D, C, Work, Summary, Res);
+      R_Exp.Minimax (1.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "b = a");
       R_Exp.Minimax (0.0, 1.0, 2, (Tol => 0.0, Max_Iter => 5), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "tol = 0");
       R_Exp.Minimax (0.0, 1.0, 2, (Tol => 1.0E-3, Max_Iter => 0), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "max_iter = 0");
-      R_Exp.Minimax (0.0, 1.0, 3, D, C, Work, Summary, Res);
+      R_Exp.Minimax (0.0, 1.0, 3, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Length_Mismatch, "coeffs length");
-      R_Exp.Minimax (0.0, 1.0, 2, D, C, Work (0 .. 4), Summary, Res);
+      R_Exp.Minimax (0.0, 1.0, 2, (others => <>), C, Work (0 .. 4), Summary, Res);
       Check (Res.Kind = Slice_Too_Short, "work length");
-      Check (C = [0.0, 0.0, 0.0], "coeffs unchanged on error");
-      R_Nan.Minimax (0.0, 1.0, 2, D, C, Work, Summary, Res);
+      Check (C (0) = 0.0 and then C (1) = 0.0 and then C (2) = 0.0, "coeffs unchanged on error");
+      R_Nan.Minimax (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "f not finite");
-      R_Zero.Minimax_Weighted (0.0, 1.0, 2, D, C, Work, Summary, Res);
+      R_Zero.Minimax_Weighted (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "w = 0");
    end Test_Invalid;
 

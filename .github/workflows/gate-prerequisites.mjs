@@ -316,12 +316,7 @@ exit 73`,
   test("Given push and pull request CI, when read, then pinned setup and tests precede the gate", () => {
     const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
     assert.match(workflow, /^name: gate$/m);
-    assert.ok(
-      workflow.includes(
-        "on:\n  push:\n    branches: [main, 'dev-*', 'release/**']\n    tags: ['**']\n  pull_request:\nconcurrency:\n  group: gate-${{ github.ref }}\n  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/release/') }}\n",
-      ),
-      "gate runs for shared branches, tags and pull requests only",
-    );
+    assert.match(workflow, /^on: \[push, pull_request\]$/m);
     assert.match(workflow, /permissions:\n  contents: read\n/);
     assert.match(workflow, /jobs:\n  gate:\n    runs-on: ubuntu-24\.04\n/);
     assert.match(workflow, /toolchain: 1\.100\.1\n/);

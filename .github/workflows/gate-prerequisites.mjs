@@ -300,6 +300,24 @@ exit 73`,
     assert.match(job("musl"), /\$\{CARGO_TARGET_DIR:-target\}"\/package\//);
     assert.match(job("emulated"), /cross test --release --target/);
     assert.match(job("emulated"), /CROSS_CONFIG="\$GITHUB_WORKSPACE\/\.github\/cross\.toml"/);
+    // The Alpine job runs its script with sh, so the script must parse as POSIX sh (no bash arrays).
+    const alpine = job("musl");
+    const opener = "sh -eu -c '";
+    const begin = alpine.indexOf(opener);
+    assert.notEqual(begin, -1, "musl: Alpine script not found");
+    const end = alpine.indexOf("\n            '", begin);
+    assert.notEqual(end, -1, "musl: Alpine script end not found");
+    const alpineScript = alpine.slice(begin + opener.length, end);
+    assert.doesNotMatch(alpineScript, /\bcrates=\(/, "musl: bash array in Alpine script");
+    const alpineDir = mkdtempSync(join(tmpdir(), "alpine-sh-"));
+    try {
+      const alpineFile = join(alpineDir, "alpine.sh");
+      writeFileSync(alpineFile, alpineScript);
+      const parsed = spawnSync("sh", ["-n", alpineFile], { encoding: "utf8" });
+      assert.equal(parsed.status, 0, `musl: sh -n failed: ${parsed.stderr}`);
+    } finally {
+      rmSync(alpineDir, { recursive: true, force: true });
+    }
     checkWorkflowPins(resolve(".github/workflows"));
   });
   test("Given the gate targets, when toolchain settings are read, then local and CI builds use the same version and targets", () => {

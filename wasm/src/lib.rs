@@ -551,7 +551,9 @@ fn call_minimax<T: Float>(
     };
     if function == 45 {
         let degree = whole(at(args, 0)?, 16_777_216)?;
-        result.push(T::from_f64(remez::minimax_work_len(degree)? as f64));
+        let len = u32::try_from(remez::minimax_work_len(degree)?)
+            .map_err(|_| Fault::BadCall("integer argument is outside its range"))?;
+        result.push(T::from_f64(f64::from(len)));
         return Ok(());
     }
     let weighted = function == 44;
@@ -583,7 +585,8 @@ fn call_minimax<T: Float>(
     };
     result.push(r.levelled_error);
     result.push(r.max_error);
-    result.push(T::from_f64(r.iterations as f64));
+    let steps = u32::try_from(r.iterations).unwrap_or(u32::MAX);
+    result.push(T::from_f64(f64::from(steps)));
     result.push(T::from_f64(match r.status {
         remez::MinimaxStatus::Converged => 0.0,
         _ => 1.0,
@@ -955,9 +958,27 @@ mod tests {
             let e_ref: f64 = f[4].parse().unwrap();
             let mut out = vec![];
             if f[0] == "exp" {
-                call::<f64>(43, &[0.0, a, b, n as f64, 1e-8, 60.0], &mut out).unwrap();
+                call::<f64>(
+                    43,
+                    &[0.0, a, b, f64::from(u32::try_from(n).unwrap()), 1e-8, 60.0],
+                    &mut out,
+                )
+                .unwrap();
             } else {
-                call::<f64>(44, &[0.0, 1.0, a, b, n as f64, 1e-8, 60.0], &mut out).unwrap();
+                call::<f64>(
+                    44,
+                    &[
+                        0.0,
+                        1.0,
+                        a,
+                        b,
+                        f64::from(u32::try_from(n).unwrap()),
+                        1e-8,
+                        60.0,
+                    ],
+                    &mut out,
+                )
+                .unwrap();
             }
             assert_eq!(out.len(), n + 5);
             let (e, max) = (out[n + 1], out[n + 2]);

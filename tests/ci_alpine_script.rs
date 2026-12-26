@@ -5,11 +5,19 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-const WORKFLOW: &str = include_str!("../.github/workflows/release-ci.yml");
+/// The workflow lives outside the crate, so the crates.io package does not contain it.
+/// Returns None there; the tests then have nothing to check and return early.
+fn workflow() -> Option<String> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/.github/workflows/release-ci.yml"
+    );
+    std::fs::read_to_string(path).ok()
+}
 
 /// Returns the text of the `sh -eu -c '...'` script of the "Test in Alpine" step.
-fn alpine_script() -> &'static str {
-    let job = WORKFLOW
+fn alpine_script(workflow: &str) -> &str {
+    let job = workflow
         .split("Test in Alpine")
         .nth(1)
         .expect("Alpine step present");
@@ -21,13 +29,16 @@ fn alpine_script() -> &'static str {
 
 #[test]
 fn alpine_script_has_no_bash_array() {
-    let script = alpine_script();
+    let Some(wf) = workflow() else { return };
+    let script = alpine_script(&wf);
     assert!(!script.contains("=("), "bash array found in Alpine script");
     assert!(script.contains("set -- "), "positional parameters expected");
 }
 
 #[test]
 fn alpine_script_parses_under_sh() {
+    let Some(wf) = workflow() else { return };
+    let script = alpine_script(&wf);
     let mut child = Command::new("sh")
         .arg("-n")
         .stdin(Stdio::piped())
@@ -39,7 +50,7 @@ fn alpine_script_parses_under_sh() {
         .stdin
         .take()
         .expect("stdin piped")
-        .write_all(alpine_script().as_bytes())
+        .write_all(script.as_bytes())
         .expect("write script");
     let out = child.wait_with_output().expect("sh finished");
     assert!(

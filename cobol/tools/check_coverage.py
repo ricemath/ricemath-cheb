@@ -19,13 +19,15 @@ EXCEPTIONS: dict[str, str] = {
 
 
 def main() -> int:
+    """Check that each C function is used in the COBOL tests and named in the README."""
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     header = (root / "capi/include/ricemath_cheb.h").read_text()
     sources = "".join((root / p).read_text() for p in (
         "cobol/test/replay.cob", "cobol/test/errors.cob", "cobol/example/example.cob"))
     readme = (root / "cobol/README.md").read_text()
     # The float form (ending _f32) of each function is called in the same program as the plain form.
-    names = {m.group(1) for m in re.finditer(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", header, re.MULTILINE)}
+    pattern = re.compile(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", re.MULTILINE)
+    names = {m.group(1) for m in pattern.finditer(header)}
     names = {n for n in names if not n.endswith("_f32")}
     if len(names) < 40:
         print(f"the header scan found only {len(names)} functions")

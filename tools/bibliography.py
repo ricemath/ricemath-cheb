@@ -68,7 +68,7 @@ def scan_src(root: Path) -> dict[str, tuple[str, int]]:
     return found
 
 
-def load(root: Path):
+def load(root: Path) -> tuple[dict, dict, dict[str, str], set[str]]:
     """Read the register files; return works, functions, gaps, first gaps."""
     base = root / BIB
     works = tomllib.loads((base / "works.toml").read_text(encoding="utf-8"))
@@ -106,23 +106,24 @@ def has_heading(root: Path, method: str) -> bool:
     return False
 
 
-def entry_for(funcs: dict, name: str):
+def entry_for(funcs: dict, name: str) -> dict | None:
     """Return the entry of a function, or its `Type::*` entry."""
     if name in funcs:
         return funcs[name]
-    if "::" in name and f"{name.split('::')[0]}::*" in funcs:
-        return funcs[f"{name.split('::')[0]}::*"]
+    owner = name.split("::", 1)[0]
+    if "::" in name and f"{owner}::*" in funcs:
+        return funcs[f"{owner}::*"]
     return None
 
 
-def complete(funcs: dict, name: str, seen=()) -> bool:
+def complete(funcs: dict, name: str, seen: tuple[str, ...] = ()) -> bool:
     """Tell whether a function is complete (rules of docs/bibliography/README.md)."""
     e = entry_for(funcs, name)
     if e is None or name in seen:
         return False
     kind = e.get("kind")
     if kind == "same-as":
-        return complete(funcs, e.get("of", ""), seen + (name,))
+        return complete(funcs, e.get("of", ""), (*seen, name))
     if kind in ("definition", "derived"):
         return True
     return any(
@@ -156,7 +157,7 @@ def check_ref(name: str, r: dict, works: dict) -> list[str]:
     return [msg for bad, msg in checks if bad]
 
 
-def check_entry(root: Path, name: str, e: dict, src, works) -> list[str]:
+def check_entry(root: Path, name: str, e: dict, src: dict, works: dict) -> list[str]:
     """Return the problems of one function entry."""
     covered = name in src or (
         name.endswith("::*") and any(s.startswith(name[:-1]) for s in src)
@@ -172,14 +173,15 @@ def check_entry(root: Path, name: str, e: dict, src, works) -> list[str]:
             bad.append(f"{name}: same-as needs `of` = a public function")
     elif not has_heading(root, e.get("method", "")):
         bad.append(
-            f"{name}: write a section for it; method = docs/methods/<module>.md#<heading> is missing"
+            f"{name}: write a section for it; "
+            "method = docs/methods/<module>.md#<heading> is missing"
         )
     for r in e.get("refs", []):
         bad += check_ref(name, r, works)
     return bad
 
 
-def check_gaps(src, funcs, gaps, first) -> list[str]:
+def check_gaps(src: dict, funcs: dict, gaps: dict, first: set[str]) -> list[str]:
     """Return the problems of the gap list."""
     bad: list[str] = []
     for name in src:
@@ -207,16 +209,18 @@ def check_gaps(src, funcs, gaps, first) -> list[str]:
     return bad
 
 
-def check_register(root: Path, src, works, funcs, gaps, first) -> list[str]:
+def check_register(
+    root: Path, src: dict, works: dict, funcs: dict, gap_sets: tuple[dict, set[str]]
+) -> list[str]:
     """Return the problems of the register."""
-    bad = check_gaps(src, funcs, gaps, first)
+    bad = check_gaps(src, funcs, *gap_sets)
     for name, e in funcs.items():
         bad += check_entry(root, name, e, src, works)
     return bad
 
 
-def check_specs(root: Path, works, funcs) -> list[str]:
-    """A spec citation with `work: <key>` may not say more than the register."""
+def check_specs(root: Path, works: dict, funcs: dict) -> list[str]:
+    """Return the spec citations that say more than the register."""
     top: dict[str, int] = {}
     for e in funcs.values():
         for r in e.get("refs", []):
@@ -263,7 +267,7 @@ def read_words(level: int | None) -> str:
     }.get(level if level is not None else -1, "not used")
 
 
-def refs_lines(name: str, e: dict, works: dict) -> list[str]:
+def refs_lines(e: dict, works: dict) -> list[str]:
     """Make the lines of the `# References` part of one function."""
     if e.get("kind") == "same-as":
         return [f"- Same method as `{e['of']}`."]
@@ -271,12 +275,13 @@ def refs_lines(name: str, e: dict, works: dict) -> list[str]:
     for r in e.get("refs", []):
         via = f", via {r['via']}" if r.get("read") == "via" else ""
         out.append(
-            f"- {short_cite(works[r['work']])}; locator: {r.get('locator', 'missing')}; read: {r['read']}{via}."
+            f"- {short_cite(works[r['work']])}; locator: {r.get('locator', 'missing')}; "
+            f"read: {r['read']}{via}."
         )
     return out
 
 
-def usage(funcs: dict, works: dict):
+def usage(funcs: dict, works: dict) -> tuple[dict[str, list[str]], dict[str, int]]:
     """Return the users and the best read level of each work."""
     users: dict[str, list[str]] = {k: [] for k in works}
     level: dict[str, int] = {}
@@ -332,9 +337,9 @@ def work_lines(w: dict) -> list[str]:
 def render_page(works: dict, users: dict, level: dict) -> str:
     """Make docs/pages/bibliography.md."""
     intro = (
-        "Each work below is a source of a method in this library. A work that nobody read stays visible "
-        "here until the gap is closed. The data come from `docs/bibliography/works.toml`; do not edit this "
-        "page by hand."
+        "Each work below is a source of a method in this library. A work that nobody read "
+        "stays visible here until the gap is closed. The data come from "
+        "`docs/bibliography/works.toml`; do not edit this page by hand."
     )
     page = ["# Bibliography", "", intro, ""]
     for k, w in works.items():
@@ -362,7 +367,7 @@ def doc_start(lines: list[str], i: int) -> tuple[int, int]:
     return k + 1, j
 
 
-def render_source(text: str, items, funcs: dict, works: dict) -> str:
+def render_source(text: str, items: list[tuple[str, int]], funcs: dict, works: dict) -> str:
     """Put the `# References` part into the rustdoc of each function."""
     lines = text.split("\n")
     for n, i in sorted(items, key=lambda t: -t[1]):
@@ -376,7 +381,7 @@ def render_source(text: str, items, funcs: dict, works: dict) -> str:
             del lines[at[0] - 1 : j + 1]
             j = at[0] - 2
         block = [f"{indent}///", f"{indent}/// # References", f"{indent}///"]
-        block += [f"{indent}/// {t}" for t in refs_lines(n, e, works)]
+        block += [f"{indent}/// {t}" for t in refs_lines(e, works)]
         lines[j + 1 : j + 1] = block
     return "\n".join(lines)
 
@@ -417,8 +422,9 @@ def render_readme(text: str, done: int, total: int) -> str:
         del rm[at : at + 2]
     base = "https://github.com/ricemath/ricemath-cheb/blob/main/"
     note = (
-        f"**Sources and methods:** {done} of {total} functions in the checked part have a complete "
-        f"source or derivation; the others are in [the gap list]({base}docs/missing-citations.txt). "
+        f"**Sources and methods:** {done} of {total} functions in the checked part have a "
+        "complete source or derivation; the others are in "
+        f"[the gap list]({base}docs/missing-citations.txt). "
         f"See [the bibliography]({base}docs/pages/bibliography.md)."
     )
     head = next((i for i, x in enumerate(rm) if x.strip() == "## Sources"), None)
@@ -427,7 +433,7 @@ def render_readme(text: str, done: int, total: int) -> str:
     return "\n".join(rm)
 
 
-def render(root: Path, src, works, funcs, gaps) -> dict[str, str]:
+def render(root: Path, src: dict, works: dict, funcs: dict, gaps: dict) -> dict[str, str]:
     """Return path -> new text for every generated file."""
     users, level = usage(funcs, works)
     out: dict[str, str] = {
@@ -452,11 +458,11 @@ def render(root: Path, src, works, funcs, gaps) -> dict[str, str]:
     return out
 
 
-def run(root: Path, write: bool) -> list[str]:
+def run(root: Path, *, write: bool) -> list[str]:
     """Check (or write) and return the problems."""
     src = scan_src(root)
     works, funcs, gaps, first = load(root)
-    bad = check_register(root, src, works, funcs, gaps, first) + check_specs(
+    bad = check_register(root, src, works, funcs, (gaps, first)) + check_specs(
         root, works, funcs
     )
     if bad:
@@ -485,7 +491,7 @@ def main(argv: list[str]) -> int:
             "usage: bibliography.py (--check | --write) [--root DIR]", file=sys.stderr
         )
         return 2
-    bad = run(root, "--write" in argv)
+    bad = run(root, write="--write" in argv)
     for line in bad:
         print(f"bibliography: {line}", file=sys.stderr)
     if not bad:

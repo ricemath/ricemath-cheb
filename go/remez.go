@@ -91,7 +91,7 @@ type remezCtx[T Float] struct {
 func (c *remezCtx[T]) sample(x T) (fx, wx T, err error) {
 	t := c.iv.FromUnit(x)
 	fx = c.f(t)
-	if err = checkFinite("f", fx); err != nil {
+	if err := checkFinite("f", fx); err != nil {
 		return 0, 0, err
 	}
 	wx = c.w(t)
@@ -161,7 +161,7 @@ func (c *remezCtx[T]) errorAt(x T) (T, error) {
 	return wx * (c.pAt(x) - fx), nil
 }
 
-func (c *remezCtx[T]) refine(lo, hi, s T) (T, T, error) {
+func (c *remezCtx[T]) refine(lo, hi, s T) (x, e T, err error) {
 	r := fromF64[T](0.6180339887498949)
 	cc := hi - r*(hi-lo)
 	d := lo + r*(hi-lo)

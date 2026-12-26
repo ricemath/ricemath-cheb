@@ -72,8 +72,14 @@ func checkRemezRow(t *testing.T, line string) {
 	t.Helper()
 	f := strings.Split(line, "\t")
 	a, b := remezBound(f[1]), remezBound(f[2])
-	n, _ := strconv.Atoi(f[3])
-	eRef, _ := strconv.ParseFloat(f[4], 64)
+	n, err := strconv.Atoi(f[3])
+	if err != nil {
+		t.Fatal(err)
+	}
+	eRef, err := strconv.ParseFloat(f[4], 64)
+	if err != nil {
+		t.Fatal(err)
+	}
 	iv, err := NewInterval(a, b)
 	if err != nil {
 		t.Fatal(err)
@@ -91,7 +97,10 @@ func checkRemezRow(t *testing.T, line string) {
 		if s == "" {
 			continue
 		}
-		want, _ := strconv.ParseFloat(s, 64)
+		want, perr := strconv.ParseFloat(s, 64)
+		if perr != nil {
+			t.Fatal(perr)
+		}
 		if math.Abs(c[k]-want) > 1e-7*eRef+5e-14 {
 			t.Fatalf("%s: c[%d] %v vs %v", line, k, c[k], want)
 		}
@@ -153,7 +162,10 @@ func TestMinimaxInvalidInput(t *testing.T) {
 	if _, err = Minimax(nanF, 0, 1, 2, d, c, work); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("f: %v", err)
 	}
-	iv, _ := NewInterval(0.0, 1.0)
+	iv, ivErr := NewInterval(0.0, 1.0)
+	if ivErr != nil {
+		t.Fatal(ivErr)
+	}
 	zero := func(float64) float64 { return 0 }
 	if _, err = MinimaxWeighted(math.Exp, zero, iv, 2, d, c, work); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("w: %v", err)

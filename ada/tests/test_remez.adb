@@ -108,6 +108,7 @@ package body Test_Remez is
                   N       : constant Natural := Natural'Value (Field (Line, 4));
                   E_Ref   : constant Long_Float := Num (Field (Line, 5));
                   Coefs   : constant String := Field (Line, 6);
+                  Opts    : constant R.Options := (Tol => 1.0E-8, Max_Iter => 60);
                   C       : R.Vector (0 .. N) := [others => 0.0];
                   Work    : R.Vector (0 .. 7 * (N + 2) + 1) := [others => 0.0];
                   Summary : R.Minimax_Result;
@@ -117,16 +118,15 @@ package body Test_Remez is
                   K       : Natural := 0;
                begin
                   Power := Long_Float (N + 1);
-                  if Name = "exp" then
-                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
-                  elsif Name = "exp_rel" then
-                     R.Minimax_Weighted (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
-                  elsif Name = "sin" then
-                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
-                  elsif Name = "abs" then
-                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                  Mode := (if Name = "sin" then M_Sin
+                           elsif Name = "abs" then M_Abs
+                           elsif Name = "exp" or else Name = "exp_rel" then M_Exp
+                           else M_Mono);
+                  Wmode := (if Name = "exp_rel" then W_Exp else W_One);
+                  if Name = "exp_rel" then
+                     R.Minimax_Weighted (A, B, N, Opts, C, Work, Summary, Res);
                   else
-                     R.Minimax (A, B, N, (Tol => 1.0E-8, Max_Iter => 60), C, Work, Summary, Res);
+                     R.Minimax (A, B, N, Opts, C, Work, Summary, Res);
                   end if;
                   Check (Res.Kind = Ok, Line & ": error " & Display (Res));
                   Check
@@ -175,6 +175,8 @@ package body Test_Remez is
       Res     : Error;
       Len     : Natural;
    begin
+      Mode := M_Abs;
+      Wmode := W_One;
       R.Minimax_Work_Len (2, Len, Res);
       Check (Res.Kind = Ok and then Len = 30, "work length of degree 2");
       R.Minimax (-1.0, 1.0, 2, (Tol => 1.0E-9, Max_Iter => 60), C, Work, Summary, Res);
@@ -192,6 +194,8 @@ package body Test_Remez is
       Len     : Natural;
       C4      : R.Vector (0 .. 50) := [others => 0.0];
    begin
+      Mode := M_Exp;
+      Wmode := W_One;
       R.Minimax_Work_Len (51, Len, Res);
       Check (Res.Kind = Too_Large and then Len = 0, "work length of degree 51");
       R.Minimax (0.0, 1.0, 51, (others => <>), C4, Work, Summary, Res);
@@ -207,8 +211,11 @@ package body Test_Remez is
       R.Minimax (0.0, 1.0, 2, (others => <>), C, Work (0 .. 4), Summary, Res);
       Check (Res.Kind = Slice_Too_Short, "work length");
       Check (C (0) = 0.0 and then C (1) = 0.0 and then C (2) = 0.0, "coeffs unchanged on error");
+      Mode := M_Nan;
       R.Minimax (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "f not finite");
+      Mode := M_Exp;
+      Wmode := W_Zero;
       R.Minimax_Weighted (0.0, 1.0, 2, (others => <>), C, Work, Summary, Res);
       Check (Res.Kind = Invalid_Input, "w = 0");
    end Test_Invalid;

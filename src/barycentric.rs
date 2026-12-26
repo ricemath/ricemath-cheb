@@ -73,7 +73,7 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_weights_second`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eqs. (5.3), (5.4), p. 506; read: direct.
 pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -126,7 +126,7 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_weights_first`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eqs. (5.3), (5.4), p. 506; read: direct.
 pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -214,7 +214,7 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_eval`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eq. (4.2), p. 505; read: direct.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, false)
@@ -266,7 +266,7 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_eval_first`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eq. (4.2), p. 505; read: direct.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, true)

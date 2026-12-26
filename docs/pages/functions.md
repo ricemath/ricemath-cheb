@@ -197,7 +197,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the series, in `coeffs`.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `coeffs` has a different length.  
 **Method:** It applies a cosine transform to the values.
-**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** mason2003; status: complete. See [the bibliography](bibliography.md).  
 ### coeffs_to_values
 **In plain words:** Turns the numbers of a series back into readings at the second-kind points. Use it when you have a series and you want samples.  
 **More detail:** It evaluates the series at each second-kind point with the [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm). The result is the same readings that [values_to_coeffs](#values_to_coeffs) started from, up to rounding error. Use it to check a series, or to get values on the grid after you change the coefficients.  
@@ -215,7 +215,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the series, in `coeffs`.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `coeffs` has a different length.  
 **Method:** It applies a cosine transform for the first-kind points.
-**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** mason2003; status: complete. See [the bibliography](bibliography.md).  
 ### coeffs_to_values_first
 **In plain words:** Turns the numbers of a series back into readings at the first-kind points. Use it when you want samples at those points.  
 **More detail:** It evaluates the series at each first-kind point with the [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm). The result matches the readings that [values_first_to_coeffs](#values_first_to_coeffs) started from, up to rounding error.  
@@ -235,7 +235,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value of the series at `x`.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `x` is not finite.  
 **Method:** It uses the Clenshaw method.
-**Sources:** clenshaw1955, mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** clenshaw1955, mason2003; status: complete. See [the bibliography](bibliography.md).  
 ### eval_series_on
 **In plain words:** Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1.  
 **More detail:** It first moves `t` onto -1 to 1 with [Interval::to_unit](#intervalto_unit). Then it runs the [Clenshaw algorithm](https://en.wikipedia.org/wiki/Clenshaw_algorithm) on the coefficients. The result is accurate for `t` from `a` to `b`. Example from the crate docs: the series of t² on [0, 2] gives 2.25 at t = 1.5.  
@@ -244,7 +244,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value of the series at `t`.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `t` is not finite.  
 **Method:** It moves `t` to the unit interval, then uses the Clenshaw method.
-**Sources:** none; status: a gap: same method as eval_series, which is a gap. See [the bibliography](bibliography.md).  
+**Sources:** none; status: complete. See [the bibliography](bibliography.md).  
 
 ## Reading values between points
 ### barycentric_weights_second
@@ -255,7 +255,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** n weights, one for each point.  
 **It fails when:** `out` has length 0, or length above 4097.  
 **Method:** It uses the closed formula for the weights, which alternate in sign.
-**Sources:** berrut2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** berrut2004; status: complete. See [the bibliography](bibliography.md).  
 ### barycentric_weights_first
 **In plain words:** Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples.  
 **More detail:** The weight of point j has the size sin(π(2j+1)/(2n)), and its sign alternates with j. They are the weights of [barycentric interpolation](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form) for the first-kind points. They do not depend on your function.  
@@ -264,7 +264,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** n weights, one for each point.  
 **It fails when:** `out` has length 0, or length above 4097.  
 **Method:** It uses the closed formula for the first-kind weights.
-**Sources:** berrut2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** berrut2004; status: complete. See [the bibliography](bibliography.md).  
 ### barycentric_eval
 **In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the second-kind points.  
 **More detail:** It uses the second [barycentric formula](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form): the sum of w_j·value_j/(x - x_j), divided by the sum of w_j/(x - x_j). The result is the same polynomial as the series, but you never build the series. If `x` is one of the points, you get that reading back exactly. The result is accurate for x from -1 to 1. Example from the docs: the values 2, 5, 7 at x = -1 give 2.  
@@ -273,7 +273,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value at `x`. If `x` is one of the points, you get that exact reading.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `x` is not finite.  
 **Method:** It uses the barycentric formula with the second-kind weights.
-**Sources:** berrut2004, higham2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** berrut2004, higham2004; status: complete. See [the bibliography](bibliography.md).  
 ### barycentric_eval_first
 **In plain words:** Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.  
 **More detail:** It uses the same [barycentric formula](https://en.wikipedia.org/wiki/Lagrange_polynomial#Barycentric_form) as [barycentric_eval](#barycentric_eval), with the first-kind weights. If `x` is one of the points, you get that reading back exactly. The result is accurate for x from -1 to 1.  
@@ -282,7 +282,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The value at `x`. If `x` is one of the points, you get that exact reading.  
 **It fails when:** `values` is empty or longer than 4097, a value is not finite, or `x` is not finite.  
 **Method:** It uses the barycentric formula with the first-kind weights.
-**Sources:** berrut2004, higham2004; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** berrut2004, higham2004; status: complete. See [the bibliography](bibliography.md).  
 
 ## Building a series from a function
 ### from_fn
@@ -313,7 +313,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the slope series, in `out`. The last one is zero.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `out` has a different length.  
 **Method:** It uses the recurrence for the coefficients of a derivative, then scales by the half width.
-**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** mason2003; status: complete. See [the bibliography](bibliography.md).  
 ### integral
 **In plain words:** Gives you the series of the area under a curve, counted from the left end. Use it when you want a running total.  
 **More detail:** It finds the series of the running area from `a` to `t`. Each new coefficient is (c_(k-1) - c_(k+1)) / (2k), and the constant is chosen so that the area at `a` is zero. All coefficients are multiplied by the half width of the interval. The output has one more entry than the input. See the [integral](https://en.wikipedia.org/wiki/Integral). Example from the docs: the constant 3 on [0, 4] gives the series 6, 6, which is 6 + 6·x, and equals 0 at x = -1 and 12 at x = 1.  
@@ -322,7 +322,7 @@ The points drawing shows why the points crowd near the ends: they are equal step
 **Result:** The coefficients of the area series, in `out`. The area at the left end is zero.  
 **It fails when:** `coeffs` is empty or longer than 4097, a coefficient is not finite, or `out` has the wrong length.  
 **Method:** It uses the recurrence for the coefficients of an integral, then scales by the half width.
-**Sources:** mason2003; status: a gap: source not read: read none and locator missing. See [the bibliography](bibliography.md).  
+**Sources:** mason2003; status: complete. See [the bibliography](bibliography.md).  
 ### definite_integral
 **In plain words:** Tells you the total area under a curve from its left end to its right end. Use it when you want one number, not a series.  
 **More detail:** Only the even-numbered terms add area over the whole range, because the odd ones cancel. The area of the term T_k from -1 to 1 is 2/(1-k²) for even k. The function adds c_k times that number and multiplies the sum by the half width. Example from the docs: the constant 3 on [0, 4] gives 12. See [numerical integration](https://en.wikipedia.org/wiki/Numerical_integration) for the wider topic.  

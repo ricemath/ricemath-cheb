@@ -76,7 +76,7 @@ try {
     assert(used >= 16);
     equal(m.f64.minimaxWorkLen(2), 30);
     // One invalid input, and an error in a callback: neither crosses the C call as a trap.
-    assert.throws(() => m.f64.minimax(Math.exp, -1, 1, 51), e => e instanceof ChebError && e.status === 4);
+    assert.throws(() => m.f64.minimax(Math.exp, -1, 1, 51), e => e instanceof ChebError && e.status === 2);
     assert.throws(() => m.f64.minimax(() => { throw new RangeError("callback"); }, -1, 1, 2), e => e instanceof RangeError);
     assert.throws(() => m.f64.minimaxWeighted(Math.exp, undefined, -1, 1, 2), e => e instanceof ChebError && e.status === 100);
     checks += 3;

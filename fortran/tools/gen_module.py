@@ -69,7 +69,8 @@ def specific(name: str, spec: str, s: str) -> tuple[list[str], list[str]]:
             names.append(a)
             cargs += [f"trampoline{tag}", f"context{tag}"]
             cdecl += [f"type(c_funptr), value :: {a}", f"type(c_ptr), value :: ctx{tag}"]
-            decl += [f"procedure(cheb_function{s}) :: {a}", f"type(callback{s}), target :: box{tag}",
+            decl += [f"procedure(cheb_function{s}) :: {a}",
+                     f"type(callback{s}), target :: box{tag}",
                      f"type(c_funptr) :: trampoline{tag}", f"type(c_ptr) :: context{tag}"]
             pre += [f"box{tag}%f => {a}", f"trampoline{tag} = c_funloc(call_back{s})",
                     f"context{tag} = c_loc(box{tag})"]
@@ -156,7 +157,8 @@ module ricemath_cheb
     private
 
     public :: c_double, c_float
-    public :: cheb_minimax, cheb_minimax_f32, cheb_interval, cheb_interval_f32, cheb_error, cheb_function, cheb_function_f32
+    public :: cheb_minimax, cheb_minimax_f32, cheb_interval, cheb_interval_f32, cheb_error, \
+cheb_function, cheb_function_f32
     public :: cheb_error_kind_name, cheb_version
     integer, parameter, public :: CHEB_OK = 0, CHEB_INVALID_INPUT = 1, CHEB_TOO_LARGE = 2
     integer, parameter, public :: CHEB_LENGTH_MISMATCH = 3, CHEB_SLICE_TOO_SHORT = 4

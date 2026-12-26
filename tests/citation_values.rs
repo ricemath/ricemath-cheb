@@ -57,7 +57,11 @@ fn berrut_eq_4_2_value() {
     let w1: Vec<f64> = (0..4)
         .map(|j| (if j % 2 == 0 { -1.0 } else { 1.0 }) * (PI * (2 * j + 1) as f64 / 8.0).sin())
         .collect();
-    close(barycentric_eval_first(&f, x).unwrap(), bary(&p1, &w1), 1e-13);
+    close(
+        barycentric_eval_first(&f, x).unwrap(),
+        bary(&p1, &w1),
+        1e-13,
+    );
     close(barycentric_eval(&f, p2[1]).unwrap(), f[1], 1e-12);
 }
 

@@ -210,6 +210,27 @@ is
             end if;
          end loop;
       end Drive_QR;
+      procedure Scale;
+
+      procedure Scale is
+      begin
+         for V of H loop
+            Largest := Real'Max (Largest, abs V);
+         end loop;
+         while Largest > 0.0
+           and then (Largest < 1.0 or else Largest >= 2.0)
+           and then Guard < 8192
+         loop
+            Mul := (if Largest >= 2.0 then 0.5 else 2.0);
+            exit when Largest >= 2.0 and then Guard >= 4096;
+            for V of H loop
+               V := V * Mul;
+            end loop;
+            Largest := Largest * Mul;
+            Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
+            Guard := Guard + 1;
+         end loop;
+      end Scale;
       procedure Prepare is
       begin
          if N = 0 then
@@ -243,22 +264,7 @@ is
                H (Ix (I, J)) := 0.0;
             end loop;
          end loop;
-         for V of H loop
-            Largest := Real'Max (Largest, abs V);
-         end loop;
-         while Largest > 0.0
-           and then (Largest < 1.0 or else Largest >= 2.0)
-           and then Guard < 8192
-         loop
-            Mul := (if Largest >= 2.0 then 0.5 else 2.0);
-            exit when Largest >= 2.0 and then Guard >= 4096;
-            for V of H loop
-               V := V * Mul;
-            end loop;
-            Largest := Largest * Mul;
-            Factor := Factor * (if Mul = 0.5 then 2.0 else 0.5);
-            Guard := Guard + 1;
-         end loop;
+         Scale;
       end Prepare;
       procedure Finish is
       begin

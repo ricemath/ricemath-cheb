@@ -1,7 +1,8 @@
 """Each failure of tools/bibliography.py --check, proved on a small sample repository."""
 
-import subprocess
-import sys
+import contextlib
+import importlib.util
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,14 +39,24 @@ def make(root: Path, **over: str) -> None:
         path.write_text(text, encoding="utf-8")
 
 
-def run(root: Path, flag: str = "--check") -> subprocess.CompletedProcess:
-    """Run the tool on the sample."""
-    return subprocess.run(  # noqa: S603 (fixed argument list, no shell)
-        [sys.executable, "-I", str(TOOL), flag, "--root", str(root)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+class Result:
+    """Exit code and error text of one run of the tool."""
+
+    def __init__(self, returncode: int, stderr: str) -> None:
+        """Keep the exit code and the error text."""
+        self.returncode = returncode
+        self.stderr = stderr
+
+
+def run(root: Path, flag: str = "--check") -> Result:
+    """Run the tool on the sample, in this process, and capture its error text."""
+    spec = importlib.util.spec_from_file_location("bibliography_tool", TOOL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        code = module.main([flag, "--root", str(root)])
+    return Result(code, err.getvalue())
 
 
 class CheckTests(unittest.TestCase):

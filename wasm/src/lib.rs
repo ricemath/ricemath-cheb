@@ -4,7 +4,9 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
-use ricemath_cheb::{Error, Float, Interval, adaptive, algebra, calculus, construct, eigen, remez, roots};
+use ricemath_cheb::{
+    Error, Float, Interval, adaptive, algebra, calculus, construct, eigen, remez, roots,
+};
 use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};
 use ricemath_cheb_capi::error_status;
 
@@ -569,7 +571,15 @@ fn call_minimax<T: Float>(
         let w = |t: T| T::from_f64(host_call(hw, t.to_f64()));
         remez::minimax_weighted(f, w, interval, degree, options, result, &mut work)?
     } else {
-        remez::minimax(f, interval.a(), interval.b(), degree, options, result, &mut work)?
+        remez::minimax(
+            f,
+            interval.a(),
+            interval.b(),
+            degree,
+            options,
+            result,
+            &mut work,
+        )?
     };
     result.push(r.levelled_error);
     result.push(r.max_error);
@@ -926,8 +936,14 @@ mod tests {
     }
     #[test]
     fn minimax_replays_reference_rows() {
-        set_host_stand_in(Some(|handle, t| if handle == 0 { t.exp() } else { (-t).exp() }));
-        let data = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/data/remez.tsv")).unwrap();
+        set_host_stand_in(Some(
+            |handle, t| if handle == 0 { t.exp() } else { (-t).exp() },
+        ));
+        let data = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tests/data/remez.tsv"
+        ))
+        .unwrap();
         let mut rows = 0;
         for line in data.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split('\t').collect();
@@ -949,7 +965,10 @@ mod tests {
             assert!(max >= e_ref - 1e-8 * e_ref - 5e-14, "{line}");
             for (k, s) in f[5].split(',').enumerate() {
                 let want: f64 = s.parse().unwrap();
-                assert!((out[k] - want).abs() <= 1e-7 * e_ref + 5e-14, "{line} c[{k}]");
+                assert!(
+                    (out[k] - want).abs() <= 1e-7 * e_ref + 5e-14,
+                    "{line} c[{k}]"
+                );
             }
             rows += 1;
         }
@@ -957,8 +976,14 @@ mod tests {
         let mut out = vec![];
         call::<f64>(45, &[2.0], &mut out).unwrap();
         assert_eq!(out, [30.0]);
-        assert!(matches!(call::<f64>(45, &[51.0], &mut out), Err(Fault::Core(_))));
-        assert!(matches!(call::<f64>(43, &[0.0, 0.0, 1.0, 2.0, 0.0, 60.0], &mut out), Err(Fault::Core(_))));
+        assert!(matches!(
+            call::<f64>(45, &[51.0], &mut out),
+            Err(Fault::Core(_))
+        ));
+        assert!(matches!(
+            call::<f64>(43, &[0.0, 0.0, 1.0, 2.0, 0.0, 60.0], &mut out),
+            Err(Fault::Core(_))
+        ));
         set_host_stand_in(None);
     }
     #[test]

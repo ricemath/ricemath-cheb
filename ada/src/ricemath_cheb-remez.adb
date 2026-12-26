@@ -93,19 +93,19 @@ is
       Summary  : out Minimax_Result;
       Result   : out Error)
    is
-      N     : constant Natural := Degree;
-      M     : constant Natural := Degree + 2;
-      First : constant Natural := Work'First;
+      N        : constant Natural := Degree;
+      M        : constant Natural := Degree + 2;
+      First    : constant Natural := Work'First;
       --  Offsets of the parts of Work (all of length M, CX and CE of length M + 1).
-      X0    : constant Natural := First;
-      FV0   : constant Natural := First + M;
-      WV0   : constant Natural := First + 2 * M;
-      BW0   : constant Natural := First + 3 * M;
-      Y0    : constant Natural := First + 4 * M;
-      CX0   : constant Natural := First + 5 * M;
-      CE0   : constant Natural := First + 6 * M + 1;
+      X0       : constant Natural := First;
+      FV0      : constant Natural := First + M;
+      WV0      : constant Natural := First + 2 * M;
+      BW0      : constant Natural := First + 3 * M;
+      Y0       : constant Natural := First + 4 * M;
+      CX0      : constant Natural := First + 5 * M;
+      CE0      : constant Natural := First + 6 * M + 1;
       Max_Seen : Real := 0.0;
-      Need  : Natural;
+      Need     : Natural;
 
       procedure Sample (X : Real; Fx, Wx : out Real; Res : out Error);
 
@@ -120,7 +120,9 @@ is
          end if;
          if Weighted then
             Wx := W (Tt);
-            if not (Wx >= Real'First and then Wx <= Real'Last and then Wx > 0.0)
+            if not (Wx >= Real'First
+                    and then Wx <= Real'Last
+                    and then Wx > 0.0)
             then
                Res := Bad ("w", "must be finite and greater than 0");
             end if;
@@ -211,14 +213,13 @@ is
       procedure Refine
         (Lo0, Hi0, S : Real; Xr, Er : out Real; Res : out Error);
 
-      procedure Refine
-        (Lo0, Hi0, S : Real; Xr, Er : out Real; Res : out Error)
+      procedure Refine (Lo0, Hi0, S : Real; Xr, Er : out Real; Res : out Error)
       is
-         R          : constant Real := 0.6180339887498949;
-         Lo         : Real := Lo0;
-         Hi         : Real := Hi0;
-         Cc, D      : Real;
-         Ec, Ed     : Real;
+         R      : constant Real := 0.6180339887498949;
+         Lo     : Real := Lo0;
+         Hi     : Real := Hi0;
+         Cc, D  : Real;
+         Ec, Ed : Real;
       begin
          Xr := 0.0;
          Er := 0.0;
@@ -324,10 +325,10 @@ is
       procedure Search (Count : out Natural; Res : out Error);
 
       procedure Search (Count : out Natural; Res : out Error) is
-         G        : constant Natural := Grid_Per_Point * M;
-         Have     : Boolean := False;
-         BK       : Natural := 0;
-         BE, E    : Real := 0.0;
+         G     : constant Natural := Grid_Per_Point * M;
+         Have  : Boolean := False;
+         BK    : Natural := 0;
+         BE, E : Real := 0.0;
       begin
          Count := 0;
          Max_Seen := 0.0;
@@ -390,7 +391,8 @@ is
          Result := Bad ("b", "must be greater than a");
       end if;
       if Result.Kind = Ok and then not (T.C.Half_Width (A, B) > 0.0) then
-         Result := Bad ("b", "the half width of the interval is 0 in this type");
+         Result :=
+           Bad ("b", "the half width of the interval is 0 in this type");
       end if;
       if Result.Kind = Ok then
          Result := T.C.Check_Finite ("tol", Opts.Tol);
@@ -402,11 +404,13 @@ is
          Result := Bad ("max_iter", "must be 1 or more");
       end if;
       if Result.Kind = Ok then
-         Result := Check_Len ("coeffs", Size_Type (Coeffs'Length), Size_Type (N + 1));
+         Result :=
+           Check_Len ("coeffs", Size_Type (Coeffs'Length), Size_Type (N + 1));
       end if;
       if Result.Kind = Ok then
          Need := 7 * M + 2;
-         Result := Check_Min_Len ("work", Size_Type (Work'Length), Size_Type (Need));
+         Result :=
+           Check_Min_Len ("work", Size_Type (Work'Length), Size_Type (Need));
       end if;
       if Result.Kind /= Ok then
          return;
@@ -466,7 +470,8 @@ is
             Result :=
               (Kind        => No_Convergence,
                Conv_Reason =>
-                 Name ("fewer than degree + 2 alternating extreme points found"));
+                 Name
+                   ("fewer than degree + 2 alternating extreme points found"));
             return;
          end if;
          for I in 0 .. M - 1 loop

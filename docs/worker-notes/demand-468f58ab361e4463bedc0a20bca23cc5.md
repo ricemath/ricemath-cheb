@@ -1,1 +1,2 @@
 Plan: read Cargo.toml include, find repo-only tests, add gate step, update release-ci.yml, add check, fix i8 char.
+- 2026-12-26T15:22:56Z launcher: no commit for 60 s; 155 s elapsed. Files changed so far: Cargo.toml, docs/worker-notes/demand-468f58ab361e4463bedc0a20bca23cc5.md, tools/gate.sh.

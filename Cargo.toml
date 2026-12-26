@@ -25,6 +25,8 @@ include = [
     "/spec/chebyshev_points.yaml", "/spec/eval_series.yaml", "/spec/from_fn_adaptive.yaml",
     "/spec/from_fn.yaml", "/spec/hessenberg_eigenvalues.yaml", "/spec/roots.yaml",
     "/spec/transform.yaml",
+    # Tests of the repository itself (they read files outside the package or start python3) stay out.
+    "!/tests/ada_coverage.rs", "!/tests/refactory8.rs", "!/tests/replay_guard.rs",
 ]
 
 [lib]

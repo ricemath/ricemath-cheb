@@ -5,7 +5,6 @@ use core::cell::RefCell;
 
 const README: &str = include_str!("../README.md");
 const LIB: &str = include_str!("../src/lib.rs");
-const BASE: &str = "https://github.com/ricemath/ricemath-cheb/blob/main/";
 
 type Run = fn() -> Result<(), Box<dyn core::error::Error>>;
 

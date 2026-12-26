@@ -108,6 +108,10 @@ pub struct Minimax<T: Float> {
 ///
 /// - [`minimax`]: uses a work slice of this length
 /// - [`minimax_weighted`]: the weighted form
+///
+/// # References
+///
+/// - Method: `docs/methods/remez.md#minimax_work_len`
 pub fn minimax_work_len(degree: usize) -> Result<usize, Error> {
     check_degree(degree)?;
     Ok(7 * (degree + 2) + 2)
@@ -523,6 +527,10 @@ fn run<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
 /// - [`minimax_weighted`]: with a weight
 /// - [`minimax_work_len`]: the work length
 /// - [`from_fn`](fn@crate::from_fn): the near-best series
+///
+/// # References
+///
+/// - Method: `docs/methods/remez.md#minimax`
 pub fn minimax<T: Float, F: FnMut(T) -> T>(
     f: F,
     a: T,
@@ -578,6 +586,10 @@ pub fn minimax<T: Float, F: FnMut(T) -> T>(
 ///
 /// - [`minimax`]: the plain form
 /// - [`minimax_work_len`]: the work length
+///
+/// # References
+///
+/// - Same method as `minimax`.
 pub fn minimax_weighted<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
     f: F,
     w: W,

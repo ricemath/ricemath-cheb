@@ -57,6 +57,11 @@ use crate::interval::Interval;
 ///
 /// - [`integral`](fn@crate::integral): the inverse, up to a constant
 /// - [`eval_series_on`](fn@crate::eval_series_on): value of the derivative at a point
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#derivative`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn derivative<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],
@@ -134,6 +139,11 @@ pub fn derivative<T: Float>(
 /// - [`derivative`](fn@crate::derivative): the inverse operation
 /// - [`definite_integral`](fn@crate::definite_integral): only the value over the whole interval
 /// - [`eval_series_on`](fn@crate::eval_series_on): evaluates the integral series at `t`
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#integral`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) -> Result<(), Error> {
     check_values("coeffs", coeffs)?;
     let n = coeffs.len();
@@ -208,6 +218,10 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 ///
 /// - [`integral`](fn@crate::integral): the series of the integral from `a` to `t`
 /// - [`from_fn_adaptive`](fn@crate::from_fn_adaptive): makes the coefficients from a function
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#definite_integral`
 pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     let mut sum = T::ZERO;
@@ -233,6 +247,11 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
 /// ```
 /// # See also
 /// [`derivative`] returns the derivative series; [`derivative_n`] repeats differentiation.
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#derivative_at`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("t", t)?;
@@ -262,6 +281,11 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
 /// ```
 /// # See also
 /// [`derivative`] differentiates once; [`derivative_at`] returns one value.
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#derivative_n`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn derivative_n<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],
@@ -304,6 +328,11 @@ pub fn derivative_n<T: Float>(
 /// ```
 /// # See also
 /// [`integral`] returns the integral series; [`definite_integral`] uses the full interval.
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#integral_between`
+/// - Mason and Handscomb (2002), Chebyshev Polynomials; locator: missing; read: none.
 pub fn integral_between<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],
@@ -343,6 +372,11 @@ pub fn integral_between<T: Float>(
 /// ```
 /// # See also
 /// [`crate::chebyshev_points_second`], [`definite_integral`], [`fejer_weights`].
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#clenshaw_curtis_weights`
+/// - Trefethen (2013), Approximation Theory and Approximation Practice; locator: missing; read: none.
 pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
     quadrature_weights(out, false)
 }
@@ -357,6 +391,11 @@ pub fn clenshaw_curtis_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// ```
 /// # See also
 /// [`crate::chebyshev_points_first`], [`clenshaw_curtis_weights`], [`definite_integral`].
+///
+/// # References
+///
+/// - Method: `docs/methods/calculus.md#fejer_weights`
+/// - Trefethen (2013), Approximation Theory and Approximation Practice; locator: missing; read: none.
 pub fn fejer_weights<T: Float>(out: &mut [T]) -> Result<(), Error> {
     quadrature_weights(out, true)
 }

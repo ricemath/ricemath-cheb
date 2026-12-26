@@ -70,6 +70,12 @@ use crate::interval::Interval;
 /// - [`crate::eval_series_on`] evaluates the series on its interval.
 /// - [`crate::derivative`] forms a series for stationary-point searches.
 /// - [`crate::hessenberg_eigenvalues`] solves a supplied Hessenberg matrix.
+///
+/// # References
+///
+/// - Method: `docs/methods/roots.md#roots`
+/// - Good (1961), The colleague matrix, a Chebyshev analogue of the companion matrix; locator: missing; read: none.
+/// - Trefethen (2013), Approximation Theory and Approximation Practice; locator: missing; read: none.
 pub fn roots<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],
@@ -233,6 +239,10 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
 /// # See also
 ///
 /// - [`roots`] finds zeros of a series.
+///
+/// # References
+///
+/// - Method: `docs/methods/roots.md#series_extrema`
 pub fn series_extrema<T: Float>(
     interval: Interval<T>,
     coeffs: &[T],

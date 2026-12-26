@@ -10,12 +10,13 @@
    text), GSL and any other GPL or LGPL code, ACM TOMS code (its licence does not permit a derived work
    here), EISPACK and LAPACK source (for the eigenvalue row: write the QR step from the mathematics). chebfun
    and chebpy (BSD-3-Clause) are allowed by licence but are not installed and were not read; a row does not
-   download them. Papers and books may be read.
-3. No upstream code is ported. Write the Rust code new from the mathematical definition in the spec. mpmath,
+   download them.
+3. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures.
+4. No upstream code is ported. Write the Rust code new from the mathematical definition in the spec. mpmath,
    sympy and numpy are reference value sources only.
-4. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
+5. Dependencies of the library: `libm` only (owner decision 2026-11-28). No other dependency, no
    dev-dependency and no other ricemath crate without the owner's approval. Tests may call `libm`.
-5. Code and comments name no build box, no person other than the copyright holder and the authors of
+6. Code and comments name no build box, no person other than the copyright holder and the authors of
    cited sources, and no development branch.
 
 ## 2. Fixture rule
@@ -91,7 +92,15 @@
 
 12. The Ada crate `ada/` (`ricemath_cheb`, Ada 2022, generic over `type Real is digits <>`) returns an error as a value, not an exception; Ada rows edit only `ada/` (the document row also `docs/ada.md` and `README.md`), never `tools/gate.sh` (the first Ada row wrote every Ada step), add at most 6 new files, keep the Ada steps of `tools/gate.sh` green, and write a lint exception only as `pragma Annotate (GNATcheck, Exempt_On, "<rule>", "<reason>")` or `pragma Warnings (Off, "<text>", Reason => "<reason>")`. A unit with float arithmetic uses `SPARK_Mode => Off` with a one-line reason.
 
-## 6. Where things are
+## 6. Bibliography rule
+
+A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in
+`docs/methods/<module>.md`. Run `python3 -I tools/bibliography.py --write`, then `--check` (the gate runs it).
+Write "the formula is published in ...". Never write that a paper makes a work public domain. A function whose
+only named source is a paid standard stays in the gap list with the reason "only a paid standard; closed by
+the owner's decision of 2026-12-25". The form is in `docs/bibliography/README.md`.
+
+## 7. Where things are
 
 | Path | Content |
 |---|---|

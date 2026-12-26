@@ -1,0 +1,274 @@
+# One table for each public function. See README.md in this folder.
+
+["from_fn_adaptive"]
+kind = "algorithm"
+method = "docs/methods/adaptive.md#from_fn_adaptive"
+refs = [
+  { work = "aurentz2017", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["series_add"]
+kind = "derived"
+method = "docs/methods/algebra.md#series_add"
+
+["series_multiply"]
+kind = "derived"
+method = "docs/methods/algebra.md#series_multiply"
+
+["series_multiply_x"]
+kind = "derived"
+method = "docs/methods/algebra.md#series_multiply_x"
+
+["series_from_monomial"]
+kind = "derived"
+method = "docs/methods/algebra.md#series_from_monomial"
+
+["series_to_monomial"]
+kind = "derived"
+method = "docs/methods/algebra.md#series_to_monomial"
+
+["barycentric_weights_second"]
+kind = "published"
+method = "docs/methods/barycentric.md#barycentric_weights_second"
+refs = [
+  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
+]
+
+["barycentric_weights_first"]
+kind = "published"
+method = "docs/methods/barycentric.md#barycentric_weights_first"
+refs = [
+  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
+]
+
+["barycentric_eval"]
+kind = "published"
+method = "docs/methods/barycentric.md#barycentric_eval"
+refs = [
+  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
+  { work = "higham2004", locator = "missing", read = "none", role = "formula" },
+]
+
+["barycentric_eval_first"]
+kind = "published"
+method = "docs/methods/barycentric.md#barycentric_eval_first"
+refs = [
+  { work = "berrut2004", locator = "missing", read = "none", role = "formula" },
+  { work = "higham2004", locator = "missing", read = "none", role = "formula" },
+]
+
+["barycentric_derivative"]
+kind = "derived"
+method = "docs/methods/barycentric.md#barycentric_derivative"
+
+["barycentric_derivative_first"]
+kind = "derived"
+method = "docs/methods/barycentric.md#barycentric_derivative"
+
+["derivative"]
+kind = "textbook"
+method = "docs/methods/calculus.md#derivative"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["integral"]
+kind = "textbook"
+method = "docs/methods/calculus.md#integral"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["derivative_at"]
+kind = "textbook"
+method = "docs/methods/calculus.md#derivative_at"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["derivative_n"]
+kind = "textbook"
+method = "docs/methods/calculus.md#derivative_n"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["integral_between"]
+kind = "textbook"
+method = "docs/methods/calculus.md#integral_between"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["definite_integral"]
+kind = "derived"
+method = "docs/methods/calculus.md#definite_integral"
+
+["clenshaw_curtis_weights"]
+kind = "textbook"
+method = "docs/methods/calculus.md#clenshaw_curtis_weights"
+refs = [
+  { work = "trefethen2013", locator = "missing", read = "none", role = "formula" },
+]
+
+["fejer_weights"]
+kind = "textbook"
+method = "docs/methods/calculus.md#fejer_weights"
+refs = [
+  { work = "trefethen2013", locator = "missing", read = "none", role = "formula" },
+]
+
+["eval_series"]
+kind = "published"
+method = "docs/methods/clenshaw.md#eval_series"
+refs = [
+  { work = "clenshaw1955", locator = "missing", read = "none", role = "formula" },
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["eval_series_on"]
+kind = "same-as"
+of = "eval_series"
+
+["from_fn"]
+kind = "definition"
+method = "docs/methods/construct.md#from_fn"
+
+["series_quotient"]
+kind = "definition"
+method = "docs/methods/construct.md#series_quotient"
+
+["series_compose"]
+kind = "definition"
+method = "docs/methods/construct.md#series_compose"
+
+["hessenberg_eigenvalues"]
+kind = "algorithm"
+method = "docs/methods/eigen.md#hessenberg_eigenvalues"
+refs = [
+  { work = "golub2013", locator = "missing", read = "none", role = "algorithm" },
+]
+
+["Interval::new"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalnew"
+
+["Interval::unit"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalunit"
+
+["Interval::a"]
+kind = "definition"
+method = "docs/methods/interval.md#intervala"
+
+["Interval::b"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalb"
+
+["Interval::mid"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalmid"
+
+["Interval::half_width"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalhalf_width"
+
+["Interval::from_unit"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalfrom_unit"
+
+["Interval::to_unit"]
+kind = "definition"
+method = "docs/methods/interval.md#intervalto_unit"
+
+["chebyshev_points_first"]
+kind = "definition"
+method = "docs/methods/points.md#chebyshev_points_first"
+
+["chebyshev_points_second"]
+kind = "definition"
+method = "docs/methods/points.md#chebyshev_points_second"
+
+["minimax"]
+kind = "algorithm"
+method = "docs/methods/remez.md#minimax"
+note = "The spec names a web article about the Remez algorithm. It has no locator, so no ref is written."
+
+["minimax_weighted"]
+kind = "same-as"
+of = "minimax"
+
+["minimax_work_len"]
+kind = "definition"
+method = "docs/methods/remez.md#minimax_work_len"
+
+["roots"]
+kind = "algorithm"
+method = "docs/methods/roots.md#roots"
+refs = [
+  { work = "good1961", locator = "missing", read = "none", role = "algorithm" },
+  { work = "trefethen2013", locator = "missing", read = "none", role = "see-also" },
+]
+
+["series_extrema"]
+kind = "derived"
+method = "docs/methods/roots.md#series_extrema"
+
+["values_to_coeffs"]
+kind = "published"
+method = "docs/methods/transform.md#values_to_coeffs"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["values_first_to_coeffs"]
+kind = "published"
+method = "docs/methods/transform.md#values_first_to_coeffs"
+refs = [
+  { work = "mason2003", locator = "missing", read = "none", role = "formula" },
+]
+
+["coeffs_to_values"]
+kind = "definition"
+method = "docs/methods/transform.md#coeffs_to_values"
+
+["coeffs_to_values_first"]
+kind = "definition"
+method = "docs/methods/transform.md#coeffs_to_values_first"
+
+["fast_work_len"]
+kind = "definition"
+method = "docs/methods/transform.md#fast_work_len"
+
+["values_to_coeffs_fast"]
+kind = "same-as"
+of = "values_to_coeffs"
+
+["values_first_to_coeffs_fast"]
+kind = "same-as"
+of = "values_first_to_coeffs"
+
+["coeffs_to_values_fast"]
+kind = "same-as"
+of = "coeffs_to_values"
+
+["coeffs_to_values_first_fast"]
+kind = "same-as"
+of = "coeffs_to_values_first"
+
+["values_to_coeffs_u"]
+kind = "derived"
+method = "docs/methods/uncertainty.md#linear-error-propagation"
+
+["coeffs_to_values_u"]
+kind = "derived"
+method = "docs/methods/uncertainty.md#linear-error-propagation"
+
+["eval_series_u"]
+kind = "derived"
+method = "docs/methods/uncertainty.md#linear-error-propagation"
+
+["amplitude_phase"]
+kind = "derived"
+method = "docs/methods/uncertainty.md#amplitude_phase"
+note = "The code takes phase = acos(re / amp) with the sign of im; the spec formula says atan2(im, re). Both give the same angle in (-pi, pi]. The code decides."

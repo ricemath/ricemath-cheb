@@ -24,7 +24,7 @@ package body Test_Docs is
 
    Page : constant String := "docs/ada.md";
 
-   Specs : constant array (1 .. 13) of Text_Access :=
+   Specs : constant array (1 .. 14) of Text_Access :=
      [new String'("ada/src/ricemath_cheb-fast.ads"),
       new String'("ada/src/ricemath_cheb-roots.ads"),
       new String'("ada/src/ricemath_cheb-construct.ads"),
@@ -37,7 +37,8 @@ package body Test_Docs is
       new String'("ada/src/ricemath_cheb-algebra.ads"),
       new String'("ada/src/ricemath_cheb-eigen.ads"),
       new String'("ada/src/ricemath_cheb-transform.ads"),
-      new String'("ada/src/ricemath_cheb-adaptive.ads")];
+      new String'("ada/src/ricemath_cheb-adaptive.ads"),
+      new String'("ada/src/ricemath_cheb-remez.ads")];
 
    function Read_Lines (Path : String) return Line_Vectors.Vector;
    function Block (Lines : Line_Vectors.Vector; Marker : String)

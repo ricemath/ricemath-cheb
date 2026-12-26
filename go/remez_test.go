@@ -2,6 +2,7 @@ package cheb
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"strconv"
@@ -151,3 +152,10 @@ func TestMinimaxInvalidInput(t *testing.T) {
 }
 
 func (o MinimaxOptions[T]) withIter(n int) MinimaxOptions[T] { o.MaxIter = n; return o }
+
+func ExampleMinimax() {
+	coeffs, work := make([]float64, 3), make([]float64, 30)
+	r, err := Minimax(math.Abs, -1, 1, 2, MinimaxOptions[float64]{Tol: 1e-9, MaxIter: 60}, coeffs, work)
+	fmt.Printf("%v %.4f %.4f\n", err, r.LevelledError, coeffs[0])
+	// Output: <nil> 0.1250 0.6250
+}

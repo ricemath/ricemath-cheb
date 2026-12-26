@@ -336,6 +336,16 @@ In the sections below, `Result` is an `Error` that you declare. Check `Result.Ki
 **Errors:** `Invalid_Input` "tol"; `Slice_Too_Short` "coeffs" or "work"; `Invalid_Input` "f" when a sample is not finite; `No_Convergence`. `Length` is 0 on error.
 **Example:** `Ad.From_Fn_Adaptive (0.0, 2.0, 1.0E-10, Coeffs, Work, Len, Result);`
 
+### `Minimax`
+**In plain words:** Finds the polynomial of a given degree that has the smallest possible largest error against a function. Use it when a near-best series is not good enough. `Minimax_Weighted` does the same for a weighted error, and `Minimax_Work_Len` gives the length of `Work`.
+
+**Call:** `Rm.Minimax (A, B, Degree, Opts, Coeffs, Work, Summary, Result);` in the package `Ricemath_Cheb.Remez`. This package is generic in `Real`, in the function `F` and in the weight `W`. `Minimax` does not call `W`.
+**Parameters:** `A`, `B`: the interval. `Degree`: 0 to 50. `Opts`: `Tol` (above 0) and `Max_Iter` (1 or more). `Coeffs` (in out): `Degree + 1` entries. `Work` (in out): at least `7 (Degree + 2) + 2` entries. `Summary` (out): `Levelled_Error`, `Max_Error`, `Iterations` and `Status` (`Converged` or `Rounding_Limit`).
+**Units:** `A`, `B` are in the units of `t`. The errors are in the units of `F` (of `W * F` for `Minimax_Weighted`).
+**Result:** the series in `Coeffs`, in the Chebyshev convention of the crate.
+**Errors:** `Too_Large` "degree"; `Invalid_Input` "a", "b", "tol", "max_iter"; `Length_Mismatch` "coeffs"; `Slice_Too_Short` "work"; `Invalid_Input` "f" or "w"; `No_Convergence`. `Coeffs` does not change on error.
+**Example:** `Rm.Minimax (-1.0, 1.0, 2, (Tol => 1.0E-9, Max_Iter => 60), Coeffs, Work, Summary, Result);` with `F` = `abs` gives `Levelled_Error` 0.125. `Rm.Minimax_Work_Len (2, Length, Result);` gives 30.
+
 ### `Work_Length`
 **In plain words:** Tells you how much work space a fast transform needs. Use it before you call a fast transform. The C name is `fast_work_len`.
 

@@ -248,18 +248,8 @@ is
       V        : Real;
       Endpoint : Boolean;
       Mirror   : Natural;
-   begin
-      Result := Check_Fast (Input, Output'Length, Work'Length, Forward);
-      if Result.Kind /= Ok then
-         return;
-      elsif N = 1 then
-         Output (Output'First) := Input (Input'First);
-         return;
-      end if;
-      for K in S .. S + 2 * L - 1 loop
-         Work (K) := 0.0;
-      end loop;
-      if Forward then
+      procedure Fill_Forward is
+      begin
          for J in 0 .. N - 1 loop
             X := Input (Input'First + J);
             Put (Work, S + 2 * J, (Re => X, Im => 0.0));
@@ -268,7 +258,10 @@ is
                Put (Work, S + 2 * Mirror, (Re => X, Im => 0.0));
             end if;
          end loop;
-      else
+      end Fill_Forward;
+
+      procedure Fill_Inverse is
+      begin
          for K in 0 .. N - 1 loop
             X := Input (Input'First + K);
             if K mod 2 = 1 then
@@ -285,22 +278,44 @@ is
                Put (Work, S + 2 * (L - K), (Re => Cv.Re, Im => -Cv.Im));
             end if;
          end loop;
+      end Fill_Inverse;
+
+      procedure Extract is
+      begin
+         for K in 0 .. N - 1 loop
+            Cv := Get (Work, S + 2 * K);
+            if Forward then
+               V :=
+                 Mul (Cv, Phase (First, K, L)).Re
+                 / Real (if First then N else N - 1);
+               if K = 0 or else (not First and then K = N - 1) then
+                  V := V * Half;
+               end if;
+               Output (Output'First + K) := (if K mod 2 = 1 then -V else V);
+            else
+               Output (Output'First + K) := Cv.Re;
+            end if;
+         end loop;
+      end Extract;
+
+   begin
+      Result := Check_Fast (Input, Output'Length, Work'Length, Forward);
+      if Result.Kind /= Ok then
+         return;
+      elsif N = 1 then
+         Output (Output'First) := Input (Input'First);
+         return;
+      end if;
+      for K in S .. S + 2 * L - 1 loop
+         Work (K) := 0.0;
+      end loop;
+      if Forward then
+         Fill_Forward;
+      else
+         Fill_Inverse;
       end if;
       Fft (Work, S, L, S + 2 * L);
-      for K in 0 .. N - 1 loop
-         Cv := Get (Work, S + 2 * K);
-         if Forward then
-            V :=
-              Mul (Cv, Phase (First, K, L)).Re
-              / Real (if First then N else N - 1);
-            if K = 0 or else (not First and then K = N - 1) then
-               V := V * Half;
-            end if;
-            Output (Output'First + K) := (if K mod 2 = 1 then -V else V);
-         else
-            Output (Output'First + K) := Cv.Re;
-         end if;
-      end loop;
+      Extract;
    end Transform;
 
    procedure Values_To_Coeffs_Fast

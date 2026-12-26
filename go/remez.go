@@ -28,9 +28,9 @@ func DefaultMinimaxOptions[T Float]() MinimaxOptions[T] {
 type MinimaxStatus int
 
 const (
-	// MinimaxConverged: the largest error is at most (1 + Tol) |E|.
+	// MinimaxConverged means the largest error is at most (1 + Tol) |E|.
 	MinimaxConverged MinimaxStatus = iota
-	// MinimaxRoundingLimit: |E| is at the rounding level of w f.
+	// MinimaxRoundingLimit means |E| is at the rounding level of w f.
 	MinimaxRoundingLimit
 )
 

@@ -28,8 +28,30 @@ func remezOpts(tol float64) MinimaxOptions[float64] {
 	return MinimaxOptions[float64]{Tol: tol, MaxIter: 60}
 }
 
+func runRemezRow(kind string, a, b float64, n int, iv Interval[float64]) ([]float64, MinimaxResult[float64], error) {
+	c, work := make([]float64, n+1), make([]float64, 7*(n+2)+2)
+	var r MinimaxResult[float64]
+	var err error
+	o := remezOpts(1e-8)
+	switch kind {
+	case "exp":
+		r, err = Minimax(math.Exp, a, b, n, o, c, work)
+	case "sin":
+		r, err = Minimax(math.Sin, a, b, n, o, c, work)
+	case "exp_rel":
+		r, err = MinimaxWeighted(math.Exp, func(x float64) float64 { return math.Exp(-x) }, iv, n, o, c, work)
+	case "monomial":
+		r, err = Minimax(func(x float64) float64 { return math.Pow(x, float64(n+1)) }, a, b, n, o, c, work)
+	case "abs":
+		r, err = Minimax(math.Abs, a, b, n, o, c, work)
+	default:
+		err = fmt.Errorf("unknown row %s", kind)
+	}
+	return c, r, err
+}
+
 func TestMinimaxOracleRows(t *testing.T) {
-	data, err := os.ReadFile(repoPath(t, "tests/data/remez.tsv")) //nolint:gosec // The test supplies the path.
+	data, err := os.ReadFile(repoPath(t, "tests/data/remez.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,22 +68,7 @@ func TestMinimaxOracleRows(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		c, work := make([]float64, n+1), make([]float64, 7*(n+2)+2)
-		var r MinimaxResult[float64]
-		switch f[0] {
-		case "exp":
-			r, err = Minimax(math.Exp, a, b, n, remezOpts(1e-8), c, work)
-		case "sin":
-			r, err = Minimax(math.Sin, a, b, n, remezOpts(1e-8), c, work)
-		case "exp_rel":
-			r, err = MinimaxWeighted(math.Exp, func(x float64) float64 { return math.Exp(-x) }, iv, n, remezOpts(1e-8), c, work)
-		case "monomial":
-			r, err = Minimax(func(x float64) float64 { return math.Pow(x, float64(n+1)) }, a, b, n, remezOpts(1e-8), c, work)
-		case "abs":
-			r, err = Minimax(math.Abs, a, b, n, remezOpts(1e-8), c, work)
-		default:
-			t.Fatalf("unknown row %s", f[0])
-		}
+		c, r, err := runRemezRow(f[0], a, b, n, iv)
 		if err != nil {
 			t.Fatalf("%s: %v", line, err)
 		}

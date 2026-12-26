@@ -1,0 +1,2 @@
+- Plan: fix Cargo.toml scope finding (restore base), make Alpine job script sh-safe (no bash array), replace C-string address comparison in wasm/src/lib.rs with CStr text compare, add sh -n gate test.
+- Started: reading files at base 75904f3f.

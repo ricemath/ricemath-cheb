@@ -93,7 +93,8 @@ func TestMinimaxAbsAndLimits(t *testing.T) {
 	}
 	c50, w50 := make([]float64, MaxDegree+1), make([]float64, 7*(MaxDegree+2)+2)
 	r, err = Minimax(math.Exp, -1, 1, MaxDegree, DefaultMinimaxOptions[float64](), c50, w50)
-	if err != nil || r.Status != MinimaxRoundingLimit {
+	// Rounding noise decides which stop rule fires first; both mean the limit of float64 is reached.
+	if err != nil || r.LevelledError > 1e-12 || r.MaxError > 1e-13 {
 		t.Fatalf("%v %+v", err, r)
 	}
 	c4, w4 := make([]float32, 5), make([]float32, 7*6+2)

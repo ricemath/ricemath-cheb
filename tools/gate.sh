@@ -179,6 +179,36 @@ if size > LIMIT:
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PY
 
+step "crates.io package: unpack it outside the repository and run its tests with no python3, node or git"
+pkg_tmp="$(mktemp -d)"
+cargo package --no-verify --allow-dirty --offline
+pkg_files=(target/package/ricemath-cheb-*.crate)
+{ [ "${#pkg_files[@]}" -eq 1 ] && [ -f "${pkg_files[0]}" ]; } || fail "expected exactly one ricemath-cheb .crate file in target/package"
+pkg_bin="$pkg_tmp/bin"
+mkdir -p "$pkg_bin" "$pkg_tmp/unpacked"
+for tool in cargo rustc cc gcc ld as ar; do
+  tool_path="$(command -v "$tool" || true)"
+  if [ -n "$tool_path" ]; then ln -s "$tool_path" "$pkg_bin/$tool"; fi
+done
+for tool in python3 node git; do
+  printf '#!/bin/sh\necho "%s is not available in the package test" >&2\nexit 127\n' "$tool" > "$pkg_bin/$tool"
+  chmod +x "$pkg_bin/$tool"
+done
+tar -xzf "${pkg_files[0]}" -C "$pkg_tmp/unpacked"
+pkg_out="$pkg_tmp/test.out"
+pkg_status=0
+pkg_target="$PWD/target/package-test"
+(cd "$pkg_tmp"/unpacked/ricemath-cheb-* && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo test --offline) > "$pkg_out" 2>&1 || pkg_status=$?
+if [ "$pkg_status" -ne 0 ]; then cat "$pkg_out"; fi
+pkg_total=0
+while IFS= read -r pkg_line; do
+  if [[ "$pkg_line" =~ ^test\ result:\ ok\.\ ([0-9]+)\ passed ]]; then pkg_total=$((pkg_total + BASH_REMATCH[1])); fi
+done < "$pkg_out"
+echo "package tests passed: $pkg_total"
+rm -r "$pkg_tmp"
+[ "$pkg_status" -eq 0 ] || fail "the tests of the unpacked package failed"
+[ "$pkg_total" -gt 0 ] || fail "the tests of the unpacked package ran 0 tests"
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 

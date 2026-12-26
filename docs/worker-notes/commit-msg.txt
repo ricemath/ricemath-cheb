@@ -1,0 +1,8 @@
+CHEB-PLATFORM-TESTS-PASS-ON-ALPINE-MACOS-AND-WINDOWS: Alpine script uses sh, not bash arrays; wasm test compares text
+
+- release-ci: the Alpine job uses set -- and a check for exactly one .crate file
+  (the same change in the docs/sources copy).
+- tests/ci_alpine_script.rs: fails on a bash array in the Alpine script and runs sh -n on it.
+- wasm names_and_version compares the status text through CStr, not the address.
+
+Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>

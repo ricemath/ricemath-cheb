@@ -16,6 +16,7 @@ with Test_Docs;
 with Test_Eigen;
 with Test_Fast_Roots;
 with Test_Points;
+with Test_Remez;
 with Test_Transform;
 
 procedure Test_Main is
@@ -139,6 +140,7 @@ procedure Test_Main is
       Result.Add_Test (Test_Docs.Suite);
       Result.Add_Test (Test_Eigen.Suite);
       Result.Add_Test (Test_Points.Suite);
+      Result.Add_Test (Test_Remez.Suite);
       Result.Add_Test (Test_Transform.Suite);
       Result.Add_Test (Test_Bary_U.Suite);
       Result.Add_Test (Test_Fast_Roots.Suite);

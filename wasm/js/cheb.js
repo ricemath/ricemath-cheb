@@ -98,7 +98,7 @@ export class ChebError extends Error {
 /**
  * The named functions of one float type.
  * @typedef {{
- *   call: (name: string, args: Nums, fn?: Host) => Float64Array,
+ *   call: (name: string, args: Nums, fn?: Host | Host[]) => Float64Array,
  *   chebyshevPointsFirst: (n: number) => Float64Array,
  *   chebyshevPointsSecond: (n: number) => Float64Array,
  *   valuesToCoeffs: (values: Nums, stdDev?: Nums | number) => Float64Array | Uncertain,
@@ -108,6 +108,9 @@ export class ChebError extends Error {
  *   coeffsToValuesFast: (coeffs: Nums) => Float64Array,
  *   coeffsToValuesFirstFast: (coeffs: Nums) => Float64Array,
  *   fastWorkLen: (n: number) => number,
+ *   minimax: (fn: Host, a: number, b: number, degree: number, tol?: number, maxIter?: number) => Minimax,
+ *   minimaxWeighted: (fn: Host, w: Host, a: number, b: number, degree: number, tol?: number, maxIter?: number) => Minimax,
+ *   minimaxWorkLen: (degree: number) => number,
  *   amplitudePhase: (re: number, reStd: number, im: number, imStd: number) => {amp: number, ampStd: number, phase: number, phaseStd: number},
  *   valuesFirstToCoeffs: (values: Nums) => Float64Array,
  *   coeffsToValuesFirst: (coeffs: Nums) => Float64Array,
@@ -218,15 +221,17 @@ function copyResult(wasm) {
  * @param {"f64" | "f32"} kind
  * @param {string} name
  * @param {ArrayLike<number>} args
- * @param {Host | undefined} fn
+ * @param {Host | Host[] | undefined} fn
  * @returns {Float64Array}
  */
 function callWasm(wasm, slot, names, kind, name, args, fn) {
   const number = names.indexOf(name);
-  const needsFn = name === "from_fn" || name === "from_fn_adaptive";
+  const needsFn = name === "from_fn" || name === "from_fn_adaptive" || name === "minimax" || name === "minimax_weighted";
+  const fns = Array.isArray(fn) ? fn : [fn];
+  const want = name === "minimax_weighted" ? 2 : 1;
   if (number < 0) throw badCall("unknown function");
   if (needsFn) {
-    if (typeof fn !== "function") throw badCall("missing function");
+    if (fns.length !== want || fns.some((g) => typeof g !== "function")) throw badCall("missing function");
   } else if (fn !== undefined) {
     throw badCall("unexpected function");
   }
@@ -235,16 +240,16 @@ function callWasm(wasm, slot, names, kind, name, args, fn) {
   try {
     let count = input.length;
     if (needsFn) {
-      slot.callbacks.push(/** @type {Host} */ (fn));
+      for (const g of fns) slot.callbacks.push(/** @type {Host} */ (g));
       pushed = true;
-      count += 1;
+      count += want;
     }
     const memory = wasm.memory;
     const address = wasm.rm_cheb_wasm_args(count);
     if (count > 0) {
       const view = new Float64Array(memory.buffer, address, count);
-      if (needsFn) view[0] = slot.callbacks.length - 1;
-      view.set(input, needsFn ? 1 : 0);
+      if (needsFn) for (let i = 0; i < want; i += 1) view[i] = slot.callbacks.length - want + i;
+      view.set(input, needsFn ? want : 0);
     }
     slot.caught = null;
     const status =
@@ -257,8 +262,27 @@ function callWasm(wasm, slot, names, kind, name, args, fn) {
     if (status !== 0) throw readError(wasm);
     return copyResult(wasm);
   } finally {
-    if (pushed) slot.callbacks.pop();
+    if (pushed) slot.callbacks.length -= want;
   }
+}
+
+/** @typedef {{coeffs: Float64Array, levelledError: number, maxError: number, iterations: number, status: "converged" | "rounding_limit"}} Minimax */
+
+/**
+ * Split the result list of a `minimax` call: the coefficients, then four numbers.
+ * @param {Float64Array} r
+ * @param {number} degree
+ * @returns {Minimax}
+ */
+function minimaxResult(r, degree) {
+  const n = degree + 1;
+  return {
+    coeffs: r.slice(0, n),
+    levelledError: r[n],
+    maxError: r[n + 1],
+    iterations: r[n + 2],
+    status: r[n + 3] === 0 ? "converged" : "rounding_limit",
+  };
 }
 
 /** @typedef {{value: Float64Array, std: Float64Array}} Uncertain */
@@ -291,7 +315,7 @@ function withStd(call, name, x, stdDev) {
  * @param {"f64" | "f32"} kind
  */
 function functions(wasm, slot, names, kind) {
-  /** @type {Api["call"]} */
+  /** @type {(name: string, args: Nums, fn?: Host | Host[]) => Float64Array} */
   const call = (name, args, fn) => callWasm(wasm, slot, names, kind, name, args, fn);
   /**
    * @param {string} name
@@ -314,6 +338,10 @@ function functions(wasm, slot, names, kind) {
     coeffsToValuesFast: (coeffs) => call("coeffs_to_values_fast", Array.from(coeffs)),
     coeffsToValuesFirstFast: (coeffs) => call("coeffs_to_values_first_fast", Array.from(coeffs)),
     fastWorkLen: (n) => one("fast_work_len", [n]),
+    minimax: (fn, a, b, degree, tol = 1e-3, maxIter = 60) => minimaxResult(call("minimax", [a, b, degree, tol, maxIter], fn), degree),
+    minimaxWeighted: (fn, w, a, b, degree, tol = 1e-3, maxIter = 60) =>
+      minimaxResult(call("minimax_weighted", [a, b, degree, tol, maxIter], [fn, w]), degree),
+    minimaxWorkLen: (degree) => one("minimax_work_len", [degree]),
     amplitudePhase: (re, reStd, im, imStd) => {
       const r = call("amplitude_phase", [re, reStd, im, imStd]);
       return { amp: r[0], ampStd: r[1], phase: r[2], phaseStd: r[3] };

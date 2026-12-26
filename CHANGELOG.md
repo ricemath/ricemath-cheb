@@ -4,9 +4,9 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- Go, Ada, WebAssembly and JavaScript: `minimax`, `minimax_weighted` and `minimax_work_len` (Go and Ada are native ports of `src/remez.rs`; all are replayed on `tests/data/remez.tsv`); the Excel add-in names them as not offered, because a worksheet cannot pass a callback.
 - Gate: when the Ada gnatcheck step fails, it prints the file, line, column and rule of each finding from `gnatcheck.out`, and it deletes an old `gnatcheck.out` before it runs.
 - Java, Fortran, COBOL and Excel XLL: the `_u` forms of `values_to_coeffs`, `coeffs_to_values` and `eval_series` (Excel XLL: also `series_extrema`, `series_quotient`, `series_compose`); the coverage tests of the four folders read the C header.
-- Ada coverage test: the minimax names are listed in its exceptions with the reason that the Remez task writes them in Ada; the test now passes on the base.
 
 - R and Perl: `values_to_coeffs_u`, `coeffs_to_values_u`, `eval_series_u` and `amplitude_phase`. Ada: the `_u` forms and the barycentric eval and derivative routines. Excel: header coverage test; `eval_series_u` is the `std_dev` option of `EVAL_SERIES`. Ada: `Roots`, `Series_Extrema` and the four fast transforms with `Work_Length` (packages `Roots` and `Fast`), each replayed on the reference data; a test reads the C header and fails when a function is not in the Ada specs.
 - Fortran, COBOL and Excel XLL: Fortran has the minimax functions; the COBOL and Excel XLL pages name them as not offered, because they take callbacks.

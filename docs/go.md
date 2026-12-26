@@ -88,6 +88,11 @@ All numeric routines return an error, with `nil` on success. Check the error bef
 | `series_extrema` | `SeriesExtrema` | [t_min, min, t_max, max], units [V, U, V, U] |
 | `from_fn` | `FromFn` | N coefficients in U from f(t), t in V |
 | `from_fn_adaptive` | `FromFnAdaptive` | Chopped length L and coefficients in U |
+| `minimax` | `Minimax` | Best polynomial of a degree for f; `MinimaxResult` holds the levelled error and the largest error in U, the solves and the status |
+| `minimax_weighted` | `MinimaxWeighted` | The same for the weighted error w (p - f), with w above 0 |
+| `minimax_work_len` | `MinimaxWorkLen` | Scratch count `7 (degree + 2) + 2` for degree 0 to 50 |
+
+The Go port of the Remez method is a native translation of the Rust code. Call `Minimax(f, a, b, degree, DefaultMinimaxOptions[float64](), coeffs, work)`. `coeffs` has `degree + 1` entries and `work` has `MinimaxWorkLen(degree)` entries. `Tol` is relative and `MaxIter` is 1 or more. The result `MinimaxResult` has `LevelledError`, `MaxError`, `Iterations` and `Status` (`MinimaxConverged` or `MinimaxRoundingLimit`). The errors are `TooLargeError` (degree above 50), `InvalidInputError` (a, b, tol, max_iter, f, w), `LengthMismatchError`, `SliceTooShortError` and `NoConvergenceError`. The example `ExampleMinimax` in `remez_test.go` gives the error 0.1250 for `abs` on [-1, 1] with degree 2, and `go test` checks its output.
 
 The fast transforms use an FFT. `ValuesToCoeffsFast` and
 `CoeffsToValuesFast` use second-kind nodes. `ValuesFirstToCoeffsFast` and

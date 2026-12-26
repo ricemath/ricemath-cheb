@@ -13,7 +13,12 @@ const customName = (member: string): string =>
   member.replace(/[A-Z]/g, (letter: string): string => `_${letter.toLowerCase()}`);
 function requireBindings(members: string[], available: typeof bindings): void {
   for (const member of members) {
-    if (["call", "fromFn", "fromFnAdaptive"].includes(member)) continue;
+    if (
+      ["call", "fromFn", "fromFnAdaptive", "minimax", "minimaxWeighted", "minimaxWorkLen"].includes(
+        member,
+      )
+    )
+      continue;
     const name = customName(member);
     assert.equal(typeof available[name], "function", `missing custom function for ${member}`);
   }

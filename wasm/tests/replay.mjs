@@ -43,9 +43,11 @@ try {
     } catch (error) { failures.push(`${type} ${name} ${at}: ${error.message}`); }
   }
   assert.equal(count, end, "END count");
-  assert.equal(m.functionNames.length, 43);
+  assert.equal(m.functionNames.length, 46);
+  // The minimax functions are replayed below on tests/data/remez.tsv, not on the common fixture lines.
+  const remez = new Set(["minimax", "minimax_weighted", "minimax_work_len"]);
   for (const type of ["f64", "f32"]) for (const name of m.functionNames) {
-    if (!coverage[type].has(name)) failures.push(`${type} ${name}: no R line`);
+    if (!remez.has(name) && !coverage[type].has(name)) failures.push(`${type} ${name}: no R line`);
   }
   if (failures.length) {
     console.error(failures.slice(0, 20).join("\n"));
@@ -57,6 +59,28 @@ try {
   equal(array(m.f64.chebyshevPointsSecond(3)), [-1, 0, 1]);
   equal(m.f64.evalSeries([1, 2, 3], 1), 6);
   equal(array(m.f64.fromFn(t => t, 0, 2, 2)), [1, 1]);
+  {
+    const rows = (await readFile(new URL("../../tests/data/remez.tsv", import.meta.url), "utf8")).split("\n").filter(l => l && !l.startsWith("#"));
+    let used = 0;
+    for (const line of rows) {
+      const [kind, a, b, n, e, coeffs] = line.split("\t"), degree = Number(n), eRef = Number(e);
+      if (kind !== "exp" && kind !== "exp_rel") continue;
+      const r = kind === "exp" ? m.f64.minimax(Math.exp, Number(a), Number(b), degree, 1e-8)
+        : m.f64.minimaxWeighted(Math.exp, t => Math.exp(-t), Number(a), Number(b), degree, 1e-8);
+      assert(Math.abs(r.levelledError - eRef) <= 2e-8 * eRef + 5e-14, line);
+      assert(r.maxError >= eRef - 1e-8 * eRef - 5e-14, line);
+      assert.equal(r.coeffs.length, degree + 1);
+      coeffs.split(",").forEach((c, k) => assert(Math.abs(r.coeffs[k] - Number(c)) <= 1e-7 * eRef + 5e-14, `${line} c[${k}]`));
+      used += 1; checks += 1;
+    }
+    assert(used >= 16);
+    equal(m.f64.minimaxWorkLen(2), 30);
+    // One invalid input, and an error in a callback: neither crosses the C call as a trap.
+    assert.throws(() => m.f64.minimax(Math.exp, -1, 1, 51), e => e instanceof ChebError && e.status === 2);
+    assert.throws(() => m.f64.minimax(() => { throw new RangeError("callback"); }, -1, 1, 2), e => e instanceof RangeError);
+    assert.throws(() => m.f64.minimaxWeighted(Math.exp, undefined, -1, 1, 2), e => e instanceof ChebError && e.status === 100);
+    checks += 3;
+  }
   const eigen = m.f64.hessenbergEigenvalues([0, -1, 1, 0], 2);
   equal(array(eigen.re), [0, 0]);
   equal(array(eigen.im), [-1, 1]);

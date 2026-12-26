@@ -4,7 +4,9 @@ use core::{
     cell::RefCell,
     ffi::{CStr, c_char},
 };
-use ricemath_cheb::{Error, Float, Interval, adaptive, algebra, calculus, construct, eigen, roots};
+use ricemath_cheb::{
+    Error, Float, Interval, adaptive, algebra, calculus, construct, eigen, remez, roots,
+};
 use ricemath_cheb::{barycentric as b, clenshaw as c, points as p, transform as t};
 use ricemath_cheb_capi::error_status;
 
@@ -155,7 +157,7 @@ fn count(value: usize) -> u32 {
     u32::from_le_bytes(low)
 }
 /// The function number is the index in this list.
-pub const FUNCTION_NAMES: [&CStr; 43] = [
+pub const FUNCTION_NAMES: [&CStr; 46] = [
     c"chebyshev_points_first",
     c"chebyshev_points_second",
     c"eval_series",
@@ -199,6 +201,9 @@ pub const FUNCTION_NAMES: [&CStr; 43] = [
     c"eval_series_u",
     c"amplitude_phase",
     c"fast_work_len",
+    c"minimax",
+    c"minimax_weighted",
+    c"minimax_work_len",
 ];
 /// A malformed call has this status code.
 pub const RM_CHEB_WASM_BAD_CALL: i32 = 100;
@@ -224,12 +229,13 @@ impl From<Error> for Fault {
 pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result<(), Fault> {
     out.clear();
     let fixed = match function {
-        0..=2 | 8..=11 | 15 | 17 | 27..=30 | 38 | 39 | 42 => 1,
+        0..=2 | 8..=11 | 15 | 17 | 27..=30 | 38 | 39 | 42 | 45 => 1,
         3 | 24 | 25 => 3,
         4..=7 | 21..=23 | 34..=37 => 0,
         12..=14 | 16 | 18 | 31..=33 | 40 => 2,
         19 | 26 | 41 => 4,
-        20 => 6,
+        20 | 43 => 6,
+        44 => 7,
         _ => return Err(Fault::BadCall("unknown function number")),
     };
     if args.len() < fixed {
@@ -252,6 +258,7 @@ pub fn call<T: Float>(function: u32, args: &[f64], out: &mut Vec<f64>) -> Result
         32 | 33 => call_construct_binary(function, args, &a, &mut result)?,
         17 => call_eigenvalues(args, &a, &mut result)?,
         19 | 20 => call_construct_fn(function, args, &a, &mut result)?,
+        43..=45 => call_minimax(function, args, &a, &mut result)?,
         _ => call_evaluate(function, &a, &mut result)?,
     }
     *out = result.into_iter().map(T::to_f64).collect();
@@ -525,6 +532,65 @@ fn call_construct_fn<T: Float>(
         let len = adaptive::from_fn_adaptive(f, interval, at(a, 3)?, result, &mut work)?;
         result.truncate(len);
     }
+    Ok(())
+}
+
+/// Functions 43 to 45. `minimax` takes `[handle, a, b, degree, tol, max_iter]`, `minimax_weighted` takes
+/// `[handle_f, handle_w, a, b, degree, tol, max_iter]` and `minimax_work_len` takes `[degree]`.
+/// The result is the `degree + 1` coefficients, then `levelled_error`, `max_error`, `iterations`
+/// and `status` (0 converged, 1 rounding limit). `minimax_work_len` gives one number.
+fn call_minimax<T: Float>(
+    function: u32,
+    args: &[f64],
+    a: &[T],
+    result: &mut Vec<T>,
+) -> Result<(), Fault> {
+    let handle = |i: usize| {
+        u32::try_from(whole(at(args, i)?, u32::MAX)?)
+            .map_err(|_| Fault::BadCall("integer argument is outside its range"))
+    };
+    if function == 45 {
+        let degree = whole(at(args, 0)?, 16_777_216)?;
+        let len = u32::try_from(remez::minimax_work_len(degree)?)
+            .map_err(|_| Fault::BadCall("integer argument is outside its range"))?;
+        result.push(T::from_f64(f64::from(len)));
+        return Ok(());
+    }
+    let weighted = function == 44;
+    let k = usize::from(weighted);
+    let hf = handle(0)?;
+    let hw = if weighted { handle(1)? } else { 0 };
+    let interval = Interval::new(at(a, 1 + k)?, at(a, 2 + k)?)?;
+    let degree = whole(at(args, 3 + k)?, 16_777_216)?;
+    let options = remez::MinimaxOptions {
+        tol: at(a, 4 + k)?,
+        max_iter: whole(at(args, 5 + k)?, 16_777_216)?,
+    };
+    result.resize(degree + 1, T::ZERO);
+    let mut work = vec![T::ZERO; remez::minimax_work_len(degree)?];
+    let f = |t: T| T::from_f64(host_call(hf, t.to_f64()));
+    let r = if weighted {
+        let w = |t: T| T::from_f64(host_call(hw, t.to_f64()));
+        remez::minimax_weighted(f, w, interval, degree, options, result, &mut work)?
+    } else {
+        remez::minimax(
+            f,
+            interval.a(),
+            interval.b(),
+            degree,
+            options,
+            result,
+            &mut work,
+        )?
+    };
+    result.push(r.levelled_error);
+    result.push(r.max_error);
+    let steps = u32::try_from(r.iterations).unwrap_or(u32::MAX);
+    result.push(T::from_f64(f64::from(steps)));
+    result.push(T::from_f64(match r.status {
+        remez::MinimaxStatus::Converged => 0.0,
+        _ => 1.0,
+    }));
     Ok(())
 }
 
@@ -872,6 +938,76 @@ mod tests {
         set_host_stand_in(None);
     }
     #[test]
+    fn minimax_replays_reference_rows() {
+        set_host_stand_in(Some(
+            |handle, t| if handle == 0 { t.exp() } else { (-t).exp() },
+        ));
+        let data = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../tests/data/remez.tsv"
+        ))
+        .unwrap();
+        let mut rows = 0;
+        for line in data.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f[0] != "exp" && f[0] != "exp_rel" {
+                continue;
+            }
+            let (a, b): (f64, f64) = (f[1].parse().unwrap(), f[2].parse().unwrap());
+            let n: usize = f[3].parse().unwrap();
+            let e_ref: f64 = f[4].parse().unwrap();
+            let mut out = vec![];
+            if f[0] == "exp" {
+                call::<f64>(
+                    43,
+                    &[0.0, a, b, f64::from(u32::try_from(n).unwrap()), 1e-8, 60.0],
+                    &mut out,
+                )
+                .unwrap();
+            } else {
+                call::<f64>(
+                    44,
+                    &[
+                        0.0,
+                        1.0,
+                        a,
+                        b,
+                        f64::from(u32::try_from(n).unwrap()),
+                        1e-8,
+                        60.0,
+                    ],
+                    &mut out,
+                )
+                .unwrap();
+            }
+            assert_eq!(out.len(), n + 5);
+            let (e, max) = (out[n + 1], out[n + 2]);
+            assert!((e - e_ref).abs() <= 2e-8 * e_ref + 5e-14, "{line}");
+            assert!(max >= e_ref - 1e-8 * e_ref - 5e-14, "{line}");
+            for (k, s) in f[5].split(',').enumerate() {
+                let want: f64 = s.parse().unwrap();
+                assert!(
+                    (out[k] - want).abs() <= 1e-7 * e_ref + 5e-14,
+                    "{line} c[{k}]"
+                );
+            }
+            rows += 1;
+        }
+        assert!(rows >= 16);
+        let mut out = vec![];
+        call::<f64>(45, &[2.0], &mut out).unwrap();
+        assert_eq!(out, [30.0]);
+        assert!(matches!(
+            call::<f64>(45, &[51.0], &mut out),
+            Err(Fault::Core(_))
+        ));
+        assert!(matches!(
+            call::<f64>(43, &[0.0, 0.0, 1.0, 2.0, 0.0, 60.0], &mut out),
+            Err(Fault::Core(_))
+        ));
+        set_host_stand_in(None);
+    }
+    #[test]
     fn new_call_errors() {
         for (number, args, status, name) in [
             (17, &[3.0, 0.0, -1.0, 1.0, 0.0][..], 3, "h"),
@@ -1029,11 +1165,11 @@ mod tests {
     }
     #[test]
     fn names_and_version() {
-        assert_eq!(FUNCTION_NAMES.len(), 43);
+        assert_eq!(FUNCTION_NAMES.len(), 46);
         assert_eq!(FUNCTION_NAMES[0], c"chebyshev_points_first");
         assert_eq!(FUNCTION_NAMES[20], c"from_fn_adaptive");
-        assert_eq!(rm_cheb_wasm_function_count(), 43);
-        assert_eq!(rm_cheb_wasm_function_name(43), 0);
+        assert_eq!(rm_cheb_wasm_function_count(), 46);
+        assert_eq!(rm_cheb_wasm_function_name(46), 0);
         assert_eq!(status_name(100), c"bad_call".as_ptr());
         assert_eq!(
             // SAFETY: the C library returns a static zero-terminated version string.

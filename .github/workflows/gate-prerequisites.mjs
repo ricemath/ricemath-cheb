@@ -292,8 +292,10 @@ exit 73`,
       assert.match(text, /tar -xzf/, name);
       assert.match(text, /"\$LIB_CRATE"-\*/, name);
     }
-    for (const name of ["native", "musl"])
-      assert.match(job(name), /-ne 1 \]\s*\|\|\s*\[ ! -f "\$\{crates\[0\]\}" \]/, name);
+    assert.match(job("native"), /-ne 1 \]\s*\|\|\s*\[ ! -f "\$\{crates\[0\]\}" \]/, "native");
+    assert.match(job("musl"), /set -- "\$\{CARGO_TARGET_DIR:-target\}"\/package\/"\$LIB_CRATE"-\*\.crate/, "musl");
+    assert.match(job("musl"), /"\$#" -ne 1 \] \|\| \[ ! -f "\$1" \]/, "musl");
+    assert.doesNotMatch(job("musl"), /crates=\(/, "musl");
     assert.match(job("native"), /if \[ "\$RUNNER_OS" = Windows \]; then pkg_dir="\$\(cygpath -u "\$pkg_dir"\)"; fi/);
     assert.match(job("musl"), /\$\{CARGO_TARGET_DIR:-target\}"\/package\//);
     assert.match(job("emulated"), /cross test --release --target/);

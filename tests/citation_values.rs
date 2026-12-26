@@ -1,5 +1,6 @@
 //! One numeric check for each group of the citation register: barycentric form, calculus, transforms.
 //! Expected values come from the printed formulas, computed here with `f64` library math.
+use core::f64::consts::PI;
 use ricemath_cheb::barycentric::{
     barycentric_eval, barycentric_eval_first, barycentric_weights_first, barycentric_weights_second,
 };
@@ -9,7 +10,10 @@ use ricemath_cheb::calculus::{
 };
 use ricemath_cheb::transform::{values_first_to_coeffs, values_to_coeffs};
 use ricemath_cheb::{Interval, eval_series, eval_series_on};
-use std::f64::consts::PI;
+
+fn fl(i: usize) -> f64 {
+    f64::from(u32::try_from(i).unwrap())
+}
 
 const C: [f64; 5] = [0.7, -0.4, 0.25, 0.1, -0.05];
 
@@ -32,7 +36,7 @@ fn berrut_weights_eq_5_3_and_5_4() {
     let s = if w[0] > 0.0 { 1.0 } else { -1.0 };
     for (j, wj) in w.iter().enumerate() {
         let sign = if j % 2 == 0 { 1.0 } else { -1.0 };
-        close(s * wj, sign * (PI * (2 * j + 1) as f64 / 10.0).sin(), 1e-15);
+        close(s * wj, sign * (PI * fl(2 * j + 1) / 10.0).sin(), 1e-15);
     }
 }
 
@@ -48,14 +52,14 @@ fn berrut_eq_4_2_value() {
         }
         num / den
     };
-    let p2: Vec<f64> = (0..4).map(|j| -(PI * j as f64 / 3.0).cos()).collect();
+    let p2: Vec<f64> = (0..4_usize).map(|j| -(PI * fl(j) / 3.0).cos()).collect();
     let w2 = [-0.5, 1.0, -1.0, 0.5];
     close(barycentric_eval(&f, x).unwrap(), bary(&p2, &w2), 1e-13);
-    let p1: Vec<f64> = (0..4)
-        .map(|j| -(PI * (2 * j + 1) as f64 / 8.0).cos())
+    let p1: Vec<f64> = (0..4_usize)
+        .map(|j| -(PI * fl(2 * j + 1) / 8.0).cos())
         .collect();
-    let w1: Vec<f64> = (0..4)
-        .map(|j| (if j % 2 == 0 { -1.0 } else { 1.0 }) * (PI * (2 * j + 1) as f64 / 8.0).sin())
+    let w1: Vec<f64> = (0..4_usize)
+        .map(|j| (if j % 2 == 0 { -1.0 } else { 1.0 }) * (PI * fl(2 * j + 1) / 8.0).sin())
         .collect();
     close(
         barycentric_eval_first(&f, x).unwrap(),
@@ -71,7 +75,7 @@ fn series_value_matches_cosine_form() {
     let direct: f64 = C
         .iter()
         .enumerate()
-        .map(|(k, c)| c * (k as f64 * x.acos()).cos())
+        .map(|(k, c)| c * (fl(k) * x.acos()).cos())
         .sum();
     close(eval_series(&C, x).unwrap(), direct, 1e-14);
 }
@@ -120,7 +124,7 @@ fn transforms_match_cosine_sums() {
         let mut sum = 0.0;
         for (j, fj) in f.iter().enumerate() {
             let w = if j == 0 || j == 4 { 0.5 } else { 1.0 };
-            sum += w * fj * (PI * (j * k) as f64 / m).cos();
+            sum += w * fj * (PI * fl(j * k) / m).cos();
         }
         let ends = if k == 0 || k == 4 { 0.5 } else { 1.0 };
         let sgn = if k % 2 == 0 { 1.0 } else { -1.0 };
@@ -131,7 +135,7 @@ fn transforms_match_cosine_sums() {
         let sum: f64 = f
             .iter()
             .enumerate()
-            .map(|(j, fj)| fj * (PI * (k * (2 * j + 1)) as f64 / (2.0 * n)).cos())
+            .map(|(j, fj)| fj * (PI * fl(k * (2 * j + 1)) / (2.0 * n)).cos())
             .sum();
         let ends = if k == 0 { 0.5 } else { 1.0 };
         let sgn = if k % 2 == 0 { 1.0 } else { -1.0 };
@@ -148,7 +152,7 @@ fn quadrature_weights_match_cosine_sums() {
         let mut s = 0.0;
         for k in (0..=4).step_by(2) {
             let e = if k == 0 || k == 4 { 0.5 } else { 1.0 };
-            s += e * 2.0 / (1.0 - (k * k) as f64) * (PI * (j * k) as f64 / 4.0).cos();
+            s += e * 2.0 / (1.0 - fl(k * k)) * (PI * fl(j * k) / 4.0).cos();
         }
         let ends = if j == 0 || j == 4 { 0.5 } else { 1.0 };
         close(*wj, ends * 2.0 / 4.0 * s, 1e-13);
@@ -158,7 +162,7 @@ fn quadrature_weights_match_cosine_sums() {
         let mut s = 0.0;
         for k in (0..n).step_by(2) {
             let e = if k == 0 { 0.5 } else { 1.0 };
-            s += e * 2.0 / (1.0 - (k * k) as f64) * (PI * (k * (2 * j + 1)) as f64 / 10.0).cos();
+            s += e * 2.0 / (1.0 - fl(k * k)) * (PI * fl(k * (2 * j + 1)) / 10.0).cos();
         }
         close(*wj, 2.0 / 5.0 * s, 1e-13);
     }

@@ -1,4 +1,0 @@
-- Plan: fix Cargo.toml scope finding (restore base), make Alpine job script sh-safe (no bash array), replace C-string address comparison in wasm/src/lib.rs with CStr text compare, add sh -n gate test.
-- Started: reading files at base 75904f3f.
-- Added sh -n test on musl script in gate-prerequisites.mjs; wasm CStr fix already on base branch. Running node test.
-- node --test gate-prerequisites: 110/110 pass; Cargo.toml restored to base. Committing; full gate not run (time).

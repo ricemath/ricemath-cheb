@@ -75,6 +75,9 @@ export interface Functions {
   roots(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
   fromFn(fn: (value: number) => number, a: number, b: number, n: number): Float64Array;
   fromFnAdaptive(fn: (value: number) => number, a: number, b: number, tol: number, cap?: number): Float64Array;
+  minimax(fn: (value: number) => number, a: number, b: number, degree: number, tol?: number, maxIter?: number): Minimax;
+  minimaxWeighted(fn: (value: number) => number, w: (value: number) => number, a: number, b: number, degree: number, tol?: number, maxIter?: number): Minimax;
+  minimaxWorkLen(degree: number): number;
   evalSeries(coeffs: ArrayLike<number>, x: number): number;
   evalSeries(coeffs: ArrayLike<number>, x: number, stdDev: number | ArrayLike<number>): { value: number; std: number };
   evalSeriesOn(a: number, b: number, coeffs: ArrayLike<number>, t: number): number;
@@ -82,6 +85,14 @@ export interface Functions {
   barycentricEvalFirst(values: ArrayLike<number>, x: number): number;
   definiteIntegral(a: number, b: number, coeffs: ArrayLike<number>): number;
   hessenbergEigenvalues(h: ArrayLike<number>, n: number): Eigenvalues;
+}
+
+export interface Minimax {
+  coeffs: Float64Array;
+  levelledError: number;
+  maxError: number;
+  iterations: number;
+  status: "converged" | "rounding_limit";
 }
 
 export interface Cheb {

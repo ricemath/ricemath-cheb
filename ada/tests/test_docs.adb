@@ -225,7 +225,7 @@ package body Test_Docs is
          Ada    : Text_Access;
          Reason : Text_Access;
       end record;
-      Table : constant array (1 .. 9) of Entry_Type :=
+      Table : constant array (1 .. 6) of Entry_Type :=
         [(new String'("fast_work_len"), new String'("work_length"),
           new String'("the Ada name is Work_Length in the package Fast")),
          (new String'("error_kind"), new String'(""),
@@ -239,16 +239,7 @@ package body Test_Docs is
          (new String'("from_fn"), new String'(""),
           new String'("outside the row of the 17 functions; From_Fn_Adaptive "
                       & "takes the function as a generic formal and samples "
-                      & "the same points")),
-         (new String'("minimax_work_len"), new String'(""),
-          new String'("the minimax row is a separate row; Ada has no minimax "
-                      & "routine yet; it gives the work length for that routine")),
-         (new String'("minimax"), new String'(""),
-          new String'("the minimax row is a separate row; the routine takes "
-                      & "a callback and Ada has no minimax routine yet")),
-         (new String'("minimax_weighted"), new String'(""),
-          new String'("the minimax row is a separate row; the routine takes "
-                      & "two callbacks and Ada has no minimax routine yet"))];
+                      & "the same points"))];
       Names   : Line_Vectors.Vector;
       Missing : Ada.Strings.Unbounded.Unbounded_String;
       Count   : Natural := 0;

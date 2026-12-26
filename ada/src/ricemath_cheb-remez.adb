@@ -27,6 +27,8 @@ is
    is (if I mod 2 = 0 then 1.0 else -1.0);
 
    --  The point K of G grid angles, in rising order.
+   function Grid_X (K, G : Natural) return Real;
+
    function Grid_X (K, G : Natural) return Real is
    begin
       if K = 0 then
@@ -36,6 +38,8 @@ is
       end if;
       return -Fn.Cos (Pi * Real (K) / Real (G));
    end Grid_X;
+
+   function Check_Degree (Degree : Natural) return Error;
 
    function Check_Degree (Degree : Natural) return Error is
    begin
@@ -57,6 +61,8 @@ is
    end Minimax_Work_Len;
 
    --  From_Unit of src/interval.rs: the ends are exact.
+   function From_Unit (A, B, X : Real) return Real;
+
    function From_Unit (A, B, X : Real) return Real is
    begin
       if X = -1.0 then
@@ -66,6 +72,16 @@ is
       end if;
       return (0.5 * A + 0.5 * B) + T.C.Half_Width (A, B) * X;
    end From_Unit;
+
+   procedure Run
+     (A, B     : Real;
+      Weighted : Boolean;
+      Degree   : Natural;
+      Opts     : Options;
+      Coeffs   : in out Vector;
+      Work     : in out Vector;
+      Summary  : out Minimax_Result;
+      Result   : out Error);
 
    procedure Run
      (A, B     : Real;
@@ -91,6 +107,8 @@ is
       Max_Seen : Real := 0.0;
       Need  : Natural;
 
+      procedure Sample (X : Real; Fx, Wx : out Real; Res : out Error);
+
       procedure Sample (X : Real; Fx, Wx : out Real; Res : out Error) is
          Tt : constant Real := From_Unit (A, B, X);
       begin
@@ -109,6 +127,8 @@ is
          end if;
       end Sample;
 
+      procedure Sample_Nodes (Res : out Error);
+
       procedure Sample_Nodes (Res : out Error) is
          Fx, Wx : Real;
       begin
@@ -124,6 +144,8 @@ is
       end Sample_Nodes;
 
       --  Solves the reference system. E is the levelled error.
+      procedure Solve (E : out Real; Res : out Error);
+
       procedure Solve (E : out Real; Res : out Error) is
          Prod, Num, Den : Real;
       begin
@@ -157,6 +179,8 @@ is
       end Solve;
 
       --  The interpolant p at the unit coordinate X.
+      function P_At (X : Real) return Real;
+
       function P_At (X : Real) return Real is
          Last     : constant Real := Work (X0 + N + 1);
          Num, Den : Real := 0.0;
@@ -174,6 +198,8 @@ is
          return Num / Den;
       end P_At;
 
+      procedure Error_At (X : Real; Value : out Real; Res : out Error);
+
       procedure Error_At (X : Real; Value : out Real; Res : out Error) is
          Fx, Wx : Real;
       begin
@@ -182,6 +208,9 @@ is
       end Error_At;
 
       --  The largest S e on [Lo0, Hi0] by a golden section search.
+      procedure Refine
+        (Lo0, Hi0, S : Real; Xr, Er : out Real; Res : out Error);
+
       procedure Refine
         (Lo0, Hi0, S : Real; Xr, Er : out Real; Res : out Error)
       is
@@ -231,6 +260,8 @@ is
       end Refine;
 
       --  Adds a candidate extreme point; keeps at most M with alternating signs.
+      procedure Push (Count : in out Natural; X, E : Real);
+
       procedure Push (Count : in out Natural; X, E : Real) is
       begin
          if abs E > Max_Seen then
@@ -264,6 +295,9 @@ is
       end Push;
 
       procedure Finish_Run
+        (Count : in out Natural; K, G : Natural; E : Real; Res : out Error);
+
+      procedure Finish_Run
         (Count : in out Natural; K, G : Natural; E : Real; Res : out Error)
       is
          X      : constant Real := Grid_X (K, G);
@@ -287,6 +321,8 @@ is
       end Finish_Run;
 
       --  Finds the extreme points of the weighted error. Count is their number.
+      procedure Search (Count : out Natural; Res : out Error);
+
       procedure Search (Count : out Natural; Res : out Error) is
          G        : constant Natural := Grid_Per_Point * M;
          Have     : Boolean := False;
@@ -323,6 +359,8 @@ is
             Finish_Run (Count, BK, G, BE, Res);
          end if;
       end Search;
+
+      procedure Write_Coeffs (Res : out Error);
 
       procedure Write_Coeffs (Res : out Error) is
       begin

@@ -49,3 +49,12 @@ Steps the owner does by hand:
 2. On crates.io, open the crate settings, then Trusted Publishing. Add this repository, the workflow file `release.yml` and the environment `crates-io`.
 3. Push one `v*` tag. The publish runs without the token.
 4. After that run works, delete the repository secret `CARGO_REGISTRY_TOKEN`.
+
+## Tests of the package
+
+Each system of `release-ci.yml` tests the core crate from the unpacked package, as a user gets it:
+`cargo package --no-verify --allow-dirty --locked`, then `tar -xzf` into a new folder, then `cargo test` there
+(`cross test --target <target>` for the emulated systems, with `CROSS_CONFIG` set to `.github/cross.toml`).
+The native and Alpine jobs check that there is exactly one `.crate` file; the Windows path goes through `cygpath`.
+The other crates of the workspace run their function tests (`--lib` and each test by name).
+A test of the repository itself (documents, lint, generators) is left out of the package in `Cargo.toml` (`include`).

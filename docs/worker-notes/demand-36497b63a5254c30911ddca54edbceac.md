@@ -1,5 +1,0 @@
-- Gate red: clippy pedantic/expect_used in capi/tests/soname.rs (3 errors).
-- Plan: replace map+unwrap_or_else with map_or_else, replace expect() with unwrap_or_else(panic!).
-- Then run cargo clippy -p ricemath-cheb-capi --tests and the soname test only (not full gate).
-- Rewrote soname.rs: Result-returning tests, no expect/panic (lints deny allow attrs too).
-- Done: clippy -D warnings capi tests clean, fmt clean, soname tests 2 passed. Committed.

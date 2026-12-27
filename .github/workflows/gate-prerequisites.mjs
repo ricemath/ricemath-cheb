@@ -226,46 +226,45 @@ exit 73`,
     new URL("./gate-setup.sh", import.meta.url),
     "utf8",
   );
-  // Each tool that the runner image ubuntu-24.04 lacks, and the setup text that installs it.
-  const installedBySetup = {
-    fpm: /pip install .*\bfpm==\d+\.\d+\.\d+/,
-    maturin: /pip install .*\bmaturin==\d+\.\d+\.\d+/,
-    ruff: /pip install .*\bruff==\d+\.\d+\.\d+/,
-    mh_lint: /pip install .*\bmiss_hit==\d+\.\d+\.\d+/,
-    gofumpt: /go install \S*gofumpt@v\d/,
-    goimports: /go install \S*goimports@v\d/,
-    staticcheck: /go install \S*staticcheck@v\d/,
-    "golangci-lint": /go install \S*golangci-lint\S*@v\d/,
-    tsc: /npm install --global typescript@\d/,
-    eslint: /npm install --prefix \S+ .*\beslint\b/,
-    prettier: /npm install --prefix \S+ .*\bprettier\b/,
-    perltidy: /apt-get install .*\bperltidy\b/,
-    wine: /apt-get install .*\bwine\b/,
-    "clang-tidy": /apt-get install .*\bclang-tidy\b/,
-    cppcheck: /apt-get install .*\bcppcheck\b/,
-    cobc: /apt-get install .*\bgnucobol3\b/,
-    mkoctfile: /apt-get install .*\boctave-dev\b/,
-    "x86_64-w64-mingw32-gcc": /apt-get install .*\bgcc-mingw-w64-x86-64\b/,
-  };
-  for (const [tool, pattern] of Object.entries(installedBySetup)) {
-    test(`Given the tool ${tool}, when the setup is read, then it installs the tool`, () => {
-      assert.ok(
-        tool === "maturin" || tools.includes(tool) || tool === "mh_lint",
-        `${tool} is not a gate tool`,
-      );
-      assert.match(setup, pattern, `setup does not install ${tool}`);
-      // A removed tool must make the check fail and name the tool.
-      const without = setup.replace(new RegExp(pattern.source), "");
-      assert.doesNotMatch(without, pattern, `check for ${tool} is blind`);
-    });
-  }
+  // The tools come from the shared gate image: the setup must install none of them.
+  const toolInstallers =
+    /apt-get|apt install|pip (?:3 )?install|pip install|python3 -m pip|npm install|npm i |go install|cargo install|rustup (?:target|component) add|sudo\b/;
+  test("Given gate-setup.sh, when read, then it installs no tool", () => {
+    assert.doesNotMatch(setup, toolInstallers);
+  });
+  test("Given the install check, when a tool install line is present, then it is caught", () => {
+    assert.match("sudo apt-get install -y wine", toolInstallers);
+    assert.match("go install honnef.co/go/tools/cmd/staticcheck@v0.8.2", toolInstallers);
+    assert.match("npm install --global typescript@5.9.3", toolInstallers);
+  });
   test("Given the gate script, when read, then it uses maturin", () => {
     assert.match(script, /maturin build/);
   });
-  test("Given every Cargo.lock of the gate, when the setup is read, then it fetches each", () => {
-    assert.match(setup, /cargo fetch --locked\n/);
-    assert.match(setup, /--manifest-path capi\/Cargo\.toml/);
-    assert.match(setup, /--manifest-path python\/pyo3\/Cargo\.toml/);
+  test("Given every tracked Cargo.lock, when the setup is read, then it fetches each", () => {
+    assert.match(setup, /git ls-files '\*Cargo\.lock'/);
+    assert.match(setup, /cargo fetch --locked --manifest-path "\$folder\/Cargo\.toml"/);
+  });
+  test("Given the gate job, when read, then it runs in the shared gate image by digest", () => {
+    const ci = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+    assert.match(
+      ci,
+      /^    container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[a-f0-9]{64}\n/m,
+    );
+    assert.match(
+      ci,
+      /image: ghcr\.io\/ricemath\/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046\n/,
+    );
+  });
+  test("Given the gate checkout, when read, then it has full history", () => {
+    const ci = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+    assert.match(ci, /uses: actions\/checkout@[a-f0-9]{40} # v7\.0\.1\n\s+with:\n\s+fetch-depth: 0\n/);
+  });
+  test("Given the gate job, when read, then safe.directory is set for the workspace", () => {
+    const ci = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
+    assert.match(
+      ci,
+      /run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"\n/,
+    );
   });
   test("Given the gate steps, when read, then only repository files can be skipped", () => {
     const skips = script
@@ -330,49 +329,28 @@ exit 73`,
     }
     checkWorkflowPins(resolve(".github/workflows"));
   });
-  test("Given the gate targets, when toolchain settings are read, then local and CI builds use the same version and targets", () => {
+  test("Given the gate targets, when toolchain settings are read, then the repository declares them", () => {
     const toolchain = readFileSync(
       new URL("../../rust-toolchain.toml", import.meta.url),
       "utf8",
     );
-    const workflow = readFileSync(
-      new URL("./ci.yml", import.meta.url),
-      "utf8",
-    );
-    const version = workflow.match(/toolchain: ([\d.]+)/)[1];
-    assert.match(
-      toolchain,
-      new RegExp(`channel = "${version.replaceAll(".", "\\.")}"`),
-    );
     const localTargets = toolchain.match(/targets = \[([^\]]+)\]/)?.[1];
-    const ciTargets = workflow.match(/targets: ([^\n]+)/)?.[1];
     assert.ok(localTargets, "repository toolchain must declare gate targets");
-    assert.ok(ciTargets, "CI toolchain must declare gate targets");
     for (const target of targets) {
       assert.ok(localTargets.includes(`"${target}"`), `local target ${target}`);
-      assert.ok(
-        ciTargets.split(/,\s*/).includes(target),
-        `CI target ${target}`,
-      );
     }
   });
-  test("Given push and pull request CI, when read, then pinned setup and tests precede the gate", () => {
+  test("Given push and pull request CI, when read, then the image gate runs the setup and tests before the gate", () => {
     const workflow = readFileSync(new URL("./ci.yml", import.meta.url), "utf8");
     assert.match(workflow, /^name: gate$/m);
     assert.match(workflow, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\n/m);
     assert.match(workflow, /permissions:\n  contents: read\n/);
     assert.match(workflow, /jobs:\n  gate:\n    runs-on: ubuntu-24\.04\n/);
-    assert.match(workflow, /toolchain: 1\.100\.1\n/);
-    assert.match(workflow, /components: clippy, rustfmt\n/);
-    assert.match(workflow, /node-version: 22\n/);
-    assert.match(workflow, /go-version: '1\.26\.11'\n\s+cache: false\n/);
     assert.match(
       workflow,
-      /run: bash \.github\/workflows\/gate-setup\.sh\n\s+- run: node --test \.github\/workflows\/gate-prerequisites\.mjs\n\s+- run: nice -n 10 tools\/gate\.sh\n/,
+      /container:\n      image: ghcr\.io\/ricemath\/ricemath-gate@sha256:[a-f0-9]{64}\n    steps:\n      - uses: actions\/checkout@[a-f0-9]{40} # v7\.0\.1\n        with:\n          fetch-depth: 0\n      - run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"\n      - run: bash \.github\/workflows\/gate-setup\.sh\n\s+- run: node --test \.github\/workflows\/gate-prerequisites\.mjs\n\s+- run: nice -n 10 tools\/gate\.sh\n$/,
     );
-    const ciTargets = workflow.match(/targets: ([^\n]+)/)?.[1];
-    for (const target of targets)
-      assert.ok(ciTargets?.split(/,\s*/).includes(target), target);
+    assert.doesNotMatch(workflow, /setup-node|setup-go|rust-toolchain|apt-get/);
     checkWorkflowPins(resolve(".github/workflows"));
   });
 

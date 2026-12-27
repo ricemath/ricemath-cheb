@@ -88,6 +88,11 @@ fn assert_copies_back(base: &Path) {
 
 #[test]
 fn script_builds_with_copies_present_and_restores_them() {
+    // Cargo also runs this test from the unpacked crate. The repository helper is not part of
+    // that crate, so only run this repository integration check when the helper is present.
+    if !repo_root().join("tools/python/build_sdist.sh").is_file() {
+        return;
+    }
     let base = make_tree("sdist_script_copies_present");
     let maturin = fake_maturin(&base, false);
     let out = run_script(&base, &maturin, "sdist-out");
@@ -110,6 +115,9 @@ fn script_builds_with_copies_present_and_restores_them() {
 
 #[test]
 fn script_restores_copies_after_a_failed_build() {
+    if !repo_root().join("tools/python/build_sdist.sh").is_file() {
+        return;
+    }
     let base = make_tree("sdist_script_failure");
     let maturin = fake_maturin(&base, true);
     let out = run_script(&base, &maturin, "sdist-out");
@@ -123,6 +131,9 @@ fn script_restores_copies_after_a_failed_build() {
 #[test]
 fn workflows_do_not_run_maturin_sdist_directly() {
     let dir = repo_root().join(".github/workflows");
+    if !dir.is_dir() {
+        return;
+    }
     let mut checked = 0;
     for entry in fs::read_dir(&dir).unwrap() {
         let path = entry.unwrap().path();

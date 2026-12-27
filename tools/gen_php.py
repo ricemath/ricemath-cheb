@@ -389,6 +389,7 @@ def table_and_sections(funcs: list[Func]) -> tuple[str, str]:
     """Give the function table and the function sections of the page."""
     text, md = load_text(), plain_from_functions_md()
     rows = ["| Function | Inputs | Result |", "| --- | --- | --- |"]
+    rows.append("| `version` | none | The version text of the C library (text). |")
     secs = []
     for f in funcs:
         if f.name.endswith("_f32") or f.name.removeprefix("rm_cheb_") in HAND | {"version"}:

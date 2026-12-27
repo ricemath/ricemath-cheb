@@ -4,6 +4,8 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- NOTICE now holds the licence texts of the crates that compiled packages contain (tools/third_party_notices.py, checked by the gate). libm is MIT only. The Python package carries NOTICE.
+
 - Package tests: the gate and `release-ci.yml` unpack the crate package and run `cargo test` there; tests that read files outside the package or start python3 (`ada_coverage`, `fn_docs`, `oracle_density`, `readme_links_repo`, `refactory6`, `refactory8`, `replay_guard`) are left out of the package and still run in the gate.
 
 - Gate workflow: `ci.yml` runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests; task branches are gated on the developer's computer before the merge.

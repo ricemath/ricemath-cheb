@@ -113,7 +113,7 @@ def scalar_type(ctype: str) -> str:
     return {"double": "Double", "float": "Float", "size_t": "Int"}[ctype.rstrip("*")]
 
 
-def decl(p: Param, f32: bool) -> str | None:
+def decl(p: Param, *, f32: bool) -> str | None:
     """Return the Swift parameter text of an argument, or None when it is hidden."""
     kind = kind_of(p)
     num = "Float" if f32 else "Double"
@@ -168,7 +168,7 @@ def return_stmt(fn: Func) -> str | None:
 
 def swift_signature(fn: Func) -> str:
     """Return the Swift declaration line of a wrapper (without the name suffix rule)."""
-    parts = [d for p in fn.params if (d := decl(p, fn.f32)) is not None]
+    parts = [d for p in fn.params if (d := decl(p, f32=fn.f32)) is not None]
     ret = return_type(fn)
     tail = f" -> {ret}" if ret else ""
     return f"({', '.join(parts)}) throws{tail}"
@@ -216,14 +216,17 @@ def render(fn: Func, swift_fn_name: str) -> str:
     call = f"{fn.cname}({', '.join(args)})"
     if boxes:
         call = f"withExtendedLifetime(({', '.join(boxes)})) {{ {call} }}"
-    lines = [f"    /// Calls `{fn.cname}` and throws `ChebError` when the library refuses the input."]
+    lines = [f"    /// Calls `{fn.cname}`; throws `ChebError` when the library refuses the input."]
     lines.append(f"    public static func {swift_fn_name}{swift_signature(fn)} {{")
     lines += [f"        {x}" for x in pre]
     depth = 2
     if arrays:
-        lines.append(f"{'    ' * depth}let code: Int32 = {arrays[0][0]}.{_method(arrays[0][1])} {{ p0 in")
-        for i, (n, kind) in enumerate(arrays[1:], start=1):
-            lines.append(f"{'    ' * (depth + i)}{n}.{_method(kind)} {{ p{i} in")
+        pad = "    " * depth
+        lines.append(f"{pad}let code: Int32 = {arrays[0][0]}.{_method(arrays[0][1])} {{ p0 in")
+        lines += [
+            f"{'    ' * (depth + i)}{n}.{_method(kind)} {{ p{i} in"
+            for i, (n, kind) in enumerate(arrays[1:], start=1)
+        ]
         lines.append(f"{'    ' * (depth + len(arrays))}{call}")
         lines += [f"{'    ' * (depth + i)}}}" for i in range(len(arrays) - 1, -1, -1)]
     else:
@@ -256,8 +259,10 @@ def swift_names(funcs: list[Func]) -> dict[str, str]:
 
 def _same_types(a: Func, b: Func) -> bool:
     """Return True when the two wrappers have the same Swift parameter types."""
+
     def key(fn: Func) -> list[str]:
-        return [d for p in fn.params if (d := decl(p, fn.f32)) is not None]
+        return [d for p in fn.params if (d := decl(p, f32=fn.f32)) is not None]
+
     return key(a) == key(b)
 
 
@@ -322,9 +327,9 @@ def table_text(funcs: list[Func]) -> str:
     groups: dict[str, list[Func]] = {}
     for f in funcs:
         groups.setdefault(re.sub(r"_u$", "", f.stem), []).append(f)
-    rows = ["| Function (`Double` and `Float` forms) | Inputs (unit) | Result (unit) |", "|---|---|---|"]
-    for key in groups:
-        rows.append(table_row(groups[key], names))
+    head = "| Function (`Double` and `Float` forms) | Inputs (unit) | Result (unit) |"
+    rows = [head, "|---|---|---|"]
+    rows += [table_row(group, names) for group in groups.values()]
     return "\n".join(rows)
 
 

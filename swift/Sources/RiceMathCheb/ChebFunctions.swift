@@ -4,7 +4,7 @@
 import CRiceMathCheb
 
 extension Cheb {
-    /// Calls `rm_cheb_chebyshev_points_first` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_chebyshev_points_first`; throws `ChebError` when the library refuses the input.
     public static func chebyshevPointsFirst(_ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -13,7 +13,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_chebyshev_points_second` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_chebyshev_points_second`; throws `ChebError` when the library refuses the input.
     public static func chebyshevPointsSecond(_ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -22,7 +22,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_eval_series` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_eval_series`; throws `ChebError` when the library refuses the input.
     public static func evalSeries(_ coeffs: [Double], _ x: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -33,7 +33,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_eval_series_on` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_eval_series_on`; throws `ChebError` when the library refuses the input.
     public static func evalSeriesOn(_ interval: Interval, _ coeffs: [Double], _ t: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -44,7 +44,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_values_to_coeffs` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_values_to_coeffs`; throws `ChebError` when the library refuses the input.
     public static func valuesToCoeffs(_ values: [Double], _ coeffs: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = values.withUnsafeBufferPointer { p0 in
@@ -55,7 +55,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_coeffs_to_values` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_coeffs_to_values`; throws `ChebError` when the library refuses the input.
     public static func coeffsToValues(_ coeffs: [Double], _ values: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -66,7 +66,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_values_first_to_coeffs` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_values_first_to_coeffs`; throws `ChebError` when the library refuses the input.
     public static func valuesFirstToCoeffs(_ values: [Double], _ coeffs: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = values.withUnsafeBufferPointer { p0 in
@@ -77,7 +77,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_coeffs_to_values_first` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_coeffs_to_values_first`; throws `ChebError` when the library refuses the input.
     public static func coeffsToValuesFirst(_ coeffs: [Double], _ values: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -88,7 +88,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_barycentric_weights_first` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_barycentric_weights_first`; throws `ChebError` when the library refuses the input.
     public static func barycentricWeightsFirst(_ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -97,7 +97,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_barycentric_weights_second` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_barycentric_weights_second`; throws `ChebError` when the library refuses the input.
     public static func barycentricWeightsSecond(_ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -106,7 +106,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_barycentric_eval` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_barycentric_eval`; throws `ChebError` when the library refuses the input.
     public static func barycentricEval(_ values: [Double], _ x: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -117,7 +117,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_barycentric_eval_first` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_barycentric_eval_first`; throws `ChebError` when the library refuses the input.
     public static func barycentricEvalFirst(_ values: [Double], _ x: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -128,7 +128,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_derivative` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_derivative`; throws `ChebError` when the library refuses the input.
     public static func derivative(_ interval: Interval, _ coeffs: [Double], _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -139,7 +139,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_integral` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_integral`; throws `ChebError` when the library refuses the input.
     public static func integral(_ interval: Interval, _ coeffs: [Double], _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -150,7 +150,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_definite_integral` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_definite_integral`; throws `ChebError` when the library refuses the input.
     public static func definiteIntegral(_ interval: Interval, _ coeffs: [Double]) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -161,7 +161,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_series_add` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_add`; throws `ChebError` when the library refuses the input.
     public static func seriesAdd(_ a: [Double], _ b: [Double], _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = a.withUnsafeBufferPointer { p0 in
@@ -174,7 +174,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_series_multiply` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_multiply`; throws `ChebError` when the library refuses the input.
     public static func seriesMultiply(_ a: [Double], _ b: [Double], _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = a.withUnsafeBufferPointer { p0 in
@@ -187,7 +187,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_hessenberg_eigenvalues` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_hessenberg_eigenvalues`; throws `ChebError` when the library refuses the input.
     public static func hessenbergEigenvalues(_ h: inout [Double], _ n: Int, _ re: inout [Double], _ im: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = h.withUnsafeMutableBufferPointer { p0 in
@@ -200,7 +200,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_values_to_coeffs_fast` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_values_to_coeffs_fast`; throws `ChebError` when the library refuses the input.
     public static func valuesToCoeffsFast(_ values: [Double], _ coeffs: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = values.withUnsafeBufferPointer { p0 in
@@ -213,7 +213,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_values_first_to_coeffs_fast` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_values_first_to_coeffs_fast`; throws `ChebError` when the library refuses the input.
     public static func valuesFirstToCoeffsFast(_ values: [Double], _ coeffs: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = values.withUnsafeBufferPointer { p0 in
@@ -226,7 +226,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_coeffs_to_values_fast` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_coeffs_to_values_fast`; throws `ChebError` when the library refuses the input.
     public static func coeffsToValuesFast(_ coeffs: [Double], _ values: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -239,7 +239,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_coeffs_to_values_first_fast` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_coeffs_to_values_first_fast`; throws `ChebError` when the library refuses the input.
     public static func coeffsToValuesFirstFast(_ coeffs: [Double], _ values: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -252,7 +252,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_values_to_coeffs_u` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_values_to_coeffs_u`; throws `ChebError` when the library refuses the input.
     public static func valuesToCoeffsU(_ values: [Double], _ stdDev: [Double], _ coeffs: inout [Double], _ coeffsStd: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = values.withUnsafeBufferPointer { p0 in
@@ -267,7 +267,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_coeffs_to_values_u` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_coeffs_to_values_u`; throws `ChebError` when the library refuses the input.
     public static func coeffsToValuesU(_ coeffs: [Double], _ stdDev: [Double], _ values: inout [Double], _ valuesStd: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -282,7 +282,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_eval_series_u` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_eval_series_u`; throws `ChebError` when the library refuses the input.
     public static func evalSeriesU(_ coeffs: [Double], _ stdDev: [Double], _ x: Double) throws -> UncertainValue {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -296,7 +296,7 @@ extension Cheb {
         return UncertainValue(value: o_out, stdDev: o_outStd)
     }
 
-    /// Calls `rm_cheb_amplitude_phase` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_amplitude_phase`; throws `ChebError` when the library refuses the input.
     public static func amplitudePhase(_ re: Double, _ reStd: Double, _ im: Double, _ imStd: Double, _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -305,7 +305,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_fast_work_len` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_fast_work_len`; throws `ChebError` when the library refuses the input.
     public static func fastWorkLen(_ n: Int) throws -> Int {
         var detail = rm_cheb_error_detail()
         var o_out: Int = 0
@@ -314,7 +314,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_roots` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_roots`; throws `ChebError` when the library refuses the input.
     public static func roots(_ interval: Interval, _ coeffs: [Double], _ out: inout [Double], _ work: inout [Double]) throws -> Int {
         var detail = rm_cheb_error_detail()
         var o_count: Int = 0
@@ -329,7 +329,7 @@ extension Cheb {
         return o_count
     }
 
-    /// Calls `rm_cheb_barycentric_derivative` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_barycentric_derivative`; throws `ChebError` when the library refuses the input.
     public static func barycentricDerivative(_ values: [Double], _ x: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -340,7 +340,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_barycentric_derivative_first` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_barycentric_derivative_first`; throws `ChebError` when the library refuses the input.
     public static func barycentricDerivativeFirst(_ values: [Double], _ x: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -351,7 +351,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_series_extrema` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_extrema`; throws `ChebError` when the library refuses the input.
     public static func seriesExtrema(_ interval: Interval, _ coeffs: [Double], _ out: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -364,7 +364,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_series_quotient` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_quotient`; throws `ChebError` when the library refuses the input.
     public static func seriesQuotient(_ a: [Double], _ b: [Double], _ coeffs: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = a.withUnsafeBufferPointer { p0 in
@@ -379,7 +379,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_series_compose` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_compose`; throws `ChebError` when the library refuses the input.
     public static func seriesCompose(_ f: [Double], _ g: [Double], _ coeffs: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = f.withUnsafeBufferPointer { p0 in
@@ -394,7 +394,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_series_multiply_x` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_multiply_x`; throws `ChebError` when the library refuses the input.
     public static func seriesMultiplyX(_ coeffs: [Double], _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -405,7 +405,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_series_from_monomial` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_from_monomial`; throws `ChebError` when the library refuses the input.
     public static func seriesFromMonomial(_ a: [Double], _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = a.withUnsafeBufferPointer { p0 in
@@ -416,7 +416,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_series_to_monomial` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_series_to_monomial`; throws `ChebError` when the library refuses the input.
     public static func seriesToMonomial(_ coeffs: [Double], _ out: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -429,7 +429,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_derivative_at` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_derivative_at`; throws `ChebError` when the library refuses the input.
     public static func derivativeAt(_ interval: Interval, _ coeffs: [Double], _ t: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -440,7 +440,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_derivative_n` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_derivative_n`; throws `ChebError` when the library refuses the input.
     public static func derivativeN(_ interval: Interval, _ coeffs: [Double], _ m: Int, _ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = coeffs.withUnsafeBufferPointer { p0 in
@@ -451,7 +451,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_integral_between` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_integral_between`; throws `ChebError` when the library refuses the input.
     public static func integralBetween(_ interval: Interval, _ coeffs: [Double], _ u: Double, _ v: Double) throws -> Double {
         var detail = rm_cheb_error_detail()
         var o_out: Double = 0
@@ -462,7 +462,7 @@ extension Cheb {
         return o_out
     }
 
-    /// Calls `rm_cheb_clenshaw_curtis_weights` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_clenshaw_curtis_weights`; throws `ChebError` when the library refuses the input.
     public static func clenshawCurtisWeights(_ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -471,7 +471,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_fejer_weights` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_fejer_weights`; throws `ChebError` when the library refuses the input.
     public static func fejerWeights(_ out: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let code: Int32 = out.withUnsafeMutableBufferPointer { p0 in
@@ -480,7 +480,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_from_fn` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_from_fn`; throws `ChebError` when the library refuses the input.
     public static func fromFn(_ f: @escaping (Double) -> Double, _ interval: Interval, _ coeffs: inout [Double], _ work: inout [Double]) throws {
         var detail = rm_cheb_error_detail()
         let box_f = ChebCallback(f)
@@ -492,7 +492,7 @@ extension Cheb {
         try chebCheck(code, detail)
     }
 
-    /// Calls `rm_cheb_from_fn_adaptive` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_from_fn_adaptive`; throws `ChebError` when the library refuses the input.
     public static func fromFnAdaptive(_ f: @escaping (Double) -> Double, _ interval: Interval, _ tol: Double, _ coeffs: inout [Double], _ work: inout [Double]) throws -> Int {
         var detail = rm_cheb_error_detail()
         let box_f = ChebCallback(f)
@@ -506,7 +506,7 @@ extension Cheb {
         return o_len
     }
 
-    /// Calls `rm_cheb_minimax_work_len` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_minimax_work_len`; throws `ChebError` when the library refuses the input.
     public static func minimaxWorkLen(_ degree: Int) throws -> Int {
         var detail = rm_cheb_error_detail()
         var o_len: Int = 0
@@ -515,7 +515,7 @@ extension Cheb {
         return o_len
     }
 
-    /// Calls `rm_cheb_minimax` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_minimax`; throws `ChebError` when the library refuses the input.
     public static func minimax(_ f: @escaping (Double) -> Double, _ interval: Interval, _ tol: Double, _ maxIter: Int, _ coeffs: inout [Double], _ work: inout [Double]) throws -> MinimaxResult {
         var detail = rm_cheb_error_detail()
         let box_f = ChebCallback(f)
@@ -529,7 +529,7 @@ extension Cheb {
         return MinimaxResult(levelledError: o_result.levelled_error, maxError: o_result.max_error, iterations: o_result.iterations, status: o_result.status)
     }
 
-    /// Calls `rm_cheb_minimax_weighted` and throws `ChebError` when the library refuses the input.
+    /// Calls `rm_cheb_minimax_weighted`; throws `ChebError` when the library refuses the input.
     public static func minimaxWeighted(_ f: @escaping (Double) -> Double, _ w: @escaping (Double) -> Double, _ interval: Interval, _ tol: Double, _ maxIter: Int, _ coeffs: inout [Double], _ work: inout [Double]) throws -> MinimaxResult {
         var detail = rm_cheb_error_detail()
         let box_f = ChebCallback(f)

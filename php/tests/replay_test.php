@@ -104,9 +104,12 @@ runTest('replay', static function (): void {
         'barycentric_weights_second', 'eval_series_on', 'eval_series', 'barycentric_eval', 'barycentric_eval_first',
         'values_to_coeffs', 'values_first_to_coeffs', 'definite_integral', 'values_to_coeffs_u',
         'coeffs_to_values_u', 'eval_series_u'];
+    $skip = exclusions((string) file_get_contents(repoRoot() . '/php/not-in-this-package.tsv'));
+    $named = [];
     foreach (headerFunctions($header) as $name) {
         $base = preg_replace('/_f32$/', '', substr($name, 8));
-        if (!in_array($base, $replayed, true)) {
+        if (!in_array($base, $replayed, true) && !isset($skip[$name]) && !isset($named[$base])) {
+            $named[$base] = true;
             echo "NO REPLAY DATA: $base: the Java replay has no rows for it; smoke_test.php calls it\n";
         }
     }

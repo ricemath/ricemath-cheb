@@ -7,6 +7,7 @@ The standard library is the only dependency.
 from __future__ import annotations
 
 import argparse
+import importlib
 import re
 import sys
 from dataclasses import dataclass
@@ -353,9 +354,8 @@ def md_sections() -> dict[str, dict[str, str]]:
 def crate_functions() -> list[str]:
     """Return the names of the functions that tools/check_pages.py asks a page to show."""
     sys.path.insert(0, str(ROOT / "tools"))
-    import check_pages  # noqa: PLC0415
-
-    return list(check_pages.crate_functions(ROOT))
+    module = importlib.import_module("check_pages")
+    return list(module.crate_functions(ROOT))
 
 
 def sections_text(funcs: list[Func]) -> str:

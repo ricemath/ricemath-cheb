@@ -173,8 +173,8 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
 /// with [`barycentric_weights_second`]. At a point, returns `values[j]` exactly.
 /// Accuracy is specified for `x` in `[-1, 1]`.
-/// The formula is published in Berrut and Trefethen (2004), Eqs. (5.3), (5.4),
-/// p. 506; `read: via` the planner-supplied excerpt of that work.
+/// The formula is published in Berrut and Trefethen (2004), Eq. (4.2),
+/// p. 505; `read: via` the planner-supplied excerpt of that work.
 ///
 /// # Usage
 ///
@@ -231,8 +231,8 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
 /// with [`barycentric_weights_first`]. At a point, returns `values[j]` exactly.
 /// Accuracy is specified for `x` in `[-1, 1]`.
-/// The formula is published in Berrut and Trefethen (2004), Eqs. (5.3), (5.4),
-/// p. 506; `read: via` the planner-supplied excerpt of that work.
+/// The formula is published in Berrut and Trefethen (2004), Eq. (4.2),
+/// p. 505; `read: via` the planner-supplied excerpt of that work.
 ///
 /// # Usage
 ///

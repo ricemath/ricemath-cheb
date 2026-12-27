@@ -31,7 +31,7 @@ method = "docs/methods/algebra.md#series_to_monomial"
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_weights_second"
 refs = [
-  { work = "berrut2004", locator = "Eqs. (5.3), (5.4), p. 506", read = "direct", role = "formula" },
+  { work = "berrut2004", locator = "Eqs. (5.3), (5.4), p. 506", read = "via", via = "berrut2004", role = "formula" },
 ]
 note = "place read by the planner, 2026-12-26"
 
@@ -39,7 +39,7 @@ note = "place read by the planner, 2026-12-26"
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_weights_first"
 refs = [
-  { work = "berrut2004", locator = "Eqs. (5.3), (5.4), p. 506", read = "direct", role = "formula" },
+  { work = "berrut2004", locator = "Eqs. (5.3), (5.4), p. 506", read = "via", via = "berrut2004", role = "formula" },
 ]
 note = "place read by the planner, 2026-12-26"
 
@@ -47,7 +47,7 @@ note = "place read by the planner, 2026-12-26"
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_eval"
 refs = [
-  { work = "berrut2004", locator = "Eq. (4.2), p. 505", read = "direct", role = "formula" },
+  { work = "berrut2004", locator = "Eq. (4.2), p. 505", read = "via", via = "berrut2004", role = "formula" },
   { work = "higham2004", locator = "missing", read = "none", role = "see-also" },
 ]
 note = "place read by the planner, 2026-12-26"
@@ -56,7 +56,7 @@ note = "place read by the planner, 2026-12-26"
 kind = "published"
 method = "docs/methods/barycentric.md#barycentric_eval_first"
 refs = [
-  { work = "berrut2004", locator = "Eq. (4.2), p. 505", read = "direct", role = "formula" },
+  { work = "berrut2004", locator = "Eq. (4.2), p. 505", read = "via", via = "berrut2004", role = "formula" },
   { work = "higham2004", locator = "missing", read = "none", role = "see-also" },
 ]
 note = "place read by the planner, 2026-12-26"

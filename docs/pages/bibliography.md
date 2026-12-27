@@ -19,7 +19,7 @@ SIAM Review 46(3), 501-517.
 DOI: 10.1137/s0036144502417715.
 
 - Publication data checked: Crossref register, 2026-12-25.
-- Read state: read by the authors of the spec.
+- Read state: taken from another source that was read.
 - Functions: `barycentric_eval`, `barycentric_eval_first`, `barycentric_weights_first`, `barycentric_weights_second`.
 
 ## higham2004

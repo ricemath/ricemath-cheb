@@ -246,8 +246,7 @@ def cam(name: str) -> str:
 
 def base_of(name: str) -> str:
     """Give the name without the prefix and without the float suffix."""
-    short = name.removeprefix("rm_cheb_")
-    return short.removesuffix("_f32")
+    return name.removeprefix("rm_cheb_").removesuffix("_f32")
 
 
 def elem(ctype: str) -> str:
@@ -322,14 +321,15 @@ def wrapper(f: Func) -> tuple[str, str]:
     sig = f"public static function {method_name(f)}({', '.join(params)}): {rule.ret}"
     suffix = "F32" if f.name.endswith("_f32") else ""
     lines = ["    /** " + doc_line(base) + " */", "    " + sig, "    {"]
-    lines.append("        $ffi = Native::ffi();")
-    lines.append("        $thrown = [];")
+    lines.extend(("        $ffi = Native::ffi();", "        $thrown = [];"))
     if rule.pre:
         lines.append("        " + rule.pre)
     lines += ["        " + s for s in setup]
-    lines.append(f"        Native::call($ffi, '{f.name}', [{', '.join(args)}], $thrown);")
-    lines.append("        return " + rule.expr.replace("{F}", suffix) + ";")
-    lines.append("    }")
+    lines.extend((
+        f"        Native::call($ffi, '{f.name}', [{', '.join(args)}], $thrown);",
+        "        return " + rule.expr.replace("{F}", suffix) + ";",
+        "    }",
+    ))
     return sig, "\n".join(lines)
 
 

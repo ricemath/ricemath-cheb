@@ -1,0 +1,3 @@
+- Gate red: clippy pedantic/expect_used in capi/tests/soname.rs (3 errors).
+- Plan: replace map+unwrap_or_else with map_or_else, replace expect() with unwrap_or_else(panic!).
+- Then run cargo clippy -p ricemath-cheb-capi --tests and the soname test only (not full gate).

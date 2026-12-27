@@ -3,3 +3,4 @@
 - running: cargo test -p ricemath-cheb-capi --offline --test soname
 - fixed lib path (cdylib not built for tests); rerunning soname test
 - soname test PASS. next: fmt + workflow checks + c_release_workflow test
+- done: soname 2 pass, c_release_workflow 7 pass, rustfmt clean. Committing. Whole gate not run (session limit).

@@ -1,4 +1,4 @@
-//! Tests for tools/python/build_sdist.sh and for the workflow files that build the source package.
+//! Tests for `tools/python/build_sdist.sh` and for the workflow files that build the source package.
 //! The script runs in a copy of the tree with a fake maturin, so no network and no real build is needed.
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

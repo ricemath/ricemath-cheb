@@ -1,0 +1,5 @@
+module CRiceMathCheb [system] {
+    header "../../../capi/include/ricemath_cheb.h"
+    link "ricemath_cheb_capi"
+    export *
+}

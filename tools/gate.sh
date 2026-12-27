@@ -615,6 +615,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
     *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
   esac
   python3 tools/python/check_wheel_licences.py target/wheels
+  python3 tools/python/check_wheel_licences.py target/wheels
   python3 -m venv --clear --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
   cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv

@@ -652,7 +652,7 @@ python3 -I tools/gen_keep.py --check
 
 step "Python: source package holds the Rust sources and no built library; install it and replay"
 rm -rf target/sdist-out
-(cd python && CARGO_TARGET_DIR=../target/pyo3 nice -n 10 maturin sdist --out ../target/sdist-out)
+CARGO_TARGET_DIR="$PWD/target/pyo3" nice -n 10 bash tools/python/build_sdist.sh target/sdist-out
 python3 -I - target/sdist-out <<'PY'
 import sys
 import tarfile

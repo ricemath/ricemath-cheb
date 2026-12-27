@@ -4,6 +4,8 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- Source package: `tools/python/build_sdist.sh OUT_FOLDER` builds the Python source package in the gate and in `wheels.yml`. It moves the licence copies out of `python/` for the build and puts them back at exit, because maturin refuses a second copy of the root licence files. The workflow no longer copies them.
+
 - NOTICE now holds the licence texts of the crates that compiled packages contain (tools/third_party_notices.py, checked by the gate). libm is MIT only. The Python package carries NOTICE.
 
 - Package tests: the gate and `release-ci.yml` unpack the crate package and run `cargo test` there; tests that read files outside the package or start python3 (`ada_coverage`, `fn_docs`, `oracle_density`, `readme_links_repo`, `refactory6`, `refactory8`, `replay_guard`) are left out of the package and still run in the gate.

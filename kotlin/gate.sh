@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate of the Kotlin package: generator check, compile, tests, and the example of the page.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
 fail() { echo "Kotlin gate: $*" >&2; exit 1; }
 command -v javac >/dev/null 2>&1 || fail "javac is not installed"

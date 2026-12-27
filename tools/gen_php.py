@@ -21,7 +21,7 @@ FUNCS_MD = ROOT / "docs/pages/functions.md"
 HAND = {"error_kind", "error_kind_name", "status_name"}
 TABLE = ("<!-- functions-table:begin -->", "<!-- functions-table:end -->")
 SECTIONS = ("<!-- functions-sections:begin -->", "<!-- functions-sections:end -->")
-N = "\\count(${})"
+PLAIN = r"\*\*In plain words:\*\*\s*(.*?)(?=\n\s*\n|\n\*\*|\Z)"
 
 
 @dataclass(frozen=True)
@@ -64,12 +64,14 @@ ARR_OUT = ("array", "$bOut->toList()")
 FAST = (("work", "self::fastWorkLen{F}(" + c("values") + ")"),)
 FAST_C = (("work", "self::fastWorkLen{F}(" + c("coeffs") + ")"),)
 MM_LENS = (("coeffs", "$degree + 1"), ("work", "self::minimaxWorkLen($degree)"))
-MM_RET = (
-    "MinimaxResult",
-    "new MinimaxResult($bCoeffs->toList(), (float) $oResult[0]->levelled_error, "
-    "(float) $oResult[0]->max_error, (int) $oResult[0]->iterations, "
+MM_PARTS = [
+    "new MinimaxResult($bCoeffs->toList(), (float) $oResult[0]->levelled_error, ",
+    "(float) $oResult[0]->max_error, (int) $oResult[0]->iterations, ",
     "(int) $oResult[0]->status, $ffi->rm_cheb_status_name((int) $oResult[0]->status))",
-)
+]
+MM_EXPR = "".join(MM_PARTS)
+MM_RET = ("MinimaxResult", MM_EXPR)
+VALUES_OUT = (("values", c("coeffs")), *FAST_C)
 RULES: dict[str, Rule] = {
     "chebyshev_points_first": Rule(*ARR_OUT, (("out", "$n"),), ("int $n",)),
     "chebyshev_points_second": Rule(*ARR_OUT, (("out", "$n"),), ("int $n",)),
@@ -83,12 +85,10 @@ RULES: dict[str, Rule] = {
     "values_first_to_coeffs": Rule("array", "$bCoeffs->toList()", SAME),
     "coeffs_to_values": Rule("array", "$bValues->toList()", (("values", c("coeffs")),)),
     "coeffs_to_values_first": Rule("array", "$bValues->toList()", (("values", c("coeffs")),)),
-    "values_to_coeffs_fast": Rule("array", "$bCoeffs->toList()", SAME + FAST),
-    "values_first_to_coeffs_fast": Rule("array", "$bCoeffs->toList()", SAME + FAST),
-    "coeffs_to_values_fast": Rule("array", "$bValues->toList()", (("values", c("coeffs")),) + FAST_C),
-    "coeffs_to_values_first_fast": Rule(
-        "array", "$bValues->toList()", (("values", c("coeffs")),) + FAST_C
-    ),
+    "values_to_coeffs_fast": Rule("array", "$bCoeffs->toList()", (*SAME, *FAST)),
+    "values_first_to_coeffs_fast": Rule("array", "$bCoeffs->toList()", (*SAME, *FAST)),
+    "coeffs_to_values_fast": Rule("array", "$bValues->toList()", VALUES_OUT),
+    "coeffs_to_values_first_fast": Rule("array", "$bValues->toList()", VALUES_OUT),
     "values_to_coeffs_u": Rule(
         "UncertainSeries",
         "new UncertainSeries($bCoeffs->toList(), $bCoeffsStd->toList())",
@@ -161,9 +161,7 @@ RULES: dict[str, Rule] = {
     "series_to_monomial": Rule(
         "array", "$bOut->toList()", (("out", c("coeffs")), ("work", "2 * " + c("coeffs")))
     ),
-    "from_fn": Rule(
-        "array", "$bCoeffs->toList()", (("coeffs", "$n"), ("work", "$n")), ("int $n",)
-    ),
+    "from_fn": Rule("array", "$bCoeffs->toList()", (("coeffs", "$n"), ("work", "$n")), ("int $n",)),
     "from_fn_adaptive": Rule(
         "array",
         "$bCoeffs->toList((int) $oLen[0])",
@@ -272,7 +270,8 @@ def setup_param(f: Func, p: Param, rule: Rule) -> tuple[str, str, str]:
         return "", f"${cn} = Native::output($ffi, '{el}', {expr}, '{ct}');", f"${cn}->struct"
     if ct.startswith("rm_cheb_slice"):
         cn = cam("b_" + p.name)
-        return f"array ${nm}", f"${cn} = Native::input($ffi, '{el}', ${nm}, '{ct}');", f"${cn}->struct"
+        line = f"${cn} = Native::input($ffi, '{el}', ${nm}, '{ct}');"
+        return f"array ${nm}", line, f"${cn}->struct"
     if ct.startswith("rm_cheb_interval"):
         line = f"$i{up(nm)} = Native::interval($ffi, ${nm}, '{ct}');"
         return f"Interval ${nm}", line, f"$i{up(nm)}"
@@ -356,7 +355,7 @@ def plain_from_functions_md() -> dict[str, str]:
     text = FUNCS_MD.read_text(encoding="utf-8")
     out = {}
     for m in re.finditer(r"^### (\w+)\s*\n(.*?)(?=^#{1,3} |\Z)", text, re.MULTILINE | re.DOTALL):
-        p = re.search(r"\*\*In plain words:\*\*\s*(.*?)(?=\n\s*\n|\n\*\*|\Z)", m.group(2), re.DOTALL)
+        p = re.search(PLAIN, m.group(2), re.DOTALL)
         if p:
             out[m.group(1)] = " ".join(p.group(1).split())
     return out

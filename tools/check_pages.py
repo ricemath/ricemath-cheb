@@ -6,18 +6,17 @@ import tempfile
 from pathlib import Path
 
 B = "https://github.com/ricemath/ricemath-cheb/blob/main/"
-U = B + "docs/pages/under-construction.md#"
 LANGS = [("Rust", "README.md"), ("Go", "go/README.md"), ("Python", "python/README.md"),
          ("JavaScript and TypeScript", "wasm/js/README.md"), ("C", "docs/c-api.md"),
          ("R", "r/README.md"), ("Perl", "docs/perl.md"), ("Java", "java/README.md"),
-         ("Ada", "docs/ada.md"), ("Kotlin (under construction)", "kotlin"),
+         ("Ada", "docs/ada.md"), ("Kotlin", "kotlin/README.md"),
          ("Fortran", "fortran/README.md"), ("COBOL", "cobol/README.md"),
          ("MATLAB and Octave", "docs/matlab.md"),
          ("C# and .NET", "csharp/README.md"), ("Excel", "docs/excel.md"),
-         ("PHP (under construction)", "php"), ("Swift (under construction)", "swift"),
-         ("Visual Basic (under construction)", "vb")]
+         ("PHP", "php/README.md"), ("Swift", "swift/README.md"),
+         ("Visual Basic", "vb/README.md")]
 LANGUAGES = "**Languages:** " + " | ".join(
-    f"[{n}]({(U if 'under construction' in n else B) + t})" for n, t in LANGS)
+    f"[{n}]({B + t})" for n, t in LANGS)
 FOOTER = f"""---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
@@ -25,10 +24,12 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]({B}LICENSE-MI
 
 <!-- user-page -->"""
 MARK = "<!-- user-page -->"
+PREP = "<!-- package: in preparation -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
           "route X", "not yet published", "names no overlap"]
 PARTS = ["**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
-PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md"]
+PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md",
+         "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md"]
 SPECIAL = ("functions.md", "under-construction.md")
 
 
@@ -110,7 +111,7 @@ def check_page(root, rel, funcs, ref):
     if base not in SPECIAL and not re.search(r"^## Release notes\s*$", text, re.MULTILINE):
         bad.append(f"{rel}: the ## Release notes section is missing")
     bad += text_problems(rel, text)
-    if base in SPECIAL:
+    if base in SPECIAL or PREP in text:
         return bad
     secs = sections(text)
     skip = {norm(n).removeprefix("new") if norm(n) not in map(norm, funcs) else norm(n)
@@ -158,6 +159,8 @@ def self_test():
              "no release notes": (fx, page.replace("## Release notes", "## Other"), False),
              "not-line": (fx, page.replace("### RafterLength", "### Zed") + "\nNot in this language: rafterLength\n", True),
              "technical notes": (fx, page.replace(FOOTER, FOOTER + "\n\n## Technical notes\n\nfixture\n"), True),
+             "in preparation": (fx, page.replace("### RafterLength", "### Zed").replace("# T\n", "# T\n\n" + PREP + "\n", 1), True),
+             "language page, no marker, no function": (fx, page.replace("### RafterLength", "### Zed"), False),
              "function part missing": (fx.replace("**Method:** d\n", ""), page, False)}
     for name, (f, p, ok) in cases.items():
         with tempfile.TemporaryDirectory() as d:

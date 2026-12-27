@@ -7,14 +7,27 @@ use std::process::Command;
 
 const SHORT: &str = "libricemath_cheb_capi.so";
 
-/// The built shared library, found next to the test binary (target/<profile>/).
+/// Build the cdylib (cargo does not build it for integration tests) and return its path.
 fn shared_library() -> PathBuf {
-    let exe = std::env::current_exe().expect("test binary path");
-    let profile = exe
-        .parent()
-        .and_then(Path::parent)
-        .expect("target profile folder");
-    let path = profile.join(SHORT);
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"));
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let status = Command::new(cargo)
+        .args([
+            "build",
+            "--offline",
+            "--locked",
+            "-j",
+            "2",
+            "-p",
+            "ricemath-cheb-capi",
+            "--lib",
+        ])
+        .status()
+        .expect("run cargo build");
+    assert!(status.success(), "cargo build of the cdylib failed");
+    let path = target.join("debug").join(SHORT);
     assert!(path.exists(), "missing {}", path.display());
     path
 }

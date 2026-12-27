@@ -71,7 +71,11 @@ fn run_script(base: &Path, maturin: &Path, out: &str) -> std::process::Output {
 fn archive_names(path: &Path) -> Vec<String> {
     let out = Command::new("tar").arg("-tzf").arg(path).output().unwrap();
     assert!(out.status.success());
-    String::from_utf8(out.stdout).unwrap().lines().map(str::to_string).collect()
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(str::to_string)
+        .collect()
 }
 
 fn assert_copies_back(base: &Path) {
@@ -96,7 +100,10 @@ fn script_builds_with_copies_present_and_restores_them() {
     for f in LICENCES {
         let want = format!("pkg-1.0/{f}");
         let count = names.iter().filter(|n| **n == want).count();
-        assert_eq!(count, 1, "{want} must appear once, found {count}: {names:?}");
+        assert_eq!(
+            count, 1,
+            "{want} must appear once, found {count}: {names:?}"
+        );
     }
     assert_copies_back(&base);
 }
@@ -106,7 +113,10 @@ fn script_restores_copies_after_a_failed_build() {
     let base = make_tree("sdist_script_failure");
     let maturin = fake_maturin(&base, true);
     let out = run_script(&base, &maturin, "sdist-out");
-    assert!(!out.status.success(), "a failed maturin must fail the script");
+    assert!(
+        !out.status.success(),
+        "a failed maturin must fail the script"
+    );
     assert_copies_back(&base);
 }
 

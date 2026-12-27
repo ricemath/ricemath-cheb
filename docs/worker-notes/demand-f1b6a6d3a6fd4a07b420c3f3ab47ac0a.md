@@ -1,3 +1,0 @@
-- Plan: review NOTICE, tools/gate.sh, go licence test; add tools/third_party_notices.py, run --write, fix libm licence, copy NOTICE to go/, wheel and npm copies.
-- copied root NOTICE to go/NOTICE; checking go licence test, wasm/capi/python copies
-- Go licence test passes; --check rc=0; wasm/c-release/wheels copy NOTICE. Committing; final.

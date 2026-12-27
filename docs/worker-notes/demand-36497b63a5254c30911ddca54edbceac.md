@@ -1,0 +1,1 @@
+- Plan: add capi/build.rs SONAME/install_name; capi/tests SONAME test (readelf); c-release.yml two check steps; docs + changelog line. Run only focused checks, not full gate.

@@ -35,3 +35,5 @@ obj/
 *.dll
 *.exe
 *.class
+/python/LICENSE-MIT
+/python/LICENSE-APACHE

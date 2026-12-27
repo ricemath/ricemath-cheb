@@ -1157,7 +1157,6 @@ out 4097 5000
 The validation report has 42 entries (21 routines, each in `f64` and `f32`) and 3047 test rows.
 Each row compares a result of the Rust core with a reference value that has 60 digits.
 The report gives the largest error divided by the allowed error. A value of at most 1 passes. The largest value is 0.6723.
-Other checks use exact calculations and numpy in `float64`.
 These are measured results on the test rows. They are not error guarantees for all inputs.
 
 Read the [validation report](https://github.com/ricemath/ricemath-cheb/blob/main/docs/validation-report.json).
@@ -1181,13 +1180,17 @@ Newest first. Only changes that a Python user can see are here. Read the [full c
 
 If you find an error or have a question, open an issue on the [issues page](https://github.com/ricemath/ricemath-cheb/issues).
 
+## Best polynomial (Remez method)
+
+`minimax(f, interval, coeffs, work, tol=1e-3, max_iter=60)` fills `coeffs` (degree + 1 Chebyshev coefficients) in place and returns `Minimax(levelled_error, max_error, iterations, status)`. `minimax_weighted(f, w, interval, coeffs, work, ...)` takes a weight. `minimax_work_len(degree)` gives the length of `work` (degree 0 to 50). Each has an `_f32` form. An exception in `f` is raised again after the C call. The compiled pyo3 module does not have these functions yet; the ctypes layer serves them.
+
+## Technical notes
+
+Other checks use exact calculations and numpy in `float64`.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Best polynomial (Remez method)
-
-`minimax(f, interval, coeffs, work, tol=1e-3, max_iter=60)` fills `coeffs` (degree + 1 Chebyshev coefficients) in place and returns `Minimax(levelled_error, max_error, iterations, status)`. `minimax_weighted(f, w, interval, coeffs, work, ...)` takes a weight. `minimax_work_len(degree)` gives the length of `work` (degree 0 to 50). Each has an `_f32` form. An exception in `f` is raised again after the C call. The compiled pyo3 module does not have these functions yet; the ctypes layer serves them.

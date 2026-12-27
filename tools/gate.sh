@@ -42,6 +42,12 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 
 step() { printf '\n== %s\n' "$*"; }
 
+step "third-party licence texts: NOTICE is current (tools/third_party_notices.py)"
+python3 -I tools/third_party_notices.py --check
+for copy in wasm/build-npm.sh wasm/js/package.json .github/workflows/c-release.yml; do
+  grep -q NOTICE "$copy" || fail "$copy does not carry NOTICE"
+done
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -590,7 +596,9 @@ tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.2.tar.gz" -C "$cpan_out"
 step "Python: maturin wheel build, install and replay through the pyo3 module"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 {
+  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
   cmp python/LICENSE-MIT LICENSE-MIT
+  cmp python/NOTICE NOTICE
   cmp python/LICENSE-APACHE LICENSE-APACHE
   rm -rf target/wheels target/wheel-run python/pyrmathcheb/_lib
   mkdir -p target/wheels target/wheel-run python/pyrmathcheb/_lib

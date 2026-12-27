@@ -13,6 +13,9 @@ __pycache__/
 /wasm/js/LICENSE-MIT
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
+
+# Python package copies made by tools/gate.sh and wheels.yml from the root files; never commit them
+/python/NOTICE
 /wasm/js/*.tgz
 
 # scratch and build output: never commit these (tools/scratch/check_scratch_files.py fails on them)

@@ -75,6 +75,18 @@ function checkWheels(text) {
   need(/uses: pypa\/gh-action-pypi-publish@/.test(publish), "publish must use pypa/gh-action-pypi-publish");
   for (const line of text.split("\n").filter((line) => /^\s*(?:-\s*)?uses:/.test(line)))
     need(/uses: [\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[a-fA-F0-9]{40} # \S/.test(line), `action must be pinned to a full commit hash with a version comment: ${line.trim()}`);
+  const wheelJobs = jobs.filter((job) => /^ {2}(?:wheels|freethreaded):$/m.test(job));
+  for (const job of wheelJobs) {
+    const builds = [...job.matchAll(/^.*maturin build.*$/gm)];
+    need(builds.length > 0, "wheel job must build wheels");
+    for (const build of builds) {
+      const start = text.lastIndexOf("run: |", build.index);
+      const end = text.indexOf("\n      - ", build.index);
+      const step = text.slice(start, end < 0 ? undefined : end);
+      need(step.includes("bash tools/python/stage_licences.sh"), "each maturin build step must stage licence files");
+      need(step.includes("python3 tools/python/check_wheel_licences.py"), "each maturin build step must check its wheel licences");
+    }
+  }
 }
 
 if (process.argv[2] === "--check-workflows") {

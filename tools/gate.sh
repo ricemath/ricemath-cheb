@@ -596,7 +596,7 @@ tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.2.tar.gz" -C "$cpan_out"
 step "Python: maturin wheel build, install and replay through the pyo3 module"
 command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 {
-  cp LICENSE-MIT LICENSE-APACHE NOTICE python/
+  bash tools/python/stage_licences.sh
   cmp python/LICENSE-MIT LICENSE-MIT
   cmp python/NOTICE NOTICE
   cmp python/LICENSE-APACHE LICENSE-APACHE
@@ -614,6 +614,7 @@ command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not install
     pyrmathcheb-0.1.2-cp311-abi3-*.whl) ;;
     *) echo "unexpected wheel name (not abi3 cp311): $WHEELS"; exit 1 ;;
   esac
+  python3 tools/python/check_wheel_licences.py target/wheels
   python3 -m venv --clear --system-site-packages target/wheel-venv
   target/wheel-venv/bin/python -m pip install --quiet --no-deps --no-index --force-reinstall "$WHEELS"
   cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/wheel-run/fixture_results.tsv

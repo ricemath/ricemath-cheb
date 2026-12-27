@@ -4,6 +4,8 @@
 
 Changes after the last release. These tools are in this repository. No package registry holds them.
 
+- Pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation. The Languages line links to them. The gate runs `gate.sh` of each of these folders when it exists.
+
 - C library: the shared library no longer names its build folder. A program that links with it finds it in the folder where it is installed, on Linux and macOS.
 
 - Source package: `tools/python/build_sdist.sh OUT_FOLDER` builds the Python source package in the gate and in `wheels.yml`. It moves the licence copies out of `python/` for the build and puts them back at exit, because maturin refuses a second copy of the root licence files. The workflow no longer copies them.

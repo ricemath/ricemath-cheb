@@ -32,3 +32,9 @@ obj/
 *.dll
 *.exe
 *.class
+
+# language packages in preparation
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/

@@ -1,11 +1,24 @@
 # Excel XLL
 
-## Status
-
-This XLL supports 64-bit Excel for Windows only. It is not published. It is not signed and will never be code-signed
-(owner decision D55).
-
 The main page for Excel users is [docs/excel.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/excel.md). It has every function in plain words. This page keeps the install steps and the technical text of the XLL.
+
+## Install
+
+This XLL supports 64-bit Excel for Windows only. It is not published.
+The add-in is never code-signed. The built add-in is `target/xll/ricemath_cheb.xll`.
+
+### Install and unblock
+
+1. Copy `ricemath_cheb.xll` to a trusted local folder.
+2. For a downloaded file, right-click the XLL and select **Properties**.
+   Tick **Unblock**, then select **Apply** and **OK**. Do this before you
+   add it to Excel. The Unblock box appears only for a file marked as downloaded.
+3. In 64-bit Excel for Windows, select **File > Options > Add-ins**.
+   Select **Excel Add-ins** in **Manage**, then select **Go > Browse**.
+4. Select the XLL in the trusted folder. Enable its check box and select **OK**.
+
+The add-in is never code-signed. Windows SmartScreen or Excel may warn about an unsigned add-in. Check the file source
+before you unblock it. If local policy blocks unsigned add-ins, ask the policy owner. Do these steps by hand on your computer.
 
 ## Which route
 
@@ -87,7 +100,32 @@ length errors, and failure to converge (C error kinds 1 to 6). `#VALUE!` is Exce
 are not numeric, range coercion failure, and other C errors (including a caught panic). Use numeric cells for every
 element of an input range.
 
-## Build
+## The declarations
+
+`excel-xll/src/xll_abi.h` contains this project's own declarations of the public Excel C interface. They are own text
+from the public reference, not Microsoft SDK text. No Microsoft SDK file is in the tree or fetched by the build. The
+declarations have the project licence, MIT OR Apache-2.0. The file defines only the ABI parts used by this XLL.
+
+Compile-time size checks pin XCHAR to 2 bytes, pointers to 8 bytes, XLOPER12 to 32 bytes, and the type field offset to
+24 bytes. The Windows headers come from mingw-w64. They are not Excel SDK headers.
+
+## Example
+
+These calls use three modules: Clenshaw evaluation, calculus, and algebra. The coefficients `{1.5,2,0.5}` describe t
+squared on [0,2]. In unit coordinates, x = 0.5 corresponds to t = 1.5. Monomial input `{1,2,3}` means 1 + 2x + 3x
+squared. The final call requests zero points and gives `#NUM!`. In a worksheet, put `=` before each formula.
+
+<!-- expected output of the XLL harness example -->
+```text
+CHEB.EVAL_SERIES({1.5,2,0.5},0.5) = 2.25
+CHEB.DEFINITE_INTEGRAL(0,2,{1.5,2,0.5}) = 2.66666666667
+CHEB.SERIES_FROM_MONOMIAL({1,2,3},3) = 2.5 2 1.5
+CHEB.CHEBYSHEV_POINTS_FIRST(0) = #NUM!
+```
+
+## Technical notes
+
+### Build
 
 Run from the repository root. Install mingw-w64, the Rust target `x86_64-pc-windows-gnu`, and Wine before the XLL gate
 steps. The gate uses offline, locked Cargo builds with two jobs.
@@ -101,30 +139,10 @@ The XLL steps build the C static library and the add-in, run the C lint, and run
 reported by `cargo rustc` and `-static-libgcc`, so no compiler DLL is needed at load time. There is no signing step and
 no certificate placeholder in the build.
 
-## Install and unblock (owner steps)
+### Lint and tests
 
-1. Copy `ricemath_cheb.xll` to a trusted local folder.
-2. For a downloaded file, right-click the XLL and select **Properties**.
-   Tick **Unblock**, then select **Apply** and **OK**. Do this before you
-   add it to Excel. The Unblock box appears only for a file marked as downloaded.
-3. In 64-bit Excel for Windows, select **File > Options > Add-ins**.
-   Select **Excel Add-ins** in **Manage**, then select **Go > Browse**.
-4. Select the XLL in the trusted folder. Enable its check box and select **OK**.
-
-The add-in is never signed (D55). Windows SmartScreen or Excel may warn about an unsigned add-in. Check the file source
-before you unblock it. If local policy blocks unsigned add-ins, ask the policy owner. These are owner steps; the build
-and gate do not change Excel or Windows trust settings.
-
-## The declarations
-
-`excel-xll/src/xll_abi.h` contains this project's own declarations of the public Excel C interface. They are own text
-from the public reference, not Microsoft SDK text. No Microsoft SDK file is in the tree or fetched by the build. The
-declarations have the project licence, MIT OR Apache-2.0. The file defines only the ABI parts used by this XLL.
-
-Compile-time size checks pin XCHAR to 2 bytes, pointers to 8 bytes, XLOPER12 to 32 bytes, and the type field offset to
-24 bytes. The Windows headers come from mingw-w64. They are not Excel SDK headers.
-
-## Lint and tests
+The harness
+prints numbers with `%.12g` (12 significant digits, with trailing zeros omitted).
 
 The gate uses GCC with `-std=c11 -O2`, these warning flags, and `-Werror`:
 
@@ -151,17 +169,7 @@ cargo run --offline --locked -j 2 --quiet -p ricemath-cheb-wasm --example fixtur
 WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_cheb.xll target/xll/fixture_results.tsv tests/fixtures
 ```
 
-## Example
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-These calls use three modules: Clenshaw evaluation, calculus, and algebra. The coefficients `{1.5,2,0.5}` describe t
-squared on [0,2]. In unit coordinates, x = 0.5 corresponds to t = 1.5. Monomial input `{1,2,3}` means 1 + 2x + 3x
-squared. The final call requests zero points and gives `#NUM!`. In a worksheet, put `=` before each formula. The harness
-prints numbers with `%.12g` (12 significant digits, with trailing zeros omitted).
-
-<!-- expected output of the XLL harness example -->
-```text
-CHEB.EVAL_SERIES({1.5,2,0.5},0.5) = 2.25
-CHEB.DEFINITE_INTEGRAL(0,2,{1.5,2,0.5}) = 2.66666666667
-CHEB.SERIES_FROM_MONOMIAL({1,2,3},3) = 2.5 2 1.5
-CHEB.CHEBYSHEV_POINTS_FIRST(0) = #NUM!
-```
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.

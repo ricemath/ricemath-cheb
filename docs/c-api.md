@@ -66,7 +66,7 @@ sha256sum -c SHA256SUMS.txt
 
 ## Quick start
 
-A complete program that gets a result: [`capi/examples/example.c`](https://github.com/ricemath/ricemath-cheb/blob/main/capi/examples/example.c) builds a series for `exp(t)` on `[0, 1]`, reads it, finds its area, finds the roots of `T_2(x) - 0.5` on `[-1, 1]`, makes five `f32` points, and decodes an error code. Use this path in place of `prog.c` in the commands above. The gate builds it with both libraries and compares each output with this block.
+A complete program that gets a result: [`capi/examples/example.c`](https://github.com/ricemath/ricemath-cheb/blob/main/capi/examples/example.c) builds a series for `exp(t)` on `[0, 1]`, reads it, finds its area, finds the roots of `T_2(x) - 0.5` on `[-1, 1]`, makes five `f32` points, and decodes an error code. Use this path in place of `prog.c` in the commands above.
 
 <!-- expected output of capi/examples/example.c -->
 ```text
@@ -2103,6 +2103,9 @@ Ask a question or report a problem on the [issues page](https://github.com/ricem
 `rm_cheb_minimax(f, ctx, interval, tol, max_iter, coeffs, work, &result, &detail)` fills `coeffs` (degree + 1 Chebyshev coefficients) and writes `result` (levelled error, largest error, solves, `status`: 0 converged, 1 rounding limit). `rm_cheb_minimax_weighted` takes a second callback `w` (finite, above 0) with its own `wctx`. Each has an `_f32` form. A callback must not unwind. A value that is not finite stops the call with `RM_CHEB_INVALID_INPUT`. A degree above 50 gives `RM_CHEB_TOO_LARGE`.
 
 ## Technical notes
+
+The quick start above shows `capi/examples/example.c` and its expected output.
+The gate builds it with both libraries and compares each output with this block.
 
 The C library uses `std`. A `no_std` build of the C library is not made yet. The Rust core supports `no_std`.
 The text of this page is checked by the test `capi/tests/pages.rs`: it compiles and runs each `c` example block and compares its output with the `text` block after it.

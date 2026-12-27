@@ -167,3 +167,39 @@ fn quadrature_weights_match_cosine_sums() {
         close(*wj, 2.0 / 5.0 * s, 1e-13);
     }
 }
+
+#[test]
+fn constant_series_and_oriented_integral_edges() {
+    let iv = Interval::new(1.0, 4.0).unwrap();
+    let c = [3.0];
+    close(eval_series(&c, -1.0).unwrap(), c[0], 0.0);
+    close(barycentric_eval(&c, -1.0).unwrap(), c[0], 0.0);
+    close(barycentric_eval_first(&c, 0.0).unwrap(), c[0], 0.0);
+    let mut one = [0.0];
+    barycentric_weights_first(&mut one).unwrap();
+    close(one[0], 1.0, 1e-15);
+    barycentric_weights_second(&mut one).unwrap();
+    close(one[0], 1.0, 0.0);
+    for transform in [values_to_coeffs, values_first_to_coeffs] {
+        transform(&c, &mut one).unwrap();
+        close(one[0], c[0], 0.0);
+    }
+    for weights in [clenshaw_curtis_weights, fejer_weights] {
+        weights(&mut one).unwrap();
+        close(one[0], 2.0, 0.0);
+    }
+    derivative(iv, &c, &mut one).unwrap();
+    close(one[0], 0.0, 0.0);
+    close(derivative_at(iv, &c, iv.a()).unwrap(), 0.0, 0.0);
+    derivative_n(iv, &c, 0, &mut one).unwrap();
+    close(one[0], c[0], 0.0);
+    derivative_n(iv, &c, 1, &mut one).unwrap();
+    close(one[0], 0.0, 0.0);
+    let mut primitive = [0.0; 2];
+    integral(iv, &c, &mut primitive).unwrap();
+    close(eval_series_on(iv, &primitive, iv.a()).unwrap(), 0.0, 0.0);
+    close(eval_series_on(iv, &primitive, iv.b()).unwrap(), 9.0, 0.0);
+    close(integral_between(iv, &c, iv.a(), iv.b()).unwrap(), 9.0, 0.0);
+    close(integral_between(iv, &c, iv.b(), iv.a()).unwrap(), -9.0, 0.0);
+    close(integral_between(iv, &c, 2.0, 2.0).unwrap(), 0.0, 0.0);
+}

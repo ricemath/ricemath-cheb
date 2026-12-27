@@ -107,7 +107,7 @@ runTest('replay', static function (): void {
     foreach (headerFunctions($header) as $name) {
         $base = preg_replace('/_f32$/', '', substr($name, 8));
         if (!in_array($base, $replayed, true)) {
-            echo "NO REPLAY DATA: $base: the Java replay has no rows for it; errors_test.php and coverage_test.php call it\n";
+            echo "NO REPLAY DATA: $base: the Java replay has no rows for it; smoke_test.php calls it\n";
         }
     }
 });

@@ -1,4 +1,0 @@
-- Plan: make NOTICE carry crate licence texts via tools/third_party_notices.py, add gate step --check, fix libm licence, copy NOTICE to go/ and python/, add tests.
-- Failing review: gate Go TestLicenseFilesEqualRoot (NOTICE differs), python sdist LICENSE-MIT duplicate from python/ copy.
-- Did: cp NOTICE go/NOTICE; untracked python/LICENSE-* (ignored in .gitignore) to fix sdist duplicate. Next: run Go licence test + NOTICE check.
-- Verified: NOTICE check rc=0, Go TestLicenseFiles ok, gate-prerequisites node tests pass, check_versions ok. Last line: finishing; gate not run in full (time limit).

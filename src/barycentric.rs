@@ -4,7 +4,8 @@
 //! `p(x) = sum_j(w_j values[j] / (x - x_j)) / sum_j(w_j / (x - x_j))`.
 //! At a point `x_j`, the result is `values[j]` exactly. Points are in rising order.
 //! Spec: `spec/barycentric.yaml`. Source: Berrut and Trefethen (2004),
-//! *Barycentric Lagrange interpolation*, SIAM Review 46(3); `read: none`, locator missing.
+//! *Barycentric Lagrange interpolation*, SIAM Review 46(3), Eq. (4.2), p. 505;
+//! `read: via` the planner-supplied excerpt of that work.
 //! The code is written from the formulas in the spec. It allocates nothing.
 
 use crate::error::{Error, check_finite, check_slice, check_values};
@@ -30,7 +31,8 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// Writes the second-kind weights for `n = out.len()` points.
 ///
 /// `w_j = (-1)^j`, with each end halved when `n > 1`. For `n = 1`, `w_0 = 1`.
-/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+/// The formula is published in Berrut and Trefethen (2004), Eqs. (5.3), (5.4),
+/// p. 506; `read: via` the planner-supplied excerpt of that work.
 ///
 /// # Usage
 ///
@@ -73,7 +75,7 @@ fn weight_first<T: Float>(j: usize, n: usize) -> T {
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_weights_second`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eqs. (5.3), (5.4), p. 506; read: via, via berrut2004.
 pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -88,7 +90,8 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 /// Writes the first-kind weights for `n = out.len()` points.
 ///
 /// `w_j = (-1)^j sin(pi (2j+1) / (2n))`.
-/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+/// The formula is published in Berrut and Trefethen (2004), Eqs. (5.3), (5.4),
+/// p. 506; `read: via` the planner-supplied excerpt of that work.
 ///
 /// # Usage
 ///
@@ -126,7 +129,7 @@ pub fn barycentric_weights_second<T: Float>(out: &mut [T]) -> Result<(), Error> 
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_weights_first`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eqs. (5.3), (5.4), p. 506; read: via, via berrut2004.
 pub fn barycentric_weights_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
     check_slice("out", out.len())?;
     let n = out.len();
@@ -170,7 +173,8 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
 /// with [`barycentric_weights_second`]. At a point, returns `values[j]` exactly.
 /// Accuracy is specified for `x` in `[-1, 1]`.
-/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+/// The formula is published in Berrut and Trefethen (2004), Eq. (4.2),
+/// p. 505; `read: via` the planner-supplied excerpt of that work.
 ///
 /// # Usage
 ///
@@ -214,7 +218,7 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_eval`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eq. (4.2), p. 505; read: via, via berrut2004.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, false)
@@ -227,7 +231,8 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// Uses `p(x) = sum_j(w_j values[j] / (x-x_j)) / sum_j(w_j / (x-x_j))`,
 /// with [`barycentric_weights_first`]. At a point, returns `values[j]` exactly.
 /// Accuracy is specified for `x` in `[-1, 1]`.
-/// Source: Berrut and Trefethen (2004); `read: none`, locator missing.
+/// The formula is published in Berrut and Trefethen (2004), Eq. (4.2),
+/// p. 505; `read: via` the planner-supplied excerpt of that work.
 ///
 /// # Usage
 ///
@@ -266,7 +271,7 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// # References
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_eval_first`
-/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: missing; read: none.
+/// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eq. (4.2), p. 505; read: via, via berrut2004.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     interpolate(values, x, true)

@@ -44,6 +44,8 @@ Prebuilt archives are on the [releases page](https://github.com/ricemath/ricemat
 
 Each archive has this name: `ricemath-cheb-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
 
+The shared library does not name its build folder. On Linux it has the SONAME `libricemath_cheb_capi.so`, and on macOS its install name is `@rpath/libricemath_cheb_capi.dylib`; a program finds it through an rpath or a standard folder, or with `-L` and `-l` at link time.
+
 These archives are made. Use the normal archive first. It runs on every processor of its target.
 
 | Archive name | Processor level | Use |

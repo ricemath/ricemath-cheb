@@ -1,1 +1,3 @@
 - Plan: add capi/build.rs SONAME/install_name; capi/tests SONAME test (readelf); c-release.yml two check steps; docs + changelog line. Run only focused checks, not full gate.
+- wrote build.rs, soname.rs test, workflow 2 steps. next: docs/c-api.md line, CHANGELOG line, run cargo test soname
+- running: cargo test -p ricemath-cheb-capi --offline --test soname

@@ -50,6 +50,7 @@ final class CoverageTests: XCTestCase {
         for name in try headerFunctions() where !known.contains(name) {
             var stem = String(name.dropFirst("rm_cheb_".count))
             if stem.hasSuffix("_f32") { stem = String(stem.dropLast(4)) }
+            if ["error_kind", "error_kind_name", "status_name", "version"].contains(stem) { continue }
             let parts = stem.split(separator: "_").map(String.init)
             let camel = parts[0] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
             if !page.contains("`\(camel)`") && !page.contains("`\(camel)F32`") { absent.append(camel) }

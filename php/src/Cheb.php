@@ -1047,7 +1047,7 @@ final class Cheb
         $iInterval = Native::interval($ffi, $interval, 'rm_cheb_interval');
         $bCoeffs = Native::output($ffi, 'double', $degree + 1, 'rm_cheb_slice_mut');
         $bWork = Native::output($ffi, 'double', self::minimaxWorkLen($degree), 'rm_cheb_slice_mut');
-        $oResult = $ffi->new('rm_cheb_minimax_result *[1]');
+        $oResult = $ffi->new('rm_cheb_minimax_result[1]');
         Native::call($ffi, 'rm_cheb_minimax', [$cF, null, $iInterval, $tol, $maxIter, $bCoeffs->struct, $bWork->struct, $oResult], $thrown);
         return new MinimaxResult($bCoeffs->toList(), (float) $oResult[0]->levelled_error, (float) $oResult[0]->max_error, (int) $oResult[0]->iterations, (int) $oResult[0]->status, $ffi->rm_cheb_status_name((int) $oResult[0]->status));
     }
@@ -1061,7 +1061,7 @@ final class Cheb
         $iInterval = Native::interval($ffi, $interval, 'rm_cheb_interval_f32');
         $bCoeffs = Native::output($ffi, 'float', $degree + 1, 'rm_cheb_slice_mut_f32');
         $bWork = Native::output($ffi, 'float', self::minimaxWorkLen($degree), 'rm_cheb_slice_mut_f32');
-        $oResult = $ffi->new('rm_cheb_minimax_result_f32 *[1]');
+        $oResult = $ffi->new('rm_cheb_minimax_result_f32[1]');
         Native::call($ffi, 'rm_cheb_minimax_f32', [$cF, null, $iInterval, $tol, $maxIter, $bCoeffs->struct, $bWork->struct, $oResult], $thrown);
         return new MinimaxResult($bCoeffs->toList(), (float) $oResult[0]->levelled_error, (float) $oResult[0]->max_error, (int) $oResult[0]->iterations, (int) $oResult[0]->status, $ffi->rm_cheb_status_name((int) $oResult[0]->status));
     }
@@ -1076,7 +1076,7 @@ final class Cheb
         $iInterval = Native::interval($ffi, $interval, 'rm_cheb_interval');
         $bCoeffs = Native::output($ffi, 'double', $degree + 1, 'rm_cheb_slice_mut');
         $bWork = Native::output($ffi, 'double', self::minimaxWorkLen($degree), 'rm_cheb_slice_mut');
-        $oResult = $ffi->new('rm_cheb_minimax_result *[1]');
+        $oResult = $ffi->new('rm_cheb_minimax_result[1]');
         Native::call($ffi, 'rm_cheb_minimax_weighted', [$cF, null, $cW, null, $iInterval, $tol, $maxIter, $bCoeffs->struct, $bWork->struct, $oResult], $thrown);
         return new MinimaxResult($bCoeffs->toList(), (float) $oResult[0]->levelled_error, (float) $oResult[0]->max_error, (int) $oResult[0]->iterations, (int) $oResult[0]->status, $ffi->rm_cheb_status_name((int) $oResult[0]->status));
     }
@@ -1091,7 +1091,7 @@ final class Cheb
         $iInterval = Native::interval($ffi, $interval, 'rm_cheb_interval_f32');
         $bCoeffs = Native::output($ffi, 'float', $degree + 1, 'rm_cheb_slice_mut_f32');
         $bWork = Native::output($ffi, 'float', self::minimaxWorkLen($degree), 'rm_cheb_slice_mut_f32');
-        $oResult = $ffi->new('rm_cheb_minimax_result_f32 *[1]');
+        $oResult = $ffi->new('rm_cheb_minimax_result_f32[1]');
         Native::call($ffi, 'rm_cheb_minimax_weighted_f32', [$cF, null, $cW, null, $iInterval, $tol, $maxIter, $bCoeffs->struct, $bWork->struct, $oResult], $thrown);
         return new MinimaxResult($bCoeffs->toList(), (float) $oResult[0]->levelled_error, (float) $oResult[0]->max_error, (int) $oResult[0]->iterations, (int) $oResult[0]->status, $ffi->rm_cheb_status_name((int) $oResult[0]->status));
     }

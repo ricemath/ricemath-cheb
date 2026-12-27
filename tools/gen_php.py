@@ -292,7 +292,7 @@ def setup_scalar(p: Param, nm: str) -> tuple[str, str, str]:
     if ct == "void *":
         return "", "", "null"
     if ct.startswith("rm_cheb_minimax_result"):
-        line = f"$o{up(nm)} = $ffi->new('{ct}[1]');"
+        line = f"$o{up(nm)} = $ffi->new('{ct.removesuffix('*').strip()}[1]');"
         return "", line, f"$o{up(nm)}"
     base = ct.removesuffix("*").strip()
     line = f"$o{up(nm)} = $ffi->new('{base}[1]');"

@@ -32,7 +32,7 @@ runTest('errors', static function (): void {
     $e = failure(static fn () => Cheb::evalSeriesOn(new Interval(1.0, 0.0), [1.0], 0.5));
     check($e->kind === ErrorKind::InvalidInput, 'kind of a bad interval');
 
-    $e = failure(static fn () => Cheb::chebyshevPointsFirstF32(Cheb::class === '' ? 1 : 5000));
+    $e = failure(static fn () => Cheb::chebyshevPointsFirstF32(5000));
     check($e->kind === ErrorKind::TooLarge, 'kind of a too long array: ' . $e->kind->name);
     check($e->expected !== null || $e->found !== null, 'the detail numbers of a too long array');
 

@@ -56,13 +56,13 @@ runTest('smoke', static function (): void {
         near($a[2], 0.5, $tol * 10, "from_fn $f");
         $ad = $c('fromFnAdaptive', static fn (float $t): float => $t * $t, $iv, $tol, 129);
         check(count($ad) >= 3 && count($ad) < 129, "from_fn_adaptive length $f");
-        check($c('minimaxWorkLen', 3) > 0, "minimax_work_len $f");
+        check(Cheb::minimaxWorkLen(3) > 0, "minimax_work_len $f");
         $mm = $c('minimax', static fn (float $t): float => $t * $t * $t, $iv, 1e-3, 20, 1);
         check(count($mm->coefficients) === 2 && $mm->statusName !== '', "minimax $f");
         $mw = $c('minimaxWeighted', static fn (float $t): float => $t * $t * $t, static fn (float $t): float => 1.0, $iv, 1e-3, 20, 1);
         check($mw->levelledError > 0, "minimax_weighted $f");
         $z = [0.0, 0.0, 0.0];
         $u = $c('evalSeriesU', $sq, $z, 0.5);
-        near($u->value, -0.0 + 0.5 * 0.5 * 0 + (0.5 + 0.5 * (2 * 0.25 - 1)), $tol, "eval_series_u $f");
+        near($u->value, 0.25, $tol, "eval_series_u $f");
     }
 });

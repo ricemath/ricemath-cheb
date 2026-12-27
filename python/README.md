@@ -1182,9 +1182,11 @@ If you find an error or have a question, open an issue on the [issues page](http
 
 ## Best polynomial (Remez method)
 
-`minimax(f, interval, coeffs, work, tol=1e-3, max_iter=60)` fills `coeffs` (degree + 1 Chebyshev coefficients) in place and returns `Minimax(levelled_error, max_error, iterations, status)`. `minimax_weighted(f, w, interval, coeffs, work, ...)` takes a weight. `minimax_work_len(degree)` gives the length of `work` (degree 0 to 50). Each has an `_f32` form. An exception in `f` is raised again after the C call. The compiled pyo3 module does not have these functions yet; the ctypes layer serves them.
+`minimax(f, interval, coeffs, work, tol=1e-3, max_iter=60)` fills `coeffs` (degree + 1 Chebyshev coefficients) in place and returns `Minimax(levelled_error, max_error, iterations, status)`. `minimax_weighted(f, w, interval, coeffs, work, ...)` takes a weight. `minimax_work_len(degree)` gives the length of `work` (degree 0 to 50). Each has an `_f32` form. An exception in `f` is raised again after the C call.
 
 ## Technical notes
+
+The compiled pyo3 module does not have these functions yet; the ctypes layer serves them.
 
 Other checks use exact calculations and numpy in `float64`.
 

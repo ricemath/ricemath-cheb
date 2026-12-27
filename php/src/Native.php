@@ -197,10 +197,4 @@ final class Native
 
         return $size;
     }
-
-    /** Give a C string that the library owns as a PHP string. */
-    public static function text(\FFI\CData $s): string
-    {
-        return \FFI::string($s);
-    }
 }

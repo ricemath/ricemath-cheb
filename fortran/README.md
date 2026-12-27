@@ -301,7 +301,6 @@ call eval_series_u([1.0d0, 2.0d0, 3.0d0], [0.0d0, 0.0d0, 0.0d0], 0.5d0, y, y_std
                                                      ! y = 0.5, y_std = 0.0
 ```
 
-Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/check_coverage.py` reads the C header and fails when a function is not in the module. It has no exceptions.
 
 ## Release notes
 
@@ -309,13 +308,17 @@ Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/chec
 
 First Fortran package.
 
+## Best polynomial (Remez method)
+
+`call minimax_work_len(degree, length, err)` gives the length of `work` for degree 0 to 50. `call minimax(f, interval, tol, max_iter, coeffs, work, result, err)` fills `coeffs` (degree + 1 Chebyshev coefficients) and sets `result` (a `cheb_minimax` with `levelled_error`, `max_error`, `iterations` and `status`: 0 converged, 1 rounding limit). `minimax_weighted(f, w, interval, ...)` takes a weight above 0. Both work in `real(c_double)` and `real(c_float)`. A degree above 50 or a value that is not finite sets `err%kind`.
+
+## Technical notes
+
+Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/check_coverage.py` reads the C header and fails when a function is not in the module. It has no exceptions.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Best polynomial (Remez method)
-
-`call minimax_work_len(degree, length, err)` gives the length of `work` for degree 0 to 50. `call minimax(f, interval, tol, max_iter, coeffs, work, result, err)` fills `coeffs` (degree + 1 Chebyshev coefficients) and sets `result` (a `cheb_minimax` with `levelled_error`, `max_error`, `iterations` and `status`: 0 converged, 1 rounding limit). `minimax_weighted(f, w, interval, ...)` takes a weight above 0. Both work in `real(c_double)` and `real(c_float)`. A degree above 50 or a value that is not finite sets `err%kind`.

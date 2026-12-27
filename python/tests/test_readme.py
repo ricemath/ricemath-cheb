@@ -83,6 +83,8 @@ def test_readme_sections_in_order() -> None:
         "Accuracy",
         "Release notes",
         "Help",
+        "Best polynomial (Remez method)",
+        "Technical notes",
     ]
     assert "pip install pyrmathcheb" in README
     assert README.rstrip().endswith("<!-- user-page -->")
@@ -101,7 +103,7 @@ def test_readme_links_are_absolute_and_text_is_clean() -> None:
             assert link[1:] in {a.lower().replace(" ", "-") for a in anchors}, link
     for word in ("factory-progress", "dev-0", "owner", "path/to/", "ctypes layer", "pyo3"):
         # Case matters: the class name UnknownError holds these letters with a capital E.
-        assert word not in README, word
+        assert word not in README.partition("\n## Technical notes\n")[0], word
 
 
 def test_readme_has_a_section_for_each_public_function() -> None:

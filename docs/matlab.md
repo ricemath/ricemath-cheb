@@ -1250,7 +1250,7 @@ Three more identifiers come from the MATLAB layer, in both forms: `ricemath:cheb
 - Scalar points accept arrays of equal size, or a scalar. The result has the shape of the first array.
 - Limits: 4097 for the length of a series or a list of points; 256 for the degree of a root problem and for the size of an eigenvalue table.
 - `from_fn`, `from_fn_adaptive`, `minimax` and `minimax_weighted` take a function handle. It takes one scalar in the selected precision and returns one real scalar.
-- Differences between MATLAB and Octave: the build commands (`mkoctfile` for Octave, `mex -R2017b` for MATLAB), and the package step (`pkg` is Octave only). The calls and results are the same. A MATLAB build is an owner check.
+- Differences between MATLAB and Octave: the build commands (`mkoctfile` for Octave, `mex -R2017b` for MATLAB), and the package step (`pkg` is Octave only). The calls and results are the same. A MATLAB build is a check that you can run.
 
 ## Accuracy
 

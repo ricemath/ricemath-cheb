@@ -113,8 +113,7 @@ Compile-time size checks pin XCHAR to 2 bytes, pointers to 8 bytes, XLOPER12 to 
 
 These calls use three modules: Clenshaw evaluation, calculus, and algebra. The coefficients `{1.5,2,0.5}` describe t
 squared on [0,2]. In unit coordinates, x = 0.5 corresponds to t = 1.5. Monomial input `{1,2,3}` means 1 + 2x + 3x
-squared. The final call requests zero points and gives `#NUM!`. In a worksheet, put `=` before each formula. The harness
-prints numbers with `%.12g` (12 significant digits, with trailing zeros omitted).
+squared. The final call requests zero points and gives `#NUM!`. In a worksheet, put `=` before each formula.
 
 <!-- expected output of the XLL harness example -->
 ```text
@@ -141,6 +140,9 @@ reported by `cargo rustc` and `-static-libgcc`, so no compiler DLL is needed at 
 no certificate placeholder in the build.
 
 ### Lint and tests
+
+The harness
+prints numbers with `%.12g` (12 significant digits, with trailing zeros omitted).
 
 The gate uses GCC with `-std=c11 -O2`, these warning flags, and `-Werror`:
 

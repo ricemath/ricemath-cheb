@@ -2104,6 +2104,7 @@ Ask a question or report a problem on the [issues page](https://github.com/ricem
 
 ## Technical notes
 
+The quick start above shows `capi/examples/example.c` and its expected output.
 The gate builds it with both libraries and compares each output with this block.
 
 The C library uses `std`. A `no_std` build of the C library is not made yet. The Rust core supports `no_std`.

@@ -1,0 +1,5 @@
+- Plan: make cobol/README.md show the full example.cob (IDENTIFICATION to END PROGRAM) and its output.
+- Add a test that extracts the program block, compiles with cobc, runs, compares with the output block.
+- Hook test into the COBOL step of tools/gate.sh / existing cobol test script.
+- Replaced README MAIN fragment with full example.cob text (python -I, file copy).
+- Added page-check block to cobol/tools/check.sh; running check.sh (focused COBOL test).

@@ -38,6 +38,26 @@ cobc -x -free -fstatic-call -I cobol/copy -o example cobol/example/example.cob \
 This program reads the series 1 + 2 T1(x) + 3 T2(x) at x = 0.5. Then it calls the same function with an empty series, to show an error. The program is `cobol/example/example.cob`.
 
 ```cobol
+*> SPDX-License-Identifier: MIT OR Apache-2.0
+*> Example: evaluate the series 1 + 2 T1(x) + 3 T2(x) at x = 0.5, then show an error.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. example.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY "RMCHEB-STATUS.cpy".
+COPY "RMCHEB-DETAIL.cpy".
+01 COEFFS-TABLE.
+    05 COEFFS             USAGE COMP-2 OCCURS 3.
+01 RESULT                 USAGE COMP-2.
+01 X-VALUE                USAGE COMP-2 VALUE 0.5.
+01 LEN                    USAGE BINARY-DOUBLE SIGNED VALUE 3.
+01 LEN0                   USAGE BINARY-DOUBLE SIGNED VALUE 0.
+01 PTR                    USAGE POINTER.
+01 RC                     USAGE BINARY-LONG SIGNED.
+01 KIND                   USAGE BINARY-LONG SIGNED.
+01 ARG-NAME              PIC X(32).
+01 SHOWN                  PIC -9.9(4).
+PROCEDURE DIVISION.
 MAIN.
     MOVE 1.0 TO COEFFS(1)
     MOVE 2.0 TO COEFFS(2)

@@ -29,7 +29,7 @@
 
   <!-- NativeDir holds <rid>/native/<library file>. The pack step sets it. -->
   <ItemGroup Condition="'$(NativeDir)' != ''">
-    <None Include="$(NativeDir)/**/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
+    <None Include="$(NativeDir)/**/native/*" Pack="true" PackagePath="runtimes" />
   </ItemGroup>
 
 </Project>

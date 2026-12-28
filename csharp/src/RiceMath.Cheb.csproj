@@ -11,7 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>RiceMath.Cheb</PackageId>
     <Version>0.1.2</Version>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <Description>Chebyshev series and interpolation for double values: Chebyshev points, Clenshaw evaluation, barycentric interpolation, adaptive fit, derivative, integral and real roots. The package holds the C library for each platform.</Description>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
@@ -27,9 +27,9 @@
     <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 
-  <!-- NativeDir holds runtimes/<rid>/native/<library file>. The pack step sets it. -->
+  <!-- NativeDir holds <rid>/native/<library file>. The pack step sets it. -->
   <ItemGroup Condition="'$(NativeDir)' != ''">
-    <None Include="$(NativeDir)/runtimes/**/*" Pack="true" PackagePath="runtimes" />
+    <None Include="$(NativeDir)/**/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" />
   </ItemGroup>
 
 </Project>

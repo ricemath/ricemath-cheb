@@ -3,3 +3,4 @@
 - Hook test into the COBOL step of tools/gate.sh / existing cobol test script.
 - Replaced README MAIN fragment with full example.cob text (python -I, file copy).
 - Added page-check block to cobol/tools/check.sh; running check.sh (focused COBOL test).
+- Added CHANGELOG line. check.sh passed (cobol: ok, page example matched). Committing.

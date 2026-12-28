@@ -6,6 +6,7 @@ Changes after the last release. These tools are in this repository. No package r
 - NuGet package: `bash csharp/pack.sh` builds `RiceMath.Cheb`, checks its metadata and runs the C# fixture replay against it. `nuget.yml` builds and tests the package and uploads the artifact `nuget-package`. It publishes nothing.
 
 
+- COBOL page: the example is the whole program, from IDENTIFICATION DIVISION to END PROGRAM. `cobol/tools/check.sh` compiles the first program block of the page, runs it and compares its output with the output block.
 - Pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation. The Languages line links to them. The gate runs `gate.sh` of each of these folders when it exists.
 
 - C library: the shared library no longer names its build folder. A program that links with it finds it in the folder where it is installed, on Linux and macOS.

@@ -32,4 +32,28 @@ awk '
 ' "$root/cobol/README.md" > "$out/example.expected"
 test -s "$out/example.expected"
 diff -u "$out/example.expected" "$out/example.actual"
+# The page itself must hold one complete program: take the first ```cobol block of the README,
+# compile it as it stands, run it, and compare its output with the next ```text block (after the marker).
+mkdir -p "$out/page"
+awk '
+  /^```cobol$/ && !seen { block = 1; seen = 1; next }
+  block && /^```$/ { exit }
+  block { print }
+' "$root/cobol/README.md" > "$out/page/program.cob"
+grep -q '^IDENTIFICATION DIVISION\.' "$out/page/program.cob" || { echo "cobol page: no IDENTIFICATION DIVISION in the program block" >&2; exit 1; }
+grep -q '^END PROGRAM ' "$out/page/program.cob" || { echo "cobol page: no END PROGRAM in the program block" >&2; exit 1; }
+cobc -x -free -fstatic-call -I cobol/copy -o "$out/bin/page_example" "$out/page/program.cob" \
+  -L "$lib" -Q "-Wl,-rpath,$lib" -lricemath_cheb_capi
+"$out/bin/page_example" > "$out/page/example.actual"
+awk '
+  /^<!-- expected output of cobol\/example\/example.cob -->$/ { marker = 1; next }
+  marker && /^```text$/ { block = 1; next }
+  block && /^```$/ { exit }
+  block { print }
+' "$root/cobol/README.md" > "$out/page/example.expected"
+test -s "$out/page/example.expected" || { echo "cobol page: no output block after the marker" >&2; exit 1; }
+# Only the end of each line and trailing spaces are not compared.
+sed 's/[[:space:]]*$//' "$out/page/example.expected" > "$out/page/expected.norm"
+sed 's/[[:space:]]*$//' "$out/page/example.actual" > "$out/page/actual.norm"
+diff -u "$out/page/expected.norm" "$out/page/actual.norm"
 echo "cobol: ok"

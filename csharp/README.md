@@ -8,7 +8,15 @@ The assembly `RiceMath.Cheb` (target `net10.0`) calls the C library `ricemath_ch
 
 ## Install
 
-Until the package is on NuGet, build it from the source. Run these steps from a copy of this repository:
+The package `RiceMath.Cheb` is built and tested by `bash csharp/pack.sh`. It is not on nuget.org yet. When it is, you install it with this command, and you set no library variable:
+
+```sh
+dotnet add package RiceMath.Cheb
+```
+
+The package carries the C library for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`, under `runtimes/<rid>/native/`. The loader finds the file with no setting. The example in "Quick start" below is run by a test.
+
+Until then, build it from the source. Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi

@@ -203,7 +203,7 @@ Module Program
         Dim failed As Integer = 0
         For Each t In tests
             Try
-                t.Value()
+                t.Value.Invoke()
                 Console.WriteLine("PASS " & t.Key)
             Catch e As Exception
                 failed += 1

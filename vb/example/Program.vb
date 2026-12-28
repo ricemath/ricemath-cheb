@@ -11,7 +11,7 @@ Module Program
         Try
             Cheb.EvalSeries(New Double() {}, 0.5)
         Catch e As ChebException
-            Console.WriteLine(e.Kind)
+            Console.WriteLine(e.Kind.ToString())
         End Try
     End Sub
 End Module

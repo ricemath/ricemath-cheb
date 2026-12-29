@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- GitHub check: the gate runs with corrected tool versions from the updated shared image.
+
 Changes after the last release. These tools are in this repository. No package registry holds them.
 - NuGet package: `bash csharp/pack.sh` builds `RiceMath.Cheb`, checks its metadata and runs the C# fixture replay against it. `nuget.yml` builds and tests the package and uploads the artifact `nuget-package`. It publishes nothing.
 

@@ -3,3 +3,4 @@ t1: read API (30+ pub fns). Writing plain_api.rs, pin tsv first, then edge_input
 t2: plain_api.rs + tsv pinned (73 calls), libm pinned, committed. next edge_inputs
 t3: edge_inputs.rs written; found NaN-result faults (14 fns); adding error::not_nan/no_nan_in guards. tests/edge_probe.rs is a scratch probe, delete before end
 t4: edge fixes in src (not_nan guards, definite_integral overflow); properties.rs 14 laws pass. KNOWN: roots() with noise-level trailing coeffs (from_fn of a cubic, deg trimmed to 5) gives 1e-3 root error; law uses exact monomial-built series. next api_names + gaps + changelog + sverif
+t5: go port NaN guards done (go test ok); api_names + gaps.tsv done. next: ada check, CHANGELOG.d, clippy, wider cargo test

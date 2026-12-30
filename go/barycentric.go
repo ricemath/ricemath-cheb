@@ -82,7 +82,9 @@ func interpolate[T Float](values []T, x T, first bool) (T, error) {
 // returns values[j] exactly. x is dimensionless; accuracy is stated on [-1, 1].
 // Errors in order: EmptySliceError, TooLargeError, InvalidInputError (values,
 // nonfinite), then InvalidInputError (x, nonfinite).
-func BarycentricEval[T Float](values []T, x T) (T, error) { return checked(interpolate(values, x, false)) }
+func BarycentricEval[T Float](values []T, x T) (T, error) {
+	return checked(interpolate(values, x, false))
+}
 
 // BarycentricEvalFirst evaluates at x the interpolant of values at the first-kind
 // points: p(x) = sum_j(w_j v_j / (x-x_j)) / sum_j(w_j / (x-x_j)). At a point it

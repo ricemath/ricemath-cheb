@@ -262,7 +262,7 @@ fn whole_number_arguments() {
 fn empty_lists_and_wrong_lengths() {
     for n in [0_usize, 1, 2, 5, 7, 300] {
         let v = vec![0.5; n];
-        let mut o = vec![0.0; n];
+        let o = vec![0.0; n];
         let mut p = vec![0.0; 3];
         let mut w = vec![0.0; 2];
         let iv = Interval::unit();

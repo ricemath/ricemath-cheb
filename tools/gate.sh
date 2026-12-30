@@ -150,6 +150,7 @@ EXTRA = (
     "docs/guide/barycentric-interpolation.md", "docs/guide/chebyshev-coefficients-from-values.md",
     "docs/guide/chebyshev-points.md", "docs/guide/derivative-and-integral-of-series.md",
     "docs/guide/evaluate-chebyshev-series-clenshaw.md", "docs/guide/index.md",
+    "docs/guide/numbers-with-an-uncertainty.md",
     "docs/guide/real-roots-of-series.md", "docs/c-api.md", "docs/excel-xll.md", "docs/go.md",
     "docs/matlab.md", "docs/perl.md", "docs/python.md", "docs/wasm.md", "docs/sverif/report.md",
     "docs/sverif/dod.md", "docs/sverif/followups.md", "docs/mutants/5-eigen-float.md",

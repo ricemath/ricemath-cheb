@@ -32,7 +32,8 @@ fn jobs(text: &str) -> Vec<(String, String)> {
 fn calls(job: &str, prog: &str) -> Option<usize> {
     job.lines().position(|l| {
         let t = l.trim_start().trim_start_matches("run:").trim_start();
-        t.starts_with(&format!("{prog} ")) || t.contains(&format!(" {prog} ")) && !t.starts_with('#')
+        t.starts_with(&format!("{prog} "))
+            || t.contains(&format!(" {prog} ")) && !t.starts_with('#')
             || t.contains(&format!("&& {prog} "))
     })
 }
@@ -54,7 +55,8 @@ fn lib_names(text: &str) -> Vec<String> {
 }
 
 fn defined(text: &str, name: &str) -> bool {
-    text.lines().any(|l| l.trim_start().starts_with(&format!("{name}:")))
+    text.lines()
+        .any(|l| l.trim_start().starts_with(&format!("{name}:")))
 }
 
 /// Returns the list of faults of one workflow text.
@@ -72,21 +74,30 @@ fn faults(file: &str, text: &str) -> Vec<String> {
                 let install_ok = match prog {
                     "cpanm" => {
                         before.contains("install -y cpanminus")
-                            && before.contains("PERL5LIB=$HOME/perl5/lib/perl5\" >> \"$GITHUB_ENV\"")
+                            && before
+                                .contains("PERL5LIB=$HOME/perl5/lib/perl5\" >> \"$GITHUB_ENV\"")
                     }
                     _ => before.contains("pip install") && before.contains("pytest"),
                 };
                 if !install_ok {
-                    f.push(format!("{file}: job {job} calls {prog} with no earlier install"));
+                    f.push(format!(
+                        "{file}: job {job} calls {prog} with no earlier install"
+                    ));
                 }
             }
         }
-        let java = ["javac", "java", "mvn"].iter().any(|p| calls(&body, p).is_some());
+        let java = ["javac", "java", "mvn"]
+            .iter()
+            .any(|p| calls(&body, p).is_some());
         if java && !body.contains("actions/setup-java@") {
-            f.push(format!("{file}: job {job} uses Java with no setup-java step"));
+            f.push(format!(
+                "{file}: job {job} uses Java with no setup-java step"
+            ));
         }
         if java && (body.contains("JAVA_HOME_") || body.contains("${!var")) {
-            f.push(format!("{file}: job {job} searches for a Java on the machine"));
+            f.push(format!(
+                "{file}: job {job} searches for a Java on the machine"
+            ));
         }
     }
     f
@@ -100,7 +111,15 @@ fn workflows_have_no_missing_programs_or_names() {
         return;
     }
     let mut all = Vec::new();
-    for name in ["cpan.yml", "maven.yml", "release.yml", "npm.yml", "wheels.yml", "nuget.yml", "release-ci.yml"] {
+    for name in [
+        "cpan.yml",
+        "maven.yml",
+        "release.yml",
+        "npm.yml",
+        "wheels.yml",
+        "nuget.yml",
+        "release-ci.yml",
+    ] {
         let text = fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
         all.extend(faults(name, &text));
     }
@@ -116,7 +135,8 @@ fn undefined_lib_name_is_named() {
 
 #[test]
 fn cpanm_without_install_and_java_without_setup_fail() {
-    let bad = "jobs:\n  j:\n    steps:\n      - run: cpanm --notest X\n      - run: mvn -B package\n";
+    let bad =
+        "jobs:\n  j:\n    steps:\n      - run: cpanm --notest X\n      - run: mvn -B package\n";
     let f = faults("t.yml", bad);
     assert_eq!(f.len(), 2, "{f:?}");
 }

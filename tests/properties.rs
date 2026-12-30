@@ -36,6 +36,16 @@ fn close(what: &str, got: f64, want: f64, scale: f64, tolerance: f64) {
     );
 }
 
+/// The whole number at the top of `x` (for example 3.2 gives 4); no cast, so no lint exception.
+fn whole(x: f64) -> usize {
+    (0_u32..).take_while(|&k| f64::from(k) < x).count()
+}
+
+/// A small index as a number.
+fn real(j: usize) -> f64 {
+    f64::from(u32::try_from(j).unwrap())
+}
+
 const WIDE: (f64, f64) = (-3.0, 3.0);
 
 #[test]
@@ -45,7 +55,7 @@ fn an_interval_maps_back_and_forth() {
         let iv = Interval::new(a, a + w).unwrap();
         let t = iv.from_unit(x);
         close("to_unit", iv.to_unit(t), x, 1.0, 1e-13);
-        close("mid", iv.mid(), (iv.a() + iv.b()) / 2.0, w, 1e-15);
+        close("mid", iv.mid(), f64::midpoint(iv.a(), iv.b()), w, 1e-15);
         close(
             "half_width",
             2.0 * iv.half_width(),
@@ -59,7 +69,7 @@ fn an_interval_maps_back_and_forth() {
 #[test]
 fn the_points_of_the_second_kind_are_symmetric_and_rise() {
     law(2, [(2.0, 40.0)], |[n]| {
-        let n = n as usize;
+        let n = whole(n);
         let mut x = vec![0.0; n];
         chebyshev_points_second(&mut x).unwrap();
         let mut y = vec![0.0; n];
@@ -79,11 +89,9 @@ fn values_and_coefficients_are_inverse_functions() {
         3,
         [WIDE, WIDE, WIDE, WIDE, (3.0, 24.0)],
         |[a, b, c, d, n]| {
-            let n = n as usize;
+            let n = whole(n);
             let values: Vec<f64> = (0..n)
-                .map(|j| {
-                    a * (j as f64).sin() + b * (j as f64) / 7.0 + c + d * (j as f64 * 0.37).cos()
-                })
+                .map(|j| a * real(j).sin() + b * real(j) / 7.0 + c + d * (real(j) * 0.37).cos())
                 .collect();
             let scale = values.iter().fold(0.0_f64, |m, v| m.max(v.abs())).max(1.0);
             let (mut coeffs, mut back) = (vec![0.0; n], vec![0.0; n]);
@@ -103,8 +111,8 @@ fn values_and_coefficients_are_inverse_functions() {
 #[test]
 fn the_fast_transform_agrees_with_the_plain_transform() {
     law(4, [WIDE, WIDE, (3.0, 30.0)], |[a, b, n]| {
-        let n = n as usize;
-        let values: Vec<f64> = (0..n).map(|j| a * (j as f64 * 0.9).sin() + b).collect();
+        let n = whole(n);
+        let values: Vec<f64> = (0..n).map(|j| a * (real(j) * 0.9).sin() + b).collect();
         let scale = values.iter().fold(1.0_f64, |m, v| m.max(v.abs()));
         let (mut plain, mut fast) = (vec![0.0; n], vec![0.0; n]);
         let mut work = vec![0.0; transform::fast_work_len::<f64>(n).unwrap()];
@@ -151,9 +159,9 @@ fn barycentric_interpolation_equals_the_series_of_the_values() {
         6,
         [WIDE, WIDE, WIDE, (-1.0, 1.0), (3.0, 20.0)],
         |[a, b, c, x, n]| {
-            let n = n as usize;
+            let n = whole(n);
             let values: Vec<f64> = (0..n)
-                .map(|j| a + b * (j as f64 * 0.7).sin() + c * (j as f64 * 0.2).cos())
+                .map(|j| a + b * (real(j) * 0.7).sin() + c * (real(j) * 0.2).cos())
                 .collect();
             let scale = values.iter().fold(1.0_f64, |m, v| m.max(v.abs()));
             let mut coeffs = vec![0.0; n];
@@ -246,7 +254,7 @@ fn the_derivative_undoes_the_integral() {
 #[test]
 fn the_quadrature_weights_integrate_a_constant_and_are_symmetric() {
     law(9, [(2.0, 40.0)], |[n]| {
-        let n = n as usize;
+        let n = whole(n);
         for first in [false, true] {
             let mut w = vec![0.0; n];
             if first {

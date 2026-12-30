@@ -67,16 +67,16 @@ fn iv() -> Interval<f64> {
 
 fn point_calls() -> Vec<(&'static str, String)> {
     pins! {
-        with(&[0.0; 7], |o| chebyshev_points_first(o));
-        with(&[0.0; 7], |o| chebyshev_points_second(o));
-        with(&[0.0_f32; 5], |o| chebyshev_points_first(o));
-        with(&[0.0_f32; 5], |o| chebyshev_points_second(o));
-        with(&[0.0; 6], |o| barycentric_weights_first(o));
-        with(&[0.0; 6], |o| barycentric_weights_second(o));
-        with(&[0.0_f32; 6], |o| barycentric_weights_second(o));
-        with(&[0.0; 7], |o| calculus::clenshaw_curtis_weights(o));
-        with(&[0.0; 7], |o| calculus::fejer_weights(o));
-        with(&[0.0_f32; 7], |o| calculus::fejer_weights(o));
+        with(&[0.0; 7], chebyshev_points_first);
+        with(&[0.0; 7], chebyshev_points_second);
+        with(&[0.0_f32; 5], chebyshev_points_first);
+        with(&[0.0_f32; 5], chebyshev_points_second);
+        with(&[0.0; 6], barycentric_weights_first);
+        with(&[0.0; 6], barycentric_weights_second);
+        with(&[0.0_f32; 6], barycentric_weights_second);
+        with(&[0.0; 7], calculus::clenshaw_curtis_weights);
+        with(&[0.0; 7], calculus::fejer_weights);
+        with(&[0.0_f32; 7], calculus::fejer_weights);
         Interval::new(-1.3, 2.7);
         Interval::<f64>::unit();
         iv().a();

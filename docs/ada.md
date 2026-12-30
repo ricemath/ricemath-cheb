@@ -536,9 +536,9 @@ error: slice coeffs is empty
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
-- The Ada package `ricemath_cheb` 0.1.1 has the points, series values, derivatives, integrals, series sums and products, eigenvalues, transforms and adaptive construction of the Rust crate. `Series_Quotient`, `Series_Compose` and `Amplitude_Phase` are new. Barycentric reading, the `_u` forms, `roots`, `series_extrema` and the four fast transforms are in the unreleased code; see [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+- The Ada package `ricemath_cheb` 0.1.1 has the points, series values, derivatives, integrals, series sums and products, eigenvalues, transforms and adaptive construction of the Rust crate. `Series_Quotient`, `Series_Compose` and `Amplitude_Phase` are new. Barycentric reading, the `_u` forms, `roots`, `series_extrema` and the four fast transforms are in the unreleased code; see [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.
 
 ## Licence

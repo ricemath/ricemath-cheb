@@ -825,7 +825,7 @@ Cheb::minimaxWeighted(callable $f, callable $w, Interval $interval, float $tol, 
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 - **Not released yet.** The PHP package in `php/` has a method for every function of the C library, except the three that are listed above. Build it from a checkout, as the Install section shows.
 

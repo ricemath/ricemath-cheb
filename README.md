@@ -1164,7 +1164,7 @@ The ranges for each routine are in `spec/*.yaml` in the repository.
 
 ## Sources
 
-The [bibliography](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/bibliography.md) names the source of each function.
+The [bibliography](https://github.com/ricemath/ricemath-cheb/blob/main/docs/bibliography/README.md) names the source of each function.
 
 The code is new. The authors wrote it from the mathematical definitions of the Chebyshev polynomials.
 The methods come from these works:
@@ -1176,12 +1176,12 @@ The methods come from these works:
 - Aurentz and Trefethen 2017: cut the tail of a series (`from_fn_adaptive`).
 - Trefethen, and Mason and Handscomb: Chebyshev theory.
 
-The authors did not read these works while they wrote the code. The table in [PROVENANCE.md](https://github.com/ricemath/ricemath-cheb/blob/main/PROVENANCE.md) gives each source, its licence and its "Read" state.
+The authors did not read these works while they wrote the code. The table in [PROVENANCE.md](https://github.com/ricemath/ricemath-cheb/blob/main/PROVENANCE.d/_frame.md) gives each source, its licence and its "Read" state.
 No code of another library was copied.
 
 ## Release notes
 
-The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 ### 0.1.2 (2026-12-14)
 

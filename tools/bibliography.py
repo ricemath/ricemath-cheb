@@ -3,7 +3,8 @@
 Run `python3 -I tools/bibliography.py --check` to find a gap in the register, or
 `--write` to make the generated files (works.bib, docs/pages/bibliography.md, the
 `# References` part of each rustdoc, and the Sources line in docs/pages/functions.md).
-`--check` writes works.bib and docs/pages/bibliography.md (not in git) and compares the rest. The form of the register is in docs/bibliography/README.md.
+`--check` writes works.bib and docs/pages/bibliography.md (not in git) and
+compares the rest. The form of the register is in docs/bibliography/README.md.
 """
 
 from __future__ import annotations

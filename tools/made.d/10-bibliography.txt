@@ -1,0 +1,2 @@
+# Files that tools/bibliography.py makes (not in git).
+run python3 -I tools/bibliography.py --write

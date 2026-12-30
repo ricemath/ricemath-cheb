@@ -162,13 +162,13 @@ class CheckTests(unittest.TestCase):
         )
         assert "needs a locator" in run(root).stderr
 
-    def test_stale_generated_file_fails(self) -> None:
-        """Check: stale generated file fails."""
+    def test_check_writes_the_files_that_are_not_in_git(self) -> None:
+        """Check: works.bib is written, not compared."""
         root = self.good()
         (root / "docs/bibliography/works.bib").write_text("old\n", encoding="utf-8")
-        out = run(root)
-        assert out.returncode == 1
-        assert "works.bib: differs" in out.stderr
+        assert run(root).returncode == 0
+        text = (root / "docs/bibliography/works.bib").read_text(encoding="utf-8")
+        assert text != "old\n"
 
     def test_spec_read_above_register_fails(self) -> None:
         """Check: spec read above register fails."""

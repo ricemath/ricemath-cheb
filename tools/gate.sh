@@ -44,7 +44,6 @@ step() { printf '\n== %s\n' "$*"; }
 
 python3 -I tools/parts.py --write
 python3 -I tools/parts.py --check
-python3 -I tools/bibliography.py --write
 step "third-party licence texts: NOTICE is current (tools/third_party_notices.py)"
 python3 -I tools/third_party_notices.py --check
 for copy in wasm/build-npm.sh wasm/js/package.json .github/workflows/c-release.yml; do

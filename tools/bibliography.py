@@ -2,8 +2,8 @@
 
 Run `python3 -I tools/bibliography.py --check` to find a gap in the register, or
 `--write` to make the generated files (works.bib, docs/pages/bibliography.md, the
-`# References` part of each rustdoc, the Sources line in docs/pages/functions.md and one
-README line). The form of the register is in docs/bibliography/README.md.
+`# References` part of each rustdoc, and the Sources line in docs/pages/functions.md).
+`--check` writes works.bib and docs/pages/bibliography.md (not in git) and compares the rest. The form of the register is in docs/bibliography/README.md.
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 BIB = "docs/bibliography"
 PUB_FN = re.compile(r"^(\s*)pub (?:const )?fn (\w+)")
 IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(\w+)")
+MADE_FILES = (f"{BIB}/works.bib", "docs/pages/bibliography.md")
 SOURCES_RE = re.compile(r"^\*\*Sources:\*\*")
 
 
@@ -412,27 +413,6 @@ def render_functions_page(text: str, funcs: dict, gaps: dict) -> str:
     return "\n".join(new)
 
 
-def render_readme(text: str, done: int, total: int) -> str:
-    """Put the one README line with the true counts."""
-    rm = text.split("\n")
-    while any(x.startswith("**Sources and methods:**") for x in rm):
-        at = next(
-            i for i, x in enumerate(rm) if x.startswith("**Sources and methods:**")
-        )
-        del rm[at : at + 2]
-    base = "https://github.com/ricemath/ricemath-cheb/blob/main/"
-    note = (
-        f"**Sources and methods:** {done} of {total} functions in the checked part have a "
-        "complete source or derivation; the others are in "
-        f"[the gap list]({base}docs/missing-citations.txt). "
-        f"See [the bibliography]({base}docs/pages/bibliography.md)."
-    )
-    head = next((i for i, x in enumerate(rm) if x.strip() == "## Sources"), None)
-    if head is not None:
-        rm[head + 1 : head + 1] = ["", note]
-    return "\n".join(rm)
-
-
 def render(root: Path, src: dict, works: dict, funcs: dict, gaps: dict) -> dict[str, str]:
     """Return path -> new text for every generated file."""
     users, level = usage(funcs, works)
@@ -451,10 +431,6 @@ def render(root: Path, src: dict, works: dict, funcs: dict, gaps: dict) -> dict[
         out["docs/pages/functions.md"] = render_functions_page(
             fp.read_text(encoding="utf-8"), funcs, gaps
         )
-    done = sum(1 for n in src if complete(funcs, n))
-    out["README.md"] = render_readme(
-        (root / "README.md").read_text(encoding="utf-8"), done, len(src)
-    )
     return out
 
 
@@ -471,7 +447,7 @@ def run(root: Path, *, write: bool) -> list[str]:
         p = root / rel
         old = p.read_text(encoding="utf-8") if p.is_file() else None
         if old != text:
-            if write:
+            if write or rel in MADE_FILES:
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(text, encoding="utf-8")
             else:

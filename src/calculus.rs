@@ -200,7 +200,7 @@ pub fn integral<T: Float>(interval: Interval<T>, coeffs: &[T], out: &mut [T]) ->
 ///
 /// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
 /// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN`.
-/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite.
+/// - [`Error::InvalidInput`] (name `"coeffs"`): a coefficient is NaN or infinite, or the integral overflows.
 ///
 /// # Examples
 ///
@@ -229,7 +229,14 @@ pub fn definite_integral<T: Float>(interval: Interval<T>, coeffs: &[T]) -> Resul
         let index = T::from_usize(k);
         sum = sum + c * T::TWO / (T::ONE - index * index);
     }
-    Ok(interval.half_width() * sum)
+    let value = interval.half_width() * sum;
+    if !value.is_finite() {
+        return Err(Error::InvalidInput {
+            name: "coeffs",
+            reason: "the integral overflows",
+        });
+    }
+    Ok(value)
 }
 /// Returns `dp/dt` with one Clenshaw sum in the second-kind basis.
 /// # Usage

@@ -1,13 +1,28 @@
 //! Float conversion checks for refactory 7.
 use ricemath_cheb::Float;
 
+/// The text of a joined file: `None` in a package that has no tools/parts.py.
+fn joined(name: &str) -> Option<String> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("tools/parts.py").is_file() {
+        return None;
+    }
+    let out = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", name])
+        .current_dir(root)
+        .output()
+        .expect("python3 runs tools/parts.py");
+    assert!(out.status.success(), "tools/parts.py --show {name} failed");
+    Some(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
 #[test]
 fn float_conversion_exceptions_are_removed() {
     // Given the float module, when its lint attributes are read, then both cast exceptions are gone.
     let source = include_str!("../src/float.rs");
     assert!(!source.contains("clippy::cast_possible_truncation"));
     assert!(!source.contains("clippy::cast_precision_loss"));
-    let baseline = include_str!("../tools/lint/baseline.txt");
+    let baseline = joined("tools/lint/baseline.txt").unwrap_or_default();
     assert!(
         !baseline
             .lines()

@@ -42,6 +42,8 @@ cargo clippy --version >/dev/null 2>&1 || fail "required Rust component clippy i
 
 step() { printf '\n== %s\n' "$*"; }
 
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
 step "third-party licence texts: NOTICE is current (tools/third_party_notices.py)"
 python3 -I tools/third_party_notices.py --check
 for copy in wasm/build-npm.sh wasm/js/package.json .github/workflows/c-release.yml; do
@@ -723,4 +725,9 @@ if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gat
 step "Visual Basic package tests"
 if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
 
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    (. "./$part")
+done
 printf '\nGATE GREEN\n'

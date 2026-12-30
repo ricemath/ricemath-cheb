@@ -11,6 +11,7 @@ Sources an agent may read for this repository. Add a row here first, after a lic
 | numpy (`numpy.polynomial.chebyshev`, `numpy.linalg.eigvals`) | 2.3.5 | BSD-3-Clause | documentation | route X values (float64, coarse) and the straight float implementations that set the tolerance factors; source not read |
 | chebfun (MATLAB), chebpy (Python) | not installed | BSD-3-Clause | text and code allowed by licence | behaviour references named in the plan; not read for the seed (`read: none`) |
 | Trefethen, Approximation Theory and Approximation Practice; Mason and Handscomb, Chebyshev Polynomials; Clenshaw 1955; Berrut and Trefethen 2004; Higham 2004; Good 1961; Francis 1961-62; Golub and Van Loan; Aurentz and Trefethen 2017 | as published | not code | text | the methods of the rows; none of them was read for the seed (`read: none`) |
+<!-- parts -->
 
 The Rust code is written new from the mathematical definitions. No upstream code is ported. Code that
 was not read and not copied: chebfun, chebpy, numpy (its Chebyshev module and its LAPACK bindings),

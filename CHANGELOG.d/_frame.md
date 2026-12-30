@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - GitHub check: the gate runs with corrected tool versions from the updated shared image.
 
 Changes after the last release. These tools are in this repository. No package registry holds them.

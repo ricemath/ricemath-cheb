@@ -386,3 +386,8 @@ fn empty_lists_and_wrong_lengths() {
         });
     }
 }
+
+// not here: error_kind: C header helper that maps an error to a number; it has no number input.
+// not here: error_kind_name: C header helper that gives a text; it has no number input.
+// not here: status_name: C header helper that gives a text; it has no number input.
+// not here: version: C header helper that gives the version text; it has no input.

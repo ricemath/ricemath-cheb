@@ -1,0 +1,35 @@
+# function	reason (a function that is not in docs/validation-report.json)
+a	returns the stored end of an interval: exact
+amplitude_phase	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+b	returns the stored end of an interval: exact
+barycentric_derivative	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+barycentric_derivative_first	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+clenshaw_curtis_weights	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+coeffs_to_values_fast	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+coeffs_to_values_first_fast	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+derivative_at	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+derivative_n	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+error_kind	gives a number for an error kind of the C header
+error_kind_name	gives a text
+fast_work_len	exact whole numbers: compared bit for bit in tests/plain_api.rs
+fejer_weights	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+from_unit	interval map: arithmetic of 2 operations, tested in tests/properties.rs
+half_width	interval map: arithmetic of 2 operations, tested in tests/properties.rs
+integral_between	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+mid	interval map: arithmetic of 2 operations, tested in tests/properties.rs
+minimax	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+minimax_weighted	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+minimax_work_len	exact whole numbers: compared bit for bit in tests/plain_api.rs
+new	constructor of an interval: exact checks, tested in tests/edge_inputs.rs
+series_compose	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+series_extrema	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+series_from_monomial	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+series_multiply_x	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+series_quotient	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+series_to_monomial	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+status_name	gives a text
+to_unit	interval map: arithmetic of 2 operations, tested in tests/properties.rs
+unit	the interval [-1, 1]: exact values
+values_first_to_coeffs_fast	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+values_to_coeffs_fast	not in the generator of the report: pinned in tests/plain_api.rs, edge-tested, and its laws are in tests/properties.rs
+version	gives a text

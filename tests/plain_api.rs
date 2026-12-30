@@ -266,3 +266,8 @@ fn the_version_of_libm_is_exact() {
         "libm needs `=0.2.16` in Cargo.toml"
     );
 }
+
+// not here: error_kind: C header helper that maps an error to a number; it has no Rust function.
+// not here: error_kind_name: C header helper that gives a text; it has no Rust function.
+// not here: status_name: C header helper that gives a text; it has no Rust function.
+// not here: version: C header helper that gives the version text (the constant VERSION).

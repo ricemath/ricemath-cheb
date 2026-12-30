@@ -74,9 +74,9 @@ fn point_calls() -> Vec<(&'static str, String)> {
         with(&[0.0; 6], |o| barycentric_weights_first(o));
         with(&[0.0; 6], |o| barycentric_weights_second(o));
         with(&[0.0_f32; 6], |o| barycentric_weights_second(o));
-        with(&[0.0; 7], |o| clenshaw_curtis_weights(o));
-        with(&[0.0; 7], |o| fejer_weights(o));
-        with(&[0.0_f32; 7], |o| fejer_weights(o));
+        with(&[0.0; 7], |o| calculus::clenshaw_curtis_weights(o));
+        with(&[0.0; 7], |o| calculus::fejer_weights(o));
+        with(&[0.0_f32; 7], |o| calculus::fejer_weights(o));
         Interval::new(-1.3, 2.7);
         Interval::<f64>::unit();
         iv().a();
@@ -99,11 +99,11 @@ fn transform_calls() -> Vec<(&'static str, String)> {
         with(&[0.0_f32; 3], |o| values_to_coeffs(&[0.31_f32, 1.7, -0.62], o));
         with(&[0.0_f32; 3], |o| coeffs_to_values_first(&[0.31_f32, 1.7, -0.62], o));
         fast_work_len::<f64>(6);
-        with2(&[0.0; 6], &[0.0; 128], |o, w| values_to_coeffs_fast(&V, o, w));
-        with2(&[0.0; 6], &[0.0; 128], |o, w| values_first_to_coeffs_fast(&V, o, w));
-        with2(&[0.0; 6], &[0.0; 128], |o, w| coeffs_to_values_fast(&V, o, w));
-        with2(&[0.0; 6], &[0.0; 128], |o, w| coeffs_to_values_first_fast(&V, o, w));
-        with2(&[0.0_f32; 6], &[0.0_f32; 128], |o, w| values_to_coeffs_fast(&[0.31_f32, 1.7, -0.62, 2.3, 0.093, -1.4], o, w));
+        with2(&[0.0; 6], &[0.0; 256], |o, w| values_to_coeffs_fast(&V, o, w));
+        with2(&[0.0; 6], &[0.0; 256], |o, w| values_first_to_coeffs_fast(&V, o, w));
+        with2(&[0.0; 6], &[0.0; 256], |o, w| coeffs_to_values_fast(&V, o, w));
+        with2(&[0.0; 6], &[0.0; 256], |o, w| coeffs_to_values_first_fast(&V, o, w));
+        with2(&[0.0_f32; 6], &[0.0_f32; 256], |o, w| values_to_coeffs_fast(&[0.31_f32, 1.7, -0.62, 2.3, 0.093, -1.4], o, w));
         {
             let mut c = [0.0; 6];
             let mut cs = [0.0; 6];
@@ -131,16 +131,16 @@ fn eval_calls() -> Vec<(&'static str, String)> {
         barycentric_eval(&V, 0.123);
         barycentric_eval_first(&V, -0.456);
         barycentric_eval(&[0.31_f32, 1.7, -0.62], 0.123);
-        ricemath_cheb::barycentric::barycentric_derivative(&V, 0.123);
-        ricemath_cheb::barycentric::barycentric_derivative_first(&V, -0.456);
-        ricemath_cheb::barycentric::barycentric_derivative(&[0.31_f32, 1.7, -0.62], 0.123);
+        barycentric::barycentric_derivative(&V, 0.123);
+        barycentric::barycentric_derivative_first(&V, -0.456);
+        barycentric::barycentric_derivative(&[0.31_f32, 1.7, -0.62], 0.123);
         with(&[0.0; 5], |o| derivative(iv(), &C, o));
         with(&[0.0; 6], |o| integral(iv(), &C, o));
         definite_integral(iv(), &C);
         definite_integral(Interval::new(0.1_f32, 0.9).unwrap(), &[0.7_f32, -1.3, 0.45]);
-        ricemath_cheb::calculus::derivative_at(iv(), &C, 0.77);
-        with(&[0.0; 5], |o| ricemath_cheb::calculus::derivative_n(iv(), &C, 2, o));
-        ricemath_cheb::calculus::integral_between(iv(), &C, -0.5, 1.9);
+        calculus::derivative_at(iv(), &C, 0.77);
+        with(&[0.0; 5], |o| calculus::derivative_n(iv(), &C, 2, o));
+        calculus::integral_between(iv(), &C, -0.5, 1.9);
     }
     .to_vec()
 }
@@ -150,11 +150,11 @@ fn algebra_calls() -> Vec<(&'static str, String)> {
         with(&[0.0; 5], |o| series_add(&C, &D, o));
         with(&[0.0; 7], |o| series_multiply(&C, &D, o));
         with(&[0.0_f32; 3], |o| series_multiply(&[0.7_f32, -1.3], &[1.1_f32, 0.37], o));
-        with(&[0.0; 6], |o| ricemath_cheb::algebra::series_multiply_x(&C, o));
-        with(&[0.0; 5], |o| ricemath_cheb::algebra::series_from_monomial(&C, o));
-        with2(&[0.0; 5], &[0.0; 5], |o, w| ricemath_cheb::algebra::series_to_monomial(&C, o, w));
-        with2(&[0.0; 9], &[0.0; 64], |o, w| ricemath_cheb::construct::series_quotient(&C, &[1.5, 0.2], o, w));
-        with2(&[0.0; 9], &[0.0; 64], |o, w| ricemath_cheb::construct::series_compose(&D, &[0.3, 0.4], o, w));
+        with(&[0.0; 6], |o| algebra::series_multiply_x(&C, o));
+        with(&[0.0; 5], |o| algebra::series_from_monomial(&C, o));
+        with2(&[0.0; 5], &[0.0; 10], |o, w| algebra::series_to_monomial(&C, o, w));
+        with2(&[0.0; 9], &[0.0; 64], |o, w| construct::series_quotient(&C, &[1.5, 0.2], o, w));
+        with2(&[0.0; 9], &[0.0; 64], |o, w| construct::series_compose(&D, &[0.3, 0.4], o, w));
     }
     .to_vec()
 }
@@ -164,14 +164,14 @@ fn build_calls() -> Vec<(&'static str, String)> {
         with2(&[0.0; 12], &[0.0; 12], |o, w| from_fn(|t| (t * 1.3).sin() + 0.2 * t, iv(), o, w));
         with2(&[0.0_f32; 8], &[0.0_f32; 8], |o, w| from_fn(|t: f32| (t * 1.3).sin() + 0.2 * t, Interval::new(-1.3_f32, 2.7).unwrap(), o, w));
         {
-            let mut c = [0.0; 33];
-            let mut w = [0.0; 64];
+            let mut c = [0.0; 129];
+            let mut w = [0.0; 129];
             let r = from_fn_adaptive(|t: f64| (t * 0.9).cos() * 1.7, iv(), 1e-9, &mut c, &mut w);
             (r, c)
         };
         {
-            let mut c = [0.0_f32; 33];
-            let mut w = [0.0_f32; 64];
+            let mut c = [0.0_f32; 129];
+            let mut w = [0.0_f32; 129];
             let r = from_fn_adaptive(|t: f32| (t * 0.9).cos() * 1.7, Interval::new(-1.3_f32, 2.7).unwrap(), 1e-4, &mut c, &mut w);
             (r, c)
         };
@@ -195,7 +195,7 @@ fn root_calls() -> Vec<(&'static str, String)> {
         };
         {
             let mut work = [0.0; 64];
-            ricemath_cheb::roots::series_extrema(iv(), &C, &mut work)
+            roots::series_extrema(iv(), &C, &mut work)
         };
         minimax_work_len(4);
         {
@@ -222,7 +222,14 @@ fn root_calls() -> Vec<(&'static str, String)> {
 
 fn calls() -> String {
     let mut out = String::new();
-    let all = [point_calls(), transform_calls(), eval_calls(), algebra_calls(), build_calls(), root_calls()];
+    let all = [
+        point_calls(),
+        transform_calls(),
+        eval_calls(),
+        algebra_calls(),
+        build_calls(),
+        root_calls(),
+    ];
     for (call, result) in all.concat() {
         let call: Vec<&str> = call.split_whitespace().collect();
         out += &(call.join(" ") + "\t" + &result + "\n");

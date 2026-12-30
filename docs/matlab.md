@@ -1264,7 +1264,7 @@ The test compared the results of this package with the results of the Rust core 
 - It has 34 functions. Every function works in `double` and in `single`.
 - The Octave archive `ricemath-cheb-0.1.2.tar.gz` installs with `pkg install`.
 
-The Rust, Python and JavaScript releases of this library are separate. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+The Rust, Python and JavaScript releases of this library are separate. See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 

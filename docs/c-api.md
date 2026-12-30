@@ -2093,7 +2093,7 @@ Read the [validation report](https://github.com/ricemath/ricemath-cheb/blob/main
 
 - **Unreleased:** the C library in `capi/`: a static and a shared library with the header `capi/include/ricemath_cheb.h`. Every routine works in `f64` and `f32`. It is in no package registry. Build it from a checkout.
 
-The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 

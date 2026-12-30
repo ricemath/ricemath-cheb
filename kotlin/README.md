@@ -682,7 +682,7 @@ fun amplitudePhase(re: Float, reStd: Float, im: Float, imStd: Float): AmplitudeP
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 - **Not released yet.** The Kotlin package in `kotlin/` has a function for each function of the Java package. Build it from a checkout, as the Install section shows.
 

@@ -1274,7 +1274,7 @@ The test called each function through the add-in code and compared the result wi
 
 - The Excel add-in `CHEB.*` with 38 functions is in this repository. No add-in store holds it. The XLL has 27 functions. Both are built from a checkout.
 
-See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+See the full [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 

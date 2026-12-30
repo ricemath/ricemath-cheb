@@ -1376,7 +1376,7 @@ The tests replay results of the Rust crate for a set of inputs, in `float64` and
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 - **Released.** Install with `go get ricemath.com/cheb@v0.1.2`. To build from a checkout instead, follow the Install section.
 - The Go package in `go/` has all 34 routines of the Rust crate, the `Float` type set, `Interval`, and six error types with sentinels.

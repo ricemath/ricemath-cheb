@@ -907,7 +907,7 @@ System.out.printf("%.6f %.6f%n", r.amplitude(), r.phase());
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 - **Not released yet.** The Java package in `java/` has a method for every function of the C library, except the ones listed above. New: `valuesToCoeffsFast`, `valuesFirstToCoeffsFast`, `coeffsToValuesFast`, `coeffsToValuesFirstFast`, `fastWorkLen` and `amplitudePhase`. Build it from a checkout, as the Install section shows.
 

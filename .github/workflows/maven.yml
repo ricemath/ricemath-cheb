@@ -94,9 +94,12 @@ jobs:
           for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
             ls java/target/native-resources/native/$p/* > /dev/null
           done
-      - name: Build the jar with the C libraries (the runner holds Java 25 and Maven)
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build the jar with the C libraries
         run: |
-          export JAVA_HOME="${JAVA_HOME_25_X64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
           mvn -B -f java/pom.xml -Dgpg.skip package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,11 +124,12 @@ jobs:
         with:
           name: jar
           path: jar
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Run the Java replay from the jar, with no library property and no library path
         run: |
-          for var in JAVA_HOME_25_X64 JAVA_HOME_25_ARM64; do
-            if [ -n "${!var:-}" ]; then export JAVA_HOME="${!var}"; fi
-          done
           export PATH="$JAVA_HOME/bin:$PATH"
           unset RICEMATH_CHEB_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH
           main=$(ls jar/ricemath-cheb-*.jar | grep -v -e sources -e javadoc | head -n 1)
@@ -178,10 +182,14 @@ jobs:
           pattern: native-*
           merge-multiple: true
           path: java/target/native-resources/native
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: steps.exists.outputs.done == 'false'
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and deploy
         if: steps.exists.outputs.done == 'false'
         run: |
-          export JAVA_HOME="${JAVA_HOME_25_X64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
           printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import
           settings="$RUNNER_TEMP/settings.xml"

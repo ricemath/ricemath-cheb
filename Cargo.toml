@@ -15,7 +15,7 @@ include = [
     "/CITATION.cff", "/Cargo.toml",
     # Extra files that a test under tests/ reads (docs/release-checklist-0.1.md names the test).
     "/docs/guide/*.md", "/docs/c-api.md", "/docs/excel-xll.md", "/docs/go.md", "/docs/matlab.md",
-    "/docs/perl.md", "/docs/python.md", "/docs/wasm.md", "/docs/sverif/report.md",
+    "/docs/perl.md", "/docs/python.md", "/docs/wasm.md", "/docs/excel.md", "/docs/methods/uncertainty.md", "/docs/sverif/report.md",
     "/docs/sverif/dod.md", "/docs/sverif/followups.md", "/docs/mutants/5-eigen-float.md",
     "/docs/mutants/6-float-algebra.md", "/tools/lint/baseline.txt", "/tools/lint/check_fn_docs.py",
     "/docs/validation-report.json", "/tools/oracle/gen_fixtures.py", "/tools/oracle/funcs.py",

@@ -6,7 +6,9 @@
 //! for even k, zero for odd k; O(n^2), no allocation. Mirrored nodes share one sum.
 //! All output arrays belong to the caller. No work slice is needed.
 
-use crate::error::{Error, at, at_mut, check_finite, check_len, check_slice, check_values};
+use crate::error::{
+    Error, at, at_mut, check_finite, check_len, check_slice, check_values, not_nan,
+};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -268,7 +270,7 @@ pub fn derivative_at<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Res
         let value = T::from_usize(k) * c + T::TWO * x * next - higher;
         (next, higher) = (value, next);
     }
-    Ok(next / interval.half_width())
+    not_nan("coeffs", next / interval.half_width())
 }
 /// Writes the `m`-th derivative series without work space.
 /// # Usage
@@ -360,7 +362,10 @@ pub fn integral_between<T: Float>(
         }
         Ok(x * next - higher)
     };
-    Ok(interval.half_width() * (primitive(v)? - primitive(u)?))
+    not_nan(
+        "coeffs",
+        interval.half_width() * (primitive(v)? - primitive(u)?),
+    )
 }
 
 /// Writes Clenshaw-Curtis weights for second-kind points in rising order.

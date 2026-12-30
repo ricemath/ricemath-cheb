@@ -14,7 +14,7 @@
 //! - `amplitude_phase(re, re_std, im, im_std) -> (amp, amp_std, phase, phase_std)`
 
 use crate::clenshaw::eval_series;
-use crate::error::{Error, check_len};
+use crate::error::{Error, check_len, not_nan};
 use crate::float::Float;
 use crate::transform::{coeffs_to_values, values_to_coeffs};
 
@@ -217,7 +217,7 @@ pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, 
         tk = tn;
         tn = next;
     }
-    Ok((value, s2.sqrt()))
+    Ok((value, not_nan("std_dev", s2.sqrt())?))
 }
 
 /// Amplitude and phase of a complex output with independent errors in its two parts.
@@ -281,7 +281,12 @@ pub fn amplitude_phase<T: Float>(
     let amp_std = ((re * re_std).powi2() + (im * im_std).powi2()).sqrt() / amp;
     let phase = (re / amp).acos().copysign(im);
     let phase_std = ((re * im_std).powi2() + (im * re_std).powi2()).sqrt() / (amp * amp);
-    Ok((amp, amp_std, phase, phase_std))
+    Ok((
+        not_nan("re", amp)?,
+        not_nan("re_std", amp_std)?,
+        not_nan("re", phase)?,
+        not_nan("re_std", phase_std)?,
+    ))
 }
 
 trait Sq {

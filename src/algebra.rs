@@ -8,7 +8,7 @@
 //! before the checks pass. It allocates nothing: every array is a slice of the caller.
 //! Spec: `spec/algebra.yaml`.
 
-use crate::error::{Error, check_len, check_slice, check_values};
+use crate::error::{Error, check_len, check_slice, check_values, no_nan_in};
 use crate::float::Float;
 
 /// Adds two series. Use it when you add two curves that live on the same interval.
@@ -146,7 +146,7 @@ pub fn series_multiply<T: Float>(a: &[T], b: &[T], out: &mut [T]) -> Result<(), 
             }
         }
     }
-    Ok(())
+    no_nan_in("out", out)
 }
 
 /// Multiplies a Chebyshev series by the unit coordinate `x = to_unit(t)`.

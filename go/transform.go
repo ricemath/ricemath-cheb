@@ -271,6 +271,13 @@ func fftPhase[T Float](first bool, k, l int) fftPair[T] {
 }
 
 func fastTransform[T Float](input, out, work []T, first, forward bool) error {
+	if err := fastTransformRaw(input, out, work, first, forward); err != nil {
+		return err
+	}
+	return noNaNIn("out", out)
+}
+
+func fastTransformRaw[T Float](input, out, work []T, first, forward bool) error {
 	if err := fastCheck(input, out, work, forward); err != nil {
 		return err
 	}

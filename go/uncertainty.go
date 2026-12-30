@@ -118,7 +118,10 @@ func EvalSeriesU[T Float](coeffs, stdDev []T, x T) (value, std T, err error) {
 		s2 = T(s2 + T(t*t))
 		tk, tn = tn, T(T(T(2*x)*tn)-tk)
 	}
-	return value, sqrt(s2), nil
+	if std, err = notNaN("std_dev", sqrt(s2)); err != nil {
+		return 0, 0, err
+	}
+	return value, std, nil
 }
 
 // AmplitudePhase returns the amplitude and phase of re + i im with independent errors reStd
@@ -147,5 +150,10 @@ func AmplitudePhase[T Float](re, reStd, im, imStd T) (amp, ampStd, phase, phaseS
 	c := T(re * imStd)
 	d := T(im * reStd)
 	phaseStd = T(sqrt(T(T(c*c)+T(d*d))) / T(amp*amp))
+	for _, v := range []T{amp, ampStd, phase, phaseStd} {
+		if _, err := notNaN("re", v); err != nil {
+			return 0, 0, 0, 0, err
+		}
+	}
 	return amp, ampStd, phase, phaseStd, nil
 }

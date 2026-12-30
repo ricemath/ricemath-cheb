@@ -82,7 +82,7 @@ func interpolate[T Float](values []T, x T, first bool) (T, error) {
 // returns values[j] exactly. x is dimensionless; accuracy is stated on [-1, 1].
 // Errors in order: EmptySliceError, TooLargeError, InvalidInputError (values,
 // nonfinite), then InvalidInputError (x, nonfinite).
-func BarycentricEval[T Float](values []T, x T) (T, error) { return interpolate(values, x, false) }
+func BarycentricEval[T Float](values []T, x T) (T, error) { return checked(interpolate(values, x, false)) }
 
 // BarycentricEvalFirst evaluates at x the interpolant of values at the first-kind
 // points: p(x) = sum_j(w_j v_j / (x-x_j)) / sum_j(w_j / (x-x_j)). At a point it
@@ -90,7 +90,7 @@ func BarycentricEval[T Float](values []T, x T) (T, error) { return interpolate(v
 // Errors in order: EmptySliceError, TooLargeError, InvalidInputError (values,
 // nonfinite), then InvalidInputError (x, nonfinite).
 func BarycentricEvalFirst[T Float](values []T, x T) (T, error) {
-	return interpolate(values, x, true)
+	return checked(interpolate(values, x, true))
 }
 
 func derivative[T Float](values []T, x T, first bool) (T, error) {
@@ -142,12 +142,20 @@ func nodeDerivative[T Float](values []T, x T, k int, first bool) T {
 // at the second-kind points. One sample gives 0. x is dimensionless; the result has
 // the unit of values. Errors: as BarycentricEval (values first, then x).
 func BarycentricDerivative[T Float](values []T, x T) (T, error) {
-	return derivative(values, x, false)
+	return checked(derivative(values, x, false))
 }
 
 // BarycentricDerivativeFirst evaluates at x the derivative of the interpolant of
 // values at the first-kind points. One sample gives 0. x is dimensionless; the
 // result has the unit of values. Errors: as BarycentricEval (values first, then x).
 func BarycentricDerivativeFirst[T Float](values []T, x T) (T, error) {
-	return derivative(values, x, true)
+	return checked(derivative(values, x, true))
+}
+
+// checked passes a result and turns a NaN result into an error.
+func checked[T Float](v T, err error) (T, error) {
+	if err != nil {
+		return 0, err
+	}
+	return notNaN("values", v)
 }

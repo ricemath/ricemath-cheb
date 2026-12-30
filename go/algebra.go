@@ -50,7 +50,7 @@ func SeriesMultiply[T Float](a, b, out []T) error {
 			}
 		}
 	}
-	return nil
+	return noNaNIn("out", out)
 }
 
 // SeriesMultiplyX uses x*T_0 = T_1, x*T_k = (T_(k-1)+T_(k+1))/2 at x=(t-mid)/half.

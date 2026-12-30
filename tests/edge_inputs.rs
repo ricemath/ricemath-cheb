@@ -208,13 +208,18 @@ fn closures_that_give_a_bad_number() {
     }
 }
 
+/// A small index as a number.
+fn real(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
 /// Whole numbers: 0, -1 (as the largest), and the smallest and largest values.
 const WHOLE: [usize; 6] = [0, 1, 2, usize::MAX, usize::MAX - 1, usize::MAX / 2];
 
 #[test]
 fn whole_number_arguments() {
     for n in WHOLE {
-        let a = [n as f64];
+        let a = [real(n)];
         run("fast_work_len", &a, || fast_work_len::<f64>(n));
         run("minimax_work_len", &a, || minimax_work_len(n));
         run("derivative_n", &a, || {
@@ -266,7 +271,7 @@ fn empty_lists_and_wrong_lengths() {
         let mut p = vec![0.0; 3];
         let mut w = vec![0.0; 2];
         let iv = Interval::unit();
-        let a = [n as f64];
+        let a = [real(n)];
         run("chebyshev_points_first", &a, || {
             chebyshev_points_first(&mut o.clone()).map(|()| 0)
         });
@@ -324,6 +329,18 @@ fn empty_lists_and_wrong_lengths() {
         run("barycentric_derivative_first", &a, || {
             barycentric::barycentric_derivative_first(&v, 0.3)
         });
+    }
+}
+
+#[test]
+fn empty_lists_and_wrong_lengths_in_calculus_and_algebra() {
+    for n in [0_usize, 1, 2, 5, 7, 300] {
+        let v = vec![0.5; n];
+        let o = vec![0.0; n];
+        let mut p = vec![0.0; 3];
+        let mut w = vec![0.0; 2];
+        let iv = Interval::unit();
+        let a = [real(n)];
         run("derivative", &a, || derivative(iv, &v, &mut p));
         run("integral", &a, || integral(iv, &v, &mut p));
         run("definite_integral", &a, || definite_integral(iv, &v));

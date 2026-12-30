@@ -38,7 +38,7 @@ fn close(what: &str, got: f64, want: f64, scale: f64, tolerance: f64) {
 
 /// The whole number at the top of `x` (for example 3.2 gives 4); no cast, so no lint exception.
 fn whole(x: f64) -> usize {
-    (0_u32..).take_while(|&k| f64::from(k) < x).count()
+    (0_u32..1000).take_while(|&k| f64::from(k) < x).count()
 }
 
 /// A small index as a number.

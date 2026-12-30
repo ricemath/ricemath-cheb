@@ -1,0 +1,2 @@
+- libm is pinned to `=0.2.16`. New tests: `tests/plain_api.rs` (bit pins), `tests/edge_inputs.rs`, `tests/properties.rs`, `tests/api_names.rs`.
+- An input that gave NaN or an overflow now gives `Error::InvalidInput` (Rust and Go): `definite_integral` (overflow), `eval_series`, `eval_series_on`, `eval_series_u`, `amplitude_phase`, `derivative_at`, `integral_between`, `barycentric_eval`, `barycentric_eval_first`, `barycentric_derivative`, `barycentric_derivative_first`, `series_multiply`, and the four `*_fast` transforms.

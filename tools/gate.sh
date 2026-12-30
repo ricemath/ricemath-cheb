@@ -316,7 +316,7 @@ cp target/release/libricemath_cheb_capi.so "$PC_DIR/lib/"
 python3 -I tools/c_pkg_config.py "$PC_DIR" ricemath_cheb_capi
 PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --exists ricemath_cheb_capi
 cc -std=c99 -Wall -Wextra -Werror -pedantic capi/examples/example.c \
-  $(PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_cheb_capi) -o "$PC_DIR/example"
+  $(PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_cheb_capi) -lm -o "$PC_DIR/example"
 LD_LIBRARY_PATH="$PC_DIR/lib" "$PC_DIR/example" > /dev/null
 
 step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"

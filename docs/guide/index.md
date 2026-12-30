@@ -13,6 +13,7 @@ integrals and roots in Rust with `ricemath-cheb` (`f32`, `f64`), grouped as the 
 - [Derivative and integral of a series](derivative-and-integral-of-series.md): differentiate, find the antiderivative and compute the definite integral.
 - [Add and multiply series](add-and-multiply-series.md): get the sum and the product of two series.
 - [Find real roots of a series](real-roots-of-series.md): solve `p(t) = 0` with the colleague matrix.
+- [Numbers with an uncertainty](numbers-with-an-uncertainty.md): give each reading a standard deviation and get one for each result.
 
 ## Other languages
 

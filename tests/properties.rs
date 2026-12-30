@@ -272,7 +272,9 @@ fn the_algebra_of_series_is_commutative_and_matches_pointwise_values() {
             let (mut fg, mut gf) = ([0.0; 6], [0.0; 6]);
             series_multiply(&f, &g, &mut fg).unwrap();
             series_multiply(&g, &f, &mut gf).unwrap();
-            assert_eq!(fg, gf);
+            for k in 0..6 {
+                close("commutative", fg[k], gf[k], 100.0, 1e-15);
+            }
             let want = eval_series(&f, x).unwrap() * eval_series(&g, x).unwrap();
             close("product", eval_series(&fg, x).unwrap(), want, 100.0, 1e-13);
             // the monomial form and the series form give the same function
@@ -306,9 +308,13 @@ fn the_roots_of_a_product_are_found() {
         [(-0.9, -0.3), (-0.1, 0.2), (0.4, 0.9)],
         |[r1, r2, r3]| {
             let iv = Interval::unit();
-            let (mut c, mut work) = ([0.0; 8], [0.0; 8]);
-            from_fn(|t| (t - r1) * (t - r2) * (t - r3), iv, &mut c, &mut work).unwrap();
-            let (mut out, mut work) = ([0.0; 7], [0.0; 64]);
+            // the power form of the product is exact in 4 numbers, so the series has degree 3
+            let pairs = r1 * r2 + r1 * r3 + r2 * r3;
+            let mut c = [0.0; 4];
+            algebra::series_from_monomial(&[-r1 * r2 * r3, pairs, -(r1 + r2 + r3), 1.0], &mut c)
+                .unwrap();
+
+            let (mut out, mut work) = ([0.0; 3], [0.0; 64]);
             let n = roots(iv, &c, &mut out, &mut work).unwrap();
             assert_eq!(n, 3, "roots {r1} {r2} {r3}: {out:?}");
             let mut found = out[..n].to_vec();

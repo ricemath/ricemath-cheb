@@ -32,17 +32,13 @@ def parts_list(metadata: dict, package: str) -> Data:
     """Return the list for one package, with the crates of the normal and the build use."""
     packages = {p["id"]: p for p in metadata["packages"]}
     nodes = {n["id"]: n["deps"] for n in metadata["resolve"]["nodes"]}
-    first = next(
-        i for i, p in packages.items() if p["name"] == package and p["source"] is None
-    )
+    first = next(i for i, p in packages.items() if p["name"] == package and p["source"] is None)
     uses: dict[str, list[str]] = {}
     todo = [first]
     while todo:
         here = todo.pop()
         if here not in uses:
-            kinds = [
-                (d["pkg"], {k["kind"] for k in d["dep_kinds"]}) for d in nodes[here]
-            ]
+            kinds = [(d["pkg"], {k["kind"] for k in d["dep_kinds"]}) for d in nodes[here]]
             uses[here] = sorted(name for name, kind in kinds if kind != {"dev"})
             todo += uses[here]
     parts = {i: component(packages[i], "library") for i in sorted(uses)}
@@ -64,7 +60,7 @@ def parts_list(metadata: dict, package: str) -> Data:
 
 def main() -> None:
     """Read the crates from cargo and write the list."""
-    command = ["cargo", "metadata", "--locked", "--format-version", "1"]
+    command = ["/usr/bin/env", "cargo", "metadata", "--locked", "--format-version", "1"]
     done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True)
     text = json.dumps(parts_list(json.loads(done.stdout), sys.argv[1]), indent=1) + "\n"
     if len(sys.argv) > len(["tool", "package"]):

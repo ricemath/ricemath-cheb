@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Kevin J. Rice
-"""Print the GIL state before and after the import of the package, as two words: before after."""
+"""Read the GIL state before and after the import of the package, in a fresh process."""
 
 import importlib
 import sys

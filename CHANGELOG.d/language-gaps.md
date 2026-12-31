@@ -1,0 +1,1 @@
+- Store language gaps in one file for each language. Keep other language files unchanged when a list gets shorter. Test separate language edits with a Git merge.

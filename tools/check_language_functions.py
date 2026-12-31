@@ -3,8 +3,9 @@
 Usage: check_language_functions.py [--write | --self-test | --exports LIBRARY.so]
 docs/language-coverage.md has the exceptions: a table with rows `| language | function | reason |`.
 The function may be a pattern (`*_u`). A reason such as "later" is refused.
-tools/language_gaps.txt has the functions that are not written yet: `function: language language`.
-This list only becomes shorter: --write takes lines away, and makes the file when there is none.
+tools/language_gaps/LANGUAGE.txt lists one function per line for that language.
+The lists only become shorter: --write removes finished gaps and leaves other files unchanged.
+When the folder does not exist, --write makes it with the current gaps.
 --exports compares the header with the names in the compiled C library.
 """
 
@@ -17,7 +18,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
-GAPS = "tools/language_gaps.txt"
+GAPS = "tools/language_gaps"
+GAP_HEAD = (
+    "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+)
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -135,24 +139,48 @@ def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]
 
 
 def read_gaps(path: Path) -> set[tuple[str, str]]:
-    """Return the list of functions that are not written yet."""
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    lines = [x.split(":", 1) for x in text.splitlines() if ":" in x and not x.startswith("#")]
-    return {(x, name) for name, where in lines for x in where.split()}
+    """Read each language list; refuse the old file and invalid entries."""
+    old = path.with_suffix(".txt")
+    if old.exists():
+        message = (
+            f"{old}: old gap list: take the version of the base, then run "
+            "`git rm tools/language_gaps.txt` and "
+            "`python3 -I tools/check_language_functions.py --write`"
+        )
+        raise ValueError(message)
+    gaps = set()
+    if not path.exists():
+        return gaps
+    for file in sorted(path.iterdir()):
+        language = file.stem
+        if file.name != f"{language}.txt" or language not in LANGUAGES or not file.is_file():
+            message = f"{file}: invalid gap file name; use LANGUAGE.txt with a name in LANGUAGES"
+            raise ValueError(message)
+        for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+            if not line or line.startswith("#"):
+                continue
+            if not re.fullmatch(r"[a-z][a-z0-9_]*", line):
+                message = f"{file}:{number}: invalid function name: {line}"
+                raise ValueError(message)
+            gaps.add((language, line))
+    return gaps
 
 
 def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
-    """Write the gap list; a list that exists only becomes shorter."""
+    """Write only changed lists; after the folder exists, never add a gap."""
+    previous = read_gaps(path)
     now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
-    if path.is_file():
-        now &= read_gaps(path)
-    lines = [
-        f"{n}: {' '.join(sorted(x for x, m in now if m == n))}" for n in sorted({n for _, n in now})
-    ]
-    head = (
-        "# Functions of the C header that a language does not have yet. Write them; add no line.\n"
-    )
-    path.write_text(head + "".join(line + "\n" for line in lines), encoding="utf-8")
+    if path.exists():
+        now &= previous
+    path.mkdir(parents=True, exist_ok=True)
+    for language in LANGUAGES:
+        file = path / f"{language}.txt"
+        names_now = {n for x, n in now if x == language}
+        if not names_now:
+            if file.exists():
+                file.unlink()
+        elif names_now != {n for x, n in previous if x == language}:
+            file.write_text(GAP_HEAD + "".join(n + "\n" for n in sorted(names_now)), encoding="utf-8")
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
@@ -199,6 +227,10 @@ def exports(root: Path, library: str) -> list[str]:
 def main() -> None:
     """Run the check that the arguments name."""
     all_names, rows, gap_file = functions(ROOT), exceptions(ROOT), ROOT / GAPS
+    try:
+        read_gaps(gap_file)
+    except ValueError as error:
+        sys.exit(str(error))
     if not all_names:
         sys.exit("no function in capi/include/")
     have = {x: names(ROOT, x) for x in LANGUAGES if (ROOT / x).is_dir()}

@@ -2,7 +2,62 @@
 
 use ricemath_cheb::{Error, Fraction, Interval};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+mod tool_present;
+
+fn number_forms_tool(root: &Path, args: &[&str]) -> (bool, String) {
+    let run = Command::new("python3")
+        .arg("-I")
+        .arg(root.join("tools/gen_number_forms.py"))
+        .args(args)
+        .output()
+        .unwrap();
+    let text = [run.stdout, run.stderr].concat();
+    (run.status.success(), String::from_utf8(text).unwrap())
+}
+
+#[test]
+fn check_finds_a_new_function_and_an_open_cell() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !here.join("tools").is_dir() || !tool_present::tool_present("python3", "--version") {
+        return;
+    }
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("number-forms-check");
+    let _ = fs::remove_dir_all(&root);
+    for folder in ["src", "tools"] {
+        fs::create_dir_all(root.join(folder)).unwrap();
+    }
+    fs::copy(
+        here.join("tools/gen_number_forms.py"),
+        root.join("tools/gen_number_forms.py"),
+    )
+    .unwrap();
+    let source = root.join("src/a.rs");
+    fs::write(
+        &source,
+        "/// `half(1.0)`\npub fn half(x: f64) -> Result<f64, Error> {}\n\npub fn half_u() {}\n",
+    )
+    .unwrap();
+    assert!(number_forms_tool(&root, &["--write", "a"]).0);
+    assert_eq!(
+        number_forms_tool(&root, &["--check"]),
+        (
+            true,
+            "number forms: ok, 1 modules; without a list: none\n".into()
+        )
+    );
+
+    let text = fs::read_to_string(&source).unwrap();
+    fs::write(&source, format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n")).unwrap();
+    let (ok, message) = number_forms_tool(&root, &["--check"]);
+    assert!(!ok && message.contains("a.tsv: is old"), "{message}");
+    assert!(number_forms_tool(&root, &["--write", "a"]).0);
+    let (ok, message) = number_forms_tool(&root, &["--check"]);
+    assert!(!ok && message.contains("twice: replace the `?`"), "{message}");
+    let _ = fs::remove_dir_all(&root);
+}
 
 #[test]
 fn each_assigned_list_has_complete_forms_and_reasons() {

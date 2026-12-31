@@ -157,7 +157,7 @@ static XLOPER12 *length(double n)
 }
 static XLOPER12 *minimax_length(double degree)
 {
-    if (!(degree >= 0 && degree <= 256 && floor(degree) == degree)) { return error(xlerrNum); }
+    if (!(degree >= 0 && degree <= 50 && floor(degree) == degree)) { return error(xlerrNum); }
     size_t nw = 0; int32_t status = rm_cheb_minimax_work_len((size_t)degree, &nw, NULL);
     values[0] = (double)nw; return scalar(status);
 }

@@ -422,4 +422,4 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 <!-- user-page -->
 
 The Excel XLL also has `CHEB.MINIMAX_WORK_LEN(degree)` for the scratch length in elements
-and `CHEB.VERSION()` for the C library version text. The degree is an integer from 0 to 256.
+and `CHEB.VERSION()` for the C library version text. The degree is an integer from 0 to 50.

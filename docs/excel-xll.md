@@ -76,8 +76,7 @@ derivative orders are dimensionless integers.
 | `CHEB.SERIES_EXTREMA` | `a, b` (U), `c` (V) | `series_extrema` | Four numbers: place of the lowest value (U), the lowest value (V), place of the highest value (U), the highest value (V). The degree must be at most 256. |
 | `CHEB.SERIES_QUOTIENT` | `A` (V), `B` (W), `out` (count) | `series_quotient` | Coefficients of A divided by B (V per W); out = N. B must not be zero at a sample. |
 | `CHEB.SERIES_COMPOSE` | `F` (V), `G` (W), `out` (count) | `series_compose` | Coefficients of F of G (V); out = N. The values of G must stay from -1 to 1. |
-
-| `CHEB.MINIMAX_WORK_LEN` | `degree` (integer, 0 to 256) | `minimax_work_len` | Scratch length in elements. |
+| `CHEB.MINIMAX_WORK_LEN` | `degree` (integer, 0 to 50) | `minimax_work_len` | Scratch length in elements. |
 | `CHEB.VERSION` | No arguments | `version` | C library version text. |
 
 The wrapper supplies C output buffers and scratch space. It passes null for the C error detail. It copies the matrix for

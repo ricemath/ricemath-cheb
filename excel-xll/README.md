@@ -4,7 +4,7 @@ The add-in exports worksheet functions with the `CHEB` prefix.
 See [the XLL guide](../docs/excel-xll.md) for the function table and build steps.
 
 `CHEB.MINIMAX_WORK_LEN(degree)` gives the C scratch length in elements.
-The degree must be an integer from 0 to 256. Invalid degrees give `#NUM!`.
+The degree must be an integer from 0 to 50. Invalid degrees give `#NUM!`.
 `CHEB.VERSION()` gives the C library version as text.
 
 The worksheet interface cannot supply a C function callback.

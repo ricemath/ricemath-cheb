@@ -20,11 +20,11 @@ static int gap_functions(HMODULE module)
     }
     bad |= ferror(file) != 0; (void)fclose(file);
     /* Given boundary degrees, when called, then C values or Excel errors match. */
-    const double degrees[] = {0, 1, 255, 256, -1, 0.5, 257, INFINITY, NAN, 1e100};
+    const double degrees[] = {0, 1, 49, 50, 51, 256, -1, 0.5, INFINITY, NAN, 1e100};
     for (SIZE_T i = 0; i < sizeof degrees / sizeof degrees[0]; ++i) {
         const double degree = degrees[i];
         size_t expected = 0;
-        const int32_t status = degree >= 0 && degree <= 256 && floor(degree) == degree
+        const int32_t status = degree >= 0 && degree <= 50 && floor(degree) == degree
             ? rm_cheb_minimax_work_len((size_t)degree, &expected, NULL) : RM_CHEB_INVALID_INPUT;
         const XLOPER12 *got = length_udf(degree);
         bad |= status == 0 ? got == NULL || got->xltype != xltypeNum || got->val.num != (double)expected

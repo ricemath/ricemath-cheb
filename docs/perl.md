@@ -8,7 +8,9 @@ The Perl module `Math::RiceMath::Cheb` has all 34 routines of the Rust crate `ri
 
 ## Install
 
-Until the module is on CPAN, build it from the source. Run these steps from a copy of this repository:
+Install the module with `cpanm Math::RiceMath::Cheb`.
+
+If the registry does not have this version, build it from the source. Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi
@@ -17,12 +19,6 @@ export RICEMATH_CHEB_LIB=$PWD/target/release/libricemath_cheb_capi.so
 ```
 
 Use `libricemath_cheb_capi.dylib` on macOS. The section "Build from a checkout" below gives more detail.
-
-Install the package with `cpanm Math::RiceMath::Cheb`:
-
-```sh
-cpanm Math::RiceMath::Cheb
-```
 
 `cpanm` installs the C library `libricemath_cheb_capi` through Alien::RiceMath. To use another build, download a prebuilt library from the [releases page](https://github.com/ricemath/ricemath-cheb/releases). Then do one of these:
 

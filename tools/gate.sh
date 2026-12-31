@@ -611,6 +611,12 @@ if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs functions-json --check
 else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
 
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+bad=$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line +[@a-zA-Z0-9_/-]+(, *[@a-zA-Z0-9_/-]+)* -- +[^[:space:]].*' || true)
+if [ -n "$bad" ]; then echo "eslint-disable without named rules and a reason:"; echo "$bad"; exit 1; fi
+eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+prettier --config excel/package.json --check excel
+
 step "Excel: manifest check"
 if [ -f excel/manifest.xml ]; then
   node excel/tools/addin.mjs check-manifest

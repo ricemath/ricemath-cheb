@@ -99,20 +99,20 @@ lint_cobol() {
 }
 
 lint_perl() {
-    
+
     for f in $(perl_files); do
       perl -Iperl/lib -c "$f"
     done
     for f in $(perl_files | grep '\.pm$'); do
       podchecker -warnings -warnings "$f"
     done
-    
+
     perlcritic --profile perl/.perlcriticrc $(perl_files)
     bad=$(grep -nE '## *no critic' $(perl_files) | grep -vE '## *no critic *\([A-Za-z:]+\) -- .+' || true)
     if [ -n "$bad" ]; then
       echo "no critic without a named policy and a reason:"; echo "$bad"; exit 1
     fi
-    
+
     for f in $(perl_files); do
       perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
     done
@@ -124,7 +124,7 @@ lint_matlab() {
     for t in mh_style mh_lint mh_metric; do
       if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
     done
-    
+
     M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"; M_SYS="$(mkoctfile -p OCTINCLUDEDIR)"
     M_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
     gcc -std=c99 $M_W $M_INC -isystem "$M_SYS" -c matlab/src/mex_core.c -o /dev/null
@@ -136,7 +136,7 @@ lint_matlab() {
 lint_excel() {
     tsc -p excel/tsconfig.json --noEmit
     tsc --strict --noEmit --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
-    
+
     bad=$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line +[@a-zA-Z0-9_/-]+(, *[@a-zA-Z0-9_/-]+)* -- +[^[:space:]].*' || true)
     if [ -n "$bad" ]; then echo "eslint-disable without named rules and a reason:"; echo "$bad"; exit 1; fi
     eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
@@ -152,7 +152,9 @@ lint_excel_xll() {
 }
 
 lint_kotlin() {
-    for f in $(files kotlin '*.kt'); do kotlinc -Werror "$f" -d "$OUT/kotlin.jar" || return 1; done
+    javac --release 22 -d "$OUT/kotlin-java" java/src/main/java/com/ricemath/cheb/*.java
+    kotlinc -Werror -jvm-target 22 -cp "$OUT/kotlin-java" -d "$OUT/kotlin" kotlin/src/main/kotlin/com/ricemath/cheb/kotlin/*.kt
+    kotlinc -Werror -jvm-target 22 -cp "$OUT/kotlin-java:$OUT/kotlin" -d "$OUT/kotlin-test" kotlin/src/test/kotlin/*.kt
 }
 
 lint_php() {
@@ -160,7 +162,7 @@ lint_php() {
 }
 
 lint_swift() {
-    swiftc -typecheck -warnings-as-errors swift/Sources/RiceMathCheb/*.swift
+    swiftc -typecheck -warnings-as-errors -I swift/Sources/CRiceMathCheb swift/Sources/RiceMathCheb/*.swift
 }
 
 lint_vb() {

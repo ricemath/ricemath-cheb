@@ -1,8 +1,8 @@
 //! Checks language selection and failures with isolated command stubs.
 
+use core::sync::atomic::{AtomicUsize, Ordering};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 type TestResult = Result<(), Box<dyn core::error::Error>>;
 static NEXT: AtomicUsize = AtomicUsize::new(0);

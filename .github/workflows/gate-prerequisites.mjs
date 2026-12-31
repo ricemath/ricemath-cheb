@@ -270,13 +270,19 @@ exit 73`,
     const skips = script
       .split("\n")
       .filter((line) => line.includes("SKIPPED:"));
-    assert.equal(skips.length, 8);
+    assert.equal(skips.length, 4);
     for (const line of skips)
       assert.match(
         line,
-        /SKIPPED: (gnatformat|gnatcheck|gnatprove|no C files|no JavaScript files|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
+        /SKIPPED: (gnatprove|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
       );
     assert.doesNotMatch(script, /SKIPPED: (gprbuild|aunit)/);
+  });
+  test("Given the Excel lint configuration, when the gate is read, then it runs ESLint with that file", () => {
+    assert.match(
+      script,
+      /^eslint --config excel\/eslint\.config\.mjs --max-warnings 0 excel\/src excel\/tests$/m,
+    );
   });
   test("Given the Ada AUnit step, when the gate runs without gprbuild or AUnit, then the step fails and names the tool", () => {
     assert.match(script, /require_tool gprbuild/);

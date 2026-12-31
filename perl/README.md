@@ -8,7 +8,9 @@ Install the module with this command:
 
     cpanm Math::RiceMath::Cheb
 
-If the registry does not have this version, build it from the source: For the steps, see
+If the registry does not have this version, build it from the source:
+
+For the steps, see
 https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md.
 
 The module needs the C library. Download a prebuilt archive from

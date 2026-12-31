@@ -1,0 +1,1 @@
+- Add one lint script for language checks before hand-in and in the gate. Test change selection, lint findings, and missing tools with isolated commands.

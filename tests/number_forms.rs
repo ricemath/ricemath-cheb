@@ -22,7 +22,9 @@ fn number_forms_tool(root: &Path, args: &[&str]) -> (bool, String) {
 #[test]
 fn check_finds_a_new_function_and_an_open_cell() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !here.join("tools").is_dir() || !tool_present::tool_present("python3", "--version") {
+    let script = here.join("tools/gen_number_forms.py");
+    if !script.is_file() || !tool_present::tool_present("python3", "--version") {
+        eprintln!("SKIP: tools/gen_number_forms.py is absent from the crate package");
         return;
     }
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("number-forms-check");
@@ -31,7 +33,7 @@ fn check_finds_a_new_function_and_an_open_cell() {
         fs::create_dir_all(root.join(folder)).unwrap();
     }
     fs::copy(
-        here.join("tools/gen_number_forms.py"),
+        script,
         root.join("tools/gen_number_forms.py"),
     )
     .unwrap();

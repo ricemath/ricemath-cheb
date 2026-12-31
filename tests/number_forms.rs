@@ -124,7 +124,7 @@ fn invalid_exact_inputs_and_short_scratch_return_errors() {
     }
     assert!(matches!(
         ricemath_cheb::eval_series_ratio(&[1_i32], 0_i32, &mut []),
-        Err(Error::SliceTooShort { .. })
+        Err(Error::InvalidInput { name: "work", .. })
     ));
     assert!(matches!(
         ricemath_cheb::eval_series_ratio(&[1_i64], 9_007_199_254_740_993_i64, &mut work),

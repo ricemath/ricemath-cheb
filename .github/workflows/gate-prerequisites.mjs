@@ -268,17 +268,8 @@ exit 73`,
       /run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"\n/,
     );
   });
-  test("Given the gate steps, when read, then only repository files can be skipped", () => {
-    const skips = script
-      .split("\n")
-      .filter((line) => line.includes("SKIPPED:"));
-    assert.equal(skips.length, 4);
-    for (const line of skips)
-      assert.match(
-        line,
-        /SKIPPED: (gnatprove|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
-      );
-    assert.doesNotMatch(script, /SKIPPED: (gprbuild|aunit)/);
+  test("Given the gate steps, when read, then no line says SKIPPED", () => {
+    assert.doesNotMatch(script, /SKIPPED/);
   });
   test("Given the Excel lint configuration, when the gate is read, then it runs ESLint with that file", () => {
     assert.match(
@@ -287,7 +278,7 @@ exit 73`,
     );
   });
   test("Given the Ada AUnit step, when the gate runs without gprbuild or AUnit, then the step fails and names the tool", () => {
-    assert.match(script, /require_tool gprbuild/);
+    assert.ok(tools.includes("gprbuild") && tools.includes("gprls"));
     assert.match(script, /required Ada library AUnit is not found/);
     assert.match(script, /GPR_PROJECT_PATH="\$\{GPR_PROJECT_PATH:\+\$GPR_PROJECT_PATH:\}\/usr\/share\/gpr:\/usr\/local\/share\/gpr:\$HOME\/\.local\/share\/gpr"/);
     assert.doesNotMatch(

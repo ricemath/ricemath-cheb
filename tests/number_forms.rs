@@ -32,11 +32,7 @@ fn check_finds_a_new_function_and_an_open_cell() {
     for folder in ["src", "tools"] {
         fs::create_dir_all(root.join(folder)).unwrap();
     }
-    fs::copy(
-        script,
-        root.join("tools/gen_number_forms.py"),
-    )
-    .unwrap();
+    fs::copy(script, root.join("tools/gen_number_forms.py")).unwrap();
     let source = root.join("src/a.rs");
     fs::write(
         &source,

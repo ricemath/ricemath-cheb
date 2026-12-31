@@ -224,7 +224,7 @@ pkg_out="$pkg_tmp/test.out"
 pkg_status=0
 pkg_target="$PWD/target/package-test"
 # Cargo does not rebuild a test binary when only the folder of the package changes (env! paths), so drop the old build of the crate.
-(cd "$pkg_tmp"/unpacked/ricemath-cheb-* && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo clean --offline -p ricemath-cheb \
+(cd "$pkg_tmp"/unpacked/ricemath-cheb-* && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo clean --offline -p ricemath-cheb --config "patch.crates-io.ricemath-core.path=\"$ROOT/vendor/generated/num-core\"" \
   && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo test --offline --config "patch.crates-io.ricemath-core.path=\"$ROOT/vendor/generated/num-core\"") > "$pkg_out" 2>&1 || pkg_status=$?
 if [ "$pkg_status" -ne 0 ]; then cat "$pkg_out"; fi
 pkg_total=0

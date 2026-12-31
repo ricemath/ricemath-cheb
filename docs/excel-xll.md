@@ -4,7 +4,7 @@ The main page for Excel users is [docs/excel.md](https://github.com/ricemath/ric
 
 ## Install
 
-This XLL supports 64-bit Excel for Windows only. It is not published.
+This XLL supports 64-bit Excel for Windows only.
 The add-in is never code-signed. The built add-in is `target/xll/ricemath_cheb.xll`.
 
 ### Install and unblock

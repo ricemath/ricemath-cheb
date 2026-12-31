@@ -7,6 +7,7 @@
 //! [`Interval`] `[a, b]` it is the function `p(t) = sum_k c_k T_k(x)`, `x = (t - mid) / half`.
 //! Every routine is generic over the sealed trait [`Float`] and returns an [`Error`] for a bad
 //! input.
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
 //!
 //! [`points`], [`clenshaw`], [`transform`], [`barycentric`], [`construct`], [`adaptive`],
 //! [`calculus`], [`algebra`], [`eigen`], [`mod@roots`] and [`remez`] are written. Each public routine of
@@ -45,6 +46,7 @@
 mod error;
 mod float;
 mod interval;
+mod number;
 
 pub mod adaptive;
 pub mod algebra;
@@ -62,6 +64,7 @@ pub mod uncertainty;
 pub use error::{Error, MAX_LEN, MAX_ORDER};
 pub use float::Float;
 pub use interval::Interval;
+pub use number::{ExactNumber, Fraction};
 
 // Each public routine is also a name at the crate root (design point C13).
 pub use adaptive::from_fn_adaptive;

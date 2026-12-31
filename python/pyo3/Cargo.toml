@@ -13,8 +13,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 ricemath-cheb = { path = "../.." }
+ricemath-core = { version = "0.1.3", path = "../../vendor/generated/num-core" }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
 ricemath-cheb-capi = { path = "../../capi" }
+
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
 
 [features]
 default = ["abi3"]

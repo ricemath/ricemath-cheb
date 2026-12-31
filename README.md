@@ -145,6 +145,7 @@ Guides with more examples:
 - [Derivative and integral of a series](https://github.com/ricemath/ricemath-cheb/blob/main/docs/guide/derivative-and-integral-of-series.md)
 - [Add and multiply series](https://github.com/ricemath/ricemath-cheb/blob/main/docs/guide/add-and-multiply-series.md)
 - [Find real roots of a series](https://github.com/ricemath/ricemath-cheb/blob/main/docs/guide/real-roots-of-series.md)
+- [Numbers with an uncertainty](https://github.com/ricemath/ricemath-cheb/blob/main/docs/guide/numbers-with-an-uncertainty.md)
 
 ### `chebyshev_points_first`
 

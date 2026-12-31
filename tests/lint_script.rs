@@ -65,7 +65,7 @@ fn repository() -> Result<Option<Repository>, Box<dyn core::error::Error>> {
         assert!(run(&repo.0, "git", &args).status.success());
     }
     for tool in [
-        "dirname", "mktemp", "git", "cut", "sort", "grep", "cat", "touch", "rm", "tr",
+        "dirname", "mktemp", "git", "cut", "sort", "grep", "cat", "touch", "rm", "tr", "sed",
     ] {
         let found = run(&repo.0, "/bin/sh", &["-c", &format!("command -v {tool}")]);
         assert!(found.status.success());
@@ -142,5 +142,63 @@ fn missing_tool_fails() -> TestResult {
     let output = lint(&repo, &["wasm"]);
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(String::from_utf8(output.stdout)?.contains("lint: wasm has findings"));
+    Ok(())
+}
+
+#[test]
+fn modified_and_committed_files_select_their_language() -> TestResult {
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
+    stub(&repo, 0)?;
+    std::fs::write(repo.0.join("wasm/base.js"), "// Changed\n")?;
+    for commit in [false, true] {
+        if commit {
+            assert!(
+                run(&repo.0, "git", &["add", "wasm/base.js"])
+                    .status
+                    .success()
+            );
+            assert!(
+                run(
+                    &repo.0,
+                    "git",
+                    &[
+                        "-c",
+                        "user.name=Test",
+                        "-c",
+                        "user.email=test@example.invalid",
+                        "commit",
+                        "-qm",
+                        "change",
+                        "--no-verify"
+                    ]
+                )
+                .status
+                .success()
+            );
+        }
+        let output = lint(&repo, &[]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(String::from_utf8(output.stdout)?, "lint: wasm is done\n");
+    }
+    Ok(())
+}
+
+#[test]
+fn list_requires_no_linter_and_all_reports_each_language() -> TestResult {
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
+    let listed = lint(&repo, &["--list"]);
+    assert!(listed.status.success(), "{listed:?}");
+    assert_eq!(String::from_utf8(listed.stdout)?, "wasm\ncobol\n");
+    // The first linter fails. The second language must still run.
+    stub(&repo, 17)?;
+    let output = lint(&repo, &["--all"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let text = String::from_utf8(output.stdout)?;
+    assert!(text.contains("lint: wasm has findings"));
+    assert!(text.contains("lint: cobol has findings"));
     Ok(())
 }

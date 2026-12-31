@@ -312,7 +312,7 @@ cc -std=c99 -Wall -Wextra -Werror -pedantic capi/examples/example.c \
   $(PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_cheb_capi) -lm -o "$PC_DIR/example"
 LD_LIBRARY_PATH="$PC_DIR/lib" "$PC_DIR/example" > /dev/null
 
-step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
+step "Java: compile and run plain test programs (java/)"
 mkdir -p target/java
 JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
 mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
@@ -460,7 +460,7 @@ bash fortran/tools/check.sh
 step "COBOL: build and tests with GnuCOBOL, fixture replay, error cases, example output (cobol/)"
 bash cobol/tools/check.sh
 
-# Ada (ada/): each step prints one SKIPPED line when its tool is missing.
+# Ada (ada/): build and verification steps.
 ADA_OBJ=$PWD/target/ada
 step "R: install the package from a copy of r/ and run the testthat tests"
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is not installed"
@@ -474,12 +474,6 @@ RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include
 step "Ada: build with warnings as errors (ada/)"
 require_tool gprbuild
 gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
-step "Ada: gnatformat --check"
-if command -v gnatformat >/dev/null 2>&1; then
-  gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
-else
-  echo "SKIPPED: gnatformat"
-fi
 step "Ada: gnatprove level 2, silver (SPARK units)"
 if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
@@ -672,4 +666,4 @@ for part in tools/gate.d/[0-9][0-9]-*.sh; do
 done
 step "all language lint"
 sh tools/lint.sh --all
-printf '\nGATE GREEN\n' 
+printf '\nGATE GREEN\n'

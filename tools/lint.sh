@@ -57,6 +57,7 @@ lint_go() {
 }
 
 lint_ada() {
+    gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ="$OUT/ada"
     for p in $(files ada '*.gpr'); do
         gnatcheck -P "$p" -XRICEMATH_OBJ="$OUT/ada" -rules -from="$PWD/ada/gnatcheck.rules" || return 1
     done
@@ -162,7 +163,7 @@ lint_php() {
 }
 
 lint_swift() {
-    swiftc -typecheck -warnings-as-errors -I swift/Sources/CRiceMathCheb swift/Sources/RiceMathCheb/*.swift
+    swiftc -typecheck -warnings-as-errors -module-cache-path "$OUT/swift-cache" -I swift/Sources/CRiceMathCheb swift/Sources/RiceMathCheb/*.swift
 }
 
 lint_vb() {

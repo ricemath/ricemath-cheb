@@ -7,7 +7,7 @@ Many real problems need a smooth curve, for example the path of a heated metal b
 The crate has these features:
 
 - It works with Chebyshev points, coefficients, series evaluation, barycentric interpolation, adaptive approximation, derivatives, integrals, series sum and product, and real roots.
-- An Ada 2022 port is in `ada/`. It is not in the Alire index yet. For the steps from the source, see the [Ada page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/ada.md).
+- An Ada 2022 port is in `ada/`. Install it with `alr with ricemath_cheb`. If the registry does not have this version, build it from the source. See the [Ada page](https://github.com/ricemath/ricemath-cheb/blob/main/docs/ada.md).
 - It is `no_std` (turn off the default `std` feature).
 - It allocates nothing.
 - It has no `unsafe` code.
@@ -29,7 +29,7 @@ Or add this line to `Cargo.toml`:
 ricemath-cheb = "0.1"
 ```
 
-The Perl module is not on CPAN yet. See [docs/perl.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md) for the steps from the source.
+Install the Perl module with `cpanm Math::RiceMath::Cheb`. If the registry does not have this version, build it from the source. See [docs/perl.md](https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md).
 
 For `no_std`, use `ricemath-cheb = { version = "0.1", default-features = false }`.
 

@@ -8,7 +8,7 @@ This page is for VB.NET on .NET 10 or newer. A Visual Basic program calls the as
 
 ## Install
 
-The package is not on a package index. Build it from the source. Run these steps from a copy of this repository:
+Install the C# package with `dotnet add package RiceMath.Cheb`. If the registry does not have this version, build it from the source. Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi

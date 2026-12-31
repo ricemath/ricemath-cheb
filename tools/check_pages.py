@@ -26,7 +26,12 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]({B}LICENSE-MI
 MARK = "<!-- user-page -->"
 PREP = "<!-- package: in preparation -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
-          "route X", "not yet published", "names no overlap"]
+          "route X", "not yet published", "not published", "names no overlap"]
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:the\s+)?"
+    r"(?:nuget(?:\.org)?|maven\s+central|npm|cpan|pypi|crates\.io)\b",
+    re.IGNORECASE,
+)
 PARTS = ["**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md",
          "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md"]
@@ -94,6 +99,11 @@ def check_functions(root, funcs):
 def text_problems(rel, text):
     head, _, tail = text.partition("\n## Technical notes")
     bad = [f"{rel}: banned text '{b}'" for b in BANNED if b in head]
+    for lineno, line in enumerate(head.splitlines(), 1):
+        if line.lstrip().startswith("|") and "platform" in line.lower():
+            continue
+        if REGISTRY_ABSENCE.search(line):
+            bad.append(f"{rel}:{lineno}: package absence from a registry: {line.strip()}")
     if re.search(r"^## ", tail, re.MULTILINE):
         bad.append(f"{rel}: ## Technical notes must be the last ## section")
     return bad
@@ -155,6 +165,7 @@ def self_test():
              "changed words": (fx, page.replace("Tells the", "Gives the"), False),
              "no footer": (fx, page.replace("justanyone.com", "x.com"), False),
              "banned text": (fx, page.replace("x\n", "see PLAN.md\n", 1), False),
+             "registry absence": (fx, page.replace("x\n", "The package is not on NuGet yet.\n", 1), False),
              "no languages": (fx, page.replace("Languages", "Tongues"), False),
              "no release notes": (fx, page.replace("## Release notes", "## Other"), False),
              "not-line": (fx, page.replace("### RafterLength", "### Zed") + "\nNot in this language: rafterLength\n", True),

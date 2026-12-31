@@ -12,7 +12,7 @@ More about the library: [https://ricemath.com/cheb](https://ricemath.com/cheb).
 
 ## Install
 
-The library is not in the Alire index yet. Use a copy of this repository. The crate name in `ada/alire.toml` is `ricemath_cheb`. In your own Alire crate, run:
+Install the crate with `alr with ricemath_cheb`. If the registry does not have this version, build it from the source. Use a copy of this repository. The crate name in `ada/alire.toml` is `ricemath_cheb`. In your own Alire crate, run:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-cheb

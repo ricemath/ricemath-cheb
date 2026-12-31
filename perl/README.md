@@ -11,6 +11,9 @@ When the module is on CPAN, this command installs it:
 
     cpanm Math::RiceMath::Cheb
 
+If the registry does not have this version, build it from the source. See
+https://github.com/ricemath/ricemath-cheb/blob/main/docs/perl.md.
+
 The module needs the C library. Download a prebuilt archive from
 https://github.com/ricemath/ricemath-cheb/releases. Set `RICEMATH_CHEB_LIB` to the path of the
 library file (`.so`, `.dylib` or `.dll`).

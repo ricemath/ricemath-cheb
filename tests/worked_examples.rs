@@ -36,7 +36,13 @@ fn test_body(source: &str, name: &str) -> Result<String, Box<dyn core::error::Er
 
 #[test]
 fn worked_examples_page_matches_tests() -> Result<(), Box<dyn core::error::Error>> {
-    let page = include_str!("../docs/pages/examples.md");
+    // The crates.io package does not contain docs/pages/, so the page check runs only in the
+    // repository. The examples below still run in the package.
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/pages/examples.md");
+    let Ok(page) = std::fs::read_to_string(path) else {
+        return Ok(());
+    };
+    let page = page.as_str();
     let source = include_str!("worked_examples.rs");
     for (index, name) in [
         "worked_example_beam_load",

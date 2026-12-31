@@ -1,1 +1,1 @@
-- Worked examples page: docs/pages/examples.md has three examples with a Rust block, a Python block and the printed result. tests/worked_examples.rs checks that each printed result matches its test.
+- Added docs/pages/examples.md with three worked examples (Rust and Python). The example tests check the page text.

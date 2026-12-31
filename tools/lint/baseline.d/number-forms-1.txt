@@ -1,5 +1,0 @@
-src/generated/algebra.rs 2
-src/generated/calculus.rs 2
-src/generated/construct.rs 2
-src/generated/roots.rs 2
-src/generated/transform.rs 2

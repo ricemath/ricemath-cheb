@@ -660,11 +660,6 @@ pub fn coeffs_to_values_first_fast<T: Float>(
     fast_transform(input, out, work, true, false)
 }
 
-#[rustfmt::skip]
-#[path = "generated/transform.rs"]
-mod forms;
-pub use forms::*;
-
 #[cfg(test)]
 mod tests {
     use super::{coeffs_to_values, values_first_to_coeffs, values_to_coeffs};

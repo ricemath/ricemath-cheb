@@ -221,8 +221,3 @@ pub fn series_compose<T: Float>(
     }
     crate::transform::values_to_coeffs(samples, coeffs)
 }
-
-#[rustfmt::skip]
-#[path = "generated/construct.rs"]
-mod forms;
-pub use forms::*;

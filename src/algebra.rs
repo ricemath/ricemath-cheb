@@ -284,8 +284,3 @@ pub fn series_to_monomial<T: Float>(
     }
     Ok(())
 }
-
-#[rustfmt::skip]
-#[path = "generated/algebra.rs"]
-mod forms;
-pub use forms::*;

@@ -51,5 +51,8 @@ module-name = "pyrmathcheb._native_pyo3"
 python-source = "."
 python-packages = ["pyrmathcheb"]
 features = ["pyo3/extension-module"]
-include = [{ path = "pyrmathcheb/_lib/*", format = "wheel" }]
+include = [
+    { path = "pyrmathcheb/_lib/*", format = "wheel" },
+    { path = "pyrmathcheb/assistant.json", format = "wheel" },
+]
 exclude = ["tests/**", "examples/**", { path = "pyo3/**", format = "wheel" }]

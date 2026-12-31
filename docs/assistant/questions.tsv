@@ -1,0 +1,38 @@
+Where should I sample a curve if I need both endpoints?	chebyshev_points_second
+Where should I sample a curve without its endpoints?	chebyshev_points_first
+What interpolation weights do I use for interior samples?	barycentric_weights_first
+What interpolation weights do I use for endpoint samples?	barycentric_weights_second
+How do I turn endpoint readings into a short series?	values_to_coeffs
+How do I turn interior readings into series coefficients?	values_first_to_coeffs
+How do I recover endpoint readings from a series?	coeffs_to_values
+How do I recover interior readings from a series?	coeffs_to_values_first
+How do I convert many endpoint samples to coefficients with an FFT?	values_to_coeffs_fast
+How do I convert many interior samples to coefficients with an FFT?	values_first_to_coeffs_fast
+How do I recover many endpoint samples with an FFT?	coeffs_to_values_fast
+How do I recover many interior samples with an FFT?	coeffs_to_values_first_fast
+How much scratch space does an FFT conversion need?	fast_work_len
+What is the curve value on the range minus one to one?	eval_series
+What is the curve value at a physical coordinate on my interval?	eval_series_on
+Can I interpolate readings that include both ends?	barycentric_eval
+Can I interpolate interior readings without making coefficients?	barycentric_eval_first
+How do I approximate a callable with a fixed length?	from_fn
+How do I fit a callable with automatic length and a tolerance?	from_fn_adaptive
+What is the slope curve as a series?	derivative
+What is the slope at one position?	derivative_at
+How do I take the second rate of change of a curve?	derivative_n
+How do I get running area as a new curve?	integral
+What is the total area over the full interval?	definite_integral
+What is the area between two chosen positions?	integral_between
+What area weights apply to endpoint samples?	clenshaw_curtis_weights
+What area weights apply to interior samples?	fejer_weights
+How do I add two curves?	series_add
+How do I multiply two curves?	series_multiply
+How do I multiply a polynomial by its coordinate?	series_multiply_x
+How do I convert ordinary polynomial powers to a series?	series_from_monomial
+How do I get ordinary power coefficients from a series?	series_to_monomial
+Where does this curve cross zero?	roots
+What are the real and imaginary eigenvalues of my matrix?	hessenberg_eigenvalues
+What is the best uniform polynomial approximation?	minimax
+What polynomial has the best weighted error?	minimax_weighted
+How much scratch memory does a best polynomial fit need?	minimax_work_len
+What are the magnitude and angle of a complex value and their uncertainties?	amplitude_phase

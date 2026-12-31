@@ -6,3 +6,4 @@ The guide excludes four callback routines. I added a failing harness check for t
 The first link missed native Windows libraries. I changed the focused build command to read the libraries from cargo rustc, as the gate does. The C library build and fixture result run passed.
 The harness failed on the base DLL because the two exports were absent. Both wrappers and four callback exception rows are now written. I removed a help-word false match without changing the coverage checker.
 The XLL harness passed with 43 registrations and no replay differences. The core sets the maximum Remez degree to 50; I aligned the guard, guide and boundary tests with that limit.
+The coverage check, its self-test, the page check and repository basics passed. I am running XLL static analysis and the focused exception test; mw-test supplies Cargo offline flags itself.

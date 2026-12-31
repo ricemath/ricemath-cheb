@@ -181,7 +181,7 @@ fn rejects_wrong_file_names_and_old_gap_file() {
         "tools/language_gaps/go.md",
         "tools/language_gaps.txt",
     ] {
-        let Some(tree) = Tree::new(&bad.replace('/', "_").replace('.', "_")) else {
+        let Some(tree) = Tree::new(&bad.replace(['/', '.'], "_")) else {
             return;
         };
         tree.put(bad, "alpha\n");

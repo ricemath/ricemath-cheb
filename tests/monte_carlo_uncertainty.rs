@@ -16,16 +16,16 @@ impl Rng {
         z ^ (z >> 31)
     }
     fn unit(&mut self) -> f64 {
-        ((self.next_u64() >> 11) as f64 + 0.5) / (1u64 << 53) as f64
+        (f64::from((self.next_u64() >> 32) as u32) + 0.5) / 4_294_967_296.0
     }
     fn normal(&mut self) -> f64 {
         let (a, b) = (self.unit(), self.unit());
-        (-2.0 * a.ln()).sqrt() * (std::f64::consts::TAU * b).cos()
+        (-2.0 * a.ln()).sqrt() * (core::f64::consts::TAU * b).cos()
     }
 }
 
 fn sample_std(samples: &[f64]) -> f64 {
-    let n = samples.len() as f64;
+    let n = f64::from(u32::try_from(samples.len()).unwrap());
     let mean = samples.iter().sum::<f64>() / n;
     (samples.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt()
 }

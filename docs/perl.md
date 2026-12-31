@@ -1574,7 +1574,7 @@ The tests replay results of the Rust core for a set of inputs, in both forms. Th
 
 ## Release notes
 
-Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 - **Released.** The module is not on CPAN yet. When it is, `cpanm Math::RiceMath::Cheb` installs it. To build it from a checkout instead, use the source in `perl/lib/`, as the Install section shows.
 - New: `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast` and `amplitude_phase`, each with an `_f32` form.

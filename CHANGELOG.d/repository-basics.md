@@ -1,0 +1,1 @@
+- Repository checks: `tools/check_basics.py` checks the needed files, one version in all packages, pinned workflows, links and words of the user pages, and the crate file. The release workflows write a parts list (SBOM) and a build proof. The C archives get a pkg-config file.

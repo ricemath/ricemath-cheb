@@ -86,6 +86,10 @@ step "Python package version equals the crate version"
 python3 -I tools/check_versions.py
 python3 -I tools/check_versions.py --self-test
 
+step "repository basics: files, one version, workflows, links, words, package"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
+
 step "user pages: plain words, footer and Languages line"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
@@ -301,6 +305,20 @@ cargo build --offline --locked $J --release -p ricemath-cheb-capi
 step "C library: header equals exports"
 python3 -I tools/check_c_exports.py target/release/libricemath_cheb_capi.a capi/include/ricemath_cheb.h
 python3 -I tools/test_check_c_exports.py
+
+step "C library: parts list, and pkg-config file used to compile an example"
+SBOM_DIR=$(mktemp -d)
+python3 -I tools/make_sbom.py ricemath-cheb-capi "$SBOM_DIR/capi.cdx.json"
+test -s "$SBOM_DIR/capi.cdx.json"
+PC_DIR=$(mktemp -d)
+mkdir -p "$PC_DIR/include" "$PC_DIR/lib"
+cp capi/include/ricemath_cheb.h "$PC_DIR/include/"
+cp target/release/libricemath_cheb_capi.so "$PC_DIR/lib/"
+python3 -I tools/c_pkg_config.py "$PC_DIR" ricemath_cheb_capi
+PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --exists ricemath_cheb_capi
+cc -std=c99 -Wall -Wextra -Werror -pedantic capi/examples/example.c \
+  $(PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_cheb_capi) -lm -o "$PC_DIR/example"
+LD_LIBRARY_PATH="$PC_DIR/lib" "$PC_DIR/example" > /dev/null
 
 step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
 mkdir -p target/java

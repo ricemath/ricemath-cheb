@@ -395,7 +395,8 @@ def sources_line(funcs: dict, gaps: dict, cur: str) -> str | None:
         return None
     state = "complete" if complete(funcs, cur) else "a gap: " + gaps.get(cur, "not complete")
     ws = ", ".join(sorted({r["work"] for r in e.get("refs", [])})) or "none"
-    return f"**Sources:** {ws}; status: {state}. See [the bibliography](bibliography.md).  "
+    link = "../bibliography/README.md"
+    return f"**Sources:** {ws}; status: {state}. See [the bibliography]({link}).  "
 
 
 def render_functions_page(text: str, funcs: dict, gaps: dict) -> str:

@@ -1410,7 +1410,7 @@ Read the [validation report](https://github.com/ricemath/ricemath-cheb/blob/main
 
 - **0.1.1 (2026-12-12):** first release on npm. A WebAssembly module with a JavaScript wrapper. Every routine of the Rust library is available. The results have the same bits as the Rust build.
 
-The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 ## Help
 

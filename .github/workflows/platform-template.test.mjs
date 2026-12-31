@@ -54,7 +54,23 @@ test('Given the pinned source copies, when adapted, then platform jobs and wheel
     .replaceAll('ricemath_roots', 'ricemath_cheb')
     .replaceAll('pyrmathroots', 'pyrmathcheb')
     .replaceAll('LIB_REPLAY_EXAMPLE: catalog_results', 'LIB_REPLAY_EXAMPLE: fixture_results');
-  for (const name of ['release-ci.yml', 'c-release.yml']) assert.equal(read(name), adapt(source(name)), name);
+  assert.equal(read('release-ci.yml'), adapt(source('release-ci.yml')), 'release-ci.yml');
+  // The C archive workflow differs from the copy only by the pkg-config step, the proof rights, the parts list and the build proofs.
+  const once = (text, from, to) => {
+    assert.equal(text.split(from).length, 2, from);
+    return text.replace(from, () => to);
+  };
+  const sbom = 'dist/ricemath-cheb-capi.cdx.json';
+  const attest = '        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2\n';
+  const proof = (title, more) => `      - name: ${title}\n        if: \${{ !github.event.repository.private }}\n${attest}        with:\n          subject-path: "dist/*.*"\n${more}`;
+  const attach = '      - name: Attach the verified archives to the tag release\n';
+  let archives = adapt(source('c-release.yml'));
+  archives = once(archives, '      - name: Compile and link the staged Unix libraries\n',
+    "      - name: Write the pkg-config file\n        if: runner.os != 'Windows'\n        run: python3 -I tools/c_pkg_config.py \"$PACKAGE\" \"$LIB_CAPI_FILE\"\n      - name: Compile and link the staged Unix libraries\n");
+  archives = once(archives, attach, `      - name: Parts list\n        run: python3 -I tools/make_sbom.py ricemath-cheb-capi ${sbom}\n${proof('Build proof', '')}${proof('Proof of the parts list', `          sbom-path: ${sbom}\n`)}${attach}`);
+  archives = once(archives, 'dist/SHA256SUMS.txt --clobber', `dist/SHA256SUMS.txt ${sbom} --clobber`);
+  archives = once(archives, '      contents: write\n', '      contents: write\n      id-token: write\n      attestations: write\n');
+  assert.equal(read('c-release.yml'), archives, 'c-release.yml');
   const matrix = (text) => text.split('      matrix:')[1].split('    steps:')[0];
   assert.equal(matrix(read('wheels.yml')), matrix(source('wheels.yml')));
   const wheels = read('wheels.yml');

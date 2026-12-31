@@ -1163,7 +1163,7 @@ Read the [validation report](https://github.com/ricemath/ricemath-cheb/blob/main
 
 ## Release notes
 
-Newest first. Only changes that a Python user can see are here. Read the [full change log](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.md).
+Newest first. Only changes that a Python user can see are here. Read the [full change log](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
 ### 0.1.2 (2026-12-14)
 

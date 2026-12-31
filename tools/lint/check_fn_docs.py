@@ -169,6 +169,9 @@ def main() -> int:
         return 0
     faults = []
     for path in sorted((ROOT / "src").rglob("*.rs")):
+        # Generated forms inherit the documentation of their plain function.
+        if path.parent.name == "generated":
+            continue
         text = path.read_text(encoding="utf-8")
         faults.extend(check_text(text, path.relative_to(ROOT).as_posix()))
     for fault in faults:

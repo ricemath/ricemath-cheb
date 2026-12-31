@@ -68,20 +68,16 @@ pub use number::{ExactNumber, Fraction};
 
 // Each public routine is also a name at the crate root (design point C13).
 pub use adaptive::from_fn_adaptive;
-pub use algebra::{series_add, series_multiply};
-pub use barycentric::{
-    barycentric_eval, barycentric_eval_first, barycentric_weights_first, barycentric_weights_second,
-};
-pub use calculus::{definite_integral, derivative, integral};
-pub use clenshaw::{eval_series, eval_series_on};
-pub use construct::from_fn;
+pub use algebra::{series_add, series_add_ratio, series_multiply, series_multiply_ratio};
+pub use barycentric::{barycentric_eval, barycentric_eval_ratio, barycentric_eval_first, barycentric_eval_first_ratio, barycentric_weights_first, barycentric_weights_second};
+pub use calculus::{definite_integral, definite_integral_ratio, derivative, derivative_ratio, integral, integral_ratio};
+pub use clenshaw::{eval_series, eval_series_ratio, eval_series_on, eval_series_on_ratio};
+pub use construct::{from_fn};
 pub use eigen::hessenberg_eigenvalues;
 pub use points::{chebyshev_points_first, chebyshev_points_second};
 // `remez` is used by its module path: `ricemath_cheb::remez::minimax`.
-pub use roots::roots;
-pub use transform::{
-    coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs,
-};
+pub use roots::{roots, roots_ratio};
+pub use transform::{coeffs_to_values, coeffs_to_values_ratio, coeffs_to_values_first, coeffs_to_values_first_ratio, values_first_to_coeffs, values_first_to_coeffs_ratio, values_to_coeffs, values_to_coeffs_ratio};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

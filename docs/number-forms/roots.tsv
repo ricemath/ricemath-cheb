@@ -1,3 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-roots	yes	native	-	rounded	yes		crate::Interval::unit(), &[0.0, 1.0], &mut [0.0; 1], &mut [0.0; 3]	uncertain: the result is not a real number
-series_extrema	yes	native	-	rounded	yes		crate::Interval::unit(), &[0.0, 1.0], &mut [0.0; 5]	uncertain: to do
+# expect: unused_mut, unused_variables
+roots	yes	native	-	rounded	yes		Interval::unit(), &[0.0, 1.0], &mut [0.0; 1], &mut [0.0; 3]	uncertain: the result is not a real number
+series_extrema	yes	native	-	rounded	yes		Interval::unit(), &[0.0, 1.0], &mut [0.0; 5]	uncertain: to do

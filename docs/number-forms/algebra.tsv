@@ -1,4 +1,5 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
+# expect: unused_mut, unused_variables
 series_add	yes	native	-	rounded	yes		&[1.0, 2.0], &[3.0], &mut [0.0; 2]	uncertain: to do
 series_multiply	yes	native	-	rounded	yes		&[1.0, 2.0], &[3.0, 4.0], &mut [0.0; 3]	uncertain: to do
 series_multiply_x	yes	native	-	rounded	yes		&[1.0, 2.0], &mut [0.0; 3]	uncertain: to do

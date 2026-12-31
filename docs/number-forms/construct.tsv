@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+from_fn	yes	native	-	-	-			?
+series_quotient	yes	native	-	rounded	yes		?	?
+series_compose	yes	native	-	rounded	yes		?	?

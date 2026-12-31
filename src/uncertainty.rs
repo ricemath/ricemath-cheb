@@ -298,3 +298,8 @@ impl<T: Float> Sq for T {
         self * self
     }
 }
+
+#[rustfmt::skip]
+#[path = "generated/uncertainty.rs"]
+mod forms;
+pub use forms::*;

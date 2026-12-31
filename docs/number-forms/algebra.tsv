@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+series_add	yes	native	-	rounded	yes		?	?
+series_multiply	yes	native	-	rounded	yes		?	?
+series_multiply_x	yes	native	-	rounded	yes		?	?
+series_from_monomial	yes	native	-	rounded	yes		?	?
+series_to_monomial	yes	native	-	rounded	yes		?	?

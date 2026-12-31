@@ -294,6 +294,11 @@ pub fn series_extrema<T: Float>(
     Ok(result)
 }
 
+#[rustfmt::skip]
+#[path = "generated/roots.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{insert_sorted, polish, value_derivative};

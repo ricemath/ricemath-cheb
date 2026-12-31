@@ -602,3 +602,8 @@ pub fn minimax_weighted<T: Float, F: FnMut(T) -> T, W: FnMut(T) -> T>(
     check_degree(degree)?;
     run((f, w), interval, degree, options, coeffs, work)
 }
+
+#[rustfmt::skip]
+#[path = "generated/remez.rs"]
+mod forms;
+pub use forms::*;

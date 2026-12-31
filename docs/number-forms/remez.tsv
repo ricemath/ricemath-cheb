@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+minimax_work_len	-	-	-	-	-			no real number
+minimax	yes	native	-	rounded	yes		?	?
+minimax_weighted	yes	native	-	-	-			?

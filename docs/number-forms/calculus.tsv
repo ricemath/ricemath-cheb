@@ -1,0 +1,9 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+derivative	yes	native	-	rounded	yes		?	?
+integral	yes	native	-	rounded	yes		?	?
+definite_integral	yes	native	-	rounded	yes		?	?
+derivative_at	yes	native	-	rounded	yes		crate::Interval::unit(), &[1.0_f64], 0.5	?
+derivative_n	yes	native	-	rounded	yes		?	?
+integral_between	yes	native	-	rounded	yes		crate::Interval::unit(), &[2.0_f64], -0.5, 0.5	?
+clenshaw_curtis_weights	-	native	-	-	-			no real number
+fejer_weights	-	native	-	-	-			no real number

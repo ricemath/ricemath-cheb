@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+values_to_coeffs	yes	native	yes	rounded	yes		?	
+coeffs_to_values	yes	native	yes	rounded	yes		?	
+values_first_to_coeffs	yes	native	-	rounded	yes		?	?
+coeffs_to_values_first	yes	native	-	rounded	yes		?	?
+fast_work_len	-	native	-	-	-			no real number
+values_to_coeffs_fast	yes	native	-	rounded	yes		?	?
+values_first_to_coeffs_fast	yes	native	-	rounded	yes		?	?
+coeffs_to_values_fast	yes	native	-	rounded	yes		?	?
+coeffs_to_values_first_fast	yes	native	-	rounded	yes		?	?

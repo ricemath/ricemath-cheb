@@ -75,6 +75,7 @@ class AssistantTests(unittest.TestCase):
         assert same(coeffs, [0.5, 0.0, 0.5])
         assert self.data == original
         polynomial = build(None, {"polynomial": [1, 2, 3]})
+        assert callable(polynomial)
         assert polynomial(2) == 17
 
     def test_each_question_is_in_first_three(self) -> None:

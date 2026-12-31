@@ -85,8 +85,9 @@ def build(kind: object, value: object) -> object:
 
 def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
-    if hasattr(value, "_asdict"):
-        return {k: simple(v) for k, v in value._asdict().items()}
+    asdict = getattr(value, "_asdict", None)
+    if callable(asdict):
+        return {k: simple(v) for k, v in asdict().items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
@@ -114,7 +115,7 @@ def run(function: Function, entry: Entry) -> object:
     given = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     # Minimax exposes positional *args in both backends.
     if entry["function"] in {"minimax", "minimax_weighted"}:
-        positional = given.pop("args")
+        positional = typing.cast("list[object]", given.pop("args"))
         result = function(given.pop("f"), *positional, **given)
         given["coeffs"] = positional[-2]
     else:

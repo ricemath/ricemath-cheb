@@ -5,3 +5,4 @@ I will run the affected checks. The factory will run the full gate.
 The current checker reads one shared file. I will keep its gap checks and add temporary-tree tests to its self-test.
 I added seven Rust regression tests. They use temporary source trees and include a real Git merge. I started the failing-test run before changing the checker.
 The old and new lists have the same 338 language/function pairs in 11 files. Six new regression tests pass; I will check the Git merge test and run formatting and lint checks next.
+All seven regression tests passed, including the Git merge. The checker and its self-test pass. I fixed formatting and added tests for the conflict instructions and the existing exception checks.

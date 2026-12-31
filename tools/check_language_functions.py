@@ -180,7 +180,8 @@ def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
             if file.exists():
                 file.unlink()
         elif names_now != {n for x, n in previous if x == language}:
-            file.write_text(GAP_HEAD + "".join(n + "\n" for n in sorted(names_now)), encoding="utf-8")
+            text = GAP_HEAD + "".join(n + "\n" for n in sorted(names_now))
+            file.write_text(text, encoding="utf-8")
 
 
 def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:

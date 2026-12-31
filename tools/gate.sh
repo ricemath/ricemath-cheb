@@ -563,6 +563,8 @@ env -u PYTHONPATH PYRMATHCHEB_PYO3_MODULE="$PWD/target/pyo3/debug/lib_native_pyo
 step "Python: keep.rs lists every C export (tools/gen_keep.py)"
 python3 -I tools/gen_keep.py --self-test
 python3 -I tools/gen_keep.py --check
+step "Number forms: f64, f32, uncertain, ratio and integer"
+python3 -I tools/gen_number_forms.py --check
 
 step "Python: source package holds the Rust sources and no built library; install it and replay"
 rm -rf target/sdist-out

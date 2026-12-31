@@ -1,0 +1,44 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+adaptive	from_fn_adaptive	yes	native	-	rounded	yes		?	uncertain: the result is not a real number
+algebra	series_add	yes	native	-	-	-		&[1.0, 2.0], &[3.0], &mut [0.0; 2]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+algebra	series_multiply	yes	native	-	-	-		&[1.0, 2.0], &[3.0, 4.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+algebra	series_multiply_x	yes	native	-	-	-		&[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+algebra	series_from_monomial	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+algebra	series_to_monomial	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 6]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+barycentric	barycentric_weights_second	-	native	-	-	-			no real number
+barycentric	barycentric_weights_first	-	native	-	-	-			no real number
+barycentric	barycentric_eval	yes	native	-	rounded	yes		&[2.0_f64, 5.0, 7.0], -1.0	uncertain: to do
+barycentric	barycentric_eval_first	yes	native	-	rounded	yes		&[2.0, 5.0, 7.0], 0.5	uncertain: to do
+barycentric	barycentric_derivative	yes	native	-	rounded	yes		&[1.0_f64, 1.0], 0.0	uncertain: to do
+barycentric	barycentric_derivative_first	yes	native	-	rounded	yes		&[1.0, 2.0], 0.0	uncertain: to do
+calculus	derivative	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+calculus	integral	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+calculus	definite_integral	yes	native	-	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0]	uncertain: to do
+calculus	derivative_at	yes	native	-	rounded	yes		Interval::unit(), &[1.0_f64], 0.5	uncertain: to do
+calculus	derivative_n	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], 2, &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+calculus	integral_between	yes	native	-	rounded	yes		Interval::unit(), &[2.0_f64], -0.5, 0.5	uncertain: to do
+calculus	clenshaw_curtis_weights	-	native	-	-	-			no real number
+calculus	fejer_weights	-	native	-	-	-			no real number
+clenshaw	eval_series	yes	native	yes	rounded	yes		&[1.0_f64, 2.0, 3.0], 0.5	
+clenshaw	eval_series_on	yes	native	-	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0], 0.5	uncertain: to do
+construct	from_fn	yes	native	-	-	-			ratio and integer: the callback supplies real values; uncertain: to do
+construct	series_quotient	yes	native	-	-	-		&[0.0, 1.0], &[2.0], &mut [0.0; 2], &mut [0.0; 4]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+construct	series_compose	yes	native	-	-	-		&[1.0, 2.0], &[0.0, 0.5], &mut [0.0; 2], &mut [0.0; 4]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+eigen	hessenberg_eigenvalues	-	native	-	-	-			no real number
+points	chebyshev_points_first	-	native	-	-	-			no real number
+points	chebyshev_points_second	-	native	-	-	-			no real number
+remez	minimax_work_len	-	-	-	-	-			no real number
+remez	minimax	yes	native	-	-	-		|t| t, -1.0, 1.0, 1, crate::remez::MinimaxOptions::default(), &mut [0.0; 2], &mut [0.0; 23]	ratio and integer: the generator cannot declare the callback type F; uncertain: to do
+remez	minimax_weighted	yes	native	-	-	-			ratio and integer: the callback supplies real values; uncertain: to do
+roots	roots	yes	native	-	-	-		Interval::unit(), &[0.0, 1.0], &mut [0.0; 1], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+roots	series_extrema	yes	native	-	-	-		Interval::unit(), &[0.0, 1.0], &mut [0.0; 5]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+transform	values_to_coeffs	yes	native	yes	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers
+transform	coeffs_to_values	yes	native	yes	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers
+transform	values_first_to_coeffs	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+transform	coeffs_to_values_first	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+transform	fast_work_len	-	native	-	-	-			no real number
+transform	values_to_coeffs_fast	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+transform	values_first_to_coeffs_fast	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+transform	coeffs_to_values_fast	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+transform	coeffs_to_values_first_fast	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+uncertainty	amplitude_phase	yes	native	-	rounded	yes		3.0_f64, 0.0, 4.0, 0.0	uncertain: the function already takes standard deviations

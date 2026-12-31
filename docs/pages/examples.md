@@ -22,7 +22,7 @@ print(f"total load {total:.1f} kN")
 ```
 
 ```text
-total load 8.5 kN
+total load 8.0 kN
 ```
 
 The beam carries 8 kN in total. This is the area under the load curve.

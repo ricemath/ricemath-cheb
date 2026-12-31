@@ -1,0 +1,1 @@
+- Keep the Excel ESLint command in the gate. Update the gate skip test for the lint commands that moved to the lint script.

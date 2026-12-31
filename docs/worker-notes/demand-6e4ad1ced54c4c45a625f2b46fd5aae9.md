@@ -3,3 +3,4 @@ I will add wrappers or record the technical limits of cell functions.
 I will update the generated language list and run the affected checks.
 The factory will run the full gate, as the task forbids it in this session.
 The guide excludes four callback routines. I added a failing harness check for the two cell-safe functions, with replay from plain_api.tsv and degree edge cases.
+The first link missed native Windows libraries. I changed the focused build command to read the libraries from cargo rustc, as the gate does. The C library build and fixture result run passed.

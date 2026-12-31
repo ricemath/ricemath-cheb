@@ -22,7 +22,9 @@ Gradle (Groovy): `implementation 'com.ricemath:ricemath-cheb:0.1.2'`
 
 Gradle (Kotlin): `implementation("com.ricemath:ricemath-cheb:0.1.2")`
 
-If the registry does not have this version, build it from the source: Run these steps from a copy of this repository:
+If the registry does not have this version, build it from the source:
+
+Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi

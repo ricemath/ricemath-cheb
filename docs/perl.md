@@ -10,7 +10,9 @@ The Perl module `Math::RiceMath::Cheb` has all 34 routines of the Rust crate `ri
 
 Install the module with `cpanm Math::RiceMath::Cheb`.
 
-If the registry does not have this version, build it from the source: Run these steps from a copy of this repository:
+If the registry does not have this version, build it from the source:
+
+Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi

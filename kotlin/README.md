@@ -10,7 +10,7 @@ The Kotlin package `com.ricemath.cheb.kotlin` is a thin layer over the Java pack
 
 ## Install
 
-Add `implementation("com.ricemath:ricemath-cheb-kotlin:0.1.2")` to your Gradle build. If the registry does not have this version, build it from the source folder. Run these steps from a copy of this repository:
+Add `implementation("com.ricemath:ricemath-cheb-kotlin:0.1.2")` to your Gradle build. If the registry does not have this version, build it from the source: Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi

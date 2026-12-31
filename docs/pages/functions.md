@@ -92,6 +92,8 @@ A Chebyshev series is a sum of scaled copies of these curves. Each coefficient s
 - **Roots.** [roots](#roots) finds the zeros of a series. It calls [hessenberg_eigenvalues](#hessenberg_eigenvalues) inside. Call `hessenberg_eigenvalues` yourself only if you already have a Hessenberg table.
 - **The usual order.** Pick points, read your function, call `values_to_coeffs` (or call `from_fn` or `from_fn_adaptive` and skip the first two steps), then work on the coefficients.
 
+A function named `name` takes `f64`; `name_f32` takes `f32` and rounds once; `name_u` takes measured numbers; and `name_ratio` takes integers and exact ratios. A ratio result is exact only when its row has an exact formula and the returned fraction can hold it. Other ratio forms return `f64` after one input conversion. An integer that `f64` cannot hold exactly is an error. For example, `eval_series(&[2.0], 0.0)` gives `2.0`; `eval_series_f32(&[2.0_f32], 0.0)` gives `2.0`; `eval_series_u(&[2.0], 0.0)` gives `2.0` with zero uncertainty; and `eval_series_ratio(&[2_i32], 0_i32, &mut [0.0; 1])` gives `2.0`. See `docs/number-forms.tsv` for the list.
+
 The points drawing shows why the points crowd near the ends: they are equal steps of angle on a half circle, dropped onto the line.
 
 ![Equal steps of angle on a half circle, dropped straight down, give Chebyshev points that crowd near -1 and 1](../images/chebyshev-points.svg)

@@ -40,5 +40,5 @@ UDF(fast_work_len, FAST_WORK_LEN, length, "Scratch length for a fast transform o
 UDF(series_extrema, SERIES_EXTREMA, extrema, "Place of the lowest value, the lowest value, place of the highest value and the highest value; interval units, then input units.")
 UDF(series_quotient, SERIES_QUOTIENT, binwork, "Coefficients of series a divided by series b on the same interval; input units of a per input unit of b.")
 UDF(series_compose, SERIES_COMPOSE, binwork, "Coefficients of series f of series g on the same interval; g values must stay in [-1,1]; units of f.")
-UDF(minimax_work_len, MINIMAX_WORK_LEN, minimax_length, "Scratch length for a minimax polynomial of the given degree; number of elements.")
+UDF(minimax_work_len, MINIMAX_WORK_LEN, minimax_length, "Scratch length for a Remez polynomial of the given degree; number of elements.")
 UDF(version, VERSION, version, "C library version text; no units or arguments.")

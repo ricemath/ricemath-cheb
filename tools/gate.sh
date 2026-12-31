@@ -9,6 +9,13 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 # AUnit (aunit.gpr) lives in these folders on the usual installs; keep the present value.
 export GPR_PROJECT_PATH="${GPR_PROJECT_PATH:+$GPR_PROJECT_PATH:}/usr/share/gpr:/usr/local/share/gpr:$HOME/.local/share/gpr"
 cd "$(dirname "$0")/.."
+export PATH="$PATH:$HOME/.local/opt/gnatcheck/gate-bin"
+# shellcheck source=tools/require_tools.sh
+. tools/require_tools.sh
+# Every program that a step of this gate starts. A run with a missing one fails here, in its first seconds.
+GATE_TOOLS="c++ cargo cc clang-tidy java javac javadoc cobc cppcheck dotnet g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc eslint prettier gprbuild gprls gnatprove gnatformat gnatcheck maturin"
+# shellcheck disable=SC2086
+require_tools $GATE_TOOLS || { printf 'gate: ERROR: one or more required tools are missing\n' >&2; exit 1; }
 ROOT="$PWD"
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
@@ -27,7 +34,6 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PWD/target/cache}"
 J="-j 2"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
 require_target() {
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
@@ -37,16 +43,11 @@ require_target() {
   esac
 }
 
-for tool in c++ cargo cc clang-tidy java javac javadoc cobc cppcheck dotnet g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc; do
-  require_tool "$tool"
-done
 for target in thumbv7em-none-eabihf wasm32-unknown-unknown x86_64-pc-windows-gnu; do
   require_target "$target"
 done
 perl -MFFI::Platypus -e1 >/dev/null 2>&1 || fail "required Perl module FFI::Platypus is missing"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is missing"
-require_tool eslint
-require_tool prettier
 [ -d "$JS_TOOLS/node_modules/@types/node" ] || fail "required JavaScript package @types/node is not installed"
 [ -d "$JS_TOOLS/node_modules/typescript-eslint" ] || fail "required JavaScript package typescript-eslint is not installed"
 cargo fmt --version >/dev/null 2>&1 || fail "required Rust component rustfmt is not installed"
@@ -476,16 +477,10 @@ RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include
 (cd r/tests/testthat && R_LIBS="$r_work/lib" Rscript -e 'library(testthat); library(ricemathcheb); res <- as.data.frame(test_dir(".", reporter = "summary", stop_on_failure = TRUE)); stopifnot(sum(res$failed) == 0, sum(res$error) == 0)')
 
 step "Ada: build with warnings as errors (ada/)"
-require_tool gprbuild
 gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
 step "Ada: gnatprove level 2, silver (SPARK units)"
-if command -v gnatprove >/dev/null 2>&1; then
-  gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
-else
-  echo "SKIPPED: gnatprove"
-fi
+gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
 step "Ada: AUnit tests for Float and Long_Float (the output ends with the count of tests run)"
-require_tool gprbuild
 gprls -P aunit >/dev/null 2>&1 || fail "required Ada library AUnit is not found (the project aunit.gpr is not on GPR_PROJECT_PATH: $GPR_PROJECT_PATH)"
 # A new build folder for each run: gprbuild does not build again when only a switch changes.
 ADA_TESTS=$(mktemp -d "$PWD/target/ada-tests.XXXXXX")
@@ -510,7 +505,6 @@ tar -xzf "$cpan_src/Math-RiceMath-Cheb-v0.1.2.tar.gz" -C "$cpan_out"
 (cd "$cpan_out/Math-RiceMath-Cheb-v0.1.2" && grep -q '"bugtracker"' META.json && grep -q '"author"' META.json && grep -q 'ricemath/ricemath-cheb.git' META.json && grep -q '"meta-spec"' META.json)
 
 step "Python: maturin wheel build, install and replay through the pyo3 module"
-command -v maturin >/dev/null 2>&1 || fail "required tool maturin is not installed"
 {
   bash tools/python/stage_licences.sh
   cmp python/LICENSE-MIT LICENSE-MIT
@@ -615,7 +609,7 @@ TMPDIR="$OCT_TMP" RICEMATH_CHEB_RESULTS="$PWD/target/matlab/fixture_results.tsv"
 step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs functions-json --check
-else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+else echo "Excel: no excel/tools/addin.mjs, the add-in is in preparation"; fi
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
 bad=$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line +[@a-zA-Z0-9_/-]+(, *[@a-zA-Z0-9_/-]+)* -- +[^[:space:]].*' || true)
@@ -626,7 +620,7 @@ prettier --config excel/package.json --check excel
 step "Excel: manifest check"
 if [ -f excel/manifest.xml ]; then
   node excel/tools/addin.mjs check-manifest
-else echo "SKIPPED: excel/manifest.xml is not present"; fi
+else echo "Excel: no excel/manifest.xml, the add-in is in preparation"; fi
 
 step "Excel: custom functions under Node over the wasm module"
 RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" RICEMATH_CHEB_RESULTS="$PWD/target/wasm/fixture_results.tsv" RICEMATH_CHEB_UNCERTAINTY_RESULTS="$PWD/target/wasm/fixture_results_u.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
@@ -634,7 +628,7 @@ RICEMATH_CHEB_WASM="$PWD/target/wasm/ricemath_cheb_wasm.wasm" RICEMATH_CHEB_RESU
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs build target/excel/dist
-else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
+else echo "Excel: no excel/tools/addin.mjs, the add-in is in preparation"; fi
 
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu

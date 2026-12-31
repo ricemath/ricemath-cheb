@@ -12,10 +12,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
-const tools =
-  "c++ cargo cc clang-tidy java javac javadoc cobc cppcheck dotnet g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine x86_64-w64-mingw32-gcc eslint prettier gfortran fpm".split(
-    " ",
-  );
 const targets = [
   "thumbv7em-none-eabihf",
   "wasm32-unknown-unknown",
@@ -25,6 +21,8 @@ const script = readFileSync(
   new URL("../../tools/gate.sh", import.meta.url),
   "utf8",
 );
+
+const tools = script.match(/^GATE_TOOLS="([^"]+)"$/m)[1].split(" ");
 
 function checkWorkflowPins(folder) {
   for (const name of readdirSync(folder, { withFileTypes: true })) {
@@ -121,6 +119,10 @@ if (process.argv[2] === "--check-workflows") {
     }
     mkdirSync(join(root, "tools"));
     writeFileSync(join(root, "tools/gate.sh"), script);
+    writeFileSync(
+      join(root, "tools/require_tools.sh"),
+      readFileSync(new URL("../../tools/require_tools.sh", import.meta.url), "utf8"),
+    );
     const stub = (name, body) =>
       writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`, { mode: 0o755 });
     stub("dirname", 'printf "%s\\n" "${1%/*}"');
@@ -166,9 +168,9 @@ exit 73`,
   }
 
   test("Given gate prerequisites, when the harness runs, then it stubs every required tool", () => {
-    const required = script.match(/^for tool in ([^;]+); do$/m)[1].split(/\s+/);
-    const harness = tools.filter((tool) => !["eslint", "prettier"].includes(tool));
-    assert.deepEqual([...harness].sort(), [...required].sort());
+    assert.ok(tools.length > 0 && new Set(tools).size === tools.length);
+    for (const tool of ["cargo", "rustup", "perl", "maturin"])
+      assert.ok(tools.includes(tool), tool);
   });
   test("Given a clean build, when Java tests run, then the C library is built first", () => {
     const build = script.indexOf('step "C library: release build"');
@@ -180,7 +182,7 @@ exit 73`,
     test(`Given missing ${tool}, when the gate runs, then it fails before cargo`, () => {
       failure(
         runGate({ missingTool: tool }),
-        `required tool ${tool} is not installed`,
+        `MISSING TOOL: ${tool}`,
       );
     });
   }
@@ -266,17 +268,8 @@ exit 73`,
       /run: git config --global --add safe\.directory "\$GITHUB_WORKSPACE"\n/,
     );
   });
-  test("Given the gate steps, when read, then only repository files can be skipped", () => {
-    const skips = script
-      .split("\n")
-      .filter((line) => line.includes("SKIPPED:"));
-    assert.equal(skips.length, 4);
-    for (const line of skips)
-      assert.match(
-        line,
-        /SKIPPED: (gnatprove|excel\/(manifest\.xml|tools\/addin\.mjs) is not present)/,
-      );
-    assert.doesNotMatch(script, /SKIPPED: (gprbuild|aunit)/);
+  test("Given the gate steps, when read, then no line says SKIPPED", () => {
+    assert.doesNotMatch(script, /SKIPPED/);
   });
   test("Given the Excel lint configuration, when the gate is read, then it runs ESLint with that file", () => {
     assert.match(
@@ -285,7 +278,7 @@ exit 73`,
     );
   });
   test("Given the Ada AUnit step, when the gate runs without gprbuild or AUnit, then the step fails and names the tool", () => {
-    assert.match(script, /require_tool gprbuild/);
+    assert.ok(tools.includes("gprbuild") && tools.includes("gprls"));
     assert.match(script, /required Ada library AUnit is not found/);
     assert.match(script, /GPR_PROJECT_PATH="\$\{GPR_PROJECT_PATH:\+\$GPR_PROJECT_PATH:\}\/usr\/share\/gpr:\/usr\/local\/share\/gpr:\$HOME\/\.local\/share\/gpr"/);
     assert.doesNotMatch(

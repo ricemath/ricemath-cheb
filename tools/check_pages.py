@@ -44,12 +44,18 @@ def norm(s):
 
 def crate_functions(root):
     text = (root / "src/lib.rs").read_text(encoding="utf-8")
+    # Generated forms follow their plain function in each language.
+    generated = {
+        name
+        for path in (root / "src/generated").glob("*.rs")
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+    }
     names = []
     for m in re.finditer(r"pub use (\w+)::(?:\{([^}]*)\}|(\w+));", text):
         if m.group(1) in ("error", "float", "interval"):
             continue
         for n in (m.group(2) or m.group(3)).replace("\n", " ").split(","):
-            if n.strip() and n.strip()[0].islower():
+            if n.strip() and n.strip()[0].islower() and n.strip() not in generated:
                 names.append(n.strip())
     return names
 
@@ -206,6 +212,16 @@ def self_test():
     if registry_text_problems("python/README.md", "| Platform | wheel | not on PyPI yet |"):
         print("self-test FAILED: platform table row was rejected")
         return 1
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        (root / "src/generated").mkdir(parents=True)
+        (root / "src/lib.rs").write_text(
+            "pub use a::{plain, plain_ratio, manual_ratio};\n", encoding="utf-8")
+        (root / "src/generated/a.rs").write_text(
+            "pub fn plain_ratio() {}\n", encoding="utf-8")
+        if crate_functions(root) != ["plain", "manual_ratio"]:
+            print("self-test FAILED: only generated declarations are excluded")
+            return 1
     print("check_pages self-test ok")
     return 0
 

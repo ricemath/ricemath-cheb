@@ -436,3 +436,8 @@ fn quadrature_weights<T: Float>(out: &mut [T], first: bool) -> Result<(), Error>
     }
     Ok(())
 }
+
+#[rustfmt::skip]
+#[path = "generated/calculus.rs"]
+mod forms;
+pub use forms::*;

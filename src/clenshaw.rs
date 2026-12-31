@@ -124,6 +124,11 @@ pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Re
     not_nan("coeffs", clenshaw(coeffs, interval.to_unit(t)))
 }
 
+#[rustfmt::skip]
+#[path = "generated/clenshaw.rs"]
+mod forms;
+pub use forms::*;
+
 #[cfg(test)]
 mod tests {
     use super::{eval_series, eval_series_on};

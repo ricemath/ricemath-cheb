@@ -365,3 +365,8 @@ pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> 
 pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
     derivative(values, x, true).and_then(|v| not_nan("values", v))
 }
+
+#[rustfmt::skip]
+#[path = "generated/barycentric.rs"]
+mod forms;
+pub use forms::*;

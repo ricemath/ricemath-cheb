@@ -349,6 +349,12 @@ fn heading_at(heading: &str) -> Option<usize> {
 
 /// Returns the names of the public functions that `src/lib.rs` re-exports at the crate root.
 fn public_functions() -> Vec<&'static str> {
+    // Generated forms use the page of their plain function.
+    let generated = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src/generated"))
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| std::fs::read_to_string(entry.ok()?.path()).ok())
+        .collect::<String>();
     let mut names = Vec::new();
     for statement in LIB.split("pub use ").skip(1) {
         let statement = statement.split(';').next().unwrap_or("");
@@ -358,7 +364,7 @@ fn public_functions() -> Vec<&'static str> {
         }
         for word in statement.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
             let lower = word.chars().next().is_some_and(|c| c.is_ascii_lowercase());
-            if lower && word != module {
+            if lower && word != module && !generated.contains(&format!("pub fn {word}(")) {
                 names.push(word);
             }
         }

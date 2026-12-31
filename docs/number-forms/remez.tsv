@@ -1,0 +1,4 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+minimax_work_len	-	-	-	-	-			no real number
+minimax	yes	native	-	-	-		|t| t, -1.0, 1.0, 1, crate::remez::MinimaxOptions::default(), &mut [0.0; 2], &mut [0.0; 23]	ratio and integer: the generator cannot declare the callback type F; uncertain: to do
+minimax_weighted	yes	native	-	-	-			ratio and integer: the callback supplies real values; uncertain: to do

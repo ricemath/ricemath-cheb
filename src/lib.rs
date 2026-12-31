@@ -70,10 +70,11 @@ pub use number::{ExactNumber, Fraction};
 pub use adaptive::from_fn_adaptive;
 pub use algebra::{series_add, series_multiply};
 pub use barycentric::{
-    barycentric_eval, barycentric_eval_first, barycentric_weights_first, barycentric_weights_second,
+    barycentric_eval, barycentric_eval_first, barycentric_eval_first_ratio, barycentric_eval_ratio,
+    barycentric_weights_first, barycentric_weights_second,
 };
-pub use calculus::{definite_integral, derivative, integral};
-pub use clenshaw::{eval_series, eval_series_on};
+pub use calculus::{definite_integral, definite_integral_ratio, derivative, integral};
+pub use clenshaw::{eval_series, eval_series_on, eval_series_on_ratio, eval_series_ratio};
 pub use construct::from_fn;
 pub use eigen::hessenberg_eigenvalues;
 pub use points::{chebyshev_points_first, chebyshev_points_second};

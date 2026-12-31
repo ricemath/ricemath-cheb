@@ -1,5 +1,7 @@
 //! Checks language selection and failures with isolated command stubs.
 
+#![cfg(unix)]
+
 use core::sync::atomic::{AtomicUsize, Ordering};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -28,8 +30,8 @@ fn run(root: &Path, program: &str, args: &[&str]) -> Output {
 
 fn repository() -> Result<Option<Repository>, Box<dyn core::error::Error>> {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"));
-    // The crate archive carries some tool files, but no repository gate.
-    if !source.join("tools/gate.sh").exists() {
+    // Use the same repository guard as tests/refactory8.rs.
+    if !source.join("tools/parts.py").is_file() {
         println!("lint script: repository tools are absent from this package");
         return Ok(None);
     }

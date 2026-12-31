@@ -18,7 +18,7 @@ export RICEMATH_CHEB_LIB=$PWD/target/release/libricemath_cheb_capi.so
 
 Use `libricemath_cheb_capi.dylib` on macOS. The section "Build from a checkout" below gives more detail.
 
-When the package is on CPAN, this command installs it:
+Install the package with `cpanm Math::RiceMath::Cheb`:
 
 ```sh
 cpanm Math::RiceMath::Cheb

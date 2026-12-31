@@ -245,6 +245,9 @@ python3 -I tools/check_specs.py
 step "public functions have Usage, Examples, See also, and Errors for Result"
 python3 -I tools/lint/check_fn_docs.py
 
+step "Number forms: f64, f32, uncertain, ratio and integer"
+python3 -I tools/gen_number_forms.py --check
+
 step "cargo fmt --check"
 cargo fmt --all --check
 

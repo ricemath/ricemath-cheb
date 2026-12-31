@@ -7,12 +7,48 @@ use std::process::Command;
 
 const SHORT: &str = "libricemath_cheb_capi.so";
 
-/// Build the cdylib (cargo does not build it for integration tests) and return its path.
-fn shared_library() -> Result<PathBuf, String> {
-    let target = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+/// The target folder: CARGO_TARGET_DIR, or the target/ folder of the workspace.
+fn target_dir() -> PathBuf {
+    std::env::var_os("CARGO_TARGET_DIR").map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"),
         PathBuf::from,
-    );
+    )
+}
+
+/// The library in the first folder that holds it. Order: debug, then release; in each, the folder
+/// of the target triple (when CARGO_BUILD_TARGET is set), then the plain folder.
+fn find_shared_library(target: &Path) -> Option<PathBuf> {
+    let triple = std::env::var("CARGO_BUILD_TARGET").ok();
+    for profile in ["debug", "release"] {
+        let plain = target.join(profile);
+        let with_triple = triple.as_ref().map(|t| target.join(t).join(profile));
+        for dir in with_triple.into_iter().chain(std::iter::once(plain)) {
+            let path = dir.join(SHORT);
+            if path.exists() {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
+/// True for a musl build, or for a run on a target other than the build machine (an emulated or
+/// cross job sets CARGO_BUILD_TARGET). On these, no shared library is an accepted outcome.
+fn musl_or_other_system() -> bool {
+    cfg!(target_env = "musl") || std::env::var_os("CARGO_BUILD_TARGET").is_some()
+}
+
+/// Build the cdylib (cargo does not build it for integration tests) and return its path.
+/// Returns `None` on musl or on another system when no shared library exists there.
+fn shared_library() -> Result<Option<PathBuf>, String> {
+    let target = target_dir();
+    if let Some(path) = find_shared_library(&target) {
+        return Ok(Some(path));
+    }
+    if musl_or_other_system() {
+        println!("soname: no shared library for this target (musl or other system); test skipped");
+        return Ok(None);
+    }
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let status = Command::new(cargo)
         .args([
@@ -28,9 +64,8 @@ fn shared_library() -> Result<PathBuf, String> {
         .status()
         .map_err(|e| format!("run cargo build: {e}"))?;
     assert!(status.success(), "cargo build of the cdylib failed");
-    let path = target.join("debug").join(SHORT);
-    assert!(path.exists(), "missing {}", path.display());
-    Ok(path)
+    let path = find_shared_library(&target).ok_or_else(|| format!("missing {SHORT} in {}", target.display()))?;
+    Ok(Some(path))
 }
 
 /// The `[name]` values of the `tag` lines of `readelf -d`, such as NEEDED or SONAME.
@@ -55,7 +90,7 @@ fn dynamic_names(path: &Path, tag: &str) -> Result<Vec<String>, String> {
 /// Given a Linux build, when the library is read, then its SONAME is the short name lib<name>.so.
 #[test]
 fn shared_library_has_short_soname() -> Result<(), String> {
-    let lib = shared_library()?;
+    let Some(lib) = shared_library()? else { return Ok(()) };
     assert_eq!(dynamic_names(&lib, "(SONAME)")?, vec![SHORT.to_owned()]);
     Ok(())
 }
@@ -64,7 +99,7 @@ fn shared_library_has_short_soname() -> Result<(), String> {
 /// then it holds only the short name and no folder.
 #[test]
 fn program_linked_by_full_path_needs_short_name() -> Result<(), String> {
-    let lib = shared_library()?;
+    let Some(lib) = shared_library()? else { return Ok(()) };
     let dir = std::env::temp_dir().join(format!("cheb-soname-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| format!("temp folder: {e}"))?;
     let src = dir.join("main.c");

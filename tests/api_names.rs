@@ -53,8 +53,10 @@ fn plain_functions() -> BTreeSet<String> {
                 .is_some_and(|base| all.contains(base))
         })
     };
+    // Generated forms use the validation of their plain function.
+    let generated = read_folder("src/generated");
     all.iter()
-        .filter(|name| !second(name))
+        .filter(|name| !second(name) && !generated.contains(&format!("pub fn {name}(")))
         .map(ToString::to_string)
         .collect()
 }

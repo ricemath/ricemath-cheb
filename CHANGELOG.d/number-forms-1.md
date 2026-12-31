@@ -1,0 +1,1 @@
+- Add integer and ratio input forms for the core Chebyshev modules. Record examples and reasons for forms that are absent.

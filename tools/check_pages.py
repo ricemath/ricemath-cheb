@@ -44,12 +44,18 @@ def norm(s):
 
 def crate_functions(root):
     text = (root / "src/lib.rs").read_text(encoding="utf-8")
+    # Generated forms follow their plain function in each language.
+    generated = {
+        name
+        for path in (root / "src/generated").glob("*.rs")
+        for name in re.findall(r"^pub fn (\w+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+    }
     names = []
     for m in re.finditer(r"pub use (\w+)::(?:\{([^}]*)\}|(\w+));", text):
         if m.group(1) in ("error", "float", "interval"):
             continue
         for n in (m.group(2) or m.group(3)).replace("\n", " ").split(","):
-            if n.strip() and n.strip()[0].islower():
+            if n.strip() and n.strip()[0].islower() and n.strip() not in generated:
                 names.append(n.strip())
     return names
 

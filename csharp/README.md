@@ -16,7 +16,7 @@ dotnet add package RiceMath.Cheb
 
 The package carries the C library for these platforms: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64` and `win-x64`, under `runtimes/<rid>/native/`. The loader finds the file with no setting. The example in "Quick start" below is run by a test.
 
-If the registry does not have this version, build it from the source. Run these steps from a copy of this repository:
+If the registry does not have this version, build it from the source: Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi

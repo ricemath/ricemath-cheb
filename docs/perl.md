@@ -10,7 +10,7 @@ The Perl module `Math::RiceMath::Cheb` has all 34 routines of the Rust crate `ri
 
 Install the module with `cpanm Math::RiceMath::Cheb`.
 
-If the registry does not have this version, build it from the source. Run these steps from a copy of this repository:
+If the registry does not have this version, build it from the source: Run these steps from a copy of this repository:
 
 ```sh
 cargo build --release -p ricemath-cheb-capi
@@ -1572,7 +1572,7 @@ The tests replay results of the Rust core for a set of inputs, in both forms. Th
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-cheb/blob/main/CHANGELOG.d/_frame.md).
 
-- **Install.** Run `cpanm Math::RiceMath::Cheb`. If the registry does not have this version, build it from the source in `perl/lib/`, as the Install section shows.
+- **Install.** Run `cpanm Math::RiceMath::Cheb`. If the registry does not have this version, build it from the source in `perl/lib/`: as the Install section shows.
 - New: `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast` and `amplitude_phase`, each with an `_f32` form.
 - Every routine has an `f64` form and an `_f32` form. Errors are exception objects.
 - Rust crate `ricemath-cheb` 0.1.1 (2026-12-08): the routines that this page uses have the same behaviour as in 0.1.0.

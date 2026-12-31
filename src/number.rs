@@ -213,6 +213,8 @@ mod tests {
 
     #[test]
     fn exact_arithmetic_and_its_limits() {
+        assert_eq!((1_i64, 3_i64).to_fraction(), Fraction::new(1, 3));
+        assert_eq!(Fraction::new(1, 3).unwrap().to_fraction(), Fraction::new(1, 3));
         let of = |n, d| Fraction::new(n, d).unwrap();
         assert_eq!(of(1, 3).checked_add(of(1, 6)), Some(of(1, 2)));
         assert_eq!(of(1, 3).checked_sub(of(1, 3)), Some(of(0, 1)));

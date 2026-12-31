@@ -17,8 +17,8 @@ integrals and roots in Rust with `ricemath-cheb` (`f32`, `f64`), grouped as the 
 
 ## Other languages
 
-- [C library](../c-api.md): call the routines from C. Not published.
-- [WebAssembly module](../wasm.md): call the routines from JavaScript. Not published.
+- [C library](../c-api.md): call the routines from C. Build it from the source with the steps on its page.
+- [WebAssembly module](../wasm.md): call the routines from JavaScript. Install it with `npm install @ricemath/cheb`; the page also gives source build steps.
 
 ## Which function do I need?
 

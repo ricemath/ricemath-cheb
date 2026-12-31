@@ -100,9 +100,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn derivative_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(derivative_ratio(crate::Interval::unit(), &[1_i64, 2_i64, 3_i64], &mut out_f64, &mut [0.0; 64]), super::super::derivative(crate::Interval::unit(), &[1.0, 2.0, 3.0], &mut out_f64));
+        let big = derivative_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn integral_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(integral_ratio(crate::Interval::unit(), &[1_i64, 2_i64], &mut out_f64, &mut [0.0; 64]), super::super::integral(crate::Interval::unit(), &[1.0, 2.0], &mut out_f64));
+        let big = integral_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 2_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn definite_integral_forms() {
+        assert_eq!(definite_integral_ratio(crate::Interval::unit(), &[1_i64, 2_i64, 3_i64], &mut [0.0; 64]), super::super::definite_integral(crate::Interval::unit(), &[1.0, 2.0, 3.0]));
+        let big = definite_integral_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
     fn derivative_at_forms() {
         assert_eq!(derivative_at_ratio(crate::Interval::unit(), &[1_i64], (1, 2), &mut [0.0; 64]), super::super::derivative_at(crate::Interval::unit(), &[1.0], 0.5));
         let big = derivative_at_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64], (1, 2), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn derivative_n_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(derivative_n_ratio(crate::Interval::unit(), &[1_i64, 2_i64, 3_i64], 2, &mut out_f64, &mut [0.0; 64]), super::super::derivative_n(crate::Interval::unit(), &[1.0, 2.0, 3.0], 2, &mut out_f64));
+        let big = derivative_n_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 2_i64, 3_i64], 2, &mut out_f64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("coeffs")));
     }
 

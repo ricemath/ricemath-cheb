@@ -24,4 +24,12 @@ pub fn minimax_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn minimax_forms() {
+        let (mut coeffs_f64, mut coeffs_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 23], [0.0; 23]);
+        assert_eq!(minimax_ratio(|t| t, -1_i64, 1_i64, 1, crate::remez::MinimaxOptions::default(), &mut coeffs_f64, &mut work_f64), super::super::minimax(|t| t, -1.0, 1.0, 1, crate::remez::MinimaxOptions::default(), &mut coeffs_f64, &mut work_f64));
+        let big = minimax_ratio(|t| t, 9_007_199_254_740_993_i64, 1_i64, 1, crate::remez::MinimaxOptions::default(), &mut coeffs_f64, &mut work_f64);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
 }

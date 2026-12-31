@@ -39,4 +39,20 @@ pub fn series_extrema_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn roots_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 1], [0.0; 1]);
+        let (mut work_f64, mut work_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(roots_ratio(crate::Interval::unit(), &[0_i64, 1_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::roots(crate::Interval::unit(), &[0.0, 1.0], &mut out_f64, &mut work_f64));
+        let big = roots_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 1_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn series_extrema_forms() {
+        let (mut work_f64, mut work_f32) = ([0.0; 5], [0.0; 5]);
+        assert_eq!(series_extrema_ratio(crate::Interval::unit(), &[0_i64, 1_i64], &mut work_f64, &mut [0.0; 64]), super::super::series_extrema(crate::Interval::unit(), &[0.0, 1.0], &mut work_f64));
+        let big = series_extrema_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 1_i64], &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
 }

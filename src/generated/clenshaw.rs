@@ -43,4 +43,11 @@ mod tests {
         let big = eval_series_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], (1, 2), &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("coeffs")));
     }
+
+    #[test]
+    fn eval_series_on_forms() {
+        assert_eq!(eval_series_on_ratio(crate::Interval::unit(), &[1_i64, 2_i64, 3_i64], (1, 2), &mut [0.0; 64]), super::super::eval_series_on(crate::Interval::unit(), &[1.0, 2.0, 3.0], 0.5));
+        let big = eval_series_on_ratio(crate::Interval::unit(), &[9_007_199_254_740_993_i64, 2_i64, 3_i64], (1, 2), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
 }

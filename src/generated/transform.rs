@@ -123,4 +123,71 @@ pub fn coeffs_to_values_first_fast_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn values_to_coeffs_forms() {
+        let (mut coeffs_f64, mut coeffs_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(values_to_coeffs_ratio(&[1_i64, 2_i64, 3_i64], &mut coeffs_f64, &mut [0.0; 64]), super::super::values_to_coeffs(&[1.0, 2.0, 3.0], &mut coeffs_f64));
+        let big = values_to_coeffs_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut coeffs_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("values")));
+    }
+
+    #[test]
+    fn coeffs_to_values_forms() {
+        let (mut values_f64, mut values_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(coeffs_to_values_ratio(&[1_i64, 2_i64, 3_i64], &mut values_f64, &mut [0.0; 64]), super::super::coeffs_to_values(&[1.0, 2.0, 3.0], &mut values_f64));
+        let big = coeffs_to_values_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut values_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn values_first_to_coeffs_forms() {
+        let (mut coeffs_f64, mut coeffs_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(values_first_to_coeffs_ratio(&[1_i64, 2_i64, 3_i64], &mut coeffs_f64, &mut [0.0; 64]), super::super::values_first_to_coeffs(&[1.0, 2.0, 3.0], &mut coeffs_f64));
+        let big = values_first_to_coeffs_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut coeffs_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("values")));
+    }
+
+    #[test]
+    fn coeffs_to_values_first_forms() {
+        let (mut values_f64, mut values_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(coeffs_to_values_first_ratio(&[1_i64, 2_i64, 3_i64], &mut values_f64, &mut [0.0; 64]), super::super::coeffs_to_values_first(&[1.0, 2.0, 3.0], &mut values_f64));
+        let big = coeffs_to_values_first_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut values_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn values_to_coeffs_fast_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 76], [0.0; 76]);
+        assert_eq!(values_to_coeffs_fast_ratio(&[1_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::values_to_coeffs_fast(&[1.0, 2.0, 3.0], &mut out_f64, &mut work_f64));
+        let big = values_to_coeffs_fast_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("input")));
+    }
+
+    #[test]
+    fn values_first_to_coeffs_fast_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 76], [0.0; 76]);
+        assert_eq!(values_first_to_coeffs_fast_ratio(&[1_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::values_first_to_coeffs_fast(&[1.0, 2.0, 3.0], &mut out_f64, &mut work_f64));
+        let big = values_first_to_coeffs_fast_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("input")));
+    }
+
+    #[test]
+    fn coeffs_to_values_fast_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 76], [0.0; 76]);
+        assert_eq!(coeffs_to_values_fast_ratio(&[1_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::coeffs_to_values_fast(&[1.0, 2.0, 3.0], &mut out_f64, &mut work_f64));
+        let big = coeffs_to_values_fast_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("input")));
+    }
+
+    #[test]
+    fn coeffs_to_values_first_fast_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 76], [0.0; 76]);
+        assert_eq!(coeffs_to_values_first_fast_ratio(&[1_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::coeffs_to_values_first_fast(&[1.0, 2.0, 3.0], &mut out_f64, &mut work_f64));
+        let big = coeffs_to_values_first_fast_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("input")));
+    }
 }

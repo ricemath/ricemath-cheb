@@ -71,9 +71,23 @@ mod tests {
     }
 
     #[test]
+    fn barycentric_eval_first_forms() {
+        assert_eq!(barycentric_eval_first_ratio(&[2_i64, 5_i64, 7_i64], (1, 2), &mut [0.0; 64]), super::super::barycentric_eval_first(&[2.0, 5.0, 7.0], 0.5));
+        let big = barycentric_eval_first_ratio(&[9_007_199_254_740_993_i64, 5_i64, 7_i64], (1, 2), &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("values")));
+    }
+
+    #[test]
     fn barycentric_derivative_forms() {
         assert_eq!(barycentric_derivative_ratio(&[1_i64, 1_i64], 0_i64, &mut [0.0; 64]), super::super::barycentric_derivative(&[1.0, 1.0], 0.0));
         let big = barycentric_derivative_ratio(&[9_007_199_254_740_993_i64, 1_i64], 0_i64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("values")));
+    }
+
+    #[test]
+    fn barycentric_derivative_first_forms() {
+        assert_eq!(barycentric_derivative_first_ratio(&[1_i64, 2_i64], 0_i64, &mut [0.0; 64]), super::super::barycentric_derivative_first(&[1.0, 2.0], 0.0));
+        let big = barycentric_derivative_first_ratio(&[9_007_199_254_740_993_i64, 2_i64], 0_i64, &mut [0.0; 64]);
         assert_eq!(big.err(), Some(number::refused("values")));
     }
 }

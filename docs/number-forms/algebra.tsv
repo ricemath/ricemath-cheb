@@ -1,6 +1,6 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-series_add	yes	native	-	rounded	yes		?	?
-series_multiply	yes	native	-	rounded	yes		?	?
-series_multiply_x	yes	native	-	rounded	yes		?	?
-series_from_monomial	yes	native	-	rounded	yes		?	?
-series_to_monomial	yes	native	-	rounded	yes		?	?
+series_add	yes	native	-	rounded	yes		&[1.0, 2.0], &[3.0], &mut [0.0; 2]	uncertain: to do
+series_multiply	yes	native	-	rounded	yes		&[1.0, 2.0], &[3.0, 4.0], &mut [0.0; 3]	uncertain: to do
+series_multiply_x	yes	native	-	rounded	yes		&[1.0, 2.0], &mut [0.0; 3]	uncertain: to do
+series_from_monomial	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3]	uncertain: to do
+series_to_monomial	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 6]	uncertain: to do

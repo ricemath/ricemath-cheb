@@ -41,4 +41,21 @@ pub fn series_compose_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn series_quotient_forms() {
+        let (mut coeffs_f64, mut coeffs_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(series_quotient_ratio(&[0_i64, 1_i64], &[2_i64], &mut coeffs_f64, &mut work_f64, &mut [0.0; 64]), super::super::series_quotient(&[0.0, 1.0], &[2.0], &mut coeffs_f64, &mut work_f64));
+        let big = series_quotient_ratio(&[9_007_199_254_740_993_i64, 1_i64], &[2_i64], &mut coeffs_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn series_compose_forms() {
+        let (mut coeffs_f64, mut coeffs_f32) = ([0.0; 2], [0.0; 2]);
+        let (mut work_f64, mut work_f32) = ([0.0; 4], [0.0; 4]);
+        assert_eq!(series_compose_ratio(&[1_i64, 2_i64], &[(0, 1), (1, 2)], &mut coeffs_f64, &mut work_f64, &mut [0.0; 64]), super::super::series_compose(&[1.0, 2.0], &[0.0, 0.5], &mut coeffs_f64, &mut work_f64));
+        let big = series_compose_ratio(&[9_007_199_254_740_993_i64, 2_i64], &[(0, 1), (1, 2)], &mut coeffs_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("f")));
+    }
 }

@@ -1,2 +1,2 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-amplitude_phase	yes	native	-	rounded	yes		3.0_f64, 0.0, 4.0, 0.0	?
+amplitude_phase	yes	native	-	rounded	yes		3.0_f64, 0.0, 4.0, 0.0	uncertain: the function already takes standard deviations

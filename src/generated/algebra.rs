@@ -82,4 +82,44 @@ pub fn series_to_monomial_ratio(
 mod tests {
     use super::*;
 
+    #[test]
+    fn series_add_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 2], [0.0; 2]);
+        assert_eq!(series_add_ratio(&[1_i64, 2_i64], &[3_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_add(&[1.0, 2.0], &[3.0], &mut out_f64));
+        let big = series_add_ratio(&[9_007_199_254_740_993_i64, 2_i64], &[3_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn series_multiply_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(series_multiply_ratio(&[1_i64, 2_i64], &[3_i64, 4_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_multiply(&[1.0, 2.0], &[3.0, 4.0], &mut out_f64));
+        let big = series_multiply_ratio(&[9_007_199_254_740_993_i64, 2_i64], &[3_i64, 4_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn series_multiply_x_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(series_multiply_x_ratio(&[1_i64, 2_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_multiply_x(&[1.0, 2.0], &mut out_f64));
+        let big = series_multiply_x_ratio(&[9_007_199_254_740_993_i64, 2_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
+
+    #[test]
+    fn series_from_monomial_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        assert_eq!(series_from_monomial_ratio(&[1_i64, 2_i64, 3_i64], &mut out_f64, &mut [0.0; 64]), super::super::series_from_monomial(&[1.0, 2.0, 3.0], &mut out_f64));
+        let big = series_from_monomial_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("a")));
+    }
+
+    #[test]
+    fn series_to_monomial_forms() {
+        let (mut out_f64, mut out_f32) = ([0.0; 3], [0.0; 3]);
+        let (mut work_f64, mut work_f32) = ([0.0; 6], [0.0; 6]);
+        assert_eq!(series_to_monomial_ratio(&[1_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]), super::super::series_to_monomial(&[1.0, 2.0, 3.0], &mut out_f64, &mut work_f64));
+        let big = series_to_monomial_ratio(&[9_007_199_254_740_993_i64, 2_i64, 3_i64], &mut out_f64, &mut work_f64, &mut [0.0; 64]);
+        assert_eq!(big.err(), Some(number::refused("coeffs")));
+    }
 }

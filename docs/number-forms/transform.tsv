@@ -1,10 +1,10 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-values_to_coeffs	yes	native	yes	rounded	yes		?	
-coeffs_to_values	yes	native	yes	rounded	yes		?	
-values_first_to_coeffs	yes	native	-	rounded	yes		?	?
-coeffs_to_values_first	yes	native	-	rounded	yes		?	?
+values_to_coeffs	yes	native	yes	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3]	
+coeffs_to_values	yes	native	yes	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3]	
+values_first_to_coeffs	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3]	uncertain: to do
+coeffs_to_values_first	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3]	uncertain: to do
 fast_work_len	-	native	-	-	-			no real number
-values_to_coeffs_fast	yes	native	-	rounded	yes		?	?
-values_first_to_coeffs_fast	yes	native	-	rounded	yes		?	?
-coeffs_to_values_fast	yes	native	-	rounded	yes		?	?
-coeffs_to_values_first_fast	yes	native	-	rounded	yes		?	?
+values_to_coeffs_fast	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	uncertain: to do
+values_first_to_coeffs_fast	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	uncertain: to do
+coeffs_to_values_fast	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	uncertain: to do
+coeffs_to_values_first_fast	yes	native	-	rounded	yes		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 76]	uncertain: to do

@@ -74,8 +74,9 @@ def build(kind: object, value: object) -> object:
         return polynomial
     if isinstance(value, dict) and isinstance(kind, type):
         return kind(**value)
-    if isinstance(value, list) and typing.get_args(kind):
-        return [build(typing.get_args(kind)[0], x) for x in value]
+    if isinstance(value, list):
+        args = typing.get_args(kind)
+        return [build(args[0] if args else None, x) for x in value]
     return value
 
 
@@ -101,12 +102,18 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the example and keep returned values and named in-place outputs."""
-    kinds = typing.get_type_hints(function)
+    try:
+        kinds = typing.get_type_hints(function)
+    except NameError:
+        # The ctypes closures import annotation names only under TYPE_CHECKING.
+        kinds = inspect.get_annotations(function)
     arguments = copy.deepcopy(entry["example"]["arguments"])
     given = {k: build(kinds.get(k), v) for k, v in arguments.items()}
     # Minimax exposes positional *args in both backends.
     if entry["function"] in {"minimax", "minimax_weighted"}:
-        result = function(given.pop("f"), *given.pop("args"), **given)
+        positional = given.pop("args")
+        result = function(given.pop("f"), *positional, **given)
+        arguments["coeffs"] = positional[-2]
     else:
         result = function(**given)
     outputs = {x["name"]: simple(arguments[x["name"]]) for x in entry["outputs"]

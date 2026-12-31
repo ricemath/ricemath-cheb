@@ -26,7 +26,12 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]({B}LICENSE-MI
 MARK = "<!-- user-page -->"
 PREP = "<!-- package: in preparation -->"
 BANNED = ["factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture", "route O",
-          "route X", "not yet published", "names no overlap"]
+          "route X", "not yet published", "not published", "names no overlap"]
+REGISTRY_ABSENCE = re.compile(
+    r"\bnot\s+(?:yet\s+)?(?:on|in)\s+(?:the\s+)?"
+    r"(?:nuget(?:\.org)?|maven\s+central|npm|cpan|pypi|crates\.io)\b",
+    re.IGNORECASE,
+)
 PARTS = ["**In plain words:**", "**Inputs:**", "**Result:**", "**It fails when:**", "**Method:**"]
 PAGES = ["README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "r/README.md", "fortran/README.md", "cobol/README.md", "java/README.md", "csharp/README.md",
          "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md"]
@@ -99,6 +104,17 @@ def text_problems(rel, text):
     return bad
 
 
+def registry_text_problems(rel, text):
+    """Reject registry availability claims in user pages; keep platform tables intact."""
+    bad = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("|"):
+            continue
+        if REGISTRY_ABSENCE.search(line):
+            bad.append(f"{rel}:{lineno}: package absence from a registry: {line.strip()}")
+    return bad
+
+
 def check_page(root, rel, funcs, ref):
     text = (root / rel).read_text(encoding="utf-8")
     if MARK not in text:
@@ -139,9 +155,16 @@ def run(root):
     if fpath.is_file():
         secs = sections(fpath.read_text(encoding="utf-8"))
         ref = {f: plain(secs.get(norm(f), "")) for f in funcs}
-    files = PAGES + sorted(str(p.relative_to(root)) for p in list((root / "docs").glob("*.md")) + list((root / "docs/pages").glob("*.md")))
+    files = PAGES + ["perl/README.md"] + sorted(
+        str(p.relative_to(root))
+        for folder in ("docs", "docs/pages", "docs/guide", "docs/validation")
+        for p in (root / folder).glob("**/*.md" if folder != "docs" else "*.md")
+    )
     for rel in dict.fromkeys(files):
-        if (root / rel).is_file():
+        path = root / rel
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            bad += registry_text_problems(rel, text)
             bad += check_page(root, rel, funcs, ref)
     return bad
 
@@ -155,6 +178,7 @@ def self_test():
              "changed words": (fx, page.replace("Tells the", "Gives the"), False),
              "no footer": (fx, page.replace("justanyone.com", "x.com"), False),
              "banned text": (fx, page.replace("x\n", "see PLAN.md\n", 1), False),
+             "registry absence": (fx, page.replace("x\n", "The package is not on NuGet yet.\n", 1), False),
              "no languages": (fx, page.replace("Languages", "Tongues"), False),
              "no release notes": (fx, page.replace("## Release notes", "## Other"), False),
              "not-line": (fx, page.replace("### RafterLength", "### Zed") + "\nNot in this language: rafterLength\n", True),
@@ -175,6 +199,13 @@ def self_test():
             if bool(got) == ok:
                 print(f"self-test FAILED: {name}: {got}")
                 return 1
+    hit = registry_text_problems("go/README.md", "The package is not on NuGet yet.")
+    if len(hit) != 1 or not hit[0].startswith("go/README.md:"):
+        print(f"self-test FAILED: registry absence did not name page: {hit}")
+        return 1
+    if registry_text_problems("python/README.md", "| Platform | wheel | not on PyPI yet |"):
+        print("self-test FAILED: platform table row was rejected")
+        return 1
     print("check_pages self-test ok")
     return 0
 

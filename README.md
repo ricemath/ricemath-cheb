@@ -139,6 +139,8 @@ Each function name in this table links to its section.
 - [`roots`](#roots): returns count of real roots found; roots in interval coordinates; inputs `interval`, `coeffs`, `out` (>= degree), `work` (>= d*d + 2*d). Real roots in the interval by the colleague matrix. No promise for a double root.
 - [`hessenberg_eigenvalues`](#hessenberg_eigenvalues): returns writes n real and n imaginary parts (unit of h); inputs `h` (n*n entries, matrix unit, destroyed), `n`, `re`, `im`. Eigenvalues of an upper Hessenberg matrix (Francis QR).
 
+Worked examples from daily work, in Rust and Python: [Worked examples](https://github.com/ricemath/ricemath-cheb/blob/main/docs/pages/examples.md).
+
 Guides with more examples:
 
 - [Chebyshev points of the first and second kind](https://github.com/ricemath/ricemath-cheb/blob/main/docs/guide/chebyshev-points.md)

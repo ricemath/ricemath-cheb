@@ -1,0 +1,1 @@
+- Added docs/pages/examples.md with three worked examples (Rust and Python). The example tests check the page text.

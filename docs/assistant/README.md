@@ -25,9 +25,9 @@ It is a finite data description, not Python source text. The checker does not ev
 The examples use simple polynomials. They are documentation examples, not oracle fixtures.
 
 The facts come from README.md, docs/pages/functions.md, docs/python.md, spec/ and the
-function register in docs/bibliography/. `definition` and `derivation` have the meanings
+function register in docs/bibliography/. Spreadsheet names come from docs/excel-xll.md. `definition` and `derivation` have the meanings
 of the register's `definition` and `derived` kinds. Other source values name a work key.
-`minimax` names its register entry because that entry records a citation gap. A work key
+`minimax` and `minimax_weighted` name their register entries because those entries record a citation gap. A work key
 reports provenance; it does not claim that a source was read or that its gap was closed.
 No README notice sentence applies to these entries.
 

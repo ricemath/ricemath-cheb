@@ -5,7 +5,7 @@
  {
   "function": "amplitude_phase",
   "summary": "Size and angle of a complex value, with standard uncertainties",
-  "other_names": ["complex magnitude", "complex argument", "polar coordinates", "IMABS", "IMARGUMENT"],
+  "other_names": ["complex magnitude", "complex argument", "polar coordinates", "IMABS", "IMARGUMENT", "CHEB.AMPLITUDE_PHASE"],
   "group": "uncertainty",
   "whole_task": true,
   "inputs": [{"name": "re", "unit": "Y", "meaning": "Real component of the complex value."}, {"name": "re_std", "unit": "Y", "meaning": "Nonnegative independent standard uncertainty of the real component."}, {"name": "im", "unit": "Y", "meaning": "Imaginary component in the same unit as the real component."}, {"name": "im_std", "unit": "Y", "meaning": "Nonnegative independent standard uncertainty of the imaginary component."}, {"name": "out", "unit": "mixed", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -17,7 +17,7 @@
  {
   "function": "barycentric_eval",
   "summary": "Value between samples taken at points that include both ends",
-  "other_names": ["interpolation", "Lagrange interpolation", "interpolate readings"],
+  "other_names": ["interpolation", "Lagrange interpolation", "interpolate readings", "CHEB.BARYCENTRIC_EVAL"],
   "group": "evaluation",
   "whole_task": true,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "x", "unit": "1", "meaning": "Finite position on the unit coordinate; usual range [-1, 1]."}],
@@ -29,7 +29,7 @@
  {
   "function": "barycentric_eval_first",
   "summary": "Value between samples taken at interior points without the ends",
-  "other_names": ["interior interpolation", "first kind interpolation", "Gauss interpolation", "interpolate interior readings", "interpolation without making coefficients"],
+  "other_names": ["interior interpolation", "first kind interpolation", "Gauss interpolation", "interpolate interior readings", "interpolation without making coefficients", "CHEB.BARYCENTRIC_EVAL_FIRST"],
   "group": "evaluation",
   "whole_task": true,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "x", "unit": "1", "meaning": "Finite position on the unit coordinate; usual range [-1, 1]."}],
@@ -41,7 +41,7 @@
  {
   "function": "barycentric_weights_first",
   "summary": "Interpolation weights for sample points that exclude the two ends",
-  "other_names": ["interior interpolation weights", "Gauss weights for interpolation"],
+  "other_names": ["interior interpolation weights", "Gauss weights for interpolation", "CHEB.BARYCENTRIC_WEIGHTS_FIRST"],
   "group": "points",
   "whole_task": false,
   "inputs": [{"name": "out", "unit": "1", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -53,7 +53,7 @@
  {
   "function": "barycentric_weights_second",
   "summary": "Interpolation weights for sample points that include both ends",
-  "other_names": ["endpoint interpolation weights", "Lobatto interpolation weights"],
+  "other_names": ["endpoint interpolation weights", "Lobatto interpolation weights", "CHEB.BARYCENTRIC_WEIGHTS_SECOND"],
   "group": "points",
   "whole_task": false,
   "inputs": [{"name": "out", "unit": "1", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -65,7 +65,7 @@
  {
   "function": "chebyshev_points_first",
   "summary": "Sample positions inside the interval, excluding both ends",
-  "other_names": ["interior sample positions", "Gauss nodes", "Chebyshev zeros", "sample curve without endpoints"],
+  "other_names": ["interior sample positions", "Gauss nodes", "Chebyshev zeros", "sample curve without endpoints", "CHEB.CHEBYSHEV_POINTS_FIRST"],
   "group": "points",
   "whole_task": false,
   "inputs": [{"name": "out", "unit": "1", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -77,7 +77,7 @@
  {
   "function": "chebyshev_points_second",
   "summary": "Sample positions across the interval, including both ends",
-  "other_names": ["endpoint sample positions", "Lobatto nodes", "Chebyshev extrema"],
+  "other_names": ["endpoint sample positions", "Lobatto nodes", "Chebyshev extrema", "CHEB.CHEBYSHEV_POINTS_SECOND"],
   "group": "points",
   "whole_task": false,
   "inputs": [{"name": "out", "unit": "1", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -89,7 +89,7 @@
  {
   "function": "clenshaw_curtis_weights",
   "summary": "Area weights for readings at sample points that include both ends",
-  "other_names": ["endpoint quadrature weights", "Clenshaw Curtis quadrature", "numerical integration weights"],
+  "other_names": ["endpoint quadrature weights", "Clenshaw Curtis quadrature", "numerical integration weights", "CHEB.CLENSHAW_CURTIS_WEIGHTS"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "out", "unit": "1", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -101,7 +101,7 @@
  {
   "function": "coeffs_to_values",
   "summary": "readings at endpoint sample points from series coefficients",
-  "other_names": ["endpoint series to samples", "inverse cosine transform", "sample reconstruction"],
+  "other_names": ["endpoint series to samples", "inverse cosine transform", "sample reconstruction", "CHEB.COEFFS_TO_VALUES"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "std_dev", "unit": "Y", "meaning": "Optional independent standard uncertainties: None, scalar, or sample list."}],
@@ -113,7 +113,7 @@
  {
   "function": "coeffs_to_values_fast",
   "summary": "Fast readings at endpoint sample points from series coefficients",
-  "other_names": ["fast endpoint series to samples", "inverse cosine transform", "FFT samples"],
+  "other_names": ["fast endpoint series to samples", "inverse cosine transform", "FFT samples", "CHEB.COEFFS_TO_VALUES_FAST"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "work", "unit": "scratch", "meaning": "Mutable scratch list; its contents are not a result."}],
@@ -125,7 +125,7 @@
  {
   "function": "coeffs_to_values_first",
   "summary": "readings at interior sample points from series coefficients",
-  "other_names": ["interior series to samples", "inverse cosine transform", "sample reconstruction"],
+  "other_names": ["interior series to samples", "inverse cosine transform", "sample reconstruction", "CHEB.COEFFS_TO_VALUES_FIRST"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}],
@@ -137,7 +137,7 @@
  {
   "function": "coeffs_to_values_first_fast",
   "summary": "Fast readings at interior sample points from series coefficients",
-  "other_names": ["fast interior series to samples", "inverse cosine transform", "FFT samples"],
+  "other_names": ["fast interior series to samples", "inverse cosine transform", "FFT samples", "CHEB.COEFFS_TO_VALUES_FIRST_FAST"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "work", "unit": "scratch", "meaning": "Mutable scratch list; its contents are not a result."}],
@@ -149,7 +149,7 @@
  {
   "function": "definite_integral",
   "summary": "Total area under a curve over its full interval",
-  "other_names": ["total area", "definite integration", "integral of curve"],
+  "other_names": ["total area", "definite integration", "integral of curve", "CHEB.DEFINITE_INTEGRAL"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}],
@@ -161,7 +161,7 @@
  {
   "function": "derivative",
   "summary": "Slope of a curve as a new series",
-  "other_names": ["slope curve", "first derivative", "differentiate polynomial"],
+  "other_names": ["slope curve", "first derivative", "differentiate polynomial", "CHEB.DERIVATIVE"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "out", "unit": "Y/X", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -173,7 +173,7 @@
  {
   "function": "derivative_at",
   "summary": "Slope of a curve at one position",
-  "other_names": ["slope at point", "instantaneous rate", "gradient at position"],
+  "other_names": ["slope at point", "instantaneous rate", "gradient at position", "CHEB.DERIVATIVE_AT"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "t", "unit": "X", "meaning": "Position on the supplied interval."}],
@@ -185,7 +185,7 @@
  {
   "function": "derivative_n",
   "summary": "Repeated rate of change of a curve as a new series",
-  "other_names": ["higher derivative", "second derivative", "repeated differentiation"],
+  "other_names": ["higher derivative", "second derivative", "repeated differentiation", "CHEB.DERIVATIVE_N"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "m", "unit": "1", "meaning": "Nonnegative derivative order."}, {"name": "out", "unit": "Y/X^m", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -197,7 +197,7 @@
  {
   "function": "eval_series",
   "summary": "Curve value at a position on the range minus one to one",
-  "other_names": ["read curve", "polynomial value", "Clenshaw evaluation"],
+  "other_names": ["read curve", "polynomial value", "Clenshaw evaluation", "CHEB.EVAL_SERIES"],
   "group": "evaluation",
   "whole_task": true,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "x", "unit": "1", "meaning": "Finite position on the unit coordinate; usual range [-1, 1]."}, {"name": "std_dev", "unit": "Y", "meaning": "Optional independent standard uncertainties: None, scalar, or sample list."}],
@@ -209,7 +209,7 @@
  {
   "function": "eval_series_on",
   "summary": "Curve value at a position in your own interval",
-  "other_names": ["read curve on interval", "physical coordinate evaluation", "polynomial value"],
+  "other_names": ["read curve on interval", "physical coordinate evaluation", "polynomial value", "CHEB.EVAL_SERIES_ON"],
   "group": "evaluation",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "t", "unit": "X", "meaning": "Position on the supplied interval."}],
@@ -221,7 +221,7 @@
  {
   "function": "fast_work_len",
   "summary": "Scratch space size for a fast conversion of sample readings and series",
-  "other_names": ["FFT workspace size", "fast transform memory", "scratch length"],
+  "other_names": ["FFT workspace size", "fast transform memory", "scratch length", "CHEB.FAST_WORK_LEN"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "n", "unit": "1", "meaning": "Matrix order or sample count, as described by the function."}],
@@ -233,7 +233,7 @@
  {
   "function": "fejer_weights",
   "summary": "Area weights for readings at sample points that exclude the ends",
-  "other_names": ["interior quadrature weights", "Fejer first rule", "numerical integration weights"],
+  "other_names": ["interior quadrature weights", "Fejer first rule", "numerical integration weights", "CHEB.FEJER_WEIGHTS"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "out", "unit": "1", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -269,7 +269,7 @@
  {
   "function": "hessenberg_eigenvalues",
   "summary": "Real and imaginary eigenvalues of a matrix with zeros below its first lower diagonal",
-  "other_names": ["matrix eigenvalues", "upper Hessenberg spectrum", "Francis QR"],
+  "other_names": ["matrix eigenvalues", "upper Hessenberg spectrum", "Francis QR", "CHEB.HESSENBERG_EIGENVALUES"],
   "group": "roots",
   "whole_task": true,
   "inputs": [{"name": "h", "unit": "H", "meaning": "Row-major real upper Hessenberg matrix; destroyed by the call."}, {"name": "n", "unit": "1", "meaning": "Matrix order or sample count, as described by the function."}, {"name": "re", "unit": "H", "meaning": "Mutable output list for eigenvalue parts."}, {"name": "im", "unit": "H", "meaning": "Mutable output list for eigenvalue parts."}],
@@ -281,7 +281,7 @@
  {
   "function": "integral",
   "summary": "Accumulated area from the left end as a new series",
-  "other_names": ["antiderivative", "indefinite integral", "running area"],
+  "other_names": ["antiderivative", "indefinite integral", "running area", "CHEB.INTEGRAL"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "out", "unit": "Y X", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -293,7 +293,7 @@
  {
   "function": "integral_between",
   "summary": "Area under a curve between two chosen positions",
-  "other_names": ["partial area", "bounded integration", "area between limits"],
+  "other_names": ["partial area", "bounded integration", "area between limits", "CHEB.INTEGRAL_BETWEEN"],
   "group": "calculus",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "u", "unit": "X", "meaning": "Lower integration limit (may exceed v for signed area)."}, {"name": "v", "unit": "X", "meaning": "Upper integration limit."}],
@@ -341,7 +341,7 @@
  {
   "function": "roots",
   "summary": "Positions where a curve equals zero inside its interval",
-  "other_names": ["zero crossings", "polynomial zeros", "solve curve for zero"],
+  "other_names": ["zero crossings", "polynomial zeros", "solve curve for zero", "CHEB.ROOTS"],
   "group": "roots",
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "out", "unit": "X", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}, {"name": "work", "unit": "scratch", "meaning": "Mutable scratch list; its contents are not a result."}],
@@ -353,7 +353,7 @@
  {
   "function": "series_add",
   "summary": "Sum of two curves as one series",
-  "other_names": ["add curves", "polynomial addition", "sum polynomials"],
+  "other_names": ["add curves", "polynomial addition", "sum polynomials", "CHEB.SERIES_ADD"],
   "group": "algebra",
   "whole_task": true,
   "inputs": [{"name": "a", "unit": "Y", "meaning": "First coefficient list; ascending ordinary powers for power-basis conversion."}, {"name": "b", "unit": "Y", "meaning": "Second Chebyshev coefficient list."}, {"name": "out", "unit": "Y", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -365,7 +365,7 @@
  {
   "function": "series_from_monomial",
   "summary": "Series coefficients from ordinary polynomial powers",
-  "other_names": ["power basis to Chebyshev", "ordinary polynomial conversion", "monomial conversion"],
+  "other_names": ["power basis to Chebyshev", "ordinary polynomial conversion", "monomial conversion", "CHEB.SERIES_FROM_MONOMIAL"],
   "group": "algebra",
   "whole_task": true,
   "inputs": [{"name": "a", "unit": "Y", "meaning": "First coefficient list; ascending ordinary powers for power-basis conversion."}, {"name": "out", "unit": "Y", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -377,7 +377,7 @@
  {
   "function": "series_multiply",
   "summary": "Product of two curves as one series",
-  "other_names": ["multiply curves", "polynomial multiplication", "product polynomials"],
+  "other_names": ["multiply curves", "polynomial multiplication", "product polynomials", "CHEB.SERIES_MULTIPLY"],
   "group": "algebra",
   "whole_task": true,
   "inputs": [{"name": "a", "unit": "Y_a", "meaning": "First coefficient list; ascending ordinary powers for power-basis conversion."}, {"name": "b", "unit": "Y_b", "meaning": "Second Chebyshev coefficient list."}, {"name": "out", "unit": "Y_a Y_b", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -389,7 +389,7 @@
  {
   "function": "series_multiply_x",
   "summary": "Product of a curve and its unit coordinate as a new series",
-  "other_names": ["multiply by coordinate", "multiply polynomial by x", "shift polynomial"],
+  "other_names": ["multiply by coordinate", "multiply polynomial by x", "shift polynomial", "CHEB.SERIES_MULTIPLY_X"],
   "group": "algebra",
   "whole_task": true,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "out", "unit": "Y", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}],
@@ -401,7 +401,7 @@
  {
   "function": "series_to_monomial",
   "summary": "Ordinary polynomial powers from series coefficients",
-  "other_names": ["Chebyshev to power basis", "polynomial power coefficients", "monomial coefficients"],
+  "other_names": ["Chebyshev to power basis", "polynomial power coefficients", "monomial coefficients", "CHEB.SERIES_TO_MONOMIAL"],
   "group": "algebra",
   "whole_task": true,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "out", "unit": "Y", "meaning": "Mutable output list; its length sets the requested output size. See outputs for units."}, {"name": "work", "unit": "scratch", "meaning": "Mutable scratch list; its contents are not a result."}],
@@ -413,7 +413,7 @@
  {
   "function": "values_first_to_coeffs",
   "summary": "series coefficients from readings at interior sample points",
-  "other_names": ["interior samples to series", "DCT II", "cosine transform", "interior readings into series coefficients"],
+  "other_names": ["interior samples to series", "DCT II", "cosine transform", "interior readings into series coefficients", "CHEB.VALUES_FIRST_TO_COEFFS"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}],
@@ -425,7 +425,7 @@
  {
   "function": "values_first_to_coeffs_fast",
   "summary": "Fast series coefficients from readings at interior sample points",
-  "other_names": ["fast interior samples to series", "DCT II", "FFT coefficients"],
+  "other_names": ["fast interior samples to series", "DCT II", "FFT coefficients", "CHEB.VALUES_FIRST_TO_COEFFS_FAST"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "work", "unit": "scratch", "meaning": "Mutable scratch list; its contents are not a result."}],
@@ -437,7 +437,7 @@
  {
   "function": "values_to_coeffs",
   "summary": "series coefficients from readings at endpoint sample points",
-  "other_names": ["endpoint samples to series", "DCT I", "cosine transform", "endpoint readings into short series"],
+  "other_names": ["endpoint samples to series", "DCT I", "cosine transform", "endpoint readings into short series", "CHEB.VALUES_TO_COEFFS"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "std_dev", "unit": "Y", "meaning": "Optional independent standard uncertainties: None, scalar, or sample list."}],
@@ -449,7 +449,7 @@
  {
   "function": "values_to_coeffs_fast",
   "summary": "Fast series coefficients from readings at endpoint sample points",
-  "other_names": ["fast endpoint samples to series", "DCT I", "FFT coefficients"],
+  "other_names": ["fast endpoint samples to series", "DCT I", "FFT coefficients", "CHEB.VALUES_TO_COEFFS_FAST"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "work", "unit": "scratch", "meaning": "Mutable scratch list; its contents are not a result."}],

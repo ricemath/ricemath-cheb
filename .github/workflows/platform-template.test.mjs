@@ -53,7 +53,10 @@ test('Given the pinned source copies, when adapted, then platform jobs and wheel
   const adapt = (text) => text.replaceAll('ricemath-roots', 'ricemath-cheb')
     .replaceAll('ricemath_roots', 'ricemath_cheb')
     .replaceAll('pyrmathroots', 'pyrmathcheb')
-    .replaceAll('LIB_REPLAY_EXAMPLE: catalog_results', 'LIB_REPLAY_EXAMPLE: fixture_results');
+    .replaceAll('LIB_REPLAY_EXAMPLE: catalog_results', 'LIB_REPLAY_EXAMPLE: fixture_results')
+    // C tests load the shared library, so build it before the workspace test command.
+    .replaceAll('      - name: Test the other crates of the workspace\n        run: cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test callbacks --test more_series --test mutants_1_check --test remez --test replay --test threads --test uncertainty\n      - name: Build the C library\n', '      - name: Build the C library\n        if: hashFiles(\'capi/tests/smoke.c\') != \'\'\n        run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n      - name: Test the other crates of the workspace\n')
+    .replaceAll('              cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test callbacks --test more_series --test mutants_1_check --test remez --test replay --test threads --test uncertainty\n              cargo build --release --locked -p "$LIB_CAPI_PACKAGE"', '              cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n              cargo test --release --locked --workspace --exclude "$LIB_CRATE" --lib --test callbacks --test more_series --test mutants_1_check --test remez --test replay --test threads --test uncertainty');
   assert.equal(read('release-ci.yml'), adapt(source('release-ci.yml')), 'release-ci.yml');
   // The C archive workflow differs from the copy only by the pkg-config step, the proof rights, the parts list and the build proofs.
   const once = (text, from, to) => {

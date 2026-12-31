@@ -254,25 +254,12 @@ cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
-step "C lint v1"
-C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
-else
-  W="-Wall -Wextra -Wpedantic -Werror"
-  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
-  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
-  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
-  if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
-  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC
-  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES
-fi
-step "JavaScript lint v1"
-JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"
-else
-  for f in $JS_FILES; do node --check "$f"; done
-fi
-if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ]; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "C library: sanitizer smoke test"
+C_INC="-I capi/include"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
+step "JavaScript syntax outside language folders"
+for f in $(find js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true); do node --check "$f"; done
 step "Python: package name prefix is pyrmath"
 a='py''rm'; b='PY''RM'
 if [ -n "$(git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/' || true)" ]; then
@@ -326,12 +313,12 @@ cc -std=c99 -Wall -Wextra -Werror -pedantic capi/examples/example.c \
   $(PKG_CONFIG_PATH="$PC_DIR/lib/pkgconfig" pkg-config --cflags --libs ricemath_cheb_capi) -lm -o "$PC_DIR/example"
 LD_LIBRARY_PATH="$PC_DIR/lib" "$PC_DIR/example" > /dev/null
 
-step "Java: javac with all lint warnings as errors, plain test programs, javadoc with no warning (java/)"
+step "Java: compile and run plain test programs (java/)"
 mkdir -p target/java
 JAVA_BUILD=$(mktemp -d target/java/check-XXXXXX)
 mkdir -p "$JAVA_BUILD/classes" "$JAVA_BUILD/test"
-javac -Xlint:all -Werror --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
-javac -Xlint:all -Werror --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
+javac --release 22 -d "$JAVA_BUILD/classes" java/src/main/java/com/ricemath/cheb/*.java
+javac --release 22 -cp "$JAVA_BUILD/classes" -d "$JAVA_BUILD/test" java/src/test/java/com/ricemath/cheb/*.java
 for jt in CoverageTest ErrorTest ReplayTest ThreadTest NativeTest FastTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.cheb.lib="$PWD/target/release/libricemath_cheb_capi.so" -cp "$JAVA_BUILD/classes":"$JAVA_BUILD/test" "com.ricemath.cheb.$jt"
 done
@@ -355,7 +342,6 @@ done
 grep -q "maven-source-plugin" java/pom.xml && grep -q "maven-javadoc-plugin" java/pom.xml || fail "java/pom.xml lacks the source or javadoc jar"
 if grep -q "<dependencies>" java/pom.xml; then fail "java/pom.xml must have no dependency"; fi
 node -e 'const s=require("fs").readFileSync("java/pom.xml","utf8");const t=[];for(const m of s.replace(/<!--[\s\S]*?-->/g,"").matchAll(/<(\/?)([A-Za-z][\w.-]*)[^>]*?(\/?)>/g)){if(m[3])continue;if(m[1]){if(t.pop()!==m[2]){console.error("pom.xml not well formed at "+m[2]);process.exit(1)}}else t.push(m[2])}if(t.length){process.exit(1)}' || fail "java/pom.xml is not well formed"
-javadoc -Xdoclint:all -Werror -quiet --release 22 -d "$JAVA_BUILD/doc" -sourcepath java/src/main/java com.ricemath.cheb
 
 step "C#: restore with no package source, build with warnings as errors, format check, console tests (csharp/)"
 if git ls-files csharp | grep -E '(^|/)(obj|bin)/' >/dev/null; then fail "csharp/ has a tracked file of an obj/ or bin/ folder"; fi
@@ -450,11 +436,6 @@ test ! -e go/go.sum
 for f in go/testdata/fixtures/*.tsv; do
   cmp "$f" "tests/fixtures/${f##*/}" || { echo "fixture copy differs: $f and tests/fixtures/${f##*/}"; exit 1; }
 done
-step "Go: gofumpt -l and goimports -l print nothing"
-for tool in gofumpt goimports; do
-  out=$("$tool" -l go)
-  if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-done
 step "Go: staticcheck and golangci-lint"
 (cd go && staticcheck -tags ricemath_capi ./...)
 (cd go && golangci-lint run --build-tags ricemath_capi ./...)
@@ -480,7 +461,7 @@ bash fortran/tools/check.sh
 step "COBOL: build and tests with GnuCOBOL, fixture replay, error cases, example output (cobol/)"
 bash cobol/tools/check.sh
 
-# Ada (ada/): each step prints one SKIPPED line when its tool is missing.
+# Ada (ada/): build and verification steps.
 ADA_OBJ=$PWD/target/ada
 step "R: install the package from a copy of r/ and run the testthat tests"
 Rscript -e 'library(testthat)' >/dev/null 2>&1 || fail "required R package testthat is not installed"
@@ -494,36 +475,6 @@ RICEMATH_CHEB_DIR="$PWD/target/release" RICEMATH_CHEB_INCLUDE="$PWD/capi/include
 step "Ada: build with warnings as errors (ada/)"
 require_tool gprbuild
 gprbuild -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
-step "Ada: gnatformat --check"
-if command -v gnatformat >/dev/null 2>&1; then
-  gnatformat --check -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ
-else
-  echo "SKIPPED: gnatformat"
-fi
-step "Ada: gnatcheck"
-# The tool lives in a folder that is not on the default PATH.
-if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
-  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"; export PATH
-fi
-if command -v gnatcheck >/dev/null 2>&1; then
-  # gnatcheck -q prints nothing on a finding; the findings are in gnatcheck.out in the object folder.
-  # Remove an old file first so that this run cannot print findings of an earlier run.
-  GNATCHECK_OUT="$ADA_OBJ/gnatcheck.out"
-  rm -f "$GNATCHECK_OUT"
-  if ! gnatcheck -q -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ -rules -from="$PWD/ada/gnatcheck.rules"; then
-    if [ -f "$GNATCHECK_OUT" ] && grep -E '^[^[:space:]].*:[0-9]+:[0-9]+' "$GNATCHECK_OUT"; then
-      echo "gnatcheck findings (file:line:column, rule) from $GNATCHECK_OUT:"
-      grep -E '^[^[:space:]].*:[0-9]+:[0-9]+' "$GNATCHECK_OUT"
-    else
-      echo "gnatcheck found a problem, but $GNATCHECK_OUT has no finding line (file:line:column)."
-      echo "gnatcheck output looked for at: $GNATCHECK_OUT"
-      [ -f "$GNATCHECK_OUT" ] && cat "$GNATCHECK_OUT"
-    fi
-    fail "gnatcheck reported rule violations (see the findings above)"
-  fi
-else
-  echo "SKIPPED: gnatcheck"
-fi
 step "Ada: gnatprove level 2, silver (SPARK units)"
 if command -v gnatprove >/dev/null 2>&1; then
   gnatprove -P ada/ricemath_cheb.gpr -XRICEMATH_OBJ=$ADA_OBJ --level=2 --mode=silver
@@ -538,28 +489,6 @@ ADA_TESTS=$(mktemp -d "$PWD/target/ada-tests.XXXXXX")
 gprbuild -q -P ada/ricemath_cheb.gpr --implicit-with=aunit -XRICEMATH_TESTS=yes -XRICEMATH_OBJ="$ADA_TESTS"
 # The program reads Cargo.toml, so it runs from the repository root. A failed test sets a non-zero exit status.
 "$ADA_TESTS"_tests/test_main
-
-perl_files() { find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort; }
-
-step "Perl: perl -c and podchecker (perl/)"
-for f in $(perl_files); do
-  perl -Iperl/lib -c "$f"
-done
-for f in $(perl_files | grep '\.pm$'); do
-  podchecker -warnings -warnings "$f"
-done
-
-step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-perlcritic --profile perl/.perlcriticrc $(perl_files)
-bad=$(grep -nE '## *no critic' $(perl_files) | grep -vE '## *no critic *\([A-Za-z:]+\) -- .+' || true)
-if [ -n "$bad" ]; then
-  echo "no critic without a named policy and a reason:"; echo "$bad"; exit 1
-fi
-
-step "Perl: perltidy -st shows no change"
-for f in $(perl_files); do
-  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
-done
 
 step "Perl: tests under prove"
 cargo build --offline --locked $J --release -p ricemath-cheb-capi
@@ -667,21 +596,6 @@ cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --targe
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 
-step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
-bad=$(grep -rnE 'mh:ignore_style|pragma Justify' matlab --include='*.m' | grep -vE 'mh:ignore_style +-- +.+|pragma Justify\([^)]*, *"[^"]+" *, *"[^"]+"\)' || true)
-if [ -n "$bad" ]; then echo "lint exception without a reason:"; echo "$bad"; exit 1; fi
-for t in mh_style mh_lint mh_metric; do
-  if [ "$t" = mh_metric ]; then "$t" --ci matlab; else "$t" matlab; fi
-done
-
-step "MATLAB: MEX gateway C lint"
-M_INC="-Icapi/include -Imatlab/src -Imatlab/generated"; M_SYS="$(mkoctfile -p OCTINCLUDEDIR)"
-M_W="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla"
-gcc -std=c99 $M_W $M_INC -isystem "$M_SYS" -c matlab/src/mex_core.c -o /dev/null
-clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $M_INC -isystem "$M_SYS"
-# Check the C API of mex.h; do not select its C++ API configurations.
-cppcheck --error-exitcode=1 --enable=warning,style,performance,portability --inline-suppr --std=c99 --language=c -U__cplusplus -q $M_INC -I "$M_SYS" matlab/src/mex_core.c
-
 step "MATLAB: mkoctfile --mex build and Octave tests"
 cargo build --offline --locked $J --release -p ricemath-cheb-capi
 mkdir -p target/matlab
@@ -697,10 +611,6 @@ step "Excel: functions.json matches the JSDoc"
 if [ -f excel/tools/addin.mjs ]; then
   node excel/tools/addin.mjs functions-json --check
 else echo "SKIPPED: excel/tools/addin.mjs is not present"; fi
-
-step "Excel: tsc --strict --noEmit"
-tsc -p excel/tsconfig.json --noEmit
-tsc --strict --noEmit --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
 
 step "Excel: eslint (typescript-eslint strict) and prettier --check"
 bad=$(grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE '// eslint-disable-next-line +[@a-zA-Z0-9_/-]+(, *[@a-zA-Z0-9_/-]+)* -- +[^[:space:]].*' || true)
@@ -734,11 +644,6 @@ XLL_LIB="target/$XLL_TARGET/release/libricemath_cheb_capi.a"
 # Keep the GCC runtime in each binary so Excel and Wine need no compiler DLL.
 $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_cheb.xll
 $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
-step "XLL: clang-tidy and cppcheck"
-XLL_SYS=$($XLL_CC -print-sysroot)/include
-if [ ! -f "$XLL_SYS/windows.h" ]; then XLL_SYS=/usr/x86_64-w64-mingw32/include; fi
-clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_SYS"
-cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
 step "XLL: UDF harness under wine"
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results > target/xll/fixture_results.tsv
 cargo run --offline --locked $J --quiet -p ricemath-cheb-wasm --example fixture_results -- --uncertainty-cases >> target/xll/fixture_results.tsv
@@ -766,4 +671,6 @@ for part in tools/gate.d/[0-9][0-9]-*.sh; do
     [ -f "$part" ] || continue
     (. "./$part")
 done
+step "all language lint"
+sh tools/lint.sh --all
 printf '\nGATE GREEN\n'

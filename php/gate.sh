@@ -23,11 +23,6 @@ LIB="$PWD/target/release/libricemath_cheb_capi.so"
 [ -f "$LIB" ] || fail "the build did not make $LIB"
 mkdir -p target/php
 
-echo "== PHP: syntax of each file"
-while IFS= read -r f; do
-  php -l "$f" >/dev/null || fail "syntax error in $f"
-done < <(find php -name '*.php' | sort)
-
 echo "== PHP: tests (with the replay data of tests/fixtures, the same data as the Java replay)"
 for t in coverage replay errors smoke loader page; do
   RICEMATH_CHEB_LIB="$LIB" php -d ffi.enable=1 -d error_reporting=E_ALL -d display_errors=1 "php/tests/${t}_test.php"

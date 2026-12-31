@@ -1,22 +1,29 @@
 //! Tests for `tools/python/build_sdist.sh` and for the workflow files that build the source package.
 //! The script runs in a copy of the tree with a fake maturin, so no network and no real build is needed.
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+#[cfg(unix)]
+use std::path::Path;
+#[cfg(unix)]
 use std::process::Command;
 
+#[cfg(unix)]
 const LICENCES: [&str; 3] = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"];
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+#[cfg(unix)]
 fn write_exec(path: &Path, text: &str) {
     fs::write(path, text).unwrap();
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
 // A tree with the real script, the root licence files, and python/ holding copies of them.
+#[cfg(unix)]
 fn make_tree(name: &str) -> PathBuf {
     let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = fs::remove_dir_all(&base);
@@ -37,6 +44,7 @@ fn make_tree(name: &str) -> PathBuf {
 // A fake maturin: refuses to run while python/ holds a licence copy (as the real one does),
 // then writes a source archive that takes the licence files from the root.
 // Exit code 7 is used by the failure test.
+#[cfg(unix)]
 fn fake_maturin(base: &Path, fail: bool) -> PathBuf {
     let path = base.join("fake-maturin");
     let body = if fail {
@@ -58,6 +66,7 @@ tar -czf \"$3/pkg-1.0.tar.gz\" -C \"$work\" pkg-1.0\n"
     path
 }
 
+#[cfg(unix)]
 fn run_script(base: &Path, maturin: &Path, out: &str) -> std::process::Output {
     Command::new("bash")
         .arg(base.join("tools/python/build_sdist.sh"))
@@ -68,6 +77,7 @@ fn run_script(base: &Path, maturin: &Path, out: &str) -> std::process::Output {
         .unwrap()
 }
 
+#[cfg(unix)]
 fn archive_names(path: &Path) -> Vec<String> {
     let out = Command::new("tar").arg("-tzf").arg(path).output().unwrap();
     assert!(out.status.success());
@@ -78,6 +88,7 @@ fn archive_names(path: &Path) -> Vec<String> {
         .collect()
 }
 
+#[cfg(unix)]
 fn assert_copies_back(base: &Path) {
     for f in LICENCES {
         let text = fs::read_to_string(base.join("python").join(f))
@@ -87,6 +98,7 @@ fn assert_copies_back(base: &Path) {
 }
 
 #[test]
+#[cfg(unix)]
 fn script_builds_with_copies_present_and_restores_them() {
     // Cargo also runs this test from the unpacked crate. The repository helper is not part of
     // that crate, so only run this repository integration check when the helper is present.
@@ -114,6 +126,7 @@ fn script_builds_with_copies_present_and_restores_them() {
 }
 
 #[test]
+#[cfg(unix)]
 fn script_restores_copies_after_a_failed_build() {
     if !repo_root().join("tools/python/build_sdist.sh").is_file() {
         return;

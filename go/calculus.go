@@ -83,7 +83,11 @@ func DefiniteIntegral[T Float](interval Interval[T], coeffs []T) (T, error) {
 		index := fromUsize[T](k)
 		sum += T(T(coeffs[k]*2) / T(1-T(index*index)))
 	}
-	return T(interval.HalfWidth() * sum), nil
+	value := T(interval.HalfWidth() * sum)
+	if !isFinite(value) {
+		return 0, &InvalidInputError{Name: errCoeffs, Reason: "the integral overflows"}
+	}
+	return value, nil
 }
 
 // DerivativeAt returns dp/dt at t by a Clenshaw-type recurrence on the derivative series, divided by the half width.
@@ -102,7 +106,7 @@ func DerivativeAt[T Float](interval Interval[T], coeffs []T, t T) (T, error) {
 		value := T(T(fromUsize[T](k)*coeffs[k])+T(T(2*x)*next)) - higher
 		next, higher = value, next
 	}
-	return next / interval.HalfWidth(), nil
+	return notNaN(errCoeffs, next/interval.HalfWidth())
 }
 
 // DerivativeN writes the coefficients of the m-th derivative d^m p/dt^m into out (length len(coeffs)).
@@ -156,7 +160,7 @@ func IntegralBetween[T Float](interval Interval[T], coeffs []T, u, v T) (T, erro
 		return 0, err
 	}
 	pv, pu := primitive(interval, coeffs, v), primitive(interval, coeffs, u)
-	return T(interval.HalfWidth() * T(pv-pu)), nil
+	return notNaN(errCoeffs, T(interval.HalfWidth()*T(pv-pu)))
 }
 
 func primitive[T Float](interval Interval[T], coeffs []T, t T) T {

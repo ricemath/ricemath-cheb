@@ -8,7 +8,7 @@
 //! `read: via` the planner-supplied excerpt of that work.
 //! The code is written from the formulas in the spec. It allocates nothing.
 
-use crate::error::{Error, check_finite, check_slice, check_values};
+use crate::error::{Error, check_finite, check_slice, check_values, not_nan};
 use crate::float::Float;
 use crate::points::{point_first, point_second};
 
@@ -221,7 +221,7 @@ fn interpolate<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 /// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eq. (4.2), p. 505; read: via, via berrut2004.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
-    interpolate(values, x, false)
+    interpolate(values, x, false).and_then(|v| not_nan("values", v))
 }
 
 /// Tells you the value of a curve between its samples, with no series. Use it when you only have readings at the first-kind points.
@@ -274,7 +274,7 @@ pub fn barycentric_eval<T: Float>(values: &[T], x: T) -> Result<T, Error> {
 /// - Berrut and Trefethen (2004), Barycentric Lagrange Interpolation; locator: Eq. (4.2), p. 505; read: via, via berrut2004.
 /// - Higham (2004), The numerical stability of barycentric Lagrange interpolation; locator: missing; read: none.
 pub fn barycentric_eval_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
-    interpolate(values, x, true)
+    interpolate(values, x, true).and_then(|v| not_nan("values", v))
 }
 
 fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
@@ -341,7 +341,7 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_derivative`
 pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> {
-    derivative(values, x, false)
+    derivative(values, x, false).and_then(|v| not_nan("values", v))
 }
 
 /// Evaluates the derivative of the interpolant at first-kind points.
@@ -363,5 +363,5 @@ pub fn barycentric_derivative<T: Float>(values: &[T], x: T) -> Result<T, Error> 
 ///
 /// - Method: `docs/methods/barycentric.md#barycentric_derivative`
 pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error> {
-    derivative(values, x, true)
+    derivative(values, x, true).and_then(|v| not_nan("values", v))
 }

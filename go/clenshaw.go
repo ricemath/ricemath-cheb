@@ -24,7 +24,7 @@ func EvalSeries[T Float](coeffs []T, x T) (T, error) {
 	if err := checkFinite("x", x); err != nil {
 		return 0, err
 	}
-	return clenshaw(coeffs, x), nil
+	return notNaN("coeffs", clenshaw(coeffs, x))
 }
 
 // EvalSeriesOn returns p(t) = sum(coeffs[k]*T_k(x)) with x = (t-mid)/half, t in interval units.
@@ -37,5 +37,5 @@ func EvalSeriesOn[T Float](interval Interval[T], coeffs []T, t T) (T, error) {
 	if err := checkFinite("t", t); err != nil {
 		return 0, err
 	}
-	return clenshaw(coeffs, interval.ToUnit(t)), nil
+	return notNaN("coeffs", clenshaw(coeffs, interval.ToUnit(t)))
 }

@@ -6,7 +6,7 @@
 //! the form is derived from the recurrence). Written in the seed of the crate. Spec:
 //! `spec/eval_series.yaml`.
 
-use crate::error::{Error, check_finite, check_values};
+use crate::error::{Error, check_finite, check_values, not_nan};
 use crate::float::Float;
 use crate::interval::Interval;
 
@@ -72,7 +72,7 @@ pub(crate) fn clenshaw<T: Float>(coeffs: &[T], x: T) -> T {
 pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("x", x)?;
-    Ok(clenshaw(coeffs, x))
+    not_nan("coeffs", clenshaw(coeffs, x))
 }
 
 /// Tells you the value of a series at one point of your own interval. Use it when your function does not live on -1 to 1.
@@ -121,7 +121,7 @@ pub fn eval_series<T: Float>(coeffs: &[T], x: T) -> Result<T, Error> {
 pub fn eval_series_on<T: Float>(interval: Interval<T>, coeffs: &[T], t: T) -> Result<T, Error> {
     check_values("coeffs", coeffs)?;
     check_finite("t", t)?;
-    Ok(clenshaw(coeffs, interval.to_unit(t)))
+    not_nan("coeffs", clenshaw(coeffs, interval.to_unit(t)))
 }
 
 #[cfg(test)]

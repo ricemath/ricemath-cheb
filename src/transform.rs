@@ -10,7 +10,7 @@
 //! seed of the crate. Spec: `spec/transform.yaml`.
 
 use crate::clenshaw::clenshaw;
-use crate::error::{Error, check_len, check_values};
+use crate::error::{Error, check_len, check_values, no_nan_in};
 use crate::float::Float;
 use crate::points::{point_first, point_second};
 
@@ -470,6 +470,17 @@ fn fast_check<T: Float>(input: &[T], out: &[T], work: &[T], forward: bool) -> Re
 }
 
 fn fast_transform<T: Float>(
+    input: &[T],
+    out: &mut [T],
+    work: &mut [T],
+    first: bool,
+    forward: bool,
+) -> Result<(), Error> {
+    fast_transform_raw(input, out, work, first, forward)?;
+    no_nan_in("out", out)
+}
+
+fn fast_transform_raw<T: Float>(
     input: &[T],
     out: &mut [T],
     work: &mut [T],

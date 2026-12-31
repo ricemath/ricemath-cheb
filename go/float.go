@@ -51,6 +51,24 @@ func checkFinite[T Float](name string, v T) error {
 	return nil
 }
 
+// notNaN returns v, or an error when a bad input or an overflow made it NaN.
+func notNaN[T Float](name string, v T) (T, error) {
+	if isNaN(v) {
+		return 0, &InvalidInputError{Name: name, Reason: "the result is NaN: the inputs are too large"}
+	}
+	return v, nil
+}
+
+// noNaNIn returns an error when a value of a result slice is NaN.
+func noNaNIn[T Float](name string, v []T) error {
+	for _, x := range v {
+		if isNaN(x) {
+			return &InvalidInputError{Name: name, Reason: "the result has NaN: the inputs are too large"}
+		}
+	}
+	return nil
+}
+
 func checkSlice(name string, length int) error {
 	if length == 0 {
 		return &EmptySliceError{Name: name}

@@ -112,6 +112,30 @@ pub(crate) fn check_finite<T: Float>(name: &'static str, v: T) -> Result<(), Err
     }
 }
 
+/// Returns `v`, or an error when an overflow or a bad input made it NaN.
+pub(crate) fn not_nan<T: Float>(name: &'static str, v: T) -> Result<T, Error> {
+    if v.is_nan() {
+        Err(Error::InvalidInput {
+            name,
+            reason: "the result is NaN: the inputs are too large",
+        })
+    } else {
+        Ok(v)
+    }
+}
+
+/// Checks that no value of a result slice is NaN.
+pub(crate) fn no_nan_in<T: Float>(name: &'static str, v: &[T]) -> Result<(), Error> {
+    if v.iter().any(|x| x.is_nan()) {
+        Err(Error::InvalidInput {
+            name,
+            reason: "the result has NaN: the inputs are too large",
+        })
+    } else {
+        Ok(())
+    }
+}
+
 /// Checks that a slice is not empty and that its length is at most [`MAX_LEN`].
 pub(crate) fn check_slice(name: &'static str, len: usize) -> Result<(), Error> {
     if len == 0 {

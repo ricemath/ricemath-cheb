@@ -80,7 +80,7 @@ The same call in other languages that have it now (see each page for the full te
 - MATLAB: `out = ricemath.cheb.values_to_coeffs_u([1 0 1], 0.1);`, see [the MATLAB page](../matlab.md).
 - Python: `values_to_coeffs_u(values, std_dev, coeffs, coeffs_std)`, see [the Python page](../python.md).
 - Go: `ValuesToCoeffsU(values, stdDev, coeffs, coeffsStd)`.
-- Excel: the optional `std_dev` argument of `VALUES_TO_COEFFS`, see [the Excel page](../excel.md).
+- Excel: the optional `std_dev` argument of `VALUES_TO_COEFFS`, see [the Excel add-in page](../excel-xll.md).
 
 ## A warning and an unavailable result
 
@@ -109,7 +109,7 @@ small or too large. Handle that error outside this library.
 `values_to_coeffs_u`, `coeffs_to_values_u` and `eval_series_u` are linear maps, so their variances
 are exact: `var(y_k) = sum_j (A_kj std_j)^2`. `amplitude_phase` is not linear. It uses the first
 order step with the slopes of the amplitude and the phase. It is good when the standard deviations
-are small against the amplitude. See [the method](../methods/uncertainty.md).
+are small against the amplitude.
 
 ## Exact and measured settings
 

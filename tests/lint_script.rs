@@ -19,6 +19,7 @@ fn run(root: &Path, program: &str, args: &[&str]) -> Output {
     Command::new(program)
         .args(args)
         .current_dir(root)
+        .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .output()
@@ -42,16 +43,30 @@ fn repository() -> Result<Option<Repository>, Box<dyn core::error::Error>> {
     }
     std::fs::copy(source.join("tools/lint.sh"), repo.0.join("tools/lint.sh"))?;
     std::fs::write(repo.0.join("wasm/base.js"), "// JavaScript\n")?;
-    std::fs::write(repo.0.join("cobol/base.cob"), "       identification division.\n")?;
+    std::fs::write(
+        repo.0.join("cobol/base.cob"),
+        "       identification division.\n",
+    )?;
     for args in [
         vec!["init", "-q"],
         vec!["add", "."],
-        vec!["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "initial", "--no-verify"],
+        vec![
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            "initial",
+            "--no-verify",
+        ],
         vec!["update-ref", "refs/remotes/origin/main", "HEAD"],
     ] {
         assert!(run(&repo.0, "git", &args).status.success());
     }
-    for tool in ["dirname", "mktemp", "git", "cut", "sort", "grep", "cat", "touch", "rm"] {
+    for tool in [
+        "dirname", "mktemp", "git", "cut", "sort", "grep", "cat", "touch", "rm", "tr",
+    ] {
         let found = run(&repo.0, "/bin/sh", &["-c", &format!("command -v {tool}")]);
         assert!(found.status.success());
         let target = String::from_utf8(found.stdout)?;
@@ -83,7 +98,9 @@ fn lint(repo: &Repository, args: &[&str]) -> Output {
 
 #[test]
 fn clean_branch_selects_no_language() -> TestResult {
-    let Some(repo) = repository()? else { return Ok(()); };
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
     let output = lint(&repo, &[]);
     assert!(output.status.success(), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
@@ -92,32 +109,38 @@ fn clean_branch_selects_no_language() -> TestResult {
 
 #[test]
 fn untracked_file_selects_only_its_language() -> TestResult {
-    let Some(repo) = repository()? else { return Ok(()); };
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
     stub(&repo, 0)?;
     std::fs::write(repo.0.join("wasm/new.js"), "// New file\n")?;
     let output = lint(&repo, &[]);
     assert!(output.status.success(), "{output:?}");
     let text = String::from_utf8(output.stdout)?;
-    assert!(text.contains("lint: wasm is done"));
+    assert!(text.contains("lint: wasm is done"), "{text}");
     assert!(!text.contains("cobol"));
     Ok(())
 }
 
 #[test]
 fn finding_exits_one_and_names_language() -> TestResult {
-    let Some(repo) = repository()? else { return Ok(()); };
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
     stub(&repo, 1)?;
     let output = lint(&repo, &["wasm"]);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(String::from_utf8(output.stdout)?.contains("lint: wasm has findings"));
     Ok(())
 }
 
 #[test]
 fn missing_tool_fails() -> TestResult {
-    let Some(repo) = repository()? else { return Ok(()); };
+    let Some(repo) = repository()? else {
+        return Ok(());
+    };
     let output = lint(&repo, &["wasm"]);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert!(String::from_utf8(output.stdout)?.contains("lint: wasm has findings"));
     Ok(())
 }

@@ -140,10 +140,11 @@ def read_module(module: str) -> list[Function]:
         docs = text[: m.start()].rsplit("\n\n", 1)[-1]
         type_params = ""
         if m[2]:
+            number_name = number[1] if number else None
             kept = [
-                re.sub(rf"\b{number[1]}\b", "f64", item)
+                re.sub(rf"\b{number_name}\b", "f64", item)
                 for item in split_top(m[2][1:-1])
-                if not number or not re.match(rf"{number[1]}\s*:", item)
+                if not number_name or not re.match(rf"{number_name}\s*:", item)
             ]
             if kept:
                 type_params = "<" + ", ".join(kept) + ">"

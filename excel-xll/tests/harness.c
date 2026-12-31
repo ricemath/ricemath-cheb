@@ -23,6 +23,8 @@ static const char *const ids[] = {
 #undef UDF
 };
 static const char *const types[] = {
+#define TYPE_minimax_length "QB$"
+#define TYPE_version "Q$"
 #define TYPE_fast "QQB$"
 #define TYPE_uncertain "QQQB$"
 #define TYPE_ueval "QQQB$"
@@ -114,7 +116,7 @@ static int coverage(HMODULE module)
     char line[1024]; char name[128]; int missing = 0;
     while (fgets(line, sizeof line, file) != NULL) {
         if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL) { continue; }
-        if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "minimax", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
+        if (strncmp(name, "from_fn", 7) == 0 || (strcmp(name, "minimax") == 0 || strcmp(name, "minimax_weighted") == 0) || strncmp(name, "error_", 6) == 0 ||
             strncmp(name, "barycentric_derivative", 22) == 0) { continue; }
         int found = 0;
         for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) {
@@ -145,6 +147,8 @@ static int replay(HMODULE module, const char *path);
 typedef XLOPER12 *(WINAPI *T_points)(double);
 typedef Unary T_unary;
 typedef Unary T_work;
+typedef T_points T_minimax_length;
+typedef XLOPER12 *(WINAPI *T_version)(void);
 typedef Unary T_fast;
 typedef Binary T_uncertain;
 typedef Binary T_ueval;
@@ -161,6 +165,8 @@ typedef XLOPER12 *(WINAPI *T_total)(double, double, XLOPER12 *);
 typedef XLOPER12 *(WINAPI *T_nth)(double, double, XLOPER12 *, double, double);
 typedef T_nth T_between;
 typedef T_total T_extrema;
+#define INV_minimax_length fn(v[0])
+#define INV_version fn()
 #define INV_extrema fn(v[0], v[1], &a)
 #define INV_binwork fn(&a, &b, v[0])
 #define INV_points fn(v[0])
@@ -374,6 +380,8 @@ static XLOPER12 case_a;
 #define TEST_uncertain(name) do { const double args[] = {4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 6, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_output + 4, 4}, NULL), 8); } while (0)
 #define TEST_ueval(name) do { const double args[] = {0.25, 4, 1, 2, 3, 4, 0.1}; const double sd[] = {0.1}; VERIFY(name, args, 7, rm_cheb_##name(case_input, (rm_cheb_slice){sd, 1}, 0.25, case_output, case_output + 1, NULL), 2); } while (0)
 #define TEST_amplitude(name) do { const double args[] = {3, 0.1, 4, 0.1}; VERIFY(name, args, 4, rm_cheb_##name(3, 0.1, 4, 0.1, (rm_cheb_slice_mut){case_output, 4}, NULL), 4); } while (0)
+#define TEST_minimax_length(name) do { size_t nw = 0; check(rm_cheb_minimax_work_len(4, &nw, NULL) == 0); case_output[0] = (double)nw; check(same(invoke(module, #name, case_point, 1), case_output, 1, 0)); } while (0)
+#define TEST_version(name) check(equals(invoke(module, #name, case_point, 0), rm_cheb_version()))
 #define TEST_length(name) do { size_t nw = 0; check(rm_cheb_fast_work_len(4, &nw, NULL) == 0); case_output[0] = (double)nw; check(same(invoke(module, #name, case_point, 1), case_output, 1, 0)); } while (0)
 #define TEST_extrema(name) VERIFY(name, case_iv, 6, rm_cheb_##name(case_interval, case_input, (rm_cheb_slice_mut){case_output, 4}, (rm_cheb_slice_mut){case_work, 66048}, NULL), 4)
 #define TEST_binwork(name) do { const int quotient = strcmp(#name, "series_quotient") == 0; const double args[] = {4, 4, 1, 2, 3, 4, quotient ? 2.0 : 0.0, 0.5}; const double bad[] = {0, 4, 1, 2, 3, 4, 2.0}; SIZE_T nb = quotient ? 1U : 2U; \
@@ -579,7 +587,7 @@ int main(int argc, char **argv)
     LOAD(Manager, manager, "xlAddInManagerInfo12");
     if (open_xll == NULL || close_xll == NULL || manager == NULL) { return 1; }
     check(open_xll() == 1);
-    check(sizeof ids / sizeof ids[0] == 41);
+    check(sizeof ids / sizeof ids[0] == 43);
     check_registration();
     failures += docs_check(module);
     failures += gap_functions(module);
@@ -613,6 +621,6 @@ int main(int argc, char **argv)
     fail_register = 1; check(open_xll() == 0);
     check(frees > 0 && close_xll() == 1);
     check(FreeLibrary(module) != 0);
-    printf("XLL: 41 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
+    printf("XLL: 43 registrations, 27 legacy UDF bit comparisons, error checks; failures=%d\n", failures);
     return failures == 0 ? 0 : 1;
 }

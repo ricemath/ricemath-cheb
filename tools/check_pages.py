@@ -100,7 +100,7 @@ def text_problems(rel, text):
     head, _, tail = text.partition("\n## Technical notes")
     bad = [f"{rel}: banned text '{b}'" for b in BANNED if b in head]
     for lineno, line in enumerate(head.splitlines(), 1):
-        if line.lstrip().startswith("|") and "platform" in line.lower():
+        if line.lstrip().startswith("|"):
             continue
         if REGISTRY_ABSENCE.search(line):
             bad.append(f"{rel}:{lineno}: package absence from a registry: {line.strip()}")

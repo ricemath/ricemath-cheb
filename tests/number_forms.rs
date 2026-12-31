@@ -5,6 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[path = "tool_present/mod.rs"]
 mod tool_present;
 
 fn number_forms_tool(root: &Path, args: &[&str]) -> (bool, String) {
@@ -50,12 +51,19 @@ fn check_finds_a_new_function_and_an_open_cell() {
     );
 
     let text = fs::read_to_string(&source).unwrap();
-    fs::write(&source, format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n")).unwrap();
+    fs::write(
+        &source,
+        format!("{text}\npub fn twice(x: f64) -> f64 {{}}\n"),
+    )
+    .unwrap();
     let (ok, message) = number_forms_tool(&root, &["--check"]);
     assert!(!ok && message.contains("a.tsv: is old"), "{message}");
     assert!(number_forms_tool(&root, &["--write", "a"]).0);
     let (ok, message) = number_forms_tool(&root, &["--check"]);
-    assert!(!ok && message.contains("twice: replace the `?`"), "{message}");
+    assert!(
+        !ok && message.contains("twice: replace the `?`"),
+        "{message}"
+    );
     let _ = fs::remove_dir_all(&root);
 }
 

@@ -1159,6 +1159,8 @@ Each function section lists the errors that this function can give.
 Use `f32` or `f64` for every function. The type comes from the arguments. The trait `Float` names the two types. Do not mix `f32` and `f64` in one call.
 The crate allocates nothing, with or without the `std` feature. All transcendental math goes through `libm`, so the results have the same bits on every platform.
 
+The `name` form takes `f64`. The `name_f32` form takes `f32` and rounds once at the output. The `name_u` form takes measured numbers and returns their uncertainty. The `name_ratio` form takes integers and exact ratios. Its result is exact when the operation has an exact rational formula and the result fits in the returned fraction; otherwise it returns the rounded `f64` result. A 64-bit integer that `f64` cannot hold exactly is an error. For example, `eval_series(&[2.0], 0.0)` returns `2.0`; `eval_series_f32(&[2.0_f32], 0.0)` returns `2.0`; `eval_series_u(&[2.0], 0.0)` returns `2.0` with zero uncertainty; and `eval_series_ratio(&[2_i32], 0_i32, &mut [0.0; 1])` returns `2/1`. The full list is in `docs/number-forms.tsv`.
+
 ## Accuracy
 
 We compared each routine with reference values. The reference was mpmath (a Python library) at 60 digits.

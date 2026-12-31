@@ -568,6 +568,7 @@ static void check_edges(HMODULE module)
     check(rm_cheb_integral_between(case_interval, case_input, 2, 0, case_output, NULL) == 0);
     check(same(between(0, 2, &case_a, 2, 0), case_output, 1, 0));
 }
+#include "gaps.c"
 int main(int argc, char **argv)
 {
     wchar_t path[1024];
@@ -581,6 +582,7 @@ int main(int argc, char **argv)
     check(sizeof ids / sizeof ids[0] == 41);
     check_registration();
     failures += docs_check(module);
+    failures += gap_functions(module);
     failures += coverage(module);
     if (argc < 3) { return 2; }
     failures += replay(module, argv[2]);

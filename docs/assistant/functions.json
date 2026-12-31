@@ -437,7 +437,7 @@
  {
   "function": "values_to_coeffs",
   "summary": "series coefficients from readings at endpoint sample points",
-  "other_names": ["endpoint samples to series", "DCT I", "cosine transform"],
+  "other_names": ["endpoint samples to series", "DCT I", "cosine transform", "endpoint readings into short series"],
   "group": "transforms",
   "whole_task": false,
   "inputs": [{"name": "values", "unit": "Y", "meaning": "Samples in rising point order; mutable output for inverse transforms."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "std_dev", "unit": "Y", "meaning": "Optional independent standard uncertainties: None, scalar, or sample list."}],

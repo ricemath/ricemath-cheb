@@ -306,6 +306,11 @@ step "C library: header equals exports"
 python3 -I tools/check_c_exports.py target/release/libricemath_cheb_capi.a capi/include/ricemath_cheb.h
 python3 -I tools/test_check_c_exports.py
 
+step "language functions: each language has the functions of the C header"
+python3 -I tools/check_language_functions.py --self-test
+python3 -I tools/check_language_functions.py
+python3 -I tools/check_language_functions.py --exports target/release/libricemath_cheb_capi.so
+
 step "C library: parts list, and pkg-config file used to compile an example"
 SBOM_DIR=$(mktemp -d)
 python3 -I tools/make_sbom.py ricemath-cheb-capi "$SBOM_DIR/capi.cdx.json"

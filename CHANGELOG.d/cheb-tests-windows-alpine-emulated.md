@@ -1,0 +1,1 @@
+- The sdist licence test and the SONAME test run on Windows, Alpine (musl) and emulated systems: the SONAME test prints one line and ends when no shared library exists on musl or on another target system; the other jobs still fail on a missing library. The `libm` calls of `tests/plain_api.rs` were already in place, so the expected bits did not change. `src/` did not change.

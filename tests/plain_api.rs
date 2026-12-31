@@ -161,18 +161,18 @@ fn algebra_calls() -> Vec<(&'static str, String)> {
 
 fn build_calls() -> Vec<(&'static str, String)> {
     pins! {
-        with2(&[0.0; 12], &[0.0; 12], |o, w| from_fn(|t| (t * 1.3).sin() + 0.2 * t, iv(), o, w));
-        with2(&[0.0_f32; 8], &[0.0_f32; 8], |o, w| from_fn(|t: f32| (t * 1.3).sin() + 0.2 * t, Interval::new(-1.3_f32, 2.7).unwrap(), o, w));
+        with2(&[0.0; 12], &[0.0; 12], |o, w| from_fn(|t| libm::sin(t * 1.3) + 0.2 * t, iv(), o, w));
+        with2(&[0.0_f32; 8], &[0.0_f32; 8], |o, w| from_fn(|t: f32| libm::sinf(t * 1.3) + 0.2 * t, Interval::new(-1.3_f32, 2.7).unwrap(), o, w));
         {
             let mut c = [0.0; 129];
             let mut w = [0.0; 129];
-            let r = from_fn_adaptive(|t: f64| (t * 0.9).cos() * 1.7, iv(), 1e-9, &mut c, &mut w);
+            let r = from_fn_adaptive(|t: f64| libm::cos(t * 0.9) * 1.7, iv(), 1e-9, &mut c, &mut w);
             (r, c)
         };
         {
             let mut c = [0.0_f32; 129];
             let mut w = [0.0_f32; 129];
-            let r = from_fn_adaptive(|t: f32| (t * 0.9).cos() * 1.7, Interval::new(-1.3_f32, 2.7).unwrap(), 1e-4, &mut c, &mut w);
+            let r = from_fn_adaptive(|t: f32| libm::cosf(t * 0.9) * 1.7, Interval::new(-1.3_f32, 2.7).unwrap(), 1e-4, &mut c, &mut w);
             (r, c)
         };
     }

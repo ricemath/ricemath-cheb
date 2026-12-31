@@ -206,7 +206,7 @@ PY
 
 step "crates.io package: unpack it outside the repository and run its tests with no python3, node or git"
 pkg_tmp="$(mktemp -d)"
-cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path='$ROOT/vendor/generated/num-core'"
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path=\"$ROOT/vendor/generated/num-core\""
 pkg_files=(target/package/ricemath-cheb-*.crate)
 { [ "${#pkg_files[@]}" -eq 1 ] && [ -f "${pkg_files[0]}" ]; } || fail "expected exactly one ricemath-cheb .crate file in target/package"
 pkg_bin="$pkg_tmp/bin"
@@ -225,7 +225,7 @@ pkg_status=0
 pkg_target="$PWD/target/package-test"
 # Cargo does not rebuild a test binary when only the folder of the package changes (env! paths), so drop the old build of the crate.
 (cd "$pkg_tmp"/unpacked/ricemath-cheb-* && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo clean --offline -p ricemath-cheb \
-  && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo test --offline --config "patch.crates-io.ricemath-core.path='$ROOT/vendor/generated/num-core'") > "$pkg_out" 2>&1 || pkg_status=$?
+  && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo test --offline --config "patch.crates-io.ricemath-core.path=\"$ROOT/vendor/generated/num-core\"") > "$pkg_out" 2>&1 || pkg_status=$?
 if [ "$pkg_status" -ne 0 ]; then cat "$pkg_out"; fi
 pkg_total=0
 while IFS= read -r pkg_line; do

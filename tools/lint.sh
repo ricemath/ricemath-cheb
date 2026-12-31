@@ -33,7 +33,7 @@ perl_files() { files perl '*.pm' '*.t' '*.pl' 'Makefile.PL'; }
 
 lint_capi() {
     C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-    if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+    if [ -z "$C_FILES" ]; then echo "C: no C files in capi"
     else
       W="-Wall -Wextra -Wpedantic -Werror"
       for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done

@@ -10,7 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LISTS = ROOT / "docs/number-forms"
-COLUMNS = ("function", "f64", "f32", "uncertain", "ratio", "integer", "formula", "example", "reason")
+COLUMNS = (
+    "function", "f64", "f32", "uncertain", "ratio", "integer", "formula", "example", "reason"
+)
 HEAD = "\t".join(COLUMNS)
 FUNCTION = re.compile(r"^pub (?:const )?fn (\w+)", re.MULTILINE)
 FORM = re.compile(r"_(?:u|propagate|budget|f32|ratio)$")
@@ -27,9 +29,13 @@ def modules() -> list[str]:
     return out
 
 
-def check(complete: bool) -> None:
+def check(*, complete: bool) -> None:
     """Check list headers and report missing lists when complete mode is set."""
-    listed = sorted(path.relative_to(LISTS).with_suffix("").as_posix() for path in LISTS.rglob("*.tsv")) if LISTS.is_dir() else []
+    listed = (
+        sorted(path.relative_to(LISTS).with_suffix("").as_posix() for path in LISTS.rglob("*.tsv"))
+        if LISTS.is_dir()
+        else []
+    )
     missing = [module for module in modules() if module not in listed]
     if complete and missing:
         sys.exit("\n".join(f"{module}: no docs/number-forms/{module}.tsv" for module in missing))
@@ -53,7 +59,7 @@ def main() -> None:
     """Run the requested check."""
     args = sys.argv[1:]
     if args and set(args) <= {"--check", "--complete"} and "--check" in args:
-        check("--complete" in args)
+        check(complete="--complete" in args)
     else:
         sys.exit(__doc__)
 

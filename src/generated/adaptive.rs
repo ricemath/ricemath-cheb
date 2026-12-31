@@ -24,8 +24,8 @@ mod tests {
 
     #[test]
     fn from_fn_adaptive_forms() {
-        let (mut coeffs_f64, mut coeffs_f32) = ([0.0; 33], [0.0; 33]);
-        let (mut work_f64, mut work_f32) = ([0.0; 33], [0.0; 33]);
+        let mut coeffs_f64 = [0.0; 33];
+        let mut work_f64 = [0.0; 33];
         assert_eq!(from_fn_adaptive_ratio(|x| x * x, Interval::unit(), (1, 1_000_000_000_000), &mut coeffs_f64, &mut work_f64), super::super::from_fn_adaptive(|x| x * x, Interval::unit(), 1.0e-12, &mut coeffs_f64, &mut work_f64));
         let big = from_fn_adaptive_ratio(|x| x * x, Interval::unit(), 9_007_199_254_740_993_i64, &mut coeffs_f64, &mut work_f64);
         assert_eq!(big.err(), Some(number::refused("tol")));

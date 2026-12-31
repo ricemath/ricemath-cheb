@@ -99,13 +99,19 @@ def check_functions(root, funcs):
 def text_problems(rel, text):
     head, _, tail = text.partition("\n## Technical notes")
     bad = [f"{rel}: banned text '{b}'" for b in BANNED if b in head]
-    for lineno, line in enumerate(head.splitlines(), 1):
+    if re.search(r"^## ", tail, re.MULTILINE):
+        bad.append(f"{rel}: ## Technical notes must be the last ## section")
+    return bad
+
+
+def registry_text_problems(rel, text):
+    """Reject registry availability claims in user pages; keep platform tables intact."""
+    bad = []
+    for lineno, line in enumerate(text.splitlines(), 1):
         if line.lstrip().startswith("|"):
             continue
         if REGISTRY_ABSENCE.search(line):
             bad.append(f"{rel}:{lineno}: package absence from a registry: {line.strip()}")
-    if re.search(r"^## ", tail, re.MULTILINE):
-        bad.append(f"{rel}: ## Technical notes must be the last ## section")
     return bad
 
 
@@ -149,9 +155,16 @@ def run(root):
     if fpath.is_file():
         secs = sections(fpath.read_text(encoding="utf-8"))
         ref = {f: plain(secs.get(norm(f), "")) for f in funcs}
-    files = PAGES + sorted(str(p.relative_to(root)) for p in list((root / "docs").glob("*.md")) + list((root / "docs/pages").glob("*.md")))
+    files = PAGES + ["perl/README.md"] + sorted(
+        str(p.relative_to(root))
+        for folder in ("docs", "docs/pages", "docs/guide", "docs/validation")
+        for p in (root / folder).glob("**/*.md" if folder != "docs" else "*.md")
+    )
     for rel in dict.fromkeys(files):
-        if (root / rel).is_file():
+        path = root / rel
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            bad += registry_text_problems(rel, text)
             bad += check_page(root, rel, funcs, ref)
     return bad
 
@@ -186,6 +199,13 @@ def self_test():
             if bool(got) == ok:
                 print(f"self-test FAILED: {name}: {got}")
                 return 1
+    hit = registry_text_problems("go/README.md", "The package is not on NuGet yet.")
+    if len(hit) != 1 or not hit[0].startswith("go/README.md:"):
+        print(f"self-test FAILED: registry absence did not name page: {hit}")
+        return 1
+    if registry_text_problems("python/README.md", "| Platform | wheel | not on PyPI yet |"):
+        print("self-test FAILED: platform table row was rejected")
+        return 1
     print("check_pages self-test ok")
     return 0
 

@@ -1,0 +1,1 @@
+- Exact input types now include 32-bit and 64-bit integers, exact fractions and numerator/denominator pairs.

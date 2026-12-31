@@ -16,6 +16,7 @@ export PATH="$PATH:$HOME/.local/opt/gnatcheck/gate-bin"
 GATE_TOOLS="c++ cargo cc clang-tidy java javac javadoc cobc cppcheck dotnet g++ gcc go gofumpt goimports golangci-lint mh_lint mh_metric mh_style mkoctfile node octave perl perlcritic perltidy prove R Rscript ruff rustup staticcheck tsc wine gfortran fpm x86_64-w64-mingw32-gcc eslint prettier gprbuild gprls gnatprove gnatformat gnatcheck maturin"
 # shellcheck disable=SC2086
 require_tools $GATE_TOOLS || { printf 'gate: ERROR: one or more required tools are missing\n' >&2; exit 1; }
+ROOT="$PWD"
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -206,7 +207,7 @@ PY
 
 step "crates.io package: unpack it outside the repository and run its tests with no python3, node or git"
 pkg_tmp="$(mktemp -d)"
-cargo package --no-verify --allow-dirty --offline
+cargo package --no-verify --allow-dirty --offline --config "patch.crates-io.ricemath-core.path=\"$ROOT/vendor/generated/num-core\""
 pkg_files=(target/package/ricemath-cheb-*.crate)
 { [ "${#pkg_files[@]}" -eq 1 ] && [ -f "${pkg_files[0]}" ]; } || fail "expected exactly one ricemath-cheb .crate file in target/package"
 pkg_bin="$pkg_tmp/bin"
@@ -225,7 +226,7 @@ pkg_status=0
 pkg_target="$PWD/target/package-test"
 # Cargo does not rebuild a test binary when only the folder of the package changes (env! paths), so drop the old build of the crate.
 (cd "$pkg_tmp"/unpacked/ricemath-cheb-* && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo clean --offline -p ricemath-cheb \
-  && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo test --offline) > "$pkg_out" 2>&1 || pkg_status=$?
+  && PATH="$pkg_bin" CARGO_TARGET_DIR="$pkg_target" cargo test --offline --config "patch.crates-io.ricemath-core.path=\"$ROOT/vendor/generated/num-core\"") > "$pkg_out" 2>&1 || pkg_status=$?
 if [ "$pkg_status" -ne 0 ]; then cat "$pkg_out"; fi
 pkg_total=0
 while IFS= read -r pkg_line; do

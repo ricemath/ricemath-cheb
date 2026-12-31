@@ -1,0 +1,3 @@
+# Functions of the C header that this language does not have yet. Write them; add no line.
+fast_work_len
+fast_work_len_f32

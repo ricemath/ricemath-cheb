@@ -1,8 +1,15 @@
 # Language coverage
 
 Each language folder of this library should have the same functions as the C header. A few functions
-are not in every language yet. They are in the list `tools/language_gaps.txt`, and the list only gets
-shorter. A function that a language cannot have gets a row in the table below, with the reason.
+are not in every language yet. They are in `tools/language_gaps/LANGUAGE.txt`, one file for each
+language. Each list only gets shorter. A language with no gap has no file. A function that a language
+cannot have gets a row in the table below, with the reason.
+
+`tools/language_gaps/LANGUAGE.txt`: change only the file of your language, with
+`python3 -I tools/check_language_functions.py --write`.
+After a merge conflict in `tools/language_gaps.txt` or in this folder: take the version of the base
+(when the base does not have the file, `git rm` it), then run the same command.
+Never join both sides: this brings back lines of finished functions.
 
 | language | function | reason |
 | --- | --- | --- |

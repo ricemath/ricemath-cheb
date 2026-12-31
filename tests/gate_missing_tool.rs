@@ -18,7 +18,10 @@ fn run_function(path: &str, tools: &str) -> Option<(bool, String)> {
         .env("PATH", path)
         .output()
         .expect("start bash");
-    Some((out.status.success(), String::from_utf8_lossy(&out.stderr).into_owned()))
+    Some((
+        out.status.success(),
+        String::from_utf8_lossy(&out.stderr).into_owned(),
+    ))
 }
 
 #[test]

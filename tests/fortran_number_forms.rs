@@ -1,5 +1,15 @@
 //! Deferred C number forms must not hide missing Fortran functions.
-use std::{fs, path::Path, process::Command};
+use std::{fmt::Write, fs, path::Path, process::Command};
+
+fn plain_functions() -> (String, String) {
+    let mut header = String::new();
+    let mut module = String::new();
+    for n in 0..41 {
+        writeln!(header, "int32_t rm_cheb_plain_{n}(void);").unwrap();
+        writeln!(module, "public :: plain_{n}").unwrap();
+    }
+    (header, module)
+}
 
 #[test]
 fn fortran_coverage_checks_documented_forms_and_plain_functions() {
@@ -13,10 +23,7 @@ fn fortran_coverage_checks_documented_forms_and_plain_functions() {
         .join(format!("fortran-coverage-{}", std::process::id()));
     fs::create_dir_all(work.join("capi/include")).unwrap();
     fs::create_dir_all(work.join("fortran/src")).unwrap();
-    let header: String = (0..41)
-        .map(|n| format!("int32_t rm_cheb_plain_{n}(void);\n"))
-        .collect();
-    let module: String = (0..41).map(|n| format!("public :: plain_{n}\n")).collect();
+    let (header, module) = plain_functions();
     let forms = "int32_t rm_cheb_plain_0_ratio(void);\nint32_t rm_cheb_plain_0_i64(void);\n";
     let page = ["ratio", "i64"]
         .map(|suffix| {

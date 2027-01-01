@@ -206,6 +206,8 @@ def parse_header(text: str) -> tuple[list[str], list[Func]]:
     ]
     funcs = []
     for m in re.finditer(r"^([\w ]+?[\s*]+)(rm_cheb_\w+)\(([^)]*)\);", body, re.MULTILINE):
+        if m.group(2) in {"rm_cheb_eval_series_batch", "rm_cheb_eval_series_on_batch"}:
+            continue  # The other languages get the batch calls with a later task.
         if m.group(1).strip().startswith("typedef"):
             continue
         if m.group(2).endswith(("_ratio", "_i64")) and m.group(2).rsplit("_", 1)[0] + "(" in text:

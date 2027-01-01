@@ -71,6 +71,8 @@ def parse(text: str) -> list[Func]:
     """Read the function declarations of the header."""
     funcs = []
     for m in DECL.finditer(text):
+        if m.group(1) in {"rm_cheb_eval_series_batch", "rm_cheb_eval_series_on_batch"}:
+            continue  # The other languages get the batch calls with a later task.
         if m.group(1).endswith(("_ratio", "_i64")) and m.group(1).rsplit("_", 1)[0] + "(" in text:
             continue  # The forms of this language come with its own task.
         params = []

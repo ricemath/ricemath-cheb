@@ -518,3 +518,23 @@ tests retain their exact bit comparisons.
 The earlier checklist parser and WebAssembly page repairs remain present.
 The open audit rows above keep their stated proof gaps. No grade is assigned.
 The full gate remains a factory check under this session's rule.
+
+Focused validation of the Perl repair:
+
+- The nine Rust targets (`perl_derivative_pins`, `bary_derivative`, `plain_api`
+  and the six SVERIF targets) pass 92 tests, with no ignored tests.
+- The new snapshot target and `sverif_findings` pass 11 tests with
+  `--no-default-features`.
+- The unpacked crate passes 64 tests across `perl_derivative_pins`, `sverif`
+  and `sverif_findings`, with python3, node and git blocked. The new snapshot
+  target prints its reason when the Perl folder is absent.
+- `mw-test wasm/tests/readme.mjs` passes all five tests against the rebuilt
+  release WebAssembly module, including the exact printed examples.
+- Clippy with warnings as errors, Rust formatting, Perlcritic, Perltidy,
+  parts, page, fixture MANIFEST and spec checks pass.
+- `tools/gen_keep.py --check`, `tools/gen_number_forms.py --check --complete`
+  and `tools/matlab/gen_mex.py --check` pass.
+
+The new test and Perl tests both failed on the old snapshots and pass after
+regeneration. This is the repaired-finding proof. The full gate result must
+come from the factory; this focused run does not claim GATE GREEN.

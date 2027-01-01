@@ -265,4 +265,56 @@ Base commit c3f847b (fix row R3-1 merged). `cargo test --offline --test sverif`:
 
 F1 stays OPEN (grade B): D5.17 and D5.18 are unchanged and the other SKIPPED rows are not proved. F3 stays OPEN (grade B): the gate command with TMPDIR and XDG_CACHE_HOME under `target/` was refused by the permission layer of this session, so the run-local form (D7.7) is not shown. A plain `bash tools/gate.sh` (default TMPDIR) was started; it exited 101 at `recheck_artifacts_cover_the_checklist`, which expected the R3 key; tests/sverif.rs now expects `SVERIF-FIX-R4-` and the sverif suite passes 52 tests. The gate was not run again in this session, so no GATE GREEN is claimed here. F5 stays OPEN (grade B): `src/points.rs` `# Errors` of `chebyshev_points_first` and `chebyshev_points_second` still lists only EmptySlice and TooLarge, with no statement about `out` on failure. F6 stays OPEN (grade B): PLAN.md `Later, not in 0.1` still lists the series quotient and composition, the Python package and other languages, and `.github/workflows/ci.yml` and `release-ci.yml` exist. F2 and F4 stay CLOSED. No code was changed. Grade is the lowest open grade, B.
 
+
+## Open-finding repair evidence
+
+This repair does not assign a grade. The table in docs/sverif/followups.md
+names every nonpassing statement above, with proof or its remaining work.
+Historical results above remain unchanged.
+
+F5 is repaired. The seven Errors sections now state output or work mutation.
+`cargo test --offline --locked -j 2 --test sverif_findings` passes nine tests.
+`failure_docs_name_output_mutation` failed before the doc edits.
+`every_nonpassing_statement_has_a_disposition` failed before the ledger.
+Both now pass. The other tests check f32 and f64 validation buffers, singleton
+and nested nodes, basis signatures and reflection, stateful callback order,
+nonfinite scalar and slice fields, subnormal widths and adjacent endpoint maps.
+All new Rust test bodies complete in less than one second.
+
+Python `test_originals_against_independent_oracles` checks the 16 listed original
+names directly against generated O columns, with the stored bounds and scales.
+It matches each eigenvalue once and checks root counts and adaptive lengths.
+The complete `python/tests/test_replay.py` script passes eight tests with the
+ctypes backend and both native result files. The installed pyo3 wheel run
+remains for the factory. No Python implementation changes.
+
+Focused checks run in this repair:
+
+- `cargo test --offline --locked -j 2 --test sverif --test sverif_findings`:
+  52 existing and nine new tests pass, zero ignored.
+- `cargo test --offline --locked -j 2 -p ricemath-cheb-capi --test replay`:
+  11 tests pass, including both direct O and shared fresh replays.
+- `node wasm/tests/replay.mjs` with both generated native result files and the
+  release wasm module: 5711 equal-bit calls and 37 wrapper checks pass;
+  the direct O comparisons also pass.
+- `cargo test --offline --locked -j 2 --doc`: 57 doctests pass.
+- `cargo clippy --offline --locked -j 2 --test sverif_findings -- -D warnings`:
+  passes. Ruff checks pass for the changed Python tools and replay.
+- `python3 -I tools/check_fixtures.py`: 20 files match the MANIFEST.
+- `python3 -I tools/check_specs.py`: 18 specs, 46 implemented routines.
+- `python3 -I tools/gen_number_forms.py --check --complete`: 12 modules pass.
+
+The fresh generator now builds the invariant set of fixture numbers once per
+type, rather than once per query. It reproduces all 286 stored data rows with
+no numeric change. Its generated header now records the current interpreter's
+mpmath version and generation date. `python3 tools/sverif/check_fresh.py`
+checks every row independently with NumPy: 286 rows, five names, largest
+error/bound 0.532332. This is the coarse float64 route X; it does not replace
+the f32 replay bound. It imports no crate or binding implementation.
+
+F1 stays open for the named incomplete audits and the missing common fresh
+rows, errors, counts and ordering. F6 needs a later authorized PLAN.md edit.
+The full run-local gate is reserved for the factory; no new GATE GREEN result
+is claimed. No ignored SVERIF test exists to enable. No check is weakened.
+
 SVERIF: B 2026-12-07 c3f847b47d3ed6ff9c32f2da8b77aaa9ab5f4364

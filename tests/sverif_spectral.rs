@@ -154,10 +154,7 @@ fn fresh_extrema_oracles_both_precisions() {
     let data = std::fs::read_to_string(dir.join("spectral_points.tsv")).unwrap();
     for (precision, epsilon) in [("f64", f64::EPSILON), ("f32", f64::from(f32::EPSILON))] {
         let mut count = 0;
-        for line in data
-            .lines()
-            .filter(|line| !line.starts_with('#'))
-        {
+        for line in data.lines().filter(|line| !line.starts_with('#')) {
             let row: Vec<_> = line.split('\t').collect();
             if row[0] != precision || row[1] != "series_extrema" {
                 continue;
@@ -172,8 +169,7 @@ fn fresh_extrema_oracles_both_precisions() {
             let actual = if precision == "f64" {
                 let c = numbers::<f64>(row[6]);
                 let mut work = vec![0.0; c.len() * c.len() + 3 * c.len()];
-                roots::series_extrema(Interval::new(a, b).unwrap(), &c, &mut work)
-                    .unwrap()
+                roots::series_extrema(Interval::new(a, b).unwrap(), &c, &mut work).unwrap()
             } else {
                 let c = numbers::<f32>(row[6]);
                 let mut work = vec![0.0; c.len() * c.len() + 3 * c.len()];

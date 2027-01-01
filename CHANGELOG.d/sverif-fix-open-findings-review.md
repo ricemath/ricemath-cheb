@@ -1,1 +1,2 @@
 - Correct the JavaScript barycentric derivative example output to 1 after the scaled derivative repair. The checked example retains the exact output comparison.
+- Add independent extrema candidate, value and tie checks in both precisions. The generator documents the result order and derives the missing tolerance from root-position and evaluation bounds.

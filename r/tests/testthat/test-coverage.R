@@ -30,6 +30,8 @@ test_that("Given the C header, when the package is read, then each C function is
   names <- unique(regmatches(txt, gregexpr("rm_cheb_[a-z0-9_]+\\(", txt))[[1]])
   names <- sub("\\($", "", sub("^rm_cheb_", "", names))
   names <- names[!grepl("_f32$", names)]  # R has double numbers only
+  # The forms of this language come with its own task.
+  names <- names[!grepl("_(ratio|i64)$", names) | !sub("_(ratio|i64)$", "", names) %in% names]
   expect_gt(length(names), 40)
   missing <- character()
   for (n in names) {

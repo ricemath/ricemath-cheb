@@ -42,7 +42,9 @@ def parse() -> tuple[Bound, dict[str, str]]:
              if m[2].endswith(DETAIL) and m[1] not in UNSUPPORTED}
     bound: Bound = {}
     for name, params in decls.items():
-        if name.endswith("_f32"):
+        if name.endswith(("_f32", "_ratio", "_i64")) and (
+            name.endswith("_f32") or name.rsplit("_", 1)[0] in decls
+        ):
             continue
         PARAMS[name] = params
         parts = [p.rpartition(" ") for p in params

@@ -15,3 +15,9 @@ Use sampled values with the transform functions to build coefficients.
 The C harness checks registration, result bits, error cases and the guide.
 Its gap tests replay `tests/data/plain_api.tsv` for the minimax scratch length,
 check boundary degrees, and compare version text with the C library.
+
+The `_ratio` and `_i64` C forms are not worksheet functions.
+The forms of this language come with its own task. See the
+[coverage table](../docs/language-coverage.md) for this reason.
+Coverage defers these endings only when the plain UDF name is present.
+The native test `tests/number_forms.c` checks both endings and unknown names.

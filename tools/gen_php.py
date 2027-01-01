@@ -208,6 +208,8 @@ def parse_header(text: str) -> tuple[list[str], list[Func]]:
     for m in re.finditer(r"^([\w ]+?[\s*]+)(rm_cheb_\w+)\(([^)]*)\);", body, re.MULTILINE):
         if m.group(1).strip().startswith("typedef"):
             continue
+        if m.group(2).endswith(("_ratio", "_i64")) and m.group(2).rsplit("_", 1)[0] + "(" in text:
+            continue  # The forms of this language come with its own task.
         ret = m.group(1).strip().replace(" *", " *")
         funcs.append(Func(ret, m.group(2), parse_params(" ".join(m.group(3).split()))))
     return types, funcs

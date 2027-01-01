@@ -447,6 +447,8 @@ These routines do the shared work of the routines above. They do not check their
 | `Series_From_Monomial` | `Algebra` | Turns power coefficients into a series. |
 | `Series_To_Monomial` | `Algebra` | Turns a series into power coefficients. `Work` has 2 n entries. |
 
+### From_Fn
+
 `Construct.From_Fn` builds a fixed-length series. Instantiate it with the function
 as a generic formal, then call it with `A, B, Coeffs, Work, Result`. The length of
 `Coeffs` sets the sample count (1 to 4097). `Work` needs that many entries.

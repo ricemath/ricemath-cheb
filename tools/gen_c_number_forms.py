@@ -264,16 +264,15 @@ def outputs() -> dict[Path, str]:
             "int32_t rm_cheb_error_kind(int32_t code);",
             block + "\n\nint32_t rm_cheb_error_kind(int32_t code);",
         )
-    command = [str(shutil.which("rustfmt")), "--edition", "2024"]
     rust = subprocess.run(
-        command,
+        args=[str(shutil.which("rustfmt")), "--edition", "2024"],
         input="".join(source),
         text=True,
         capture_output=True,
         check=True,
     ).stdout
     test_source = subprocess.run(
-        command,
+        args=[str(shutil.which("rustfmt")), "--edition", "2024"],
         input="".join(tests),
         text=True,
         capture_output=True,

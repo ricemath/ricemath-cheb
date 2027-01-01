@@ -175,6 +175,7 @@ The examples are pieces of a program. They use `use Math::RiceMath::Cheb qw(...)
 | [`coeffs_to_values_fast`](#coeffs_to_values_fast), `coeffs_to_values_fast_f32` | Turns the numbers of a series back into readings at the second-kind points, with a fast cosine transform. |
 | [`coeffs_to_values_first_fast`](#coeffs_to_values_first_fast), `coeffs_to_values_first_fast_f32` | Turns the numbers of a series back into readings at the first-kind points, with a fast cosine transform. |
 | [`amplitude_phase`](#amplitude_phase), `amplitude_phase_f32` | Turns a real and an imaginary part, each with a standard deviation, into the size and the angle of a complex number. |
+| [`fast_work_len`](#fast_work_len) | Gives the work array length for a fast transform. |
 | `minimax`, `minimax_f32`, `minimax_weighted`, `minimax_weighted_f32`, `minimax_work_len` | Finds the polynomial of a given degree with the smallest largest error (the Remez method). See [Best polynomial](#best-polynomial-remez-method). |
 
 #### Points
@@ -1359,6 +1360,26 @@ printf "[%s]\n", join ' ', map { sprintf '%.6f', $_ } @{$ext};
 - **Method:** It checks the ends and the roots of the derivative series.
 
 #### Fast transforms and amplitude and phase
+
+### `fast_work_len`
+
+**In plain words:** Gives the work array length for a fast transform.
+
+**Inputs:** `n`: an integer from 1 to 16777216.
+
+**Result:** A count of numbers for the work array.
+
+**It fails when:** `n` is zero (`EmptySlice`) or above the limit (`TooLarge`).
+
+**Method:** Calls the C work length function. The count serves all four fast transforms.
+
+```perl
+print fast_work_len(3), "\n";
+```
+
+```text
+76
+```
 
 ### `values_to_coeffs_fast`
 

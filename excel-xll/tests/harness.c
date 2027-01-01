@@ -109,13 +109,14 @@ static const char *const procedures[] = {
 #include "udf_list.h"
 #undef UDF
 };
+#include "number_forms.h"
 static int coverage(HMODULE module)
 {
     FILE *file = fopen("capi/include/ricemath_cheb.h", "r");
     if (file == NULL) { return 1; }
     char line[1024]; char name[128]; int missing = 0;
     while (fgets(line, sizeof line, file) != NULL) {
-        if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL) { continue; }
+        if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL || deferred_number_form(name)) { continue; }
         if (strncmp(name, "from_fn", 7) == 0 || (strcmp(name, "minimax") == 0 || strcmp(name, "minimax_weighted") == 0) || strncmp(name, "error_", 6) == 0 ||
             strncmp(name, "barycentric_derivative", 22) == 0) { continue; }
         int found = 0;

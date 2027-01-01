@@ -1,5 +1,5 @@
-//! Uncertainty (`_u`) forms of the second-kind transforms and of series evaluation, and the
-//! amplitude and phase helper.
+//! Uncertainty (`_u`) forms of the second-kind transforms, series evaluation, addition,
+//! and the definite integral, and the amplitude and phase helper.
 //!
 //! `std_dev` has one entry for each sample, or one entry for all samples. Each entry is finite and
 //! not negative. The errors of two samples are independent: no covariance is used or returned.
@@ -11,6 +11,8 @@
 //! - `values_to_coeffs_u(values, std_dev, coeffs, coeffs_std)`
 //! - `coeffs_to_values_u(coeffs, std_dev, values, values_std)`
 //! - `eval_series_u(coeffs, std_dev, x) -> (value, std)`
+//! - `series_add_u(a, a_std, b, b_std, out, out_std)`
+//! - `definite_integral_u(interval, coeffs, std_dev) -> (value, std)`
 //! - `amplitude_phase(re, re_std, im, im_std) -> (amp, amp_std, phase, phase_std)`
 
 use crate::clenshaw::eval_series;
@@ -218,6 +220,120 @@ pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, 
         tn = next;
     }
     Ok((value, not_nan("std_dev", s2.sqrt())?))
+}
+
+/// Sum of two coefficient lists with independent standard deviations.
+///
+/// # Usage
+/// Each deviation slice has one entry or one per input coefficient. Missing coefficients
+/// have zero deviation. The output values keep the bits of [`crate::series_add`].
+/// Output deviations describe marginal errors; output correlations are not returned.
+/// Precision: the analytic rule uses the working floating-point type.
+///
+/// # Errors
+/// Returns the errors of [`crate::series_add`], invalid deviation errors, a length error
+/// if `out_std` differs from `out`, or an error if a deviation overflows.
+///
+/// # Examples
+/// ```
+/// use ricemath_cheb::uncertainty::series_add_u;
+/// let (mut out, mut std) = ([0.0_f64; 2], [0.0; 2]);
+/// series_add_u(&[1.0, 2.0], &[0.0], &[3.0], &[0.0], &mut out, &mut std).unwrap();
+/// assert_eq!(out, [4.0, 2.0]);
+/// assert_eq!(std, [0.0; 2]);
+/// ```
+///
+/// # See also
+/// - [`crate::series_add`] adds values without deviations.
+///
+/// # References
+///
+/// - Same method as `series_add`.
+pub fn series_add_u<T: Float>(
+    a: &[T],
+    a_std: &[T],
+    b: &[T],
+    b_std: &[T],
+    out: &mut [T],
+    out_std: &mut [T],
+) -> Result<(), Error> {
+    crate::series_add(a, b, out)?;
+    check_std(a_std, a.len())?;
+    check_std(b_std, b.len())?;
+    check_len("out_std", out_std.len(), out.len())?;
+    for (k, slot) in out_std.iter_mut().enumerate() {
+        let sa = if k < a.len() { sd(a_std, k) } else { T::ZERO };
+        let sb = if k < b.len() { sd(b_std, k) } else { T::ZERO };
+        *slot = deviation_norm(sa, sb)?;
+    }
+    Ok(())
+}
+
+fn deviation_norm<T: Float>(a: T, b: T) -> Result<T, Error> {
+    let hi = a.abs().max(b.abs());
+    let lo = a.abs().min(b.abs());
+    let result = if hi == T::ZERO {
+        T::ZERO
+    } else {
+        let ratio = lo / hi;
+        hi * (T::ONE + ratio * ratio).sqrt()
+    };
+    if result.is_finite() {
+        Ok(result)
+    } else {
+        Err(bad_std("the output standard deviation overflows"))
+    }
+}
+
+/// Definite integral and its standard deviation for independent coefficient errors.
+///
+/// # Usage
+/// The interval is exact. `std_dev` has one entry or one per coefficient. The value
+/// keeps the bits of [`crate::definite_integral`]. The coefficient weight is
+/// `2 * half_width / (1 - k*k)` for even `k`, and zero for odd `k`.
+/// Precision: the analytic rule uses the working floating-point type.
+///
+/// # Errors
+/// Returns the errors of [`crate::definite_integral`], invalid deviation errors,
+/// or an error if the output deviation overflows.
+///
+/// # Examples
+/// ```
+/// use ricemath_cheb::{Interval, uncertainty::definite_integral_u};
+/// let (value, std) = definite_integral_u(Interval::unit(), &[3.0_f64], &[0.1]).unwrap();
+/// assert_eq!(value, 6.0);
+/// assert_eq!(std, 0.2);
+/// ```
+///
+/// # See also
+/// - [`crate::definite_integral`] integrates without deviations.
+///
+/// # References
+///
+/// - Same method as `definite_integral`.
+pub fn definite_integral_u<T: Float>(
+    interval: crate::Interval<T>,
+    coeffs: &[T],
+    std_dev: &[T],
+) -> Result<(T, T), Error> {
+    let value = crate::definite_integral(interval, coeffs)?;
+    check_std(std_dev, coeffs.len())?;
+    let mut std = T::ZERO;
+    for k in (0..coeffs.len()).step_by(2) {
+        let index = T::from_usize(k);
+        let kernel = T::TWO / (T::ONE - index * index);
+        let weight = kernel * interval.half_width();
+        // A wide interval can overflow the constant coefficient's weight alone.
+        let part = if sd(std_dev, k) == T::ZERO {
+            T::ZERO
+        } else if weight.is_finite() {
+            weight * sd(std_dev, k)
+        } else {
+            (sd(std_dev, k) * kernel) * interval.half_width()
+        };
+        std = deviation_norm(std, part)?;
+    }
+    Ok((value, std))
 }
 
 /// Amplitude and phase of a complex output with independent errors in its two parts.

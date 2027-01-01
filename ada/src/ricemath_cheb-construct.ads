@@ -1,6 +1,7 @@
 with Ricemath_Cheb.Transform;
 
---  Fixed-length construction, the quotient and the composition of Chebyshev series on [-1, 1] (src/construct.rs).
+--  Fixed-length construction, the quotient and the composition of Chebyshev series.
+--  Methods: src/construct.rs.
 --  Each routine samples at the n points of the second kind and calls Values_To_Coeffs.
 --  The error is the last parameter: Kind = Ok on success. Coeffs changes only on success.
 

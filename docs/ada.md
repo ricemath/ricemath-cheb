@@ -449,6 +449,8 @@ These routines do the shared work of the routines above. They do not check their
 
 ### From_Fn
 
+**In plain words:** Builds a series from a function that you can call. Use it when you know how many terms you want.
+
 `Construct.From_Fn` builds a fixed-length series. Instantiate it with the function
 as a generic formal, then call it with `A, B, Coeffs, Work, Result`. The length of
 `Coeffs` sets the sample count (1 to 4097). `Work` needs that many entries.

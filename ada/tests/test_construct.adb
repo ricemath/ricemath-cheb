@@ -101,6 +101,7 @@ package body Test_Construct is
    procedure Replay is
       package K is new Ricemath_Cheb.Construct (Real);
       use K;
+      use type K.Vector;
       package U is new Ricemath_Cheb.Uncertainty (Real);
 
       function List (S : String) return Vector;

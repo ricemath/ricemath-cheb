@@ -1,1 +1,2 @@
-- Add batch calls eval_series_batch and eval_series_on_batch (Rust, C), and docs/benchmarks.md.
+- Add batch calls eval_series_batch and eval_series_on_batch (Rust, C, Python), and docs/benchmarks.md.
+- Track the new batch calls as Ada gaps and keep the Ada coverage test strict for unlisted names.

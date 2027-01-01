@@ -7,7 +7,10 @@ SIMD kernel. No speed is written here: this task measured none. No SIMD kernel e
 
 A user of a table calls a plain `f64` function for each row. Two functions take one scalar for
 each row and give one `f64`. They have a batch call in Rust (`ricemath_cheb::batch`), in the C
-library and in the list of the Python package.
+library and in the Python package. Python accepts one-dimensional native double buffers,
+including read-only input buffers and strided buffers. The output buffer must be writable.
+The wrapper copies buffers to disjoint C storage and writes results before it raises an error.
+The error has the first invalid row in `index`. Length errors leave the output unchanged.
 
 | function | batch call | SIMD candidate | reason |
 | --- | --- | --- | --- |
@@ -34,4 +37,4 @@ order of operations in each lane.
 
 The other language folders do not have the batch calls yet. They are in
 `tools/language_gaps/` (and in the `not-in-this-package.tsv` files of the Kotlin, PHP and Swift
-packages). The Python package does not have them yet.
+packages). Rust, C and Python provide both calls.

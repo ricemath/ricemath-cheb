@@ -118,16 +118,21 @@ fn ada_folder_has_every_c_function_or_a_reason() {
         fs::read_to_string(root.join("capi/include/ricemath_cheb.h")).expect("read C header");
     let ada = ada_names(&root.join("ada/src"));
     let words = ada_words(&root.join("ada/src"));
-    let gaps = fs::read_to_string(root.join("tools/language_gaps/ada.txt"))
-        .unwrap_or_default();
+    let gaps = fs::read_to_string(root.join("tools/language_gaps/ada.txt")).unwrap_or_default();
     let gaps: Vec<&str> = gaps
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#') && !line.ends_with("_f32"))
         .collect();
     let names = c_names(&header);
     for gap in &gaps {
-        assert!(names.iter().any(|name| name == gap), "unknown Ada gap: {gap}");
-        assert!(!ada.iter().any(|name| name == gap), "finished Ada gap: {gap}");
+        assert!(
+            names.iter().any(|name| name == gap),
+            "unknown Ada gap: {gap}"
+        );
+        assert!(
+            !ada.iter().any(|name| name == gap),
+            "finished Ada gap: {gap}"
+        );
     }
     let missing = missing_names(&names, &ada, &words, &gaps);
     assert!(
@@ -177,5 +182,8 @@ fn ada_coverage_detects_a_missing_function() {
     assert_eq!(missing, vec![&"no_such_function".to_string()]);
     let batch_names = c_names("int32_t rm_cheb_eval_series_batch(void);");
     assert!(missing_names(&batch_names, &ada, &[], &gaps).is_empty());
-    assert_eq!(missing_names(&batch_names, &ada, &[], &[]), vec![&batch_names[0]]);
+    assert_eq!(
+        missing_names(&batch_names, &ada, &[], &[]),
+        vec![&batch_names[0]]
+    );
 }

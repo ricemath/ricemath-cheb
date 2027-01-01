@@ -5,7 +5,7 @@ use core::sync::atomic::AtomicPtr;
 
 #[used]
 #[rustfmt::skip]
-static KEEP: [AtomicPtr<()>; 95] = [
+static KEEP: [AtomicPtr<()>; 97] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_amplitude_phase as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_amplitude_phase_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_barycentric_derivative as *const ()).cast_mut()),
@@ -47,8 +47,10 @@ static KEEP: [AtomicPtr<()>; 95] = [
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_error_kind as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_error_kind_name as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_batch as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_on as *const ()).cast_mut()),
+    AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_on_batch as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_on_f32 as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_u as *const ()).cast_mut()),
     AtomicPtr::new((ricemath_cheb_capi::rm_cheb_eval_series_u_f32 as *const ()).cast_mut()),

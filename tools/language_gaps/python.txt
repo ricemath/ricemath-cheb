@@ -1,3 +1,0 @@
-# Functions of the C header that this language does not have yet. Write them; add no line.
-eval_series_batch
-eval_series_on_batch

@@ -283,3 +283,111 @@ fn extrema_dense_power_values_and_ties_both_types() {
     extrema_properties::<f32>();
     extrema_properties::<f64>();
 }
+
+macro_rules! float_contract {
+    ($name:ident, $t:ty, $copysign:path, $sqrt:path, $exp:path, $sin:path, $cos:path, $acos:path) => {
+        #[test]
+        fn $name() {
+            // Given C1, when each operation runs, then constants, signs and libm bits agree.
+            assert_eq!(<$t as Float>::ZERO, 0.0);
+            assert_eq!(<$t as Float>::ONE, 1.0);
+            assert_eq!(<$t as Float>::TWO, 2.0);
+            assert_eq!(<$t as Float>::HALF, 0.5);
+            assert_eq!(<$t as Float>::PI, <$t>::acos(-1.0));
+            assert_eq!(<$t as Float>::EPSILON, <$t>::EPSILON);
+            assert_eq!(<$t as Float>::MAX, <$t>::MAX);
+            assert_eq!(<$t as Float>::MIN_POSITIVE, <$t>::MIN_POSITIVE);
+            assert_eq!(<$t as Float>::INFINITY, <$t>::INFINITY);
+            assert_eq!(<$t as Float>::MANTISSA_DIGITS, <$t>::MANTISSA_DIGITS);
+            for value in [-1.0, -0.0, 0.0, 0.375, 1.0, <$t>::MIN_POSITIVE, <$t>::MAX,
+                <$t>::INFINITY, <$t>::NEG_INFINITY, <$t>::NAN] {
+                assert_eq!(Float::abs(value).to_bits(), value.abs().to_bits());
+                assert_eq!(Float::is_nan(value), value.is_nan());
+                assert_eq!(Float::is_finite(value), value.is_finite());
+                assert_eq!(Float::is_sign_negative(value), value.is_sign_negative());
+                for sign in [-0.0, 0.0] {
+                    assert_eq!(Float::copysign(value, sign).to_bits(), $copysign(value, sign).to_bits());
+                }
+                for (got, want) in [(Float::sqrt(value), $sqrt(value)),
+                    (Float::exp(value), $exp(value)), (Float::sin(value), $sin(value)),
+                    (Float::cos(value), $cos(value)), (Float::acos(value), $acos(value))] {
+                    assert!(got.to_bits() == want.to_bits() || (got.is_nan() && want.is_nan()));
+                }
+                if value.is_finite() {
+                    assert_eq!(<$t as Float>::from_f64(f64::from(value)), value);
+                    assert_eq!(Float::to_f64(value), f64::from(value));
+                }
+            }
+            for (a, b) in [(-0.375, 0.625), (0.625, -0.375), (<$t>::NAN, 0.625),
+                (0.625, <$t>::NAN)] {
+                assert_eq!(Float::min(a, b), a.min(b));
+                assert_eq!(Float::max(a, b), a.max(b));
+            }
+            for n in [0, 1, 2, 4097, 1 << 24] {
+                assert_eq!(<$t as Float>::from_usize(n).to_f64(), f64::from(u32::try_from(n).unwrap()));
+            }
+            let iv = Interval::<$t>::new(-2.0, 6.0).unwrap();
+            assert_eq!((iv.a(), iv.b(), iv.mid(), iv.half_width()), (-2.0, 6.0, 2.0, 4.0));
+            for (x, t) in [(-1.0, -2.0), (0.0, 2.0), (1.0, 6.0)] {
+                assert_eq!(iv.from_unit(x), t);
+                assert_eq!(iv.to_unit(t), x);
+            }
+            assert_eq!(Interval::<$t>::unit().half_width(), 1.0);
+        }
+    };
+}
+
+float_contract!(float_contract_f32, f32, libm::copysignf, libm::sqrtf, libm::expf,
+    libm::sinf, libm::cosf, libm::acosf);
+float_contract!(float_contract_f64, f64, libm::copysign, libm::sqrt, libm::exp,
+    libm::sin, libm::cos, libm::acos);
+
+/// Given the sealed implementation, when its bounds are audited, then only the two types are named.
+#[test]
+fn float_sealing_has_only_the_two_supported_implementations() {
+    let source = include_str!("../src/float.rs");
+    assert!(source.contains("mod private {"));
+    assert!(source.contains("+ private::Sealed"));
+    assert!(source.contains("impl Sealed for f32 {}"));
+    assert!(source.contains("impl Sealed for f64 {}"));
+    assert_eq!(source.matches("impl Sealed for ").count(), 2);
+}
+
+fn transform_roundtrips<T: Float>() {
+    use ricemath_cheb::{coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs};
+    for n in [1, 2, 7, 19] {
+        let cases = [vec![T::ONE; n], (0..n).map(|j|
+            T::from_f64(f64::from(u32::try_from((j * 29 + n * 17) % 61).unwrap()) / 64.0 - 0.5))
+            .collect()];
+        for values in cases {
+            for first in [false, true] {
+                let mut c = vec![T::ZERO; n];
+                let mut back = vec![T::ZERO; n];
+                if first {
+                    values_first_to_coeffs(&values, &mut c).unwrap();
+                    coeffs_to_values_first(&c, &mut back).unwrap();
+                } else {
+                    values_to_coeffs(&values, &mut c).unwrap();
+                    coeffs_to_values(&c, &mut back).unwrap();
+                }
+                let count = f64::from(u32::try_from(n).unwrap());
+                let vmax = values.iter().map(|v| v.to_f64().abs()).fold(0.0, f64::max);
+                let csum = c.iter().map(|v| v.to_f64().abs()).sum::<f64>();
+                // Each coefficient error is at most Bvc=16 eps vmax sqrt(n).
+                // Since |T_k(x)| <= 1 at the nodes, their total propagated
+                // error is n Bvc. The second transform adds its own C6 bound.
+                let bound = 16.0 * T::EPSILON.to_f64() * count.sqrt() * (count * vmax + csum);
+                for (got, want) in back.iter().zip(&values) {
+                    assert!((got.to_f64() - want.to_f64()).abs() <= bound);
+                }
+            }
+        }
+    }
+}
+
+/// Given bounded dyadic data, when both transform kinds round trip, then the sum of C6 bounds holds.
+#[test]
+fn transform_roundtrips_propagate_both_bounds() {
+    transform_roundtrips::<f32>();
+    transform_roundtrips::<f64>();
+}

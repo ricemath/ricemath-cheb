@@ -17,11 +17,19 @@ fn root_thresholds<T: Float>() {
     let c = [T::HALF, T::ONE, T::TWO * T::EPSILON];
     assert_eq!(
         roots(iv, &c, &mut out[..1], &mut []),
-        Err(Error::SliceTooShort { name: "out", needed: 2, found: 1 })
+        Err(Error::SliceTooShort {
+            name: "out",
+            needed: 2,
+            found: 1
+        })
     );
     assert_eq!(
         roots(iv, &c, &mut out, &mut work[..7]),
-        Err(Error::SliceTooShort { name: "work", needed: 8, found: 7 })
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed: 8,
+            found: 7
+        })
     );
     assert_eq!(roots(iv, &c, &mut out, &mut work), Ok(1));
     for constant in [-T::ONE, T::ONE] {
@@ -29,7 +37,10 @@ fn root_thresholds<T: Float>() {
     }
     assert_eq!(
         roots(iv, &[T::ZERO, -T::ZERO], &mut [], &mut []),
-        Err(Error::InvalidInput { name: "coeffs", reason: "must not all be zero" })
+        Err(Error::InvalidInput {
+            name: "coeffs",
+            reason: "must not all be zero"
+        })
     );
     // N is not the degree: a maximum-length vector can trim to a line.
     let mut long = vec![T::ZERO; MAX_LEN];
@@ -55,18 +66,35 @@ fn root_limits<T: Float>() {
     let mut work = vec![T::ZERO; n * n + 2 * n];
     assert_eq!(
         roots(Interval::unit(), &c, &mut out[..n - 1], &mut []),
-        Err(Error::SliceTooShort { name: "out", needed: n, found: n - 1 })
+        Err(Error::SliceTooShort {
+            name: "out",
+            needed: n,
+            found: n - 1
+        })
     );
     assert_eq!(
-        roots(Interval::unit(), &c, &mut out, &mut work[..n * n + 2 * n - 1]),
-        Err(Error::SliceTooShort { name: "work", needed: n * n + 2 * n, found: n * n + 2 * n - 1 })
+        roots(
+            Interval::unit(),
+            &c,
+            &mut out,
+            &mut work[..n * n + 2 * n - 1]
+        ),
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed: n * n + 2 * n,
+            found: n * n + 2 * n - 1
+        })
     );
     assert_eq!(roots(Interval::unit(), &c, &mut out, &mut work), Ok(n));
     assert!(out.windows(2).all(|pair| pair[0] <= pair[1]));
     c[n + 1] = T::ONE;
     assert_eq!(
         roots(Interval::unit(), &c, &mut [], &mut []),
-        Err(Error::TooLarge { name: "coeffs", value: n + 1, max: n })
+        Err(Error::TooLarge {
+            name: "coeffs",
+            value: n + 1,
+            max: n
+        })
     );
 }
 
@@ -92,7 +120,11 @@ fn conversion_inputs<T: Float>() {
             let expected = if n == 0 {
                 Error::EmptySlice { name }
             } else {
-                Error::TooLarge { name, value: n, max: MAX_LEN }
+                Error::TooLarge {
+                    name,
+                    value: n,
+                    max: MAX_LEN,
+                }
             };
             assert_eq!(result, Err(expected));
             assert_eq!(out, [sentinel]);
@@ -116,7 +148,10 @@ fn node_denominators<T: Float>() {
     // The three-point grid contains 0 exactly. This denominator is not identically zero.
     assert_eq!(
         series_quotient(&[T::ONE], &[T::ZERO, T::ONE], &mut out, &mut work),
-        Err(Error::InvalidInput { name: "b", reason: "b is zero or the quotient is not finite" })
+        Err(Error::InvalidInput {
+            name: "b",
+            reason: "b is zero or the quotient is not finite"
+        })
     );
     // Perturb the zero by one representable unit at 1. The reciprocal stays finite.
     assert!(series_quotient(&[e], &[e, T::ONE], &mut out, &mut work).is_ok());
@@ -144,26 +179,42 @@ fn construction_tail<T: Float>() {
         let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
         let mut out = [T::ZERO; 65];
         let mut work = [T::ZERO; 65];
-        from_fn(|t| ((t * t) * t - t) + T::from_f64(0.375), iv, &mut out[..19], &mut work).unwrap();
+        from_fn(
+            |t| ((t * t) * t - t) + T::from_f64(0.375),
+            iv,
+            &mut out[..19],
+            &mut work,
+        )
+        .unwrap();
         // C6: |f| <= max |t|^3 + max |t| + 3/8. The mapped cubic's
         // sum k^2 |c_k| is at most 9 times its coefficient 1-norm.
         // Use the actual independently expanded cubic coefficients for that term.
-        let m = (a + b) / 2.0;
+        let m = a / 2.0 + b / 2.0;
         let h = (b - a) / 2.0;
-        let c = [m * m * m - m + 0.375 + 1.5 * m * h * h,
+        let c = [
+            m * m * m - m + 0.375 + 1.5 * m * h * h,
             3.0 * m * m * h - h + 0.75 * h * h * h,
-            1.5 * m * h * h, 0.25 * h * h * h];
+            1.5 * m * h * h,
+            0.25 * h * h * h,
+        ];
         let max_t = a.abs().max(b.abs());
         let vscale = max_t.powi(3) + max_t + 0.375;
-        let dscale = (a.abs() + b.abs()) / (b - a)
-            * (c[1].abs() + 4.0 * c[2].abs() + 9.0 * c[3].abs());
+        let dscale =
+            (a.abs() + b.abs()) / (b - a) * (c[1].abs() + 4.0 * c[2].abs() + 9.0 * c[3].abs());
         let bound = 16.0 * T::EPSILON.to_f64() * (vscale + dscale) * 19.0_f64.sqrt();
         assert!(out[4..19].iter().all(|v| v.to_f64().abs() <= bound));
         let mut calls = 0;
-        let len = from_fn_adaptive(|t| {
-            calls += 1;
-            ((t * t) * t - t) + T::from_f64(0.375)
-        }, iv, T::from_f64(2.0_f64.powi(-12)), &mut out, &mut work).unwrap();
+        let len = from_fn_adaptive(
+            |t| {
+                calls += 1;
+                ((t * t) * t - t) + T::from_f64(0.375)
+            },
+            iv,
+            T::from_f64(2.0_f64.powi(-12)),
+            &mut out,
+            &mut work,
+        )
+        .unwrap();
         assert_eq!(calls, 17 + 33);
         assert_eq!(len, 4);
         assert!(out[len..].iter().all(|v| *v == T::ZERO));
@@ -183,8 +234,10 @@ fn extrema_properties<T: Float>() {
         let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
         let mut work = [T::ZERO; 19];
         for constant in [T::ZERO, T::from_f64(-0.375)] {
-            assert_eq!(series_extrema(iv, &[constant], &mut work),
-                Ok([iv.a(), constant, iv.a(), constant]));
+            assert_eq!(
+                series_extrema(iv, &[constant], &mut work),
+                Ok([iv.a(), constant, iv.a(), constant])
+            );
         }
         // 3/8 - x/2 + x^2: the stationary point is x=1/4,
         // with value 5/16; the largest endpoint value is 15/8 at x=-1.
@@ -193,7 +246,11 @@ fn extrema_properties<T: Float>() {
         let want = [a / 2.0 + b / 2.0 + (b - a) / 8.0, 0.3125, a, 1.875];
         // Evaluation of a degree-two polynomial and one linear root. C7 with
         // k=128 (256 for f32) bounds values; mapping adds one rounded product.
-        let k = if T::MANTISSA_DIGITS == 53 { 128.0 } else { 256.0 };
+        let k = if T::MANTISSA_DIGITS == 53 {
+            128.0
+        } else {
+            256.0
+        };
         let bound = k * T::EPSILON.to_f64() * 1.875;
         for (actual, expected) in got.iter().zip(want) {
             assert!((actual.to_f64() - expected).abs() <= bound);
@@ -211,7 +268,11 @@ fn extrema_properties<T: Float>() {
         assert_eq!(tied[3], T::ONE);
         assert_eq!(
             series_extrema(iv, &c, &mut work[..10]),
-            Err(Error::SliceTooShort { name: "work", needed: 11, found: 10 })
+            Err(Error::SliceTooShort {
+                name: "work",
+                needed: 11,
+                found: 10
+            })
         );
     }
 }

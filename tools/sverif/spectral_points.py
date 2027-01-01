@@ -62,9 +62,23 @@ def eigen_rows(precision: str) -> None:
         trace = sum(matrix[i, i] for i in range(n))
         determinant = mp.det(matrix)
         assert abs(sum(ev) - trace) <= mp.mpf("1e-45") * (1 + abs(trace))
-        assert abs(mp.fprod(ev) - determinant) <= mp.mpf("1e-45") * (1 + abs(determinant))
-        emit(Row(precision, "hessenberg_eigenvalues", n, (-1.0, 1.0), 0.0,
-                 data, expected, scales, 16 * n, f"{float(trace)},{float(determinant)}"))
+        assert abs(mp.fprod(ev) - determinant) <= mp.mpf("1e-45") * (
+            1 + abs(determinant)
+        )
+        emit(
+            Row(
+                precision,
+                "hessenberg_eigenvalues",
+                n,
+                (-1.0, 1.0),
+                0.0,
+                data,
+                expected,
+                scales,
+                16 * n,
+                f"{float(trace)},{float(determinant)}",
+            )
+        )
 
 
 def root_rows(precision: str) -> None:
@@ -84,38 +98,70 @@ def root_rows(precision: str) -> None:
                 for j, other in enumerate(factor):
                     product[i + j] += value * other
             power = product
-        c = [rounded(float(v), precision) for v in ch.poly2cheb(list(map(float, power)))]
+        c = [
+            rounded(float(v), precision) for v in ch.poly2cheb(list(map(float, power)))
+        ]
         # These small dyadic coefficients remain exact in both supported types.
         assert [f(float(v)) for v in ch.cheb2poly(c)] == power
-        oracle = mp.polyroots(list(map(float, reversed(power))), maxsteps=500, error=False)
-        cases.append((c, sorted(mp.re(r) for r in oracle if abs(mp.im(r)) < mp.mpf("1e-45")
-                                and -1 <= mp.re(r) <= 1)))
+        oracle = mp.polyroots(
+            list(map(float, reversed(power))), maxsteps=500, error=False
+        )
+        cases.append(
+            (
+                c,
+                sorted(
+                    mp.re(r)
+                    for r in oracle
+                    if abs(mp.im(r)) < mp.mpf("1e-45") and -1 <= mp.re(r) <= 1
+                ),
+            )
+        )
     for n in (7, 13):
         c = [0.0] * n + [1.0]
         oracle = sorted(mp.cos(mp.pi * (2 * j + 1) / (2 * n)) for j in range(n))
         cases.append((c, oracle))
     for c, oracle in cases:
-        second = [complex(v) for v in ch.chebroots(c)
-                  if abs(complex(v).imag) < 1e-9 and -1 <= complex(v).real <= 1]
+        second = [
+            complex(v)
+            for v in ch.chebroots(c)
+            if abs(complex(v).imag) < 1e-9 and -1 <= complex(v).real <= 1
+        ]
         match(list(map(complex, oracle)), second)
         for a, b in ((-1.0, 1.0), (-3.0, 2.0), (1000.0, 1001.0)):
             mid, half = mp.mpf(a + b) / 2, mp.mpf(b - a) / 2
             scales = []
             for r in oracle:
-                derivative = mp.diff(lambda t: sum(mp.mpf(v) * mp.chebyt(j, t)
-                                                   for j, v in enumerate(c)), r)
+                derivative = mp.diff(
+                    lambda t: sum(mp.mpf(v) * mp.chebyt(j, t) for j, v in enumerate(c)),
+                    r,
+                )
                 condition = sum(map(abs, c)) / abs(derivative) + 1
                 scales.append(half * condition + abs(mid) + half)
-            emit(Row(precision, "roots", len(c) - 1, (a, b), 0.0, c,
-                     [mid + half * r for r in oracle], scales, 64))
+            emit(
+                Row(
+                    precision,
+                    "roots",
+                    len(c) - 1,
+                    (a, b),
+                    0.0,
+                    c,
+                    [mid + half * r for r in oracle],
+                    scales,
+                    64,
+                )
+            )
 
 
 def main() -> None:
     """Write all source versions and independent-route details in the header."""
     mp.mp.dps = 60
-    print(f"# tools/sverif/spectral_points.py v1; mpmath {mp.__version__}; "
-          f"numpy {np.__version__}; Fraction exact rationals; 60 digits; O/X/S; rounded inputs")
-    print("# type fn n a b x input oracle scale k auxiliary; bounds in generator docstring")
+    print(
+        f"# tools/sverif/spectral_points.py v1; mpmath {mp.__version__}; "
+        f"numpy {np.__version__}; Fraction exact rationals; 60 digits; O/X/S; rounded inputs"
+    )
+    print(
+        "# type fn n a b x input oracle scale k auxiliary; bounds in generator docstring"
+    )
     for precision in ("f64", "f32"):
         eigen_rows(precision)
         root_rows(precision)

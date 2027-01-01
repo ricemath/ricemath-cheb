@@ -387,14 +387,28 @@ def smooth_construction(precision: str) -> None:
             samples = [mp.exp(mid + half * node) for node in grid]
             result = coefficients(samples, first=False)
             fitted = ch.chebfit(
-                np.array(list(map(float, grid))), np.array(list(map(float, samples))), n - 1
+                np.array(list(map(float, grid))),
+                np.array(list(map(float, samples))),
+                n - 1,
             )
             agree(result, fitted)
             scale = max(map(abs, samples)) + (abs(a) + abs(b)) / (b - a) * sum(
                 j * j * abs(c) for j, c in enumerate(result)
             )
-            emit(Row(precision, "from_fn", n, (a, b), 0.0, [], result,
-                     [scale * mp.sqrt(n)] * n, 16, "exp"))
+            emit(
+                Row(
+                    precision,
+                    "from_fn",
+                    n,
+                    (a, b),
+                    0.0,
+                    [],
+                    result,
+                    [scale * mp.sqrt(n)] * n,
+                    16,
+                    "exp",
+                )
+            )
 
 
 def main() -> None:

@@ -3,19 +3,27 @@
 use ricemath_cheb::{Float, Interval, hessenberg_eigenvalues, roots};
 
 fn numbers<T: Float>(text: &str) -> Vec<T> {
-    text.split(',').filter(|s| !s.is_empty())
-        .map(|s| T::from_f64(s.parse().unwrap())).collect()
+    text.split(',')
+        .filter(|s| !s.is_empty())
+        .map(|s| T::from_f64(s.parse().unwrap()))
+        .collect()
 }
 
 fn spectral<T: Float>() {
     let data = include_str!("sverif/generated/spectral_points.tsv");
-    let precision = if T::MANTISSA_DIGITS == 53 { "f64" } else { "f32" };
+    let precision = if T::MANTISSA_DIGITS == 53 {
+        "f64"
+    } else {
+        "f32"
+    };
     let mut eigen_count = 0;
     let mut root_count = 0;
     for line in data.lines().filter(|s| !s.starts_with('#')) {
         let row: Vec<_> = line.split('\t').collect();
         assert_eq!(row.len(), 11);
-        if row[0] != precision { continue; }
+        if row[0] != precision {
+            continue;
+        }
         let n: usize = row[2].parse().unwrap();
         let input = numbers::<T>(row[6]);
         let expected = numbers::<f64>(row[7]);
@@ -40,18 +48,31 @@ fn spectral<T: Float>() {
             let mut h = input;
             let (mut re, mut im) = (vec![T::ZERO; n], vec![T::ZERO; n]);
             hessenberg_eigenvalues(&mut h, n, &mut re, &mut im).unwrap();
-            let pairs: Vec<_> = re.iter().zip(&im).map(|(r, i)| (r.to_f64(), i.to_f64())).collect();
-            assert!(pairs.windows(2).all(|p| p[0].0 < p[1].0 ||
-                (p[0].0 == p[1].0 && p[0].1 <= p[1].1)), "sorted: {line}");
+            let pairs: Vec<_> = re
+                .iter()
+                .zip(&im)
+                .map(|(r, i)| (r.to_f64(), i.to_f64()))
+                .collect();
+            assert!(
+                pairs
+                    .windows(2)
+                    .all(|p| p[0].0 < p[1].0 || (p[0].0 == p[1].0 && p[0].1 <= p[1].1)),
+                "sorted: {line}"
+            );
             let mut used = vec![false; n];
             for i in 0..n {
-                let distance = |j: usize| (pairs[j].0 - expected[2 * i])
-                    .hypot(pairs[j].1 - expected[2 * i + 1]);
-                let nearest = (0..n).filter(|j| !used[*j])
-                    .min_by(|a, b| distance(*a).total_cmp(&distance(*b))).unwrap();
+                let distance = |j: usize| {
+                    (pairs[j].0 - expected[2 * i]).hypot(pairs[j].1 - expected[2 * i + 1])
+                };
+                let nearest = (0..n)
+                    .filter(|j| !used[*j])
+                    .min_by(|a, b| distance(*a).total_cmp(&distance(*b)))
+                    .unwrap();
                 used[nearest] = true;
-                assert!(distance(nearest) <= k * T::EPSILON.to_f64() * scales[2 * i],
-                    "eigenvalue {i}: {line}");
+                assert!(
+                    distance(nearest) <= k * T::EPSILON.to_f64() * scales[2 * i],
+                    "eigenvalue {i}: {line}"
+                );
             }
             spectral_identities::<T>(&pairs, &scales, k, row[10]);
         }
@@ -76,14 +97,22 @@ fn spectral_identities<T: Float>(pairs: &[(f64, f64)], scales: &[f64], k: f64, a
         let modulus = re.hypot(im);
         radius = radius * modulus + (magnitude + radius) * delta;
         magnitude *= modulus;
-        product = (product.0 * re - product.1 * im, product.0 * im + product.1 * re);
+        product = (
+            product.0 * re - product.1 * im,
+            product.0 * im + product.1 * re,
+        );
         if im != 0.0 {
-            assert!(pairs.iter().any(|p| (p.0 - re).hypot(p.1 + im) <= trace_error));
+            assert!(
+                pairs
+                    .iter()
+                    .any(|p| (p.0 - re).hypot(p.1 + im) <= trace_error)
+            );
         }
     }
     // Products are accumulated in f64, including the f32 replay. Bound those
     // arithmetic operations by 8n eps64 times the absolute product scale.
-    let arithmetic = 8.0 * f64::from(u32::try_from(pairs.len()).unwrap()) * f64::EPSILON * magnitude;
+    let arithmetic =
+        8.0 * f64::from(u32::try_from(pairs.len()).unwrap()) * f64::EPSILON * magnitude;
     assert!((product.0 - exact[1]).hypot(product.1) <= radius + arithmetic);
 }
 

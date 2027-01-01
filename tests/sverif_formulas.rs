@@ -41,7 +41,11 @@ fn evaluate<T: Float>(row: &[&str]) -> Vec<T> {
             let mut work = vec![T::ZERO; n];
             from_fn(
                 |t| {
-                    if row[10] == "exp" { t.exp() } else { ((t * t) * t - t) + T::from_f64(0.375) }
+                    if row[10] == "exp" {
+                        t.exp()
+                    } else {
+                        ((t * t) * t - t) + T::from_f64(0.375)
+                    }
                 },
                 iv,
                 &mut out,

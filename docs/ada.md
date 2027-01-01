@@ -447,9 +447,13 @@ These routines do the shared work of the routines above. They do not check their
 | `Series_From_Monomial` | `Algebra` | Turns power coefficients into a series. |
 | `Series_To_Monomial` | `Algebra` | Turns a series into power coefficients. `Work` has 2 n entries. |
 
-Not in this language: from_fn
-
-The routine `from_fn` is not in the Ada package. `From_Fn_Adaptive` takes the function as a generic formal and samples the same points.
+`Construct.From_Fn` builds a fixed-length series. Instantiate it with the function
+as a generic formal, then call it with `A, B, Coeffs, Work, Result`. The length of
+`Coeffs` sets the sample count (1 to 4097). `Work` needs that many entries.
+The units of the samples are the units of the result. For one coefficient it samples
+the midpoint; otherwise it includes both ends. Errors: a bad interval, an empty or
+long coefficient array, a short work array, or a sample that is not finite.
+`Coeffs` changes only on success. `From_Fn_Adaptive` also chooses the length.
 
 The C names `error_kind`, `error_kind_name` and `status_name` are the field `Kind` of the `Error` record and its literals. The C name `version` is the constant `Version`. The C name `fast_work_len` is `Work_Length`.
 

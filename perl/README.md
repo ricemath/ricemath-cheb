@@ -28,3 +28,5 @@ library file (`.so`, `.dylib` or `.dll`).
     print "@points\n";
 
 See [docs/perl.md](https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md).
+
+Use `fast_work_len(n)` to size the work array for any fast transform of `n` samples.

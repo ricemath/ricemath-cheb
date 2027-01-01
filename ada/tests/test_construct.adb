@@ -154,6 +154,7 @@ package body Test_Construct is
                      A : constant Vector := List (To_String (F (2)));
                      B : constant Vector := List (To_String (F (3)));
                      Calls : Natural := 0;
+                     function Sample (X : Real) return Real;
                      function Sample (X : Real) return Real is
                      begin
                         Calls := Calls + 1;

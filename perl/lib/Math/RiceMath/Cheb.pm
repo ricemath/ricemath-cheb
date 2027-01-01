@@ -91,6 +91,9 @@ for my $single ( 0, 1 ) {
 push @EXPORT_OK, q{minimax_work_len};
 *{ qualify_to_ref( q{minimax_work_len}, __PACKAGE__ ) }
     = Math::RiceMath::Cheb::FFI::work_len_binding();
+push @EXPORT_OK, q{fast_work_len};
+*{ qualify_to_ref( q{fast_work_len}, __PACKAGE__ ) }
+    = Math::RiceMath::Cheb::FFI::work_len_binding(q{fast_work_len});
 
 1;
 
@@ -151,7 +154,7 @@ Nothing is exported by default. All functions below are in C<@EXPORT_OK>. Reques
 
 =item values_to_coeffs_u / values_to_coeffs_u_f32 / coeffs_to_values_u / coeffs_to_values_u_f32 / eval_series_u / eval_series_u_f32
 
-=item minimax_work_len / minimax / minimax_f32 / minimax_weighted / minimax_weighted_f32
+=item fast_work_len / minimax_work_len / minimax / minimax_f32 / minimax_weighted / minimax_weighted_f32
 
 =back
 
@@ -312,6 +315,10 @@ Use L</from_fn> with this name. Its call, example, domains, result and errors ap
 =head2 from_fn_adaptive
 
 Builds a series from a function, and picks the number of terms for you. Use it when you do not know how many terms the function needs. C<f> (code reference): your function. It must return a finite number at each point of the interval. C<interval> (array reference C<[a, b]>): the range to cover. C<tol> (number): the error that you accept, a number above 0 and below 1. C<coeffs> (array reference of numbers): an empty list to fill. Its length must be at least 33. C<work> (array reference of numbers): a work slice. It must hold the largest size that fits in C<coeffs>. The sizes are 17, 33, 65, and so on, up to 4097. Result: an integer. The number of terms that it kept. The coefficients are in the start of C<coeffs>. Errors: C<tol> is not finite or not between 0 and 1, C<coeffs> or C<work> is too short, C<f> returns a number that is not finite, or no size is enough for the tolerance. Classes: C<InvalidInput>, C<SliceTooShort>, C<NoConvergence>. Example: C<< my @coeffs = (0) x 33; my @work   = (0) x 33; my $n = from_fn_adaptive( sub { return $_[0] * $_[0] }, [ 0, 2 ], 1e-9, \@coeffs, \@work ); >>.
+
+=head2 fast_work_len
+
+Gives the work array length for any fast transform of C<n> samples. C<n> is an integer from 1 to 16777216. Result: a count of numbers. Errors: C<EmptySlice> for zero and C<TooLarge> above the limit. Example: C<< my @work = (0) x fast_work_len(3); >>.
 
 =head2 minimax_work_len
 

@@ -1439,11 +1439,18 @@ All functions with a single-precision form in `docs/number-forms.tsv` have an `F
 Only the ratio and integer forms present in that register exist here.
 There are no additional omissions for arrays or structures: the current binding already
 copies their values in JavaScript, and the numerical library needs no new allocation.
-No ratio or integer forms exist for the algebra output arrays, transforms, roots,
-extrema, array derivatives and integrals, construction from callbacks, or minimax.
-The register excludes these forms because they need output buffers or callback conversion.
-Point and weight builders, eigenvalues, and work-length helpers have no ratio or integer
-form because they have no real input. These groups use their plain or single-precision forms.
+The following groups have no `Ratio` or `I64` ending:
+
+- `seriesAdd`, `seriesMultiply`, `seriesMultiplyX`, `seriesFromMonomial`,
+  `seriesToMonomial`, `seriesQuotient`, `seriesCompose`, `derivative`, `derivativeN`,
+  `integral`, `roots`, `seriesExtrema`, and the eight `values*ToCoeffs*` /
+  `coeffsToValues*` transforms: the register excludes ratio and integer output buffers.
+- `fromFn`, `minimax`, `minimaxWeighted`: the register excludes callback conversion.
+- `chebyshevPointsFirst`, `chebyshevPointsSecond`, `barycentricWeightsFirst`,
+  `barycentricWeightsSecond`, `clenshawCurtisWeights`, `fejerWeights`,
+  `hessenbergEigenvalues`, `fastWorkLen`, `minimaxWorkLen`: these take no real input.
+
+These functions use their plain or single-precision forms.
 
 ## Accuracy
 

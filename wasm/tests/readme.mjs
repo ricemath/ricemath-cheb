@@ -117,7 +117,7 @@ test("each function of the type file has its own section", () => {
   const missing = names.filter((n) => {
     const form = /^(.*)(F32|Ratio|I64)$/.exec(n);
     return form
-      ? !names.includes(form[1]) || !readme.includes(`\`\`${form[2]}\`\``.replace(/``/g, "`"))
+      ? !names.includes(form[1]) || !readme.includes("`" + form[2] + "`")
       : !readme.includes(`### \`${n}\``);
   });
   assert.deepEqual(missing, []);

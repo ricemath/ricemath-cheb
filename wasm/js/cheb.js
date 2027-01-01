@@ -1,3 +1,5 @@
+import { numberForms } from "./number-forms.js";
+
 /**
  * Status codes of the WebAssembly module.
  * `BAD_CALL` is status 100 from this boundary.
@@ -431,8 +433,8 @@ async function readPackaged() {
  *   functionNames: readonly string[],
  *   testFunctionNames: readonly string[],
  *   testFunction: (name: string, type: "f64" | "f32") => (t: number) => number,
- *   f64: Api,
- *   f32: Api,
+ *   f64: Api & ReturnType<typeof numberForms>,
+ *   f32: Api & ReturnType<typeof numberForms>,
  * }>}
  */
 export async function load(source) {
@@ -469,6 +471,9 @@ export async function load(source) {
   }
   const names = Object.freeze(functionNames);
   const version = textAt(memory, wasm.rm_cheb_wasm_version());
+  const double = functions(wasm, slot, names, "f64");
+  const single = functions(wasm, slot, names, "f32");
+  const forms = numberForms(double, single);
   return Object.freeze({
     version,
     exports: instance.exports,
@@ -485,7 +490,7 @@ export async function load(source) {
       if (type === "f64") return (t) => wasm.rm_cheb_wasm_test_function(index, t);
       return (t) => wasm.rm_cheb_wasm_test_function_f32(index, t);
     },
-    f64: functions(wasm, slot, names, "f64"),
-    f32: functions(wasm, slot, names, "f32"),
+    f64: Object.freeze({ ...double, ...forms }),
+    f32: Object.freeze({ ...single, ...forms }),
   });
 }

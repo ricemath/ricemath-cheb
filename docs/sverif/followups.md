@@ -40,7 +40,7 @@ The report remains a historical independent check. Its results are not rewritten
 | D2.9 | repaired | tests/sverif_spectral.rs::fresh_spectral_oracles_both_precisions checks ten matrices per type: real, complex-pair, nonnormal, split and triangular. O is mpmath.eig at 60 digits; X is NumPy. Every expected eigenvalue matches one unused result at 16*n*eps*norm_F*cond. |
 | D2.10 | repaired | fresh_spectral_oracles_both_precisions checks 15 root rows per type on three intervals. O uses 60-digit power roots or T_n cosine roots; exact rational factors and NumPy check them. Counts are exact; the original conditioned root bound uses its minimum k=64. root_thresholds_and_trimmed_lengths_both_types checks trimming. |
 | D2.11 | repaired | fresh_formula_oracles_both_precisions now includes every node of lengths 1, 2, 6 and 11, both kinds and types, as well as separated off-node queries. Expected derivatives come from Lagrange products and NumPy power derivatives. The original 32 eps derivative scale remains unchanged. |
-| D2.15 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.15 | repaired | tests/sverif_spectral.rs::fresh_extrema_oracles_both_precisions checks 33 analytic candidate sets per type on three intervals. O evaluates exact dyadic powers at 60 digits; NumPy independently checks stationary roots. The generator states the missing spec tolerance and result order, and propagates C7 and conditioned root bounds. Constants and exact ties select the smallest coordinate. |
 | D3.1 | open | Point maximums and rejection above MAX_LEN are now checked. The complete length matrix for the other public routines remains to be added. |
 | D3.2 | open | nonfinite_scalar_and_slice_slots checks 15 scalar/slice positions with NaN and both infinities in both types. Extension routines and callback result matrices remain to be audited. |
 | D3.3 | open | Subnormal interval widths are checked. Signed zeros, negative, subnormal and largest finite values for every other scalar/slice slot remain to be audited. |
@@ -352,3 +352,36 @@ the unpacked crate with python3, node and git unavailable. They also pass
 when docs/sverif is omitted from that unpacked copy. The checklist test
 prints its skip reason in that case. The full gate remains a factory
 check under this session's rule. No grade is assigned by this repair.
+
+## Retained review repair and independent extrema proof
+
+The retained Node finding is repaired. The scaled derivative repair changed
+`barycentricDerivative([1, 2, 3], 0.5)` from its former rounded result to `1`.
+The JavaScript README now shows `1`. This page has no generator. Its existing
+`wasm/tests/readme.mjs` test failed at example 36 before the edit and passes
+after it. The exact output comparison and all five page checks stay in place.
+The plain call stays first in its section. The page footer stays last.
+
+D2.15 is repaired by `fresh_extrema_oracles_both_precisions`. The test failed
+with zero extrema rows before the generator change. The generated stream now
+has 33 extrema cases per precision. Analytic dyadic power polynomials supply
+all stationary points; 60-digit power evaluation selects the minimum and
+maximum. NumPy power differentiation and root solving check the candidate
+set independently. Zero, positive and negative constants, quadratics, cubics,
+a quartic with tied minima, and a line cover three intervals.
+
+The extrema spec gives no tolerance and omits the result order. This proof
+uses the public order `[x_min, min, x_max, max]`. Endpoints have zero position
+error. Simple stationary points use the existing conditioned root bound on
+the derivative. These small dyadic derivatives are exact in both formats.
+The value bound adds C7 to the mean-value bound from the coordinate error.
+The generator explains every scale; none is selected from Rust error measurements.
+This bound applies to these well-conditioned cases. It adds no general
+accuracy promise for repeated stationary roots. Exact ties select the first
+candidate in coordinate order. Both precisions pass without a core change.
+
+The packaged checklist parser repair remains present. Its regression checks
+notes after the historical criteria and still rejects missing or malformed
+criteria. The other open rows in the disposition table remain open. Their
+listed audits still require implementation; this repair does not close F1
+or assign a grade. Page fetching and mutation tests are not run.

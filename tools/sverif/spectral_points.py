@@ -165,10 +165,10 @@ def extrema_cases() -> list[tuple[list[float], list[float]]]:
     """Use dyadic powers with exact analytic stationary points, including ties."""
     cases = [([0.0], []), ([0.6875], []), ([-0.4375], [])]
     for r in (-0.375, 0.4375):
-        for sign in (-1, 1):
-            cases.append(([sign * (r * r + 0.21875), -2 * sign * r, sign], [r]))
-    for r in (0.3125, 0.4375):
-        cases.append(([0.15625, -3 * r * r, 0.0, 1.0], [-r, r]))
+        cases.extend(
+            ([sign * (r * r + 0.21875), -2 * sign * r, sign], [r]) for sign in (-1, 1)
+        )
+    cases.extend(([0.15625, -3 * r * r, 0.0, 1.0], [-r, r]) for r in (0.3125, 0.4375))
     # Equal endpoint maxima, and equal interior minima at -1/2 and 1/2.
     cases.append(([0.28125, 0.0, -0.5, 0.0, 1.0], [-0.5, 0.0, 0.5]))
     cases.append(([0.09375, 0.625], []))

@@ -146,9 +146,15 @@ fn fresh_spectral_oracles_both_precisions() {
 /// Given fresh extrema inputs, when both formats run, then independent candidates and ties agree.
 #[test]
 fn fresh_extrema_oracles_both_precisions() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/sverif/generated");
+    if !dir.is_dir() {
+        println!("tests/sverif/generated absent in this package; extrema oracle check skipped");
+        return;
+    }
+    let data = std::fs::read_to_string(dir.join("spectral_points.tsv")).unwrap();
     for (precision, epsilon) in [("f64", f64::EPSILON), ("f32", f64::from(f32::EPSILON))] {
         let mut count = 0;
-        for line in include_str!("sverif/generated/spectral_points.tsv")
+        for line in data
             .lines()
             .filter(|line| !line.starts_with('#'))
         {

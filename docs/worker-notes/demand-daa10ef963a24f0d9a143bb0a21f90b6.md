@@ -6,3 +6,4 @@ The C header already has all f32 forms. Added failing coverage and checked-input
 - 2027-01-01T04:54:20Z launcher: no commit for 61 s; 152 s elapsed. Files changed so far: capi/tests/number_forms.rs, capi/tests/pages.rs, docs/worker-notes/demand-daa10ef963a24f0d9a143bb0a21f90b6.md, tests/api_names.rs.
 The new tests fail on the missing exports, as required. The generator now renders complete export names and uses the existing boundary helpers to retain argument error details.
 Existing C fixture replay passes, including f32. Added exact-input exports and language deferrals. Expanding generated example coverage and clearing strict lint findings before final checks.
+Generated 20 ratio and i64 exports and example tests. The shared language check passes for 13 languages. Corrected the scratch test to use its actual fourth-argument error position. Remaining work is focused lint and boundary verification.

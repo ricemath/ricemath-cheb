@@ -32,6 +32,7 @@ fn rounded_inputs_reject_loss_and_zero_denominators() {
     };
     // SAFETY: out has four live, disjoint writable elements; detail is null.
     assert_ne!(
+        // SAFETY: caller storage is aligned, live and disjoint.
         unsafe {
             rm_cheb_amplitude_phase_i64(
                 9_007_199_254_740_993,
@@ -54,6 +55,7 @@ fn rounded_inputs_reject_loss_and_zero_denominators() {
     ] {
         // SAFETY: out has four live, disjoint writable elements; detail is null.
         assert_ne!(
+            // SAFETY: caller storage is aligned, live and disjoint.
             unsafe {
                 rm_cheb_amplitude_phase_ratio(
                     input,
@@ -114,7 +116,7 @@ fn converted_arrays_check_scratch_and_keep_error_details() {
             detail.as_mut_ptr(),
         )
     };
-    assert_eq!(code, 1284);
+    assert_eq!(code, 1028);
     assert_eq!(out, 77.0);
     // SAFETY: the previous call wrote the full detail structure.
     let detail = unsafe { detail.assume_init() };

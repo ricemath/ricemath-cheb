@@ -41,7 +41,8 @@ def check() -> None:
         elif name == "series_multiply":
             actual = float(ch.chebmul(c, c2)[int(query)])
         else:
-            raise AssertionError(f"unknown fresh routine: {name}")
+            message = f"unknown fresh routine: {name}"
+            raise AssertionError(message)
         error = abs(actual - float(oracle))
         assert error <= bound, (name, actual, oracle, bound)
         worst = max(worst, error / bound)

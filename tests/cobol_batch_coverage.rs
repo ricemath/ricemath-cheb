@@ -11,7 +11,9 @@ fn cobol_batch_gaps_need_page_entries_and_preserve_unknown_checks() {
         eprintln!("COBOL coverage needs the repository language folder; skipped");
         return;
     }
-    let work = root.join("target").join(format!("cobol-batch-{}", std::process::id()));
+    let work = root
+        .join("target")
+        .join(format!("cobol-batch-{}", std::process::id()));
     for folder in ["capi/include", "cobol/test", "cobol/example"] {
         fs::create_dir_all(work.join(folder)).unwrap();
     }
@@ -32,9 +34,18 @@ fn cobol_batch_gaps_need_page_entries_and_preserve_unknown_checks() {
         ("documented gaps", page, "", true),
         ("missing entries", "", "", false),
         ("one missing entry", "`eval_series_batch`", "", false),
-        ("unknown function", page, "int32_t rm_cheb_unknown_batch(void);\n", false),
+        (
+            "unknown function",
+            page,
+            "int32_t rm_cheb_unknown_batch(void);\n",
+            false,
+        ),
     ] {
-        fs::write(work.join("capi/include/ricemath_cheb.h"), format!("{header}{extra}")).unwrap();
+        fs::write(
+            work.join("capi/include/ricemath_cheb.h"),
+            format!("{header}{extra}"),
+        )
+        .unwrap();
         fs::write(work.join("cobol/README.md"), docs).unwrap();
         let output = Command::new("python3")
             .arg("-I")
@@ -42,7 +53,12 @@ fn cobol_batch_gaps_need_page_entries_and_preserve_unknown_checks() {
             .arg(&work)
             .output()
             .unwrap();
-        assert_eq!(output.status.success(), expected, "{label}: {}", String::from_utf8_lossy(&output.stdout));
+        assert_eq!(
+            output.status.success(),
+            expected,
+            "{label}: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
     }
     fs::remove_dir_all(work).unwrap();
 }

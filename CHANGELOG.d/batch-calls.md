@@ -8,3 +8,4 @@
 - Keep the batch deferrals in each language coverage check after the number-form merge.
 - Test documented Fortran batch gaps and the SIMD choices on the benchmark page.
 - Keep the row index when a finite batch point makes the scalar result NaN.
+- Track both COBOL batch gaps in its coverage check and page; test that unknown calls still fail.

@@ -17,7 +17,8 @@ ones also occur in fixtures. They are not evidence of fresh-input uniqueness.
 from __future__ import annotations
 
 import struct
-from typing import TYPE_CHECKING, NamedTuple
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, NamedTuple, TypeAlias
 
 import mpmath as mp
 import numpy as np
@@ -26,7 +27,10 @@ from numpy.polynomial import polynomial as poly
 
 if TYPE_CHECKING:
     # The context factory creates subclasses of this real-number implementation.
-    from mpmath.ctx_mp_python import _mpf as OracleReal
+    from mpmath.ctx_mp_python import _mpf
+
+    OracleReal: TypeAlias = _mpf
+    OracleValue: TypeAlias = _mpf | int | float
 
 
 def rounded(value: float, precision: str) -> float:
@@ -110,8 +114,8 @@ class Row(NamedTuple):
     interval: tuple[float, float]
     x: float
     inputs: list[float]
-    expected: list[OracleReal]
-    scales: list[OracleReal]
+    expected: Sequence[OracleValue]
+    scales: Sequence[OracleValue]
     k: int
     auxiliary: str = "-"
 
@@ -119,7 +123,7 @@ class Row(NamedTuple):
 def emit(row: Row) -> None:
     """Write one vector row from the independent reference calculations."""
 
-    def digits(value: OracleReal) -> str:
+    def digits(value: OracleValue) -> str:
         """Encode the independent result with 17 significant digits."""
         result = mp.nstr(value, 17, min_fixed=-30, max_fixed=30)
         assert isinstance(result, str)
@@ -144,7 +148,7 @@ def emit(row: Row) -> None:
     )
 
 
-def agree(oracle: list[OracleReal], second: np.ndarray) -> None:
+def agree(oracle: Sequence[OracleValue], second: np.ndarray) -> None:
     """Check the independent coarse route; it never calls the implementation under test."""
     assert len(oracle) == len(second)
     assert np.allclose(list(map(float, oracle)), second, rtol=1e-9, atol=1e-9)

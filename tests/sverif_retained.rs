@@ -1,0 +1,224 @@
+//! Direct proofs for retained edge and property findings. Expected polynomials
+//! below use power expressions, not a recurrence from the implementation.
+
+use ricemath_cheb::{Error, Float, Interval, MAX_LEN, MAX_ORDER, roots};
+
+fn root_thresholds<T: Float>() {
+    let iv = Interval::unit();
+    let sentinel = T::from_f64(37.0);
+    let mut out = [sentinel; 2];
+    let mut work = [sentinel; 8];
+    for factor in [T::HALF, T::ONE] {
+        let c = [T::HALF, T::ONE, factor * T::EPSILON];
+        assert_eq!(roots(iv, &c, &mut out[..1], &mut work[..3]), Ok(1));
+        assert_eq!(out[0], -T::HALF);
+        assert_eq!(out[1], sentinel);
+    }
+    let c = [T::HALF, T::ONE, T::TWO * T::EPSILON];
+    assert_eq!(
+        roots(iv, &c, &mut out[..1], &mut []),
+        Err(Error::SliceTooShort { name: "out", needed: 2, found: 1 })
+    );
+    assert_eq!(
+        roots(iv, &c, &mut out, &mut work[..7]),
+        Err(Error::SliceTooShort { name: "work", needed: 8, found: 7 })
+    );
+    assert_eq!(roots(iv, &c, &mut out, &mut work), Ok(1));
+    for constant in [-T::ONE, T::ONE] {
+        assert_eq!(roots(iv, &[constant], &mut [], &mut []), Ok(0));
+    }
+    assert_eq!(
+        roots(iv, &[T::ZERO, -T::ZERO], &mut [], &mut []),
+        Err(Error::InvalidInput { name: "coeffs", reason: "must not all be zero" })
+    );
+    // N is not the degree: a maximum-length vector can trim to a line.
+    let mut long = vec![T::ZERO; MAX_LEN];
+    long[0] = T::HALF;
+    long[1] = T::ONE;
+    long[MAX_LEN - 1] = T::EPSILON;
+    assert_eq!(roots(iv, &long, &mut out[..1], &mut work[..3]), Ok(1));
+    assert_eq!(out[0], -T::HALF);
+}
+
+/// Given trim thresholds and short slices, when roots run, then strict trimming and fields hold.
+#[test]
+fn root_thresholds_and_trimmed_lengths_both_types() {
+    root_thresholds::<f32>();
+    root_thresholds::<f64>();
+}
+
+fn root_limits<T: Float>() {
+    let n = MAX_ORDER;
+    let mut c = vec![T::ZERO; n + 2];
+    c[n] = T::ONE;
+    let mut out = vec![T::ZERO; n];
+    let mut work = vec![T::ZERO; n * n + 2 * n];
+    assert_eq!(
+        roots(Interval::unit(), &c, &mut out[..n - 1], &mut []),
+        Err(Error::SliceTooShort { name: "out", needed: n, found: n - 1 })
+    );
+    assert_eq!(
+        roots(Interval::unit(), &c, &mut out, &mut work[..n * n + 2 * n - 1]),
+        Err(Error::SliceTooShort { name: "work", needed: n * n + 2 * n, found: n * n + 2 * n - 1 })
+    );
+    assert_eq!(roots(Interval::unit(), &c, &mut out, &mut work), Ok(n));
+    assert!(out.windows(2).all(|pair| pair[0] <= pair[1]));
+    c[n + 1] = T::ONE;
+    assert_eq!(
+        roots(Interval::unit(), &c, &mut [], &mut []),
+        Err(Error::TooLarge { name: "coeffs", value: n + 1, max: n })
+    );
+}
+
+/// Given degrees 256 and 257, when roots run, then only the supported degree succeeds.
+#[test]
+fn root_degree_and_workspace_limits_both_types() {
+    root_limits::<f32>();
+    root_limits::<f64>();
+}
+
+fn conversion_inputs<T: Float>() {
+    use ricemath_cheb::algebra::{series_from_monomial, series_multiply_x, series_to_monomial};
+    for n in [0, MAX_LEN + 1] {
+        let input = vec![T::ZERO; n];
+        let sentinel = T::from_f64(37.0);
+        let mut out = [sentinel];
+        let mut work = [sentinel];
+        for (result, name) in [
+            (series_from_monomial(&input, &mut out), "a"),
+            (series_multiply_x(&input, &mut out), "coeffs"),
+            (series_to_monomial(&input, &mut out, &mut work), "coeffs"),
+        ] {
+            let expected = if n == 0 {
+                Error::EmptySlice { name }
+            } else {
+                Error::TooLarge { name, value: n, max: MAX_LEN }
+            };
+            assert_eq!(result, Err(expected));
+            assert_eq!(out, [sentinel]);
+            assert_eq!(work, [sentinel]);
+        }
+    }
+}
+
+/// Given bad conversion inputs and bad output/work sizes, when called, then input wins without writes.
+#[test]
+fn conversion_input_order_and_sentinels_both_types() {
+    conversion_inputs::<f32>();
+    conversion_inputs::<f64>();
+}
+
+fn node_denominators<T: Float>() {
+    use ricemath_cheb::construct::{series_compose, series_quotient};
+    let e = T::EPSILON;
+    let mut out = [T::ZERO; 3];
+    let mut work = [T::ZERO; 6];
+    // The three-point grid contains 0 exactly. This denominator is not identically zero.
+    assert_eq!(
+        series_quotient(&[T::ONE], &[T::ZERO, T::ONE], &mut out, &mut work),
+        Err(Error::InvalidInput { name: "b", reason: "zero at a sample point" })
+    );
+    // Perturb the zero by one representable unit at 1. The reciprocal stays finite.
+    assert!(series_quotient(&[e], &[e, T::ONE], &mut out, &mut work).is_ok());
+    for sign in [-T::ONE, T::ONE] {
+        for inside in [sign * (T::ONE - e), sign] {
+            assert!(series_compose(&[T::ONE], &[inside], &mut out, &mut work).is_ok());
+        }
+        assert!(matches!(
+            series_compose(&[T::ONE], &[sign * (T::ONE + e)], &mut out, &mut work),
+            Err(Error::InvalidInput { name: "g", .. })
+        ));
+    }
+}
+
+/// Given a denominator that vanishes only at a grid node, when sampled, then quotient rejects it.
+#[test]
+fn quotient_node_zero_and_composition_sides_both_types() {
+    node_denominators::<f32>();
+    node_denominators::<f64>();
+}
+
+fn construction_tail<T: Float>() {
+    use ricemath_cheb::{from_fn, from_fn_adaptive};
+    for (a, b) in [(-1.0, 1.0), (-2.0, 3.0), (4.0, 6.0)] {
+        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
+        let mut out = [T::ZERO; 65];
+        let mut work = [T::ZERO; 65];
+        from_fn(|t| ((t * t) * t - t) + T::from_f64(0.375), iv, &mut out[..19], &mut work).unwrap();
+        // C6: |f| <= max |t|^3 + max |t| + 3/8. The mapped cubic's
+        // sum k^2 |c_k| is at most 9 times its coefficient 1-norm.
+        // Use the actual independently expanded cubic coefficients for that term.
+        let m = (a + b) / 2.0;
+        let h = (b - a) / 2.0;
+        let c = [m * m * m - m + 0.375 + 1.5 * m * h * h,
+            3.0 * m * m * h - h + 0.75 * h * h * h,
+            1.5 * m * h * h, 0.25 * h * h * h];
+        let max_t = a.abs().max(b.abs());
+        let vscale = max_t.powi(3) + max_t + 0.375;
+        let dscale = (a.abs() + b.abs()) / (b - a)
+            * (c[1].abs() + 4.0 * c[2].abs() + 9.0 * c[3].abs());
+        let bound = 16.0 * T::EPSILON.to_f64() * (vscale + dscale) * 19.0_f64.sqrt();
+        assert!(out[4..19].iter().all(|v| v.to_f64().abs() <= bound));
+        let mut calls = 0;
+        let len = from_fn_adaptive(|t| {
+            calls += 1;
+            ((t * t) * t - t) + T::from_f64(0.375)
+        }, iv, T::from_f64(2.0_f64.powi(-12)), &mut out, &mut work).unwrap();
+        assert_eq!(calls, 17 + 33);
+        assert_eq!(len, 4);
+        assert!(out[len..].iter().all(|v| *v == T::ZERO));
+    }
+}
+
+/// Given a cubic, when fixed and adaptive construction run, then its tail and first stopping grids hold.
+#[test]
+fn construction_polynomial_tail_and_first_stop_both_types() {
+    construction_tail::<f32>();
+    construction_tail::<f64>();
+}
+
+fn extrema_properties<T: Float>() {
+    use ricemath_cheb::roots::series_extrema;
+    for (a, b) in [(-1.0, 1.0), (2.0, 6.0)] {
+        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
+        let mut work = [T::ZERO; 19];
+        for constant in [T::ZERO, T::from_f64(-0.375)] {
+            assert_eq!(series_extrema(iv, &[constant], &mut work),
+                Ok([iv.a(), constant, iv.a(), constant]));
+        }
+        // 3/8 - x/2 + x^2: the stationary point is x=1/4,
+        // with value 5/16; the largest endpoint value is 15/8 at x=-1.
+        let c = [T::from_f64(0.875), -T::HALF, T::HALF];
+        let got = series_extrema(iv, &c, &mut work).unwrap();
+        let want = [a / 2.0 + b / 2.0 + (b - a) / 8.0, 0.3125, a, 1.875];
+        // Evaluation of a degree-two polynomial and one linear root. C7 with
+        // k=128 (256 for f32) bounds values; mapping adds one rounded product.
+        let k = if T::MANTISSA_DIGITS == 53 { 128.0 } else { 256.0 };
+        let bound = k * T::EPSILON.to_f64() * 1.875;
+        for (actual, expected) in got.iter().zip(want) {
+            assert!((actual.to_f64() - expected).abs() <= bound);
+        }
+        for j in 0..=128 {
+            let x = f64::from(j) / 64.0 - 1.0;
+            let value = (x * x - x / 2.0) + 0.375;
+            assert!(value >= got[1].to_f64() - bound);
+            assert!(value <= got[3].to_f64() + bound);
+        }
+        // Equal endpoint maxima select the smaller coordinate.
+        let even = [T::HALF, T::ZERO, T::HALF];
+        let tied = series_extrema(iv, &even, &mut work).unwrap();
+        assert_eq!(tied[2], iv.a());
+        assert_eq!(tied[3], T::ONE);
+        assert_eq!(
+            series_extrema(iv, &c, &mut work[..10]),
+            Err(Error::SliceTooShort { name: "work", needed: 11, found: 10 })
+        );
+    }
+}
+
+/// Given independent quadratic extrema and dense samples, when extrema run, then bounds and ties hold.
+#[test]
+fn extrema_dense_power_values_and_ties_both_types() {
+    extrema_properties::<f32>();
+    extrema_properties::<f64>();
+}

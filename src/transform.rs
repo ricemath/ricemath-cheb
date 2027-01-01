@@ -39,6 +39,9 @@ use crate::points::{point_first, point_second};
 ///
 /// # Errors
 ///
+/// `coeffs` is unchanged on input validation failure. Arithmetic overflow
+/// may change `coeffs` before an error is returned.
+///
 /// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
 /// - [`Error::TooLarge`] (name `"values"`): `values.len() > crate::MAX_LEN` (4097).
 /// - [`Error::InvalidInput`] (name `"values"`): an input is NaN or infinite.
@@ -114,6 +117,9 @@ pub fn values_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Result<(), 
 ///
 /// # Errors
 ///
+/// `values` is unchanged on input validation failure. Arithmetic overflow
+/// may change `values` before an error is returned.
+///
 /// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
 /// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN` (4097).
 /// - [`Error::InvalidInput`] (name `"coeffs"`): an input is NaN or infinite.
@@ -174,6 +180,9 @@ pub fn coeffs_to_values<T: Float>(coeffs: &[T], values: &mut [T]) -> Result<(), 
 /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
 ///
 /// # Errors
+///
+/// `coeffs` is unchanged on input validation failure. Arithmetic overflow
+/// may change `coeffs` before an error is returned.
 ///
 /// - [`Error::EmptySlice`] (name `"values"`): `values` is empty.
 /// - [`Error::TooLarge`] (name `"values"`): `values.len() > crate::MAX_LEN` (4097).
@@ -245,6 +254,9 @@ pub fn values_first_to_coeffs<T: Float>(values: &[T], coeffs: &mut [T]) -> Resul
 /// f32 rule: the routine runs in `T`. With `f32`, every step rounds to single precision, so the result has `f32` rounding error, not `f64` accuracy.
 ///
 /// # Errors
+///
+/// `values` is unchanged on input validation failure. Arithmetic overflow
+/// may change `values` before an error is returned.
 ///
 /// - [`Error::EmptySlice`] (name `"coeffs"`): `coeffs` is empty.
 /// - [`Error::TooLarge`] (name `"coeffs"`): `coeffs.len() > crate::MAX_LEN` (4097).

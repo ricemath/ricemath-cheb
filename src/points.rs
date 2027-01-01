@@ -65,6 +65,8 @@ pub(crate) fn point_first<T: Float>(j: usize, n: usize) -> T {
 ///
 /// # Errors
 ///
+/// `out` is unchanged on failure.
+///
 /// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
 /// - [`Error::TooLarge`] (name `"out"`): `out.len() > crate::MAX_LEN` (4097).
 ///
@@ -118,6 +120,8 @@ pub fn chebyshev_points_first<T: Float>(out: &mut [T]) -> Result<(), Error> {
 /// coordinates as physical coordinates on a shifted interval; map them first.
 ///
 /// # Errors
+///
+/// `out` is unchanged on failure.
 ///
 /// - [`Error::EmptySlice`] (name `"out"`): `out` is empty.
 /// - [`Error::TooLarge`] (name `"out"`): `out.len() > crate::MAX_LEN` (4097).

@@ -221,6 +221,9 @@ fn value_derivative<T: Float>(coeffs: &[T], scale: T, x: T) -> (T, T) {
 ///
 /// # Errors
 ///
+/// `work` is unchanged on input validation failure. After validation, the
+/// derivative and root search may change `work`, including on failure.
+///
 /// Checks run in this order: coefficients, degree limit, work length.
 /// Empty, nonfinite, or excessive coefficients give the same errors as [`roots`].
 /// Short work gives [`Error::SliceTooShort`] with name `"work"`.

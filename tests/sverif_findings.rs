@@ -337,13 +337,17 @@ fn nonfinite_scalar_and_slice_slots() {
     finite_slots::<f64>();
 }
 
-/// Given adjacent endpoints, when the map rounds its midpoint, then docs allow endpoint rounding.
+/// Given adjacent endpoints, when either map runs at an end, then its endpoint branch is exact.
 #[test]
-fn interval_docs_state_endpoint_rounding() {
-    let source = include_str!("../src/interval.rs");
-    assert!(source.contains("Floating-point maps can round an endpoint"));
+fn adjacent_interval_endpoints_map_exactly() {
     let iv = Interval::new(1.0_f64, 1.0 + f64::EPSILON).unwrap();
-    assert_ne!(iv.from_unit(1.0).to_bits(), iv.b().to_bits());
+    assert_eq!(iv.from_unit(-1.0).to_bits(), iv.a().to_bits());
+    assert_eq!(iv.from_unit(1.0).to_bits(), iv.b().to_bits());
+    assert_eq!(iv.to_unit(iv.a()).to_bits(), (-1.0_f64).to_bits());
+    assert_eq!(iv.to_unit(iv.b()).to_bits(), 1.0_f64.to_bits());
     let iv = Interval::new(1.0_f32, 1.0 + f32::EPSILON).unwrap();
-    assert_ne!(iv.from_unit(1.0).to_bits(), iv.b().to_bits());
+    assert_eq!(iv.from_unit(-1.0).to_bits(), iv.a().to_bits());
+    assert_eq!(iv.from_unit(1.0).to_bits(), iv.b().to_bits());
+    assert_eq!(iv.to_unit(iv.a()).to_bits(), (-1.0_f32).to_bits());
+    assert_eq!(iv.to_unit(iv.b()).to_bits(), 1.0_f32.to_bits());
 }

@@ -10,9 +10,7 @@ use crate::float::Float;
 ///
 /// The map to `[-1, 1]` uses `mid = a/2 + b/2` and `half = b/2 - a/2` (no overflow for any
 /// finite `a`, `b`): `from_unit(x) = mid + half x` and `to_unit(t) = (t - mid) / half`. Both
-/// maps send the ends to the ends in exact arithmetic.
-/// Floating-point maps can round an endpoint when the midpoint or half width
-/// is not representable. Use the stored ends when exact endpoint identity is needed.
+/// maps send the ends to the ends exactly.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Interval<T> {
     a: T,

@@ -6,7 +6,8 @@ the ctypes layer over the C library. The public names, error classes and message
 """
 
 from pyrmathcheb import _errors
-from pyrmathcheb._batch import BATCH_FUNCTIONS
+from pyrmathcheb._batch import BATCH_FUNCTIONS as BATCH_FUNCTIONS
+from pyrmathcheb._batch import eval_series_batch, eval_series_on_batch
 from pyrmathcheb._errors import Kind
 from pyrmathcheb._functions import FUNCTIONS
 from pyrmathcheb._minimax import MINIMAX_FUNCTIONS, Minimax
@@ -41,7 +42,6 @@ else:
     globals().update({name: getattr(_BACKEND, name) for name in _CLASS_NAMES})
     globals().update({name: getattr(_BACKEND, name) for name in FUNCTIONS})
 globals().update(MINIMAX_FUNCTIONS)
-globals().update(BATCH_FUNCTIONS)
 
 __version__ = LIB.rm_cheb_version().decode()
 __all__ = list(_CLASS_NAMES)

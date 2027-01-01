@@ -323,8 +323,7 @@ pub fn definite_integral_u<T: Float>(
         let part = if sd(std_dev, k) == T::ZERO {
             T::ZERO
         } else {
-            (sd(std_dev, k) * (T::TWO / (T::ONE - index * index)))
-                * interval.half_width()
+            (sd(std_dev, k) * (T::TWO / (T::ONE - index * index))) * interval.half_width()
         };
         std = deviation_norm(std, part)?;
     }

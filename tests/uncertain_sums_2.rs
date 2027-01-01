@@ -4,7 +4,10 @@ use ricemath_cheb::{Interval, definite_integral, series_add};
 
 #[test]
 fn addition_keeps_bits_and_uses_independent_errors() {
-    for (a, b) in [(&[1.0, -2.0][..], &[3.0][..]), (&[1.0][..], &[3.0, 4.0][..])] {
+    for (a, b) in [
+        (&[1.0, -2.0][..], &[3.0][..]),
+        (&[1.0][..], &[3.0, 4.0][..]),
+    ] {
         let (mut value, mut plain, mut std) = ([0.0_f64; 2], [0.0_f64; 2], [0.0_f64; 2]);
         series_add_u(a, &[0.03], b, &[0.04], &mut value, &mut std).unwrap();
         series_add(a, b, &mut plain).unwrap();
@@ -21,7 +24,10 @@ fn integral_keeps_bits_and_uses_analytic_weights() {
     let c = [2.0, -1.0, 3.0, 4.0, -0.5];
     let s = [0.01, 9.0, 0.03, 8.0, 0.05];
     let (value, std) = definite_integral_u(iv, &c, &s).unwrap();
-    assert_eq!(value.to_bits(), definite_integral(iv, &c).unwrap().to_bits());
+    assert_eq!(
+        value.to_bits(),
+        definite_integral(iv, &c).unwrap().to_bits()
+    );
     // Integral weights are 6, 0, -2, 0, -0.4 on this interval.
     let expected = libm::sqrt(0.06_f64.powi(2) + 0.06_f64.powi(2) + 0.02_f64.powi(2));
     assert!((std - expected).abs() < 1e-6 * expected);
@@ -32,7 +38,13 @@ fn integral_keeps_bits_and_uses_analytic_weights() {
 #[test]
 fn invalid_deviations_and_lengths_are_errors() {
     let (mut value, mut std) = ([0.0_f64; 2], [0.0_f64; 2]);
-    for bad in [&[-1.0][..], &[f64::NAN][..], &[f64::INFINITY][..], &[][..], &[0.1; 3][..]] {
+    for bad in [
+        &[-1.0][..],
+        &[f64::NAN][..],
+        &[f64::INFINITY][..],
+        &[][..],
+        &[0.1; 3][..],
+    ] {
         assert!(series_add_u(&[1.0; 2], bad, &[2.0], &[0.0], &mut value, &mut std).is_err());
         assert!(series_add_u(&[1.0; 2], &[0.0], &[2.0], bad, &mut value, &mut std).is_err());
         assert!(definite_integral_u(Interval::unit(), &[1.0; 2], bad).is_err());

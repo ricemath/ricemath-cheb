@@ -56,7 +56,8 @@ fn spectral<T: Float>() {
             assert!(
                 pairs
                     .windows(2)
-                    .all(|p| p[0].0 < p[1].0 || (p[0].0 == p[1].0 && p[0].1 <= p[1].1)),
+                    .all(|p| p[0].0 < p[1].0
+                        || (p[0].0.total_cmp(&p[1].0).is_eq() && p[0].1 <= p[1].1)),
                 "sorted: {line}"
             );
             let mut used = vec![false; n];

@@ -293,7 +293,7 @@ macro_rules! float_contract {
             assert_eq!(<$t as Float>::ONE, 1.0);
             assert_eq!(<$t as Float>::TWO, 2.0);
             assert_eq!(<$t as Float>::HALF, 0.5);
-            assert_eq!(<$t as Float>::PI, <$t>::acos(-1.0));
+            assert_eq!(<$t as Float>::PI, $acos(-1.0));
             assert_eq!(<$t as Float>::EPSILON, <$t>::EPSILON);
             assert_eq!(<$t as Float>::MAX, <$t>::MAX);
             assert_eq!(<$t as Float>::MIN_POSITIVE, <$t>::MIN_POSITIVE);
@@ -442,4 +442,38 @@ fn transform_roundtrips<T: Float>() {
 fn transform_roundtrips_propagate_both_bounds() {
     transform_roundtrips::<f32>();
     transform_roundtrips::<f64>();
+}
+
+fn sampled_identities<T: Float>() {
+    use ricemath_cheb::construct::{series_compose, series_quotient};
+    let c = [T::from_f64(0.375), T::from_f64(-0.25), T::from_f64(0.125)];
+    for n in [3, 7, 19] {
+        let mut quotient = vec![T::ZERO; n];
+        let mut composition = vec![T::ZERO; n];
+        let mut constant = vec![T::ZERO; n];
+        let mut work = vec![T::ZERO; 2 * n];
+        series_quotient(&c, &[T::ONE], &mut quotient, &mut work).unwrap();
+        series_compose(&c, &[T::ZERO, T::ONE], &mut composition, &mut work).unwrap();
+        series_compose(&[c[0]], &[T::ZERO, T::HALF], &mut constant, &mut work).unwrap();
+        // The degree fits the grid. O is exactly c0+c1*x+c2*(2*x*x-1).
+        // Its cosine interpolant is c itself, padded with zeros. Use the
+        // from_fn C6 bound, with |p| <= sum|c| and |p'| <= sum k^2|c|.
+        let scale = 0.375 + 0.25 + 0.125 + 0.25 + 4.0 * 0.125;
+        let count = f64::from(u32::try_from(n).unwrap());
+        let bound = 16.0 * T::EPSILON.to_f64() * scale * count.sqrt();
+        for j in 0..n {
+            let want = c.get(j).copied().unwrap_or(T::ZERO).to_f64();
+            assert!((quotient[j].to_f64() - want).abs() <= bound);
+            assert!((composition[j].to_f64() - want).abs() <= bound);
+            let want_constant = if j == 0 { c[0].to_f64() } else { 0.0 };
+            assert!((constant[j].to_f64() - want_constant).abs() <= bound);
+        }
+    }
+}
+
+/// Given exact interpolants, when divided by one or composed, then identities obey C6.
+#[test]
+fn sampled_identities_with_independent_coefficients_both_types() {
+    sampled_identities::<f32>();
+    sampled_identities::<f64>();
 }

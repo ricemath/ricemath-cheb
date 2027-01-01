@@ -132,7 +132,9 @@ def root_rows(precision: str) -> None:
             scales = []
             for r in oracle:
                 derivative = mp.diff(
-                    lambda t: sum(mp.mpf(v) * mp.chebyt(j, t) for j, v in enumerate(c)),
+                    lambda t, coeffs=c: sum(
+                        mp.mpf(v) * mp.chebyt(j, t) for j, v in enumerate(coeffs)
+                    ),
                     r,
                 )
                 condition = sum(map(abs, c)) / abs(derivative) + 1

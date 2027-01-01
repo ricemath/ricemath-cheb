@@ -16,6 +16,7 @@ from pyrmathcheb._native import LIB, PRECISIONS, PROTOTYPES, Detail
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from typing import SupportsFloat
 
 
 class _Ratio(ctypes.Structure):
@@ -36,7 +37,7 @@ class _Interval(ctypes.Structure):
     _fields_ = (("a", _Ratio), ("b", _Ratio))
 
 
-def _float(value: object, *, single: bool = False) -> float:
+def _float(value: SupportsFloat, *, single: bool = False) -> float:
     """Convert without silent integer loss or finite single precision overflow."""
     if isinstance(value, bool):
         message = "bool is not a real number input"
@@ -135,6 +136,7 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
     base = name.removesuffix("_f32")
     single_backend = namespace.get(name + "_f32")
     signature = inspect.signature(plain)
+    position = 1 if base == "minimax_weighted" else 0
 
     @wraps(plain)
     def call(*args: object, **kwargs: object) -> object:
@@ -143,7 +145,6 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
         # The minimax binding keeps interval and output buffers in its variadic arguments.
         if name.startswith("minimax"):
             rest = given["args"]
-            position = 1 if base == "minimax_weighted" else 0
             real = {"interval": rest[position]}
             if "tol" in given:
                 real["tol"] = given["tol"]

@@ -1,9 +1,8 @@
 # Copyright (c) 2026 Kevin J. Rice
 import enum
+from collections.abc import Callable, MutableSequence, Sequence
 from fractions import Fraction
 from typing import SupportsFloat, TypeAlias
-
-from collections.abc import Callable, MutableSequence, Sequence
 
 Real: TypeAlias = float | int | Fraction | SupportsFloat
 

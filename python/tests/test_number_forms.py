@@ -7,6 +7,7 @@ import csv
 import inspect
 import struct
 import sys
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 from unittest.mock import patch
@@ -68,7 +69,9 @@ def _example(name: str) -> tuple:
     }
     if name in special:
         return special[name]
-    return _expression(ast.parse("(" + EXAMPLES[name] + ",)", mode="eval").body)
+    result = _expression(ast.parse("(" + EXAMPLES[name] + ",)", mode="eval").body)
+    assert isinstance(result, tuple)
+    return result
 
 
 def _expression(node: ast.expr) -> object:
@@ -79,17 +82,20 @@ def _expression(node: ast.expr) -> object:
         values = [_expression(v) for v in node.elts]
         return tuple(values) if isinstance(node, ast.Tuple) else values
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
-        return -_expression(node.operand)
+        operand = _expression(node.operand)
+        if isinstance(operand, (int, float)):
+            return -operand
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
-        return _expression(node.left) * _expression(node.right)
+        left, right = _expression(node.left), _expression(node.right)
+        if isinstance(left, list) and isinstance(right, int):
+            return left * right
     message = "unsupported example expression"
     raise ValueError(message)
 
 
-def _convert(args: tuple, name: str, scalar: type) -> tuple:
+def _convert(args: tuple, name: str, scalar: Callable) -> tuple:
     """Change only real input arguments; preserve sizes and output storage."""
-    signature = inspect.signature(getattr(rc, name))
-    bound = signature.bind(*copy.deepcopy(args))
+    bound = inspect.signature(getattr(rc, name)).bind(*copy.deepcopy(args))
     if name == "minimax":
         rest = list(bound.arguments["args"])
         rest[0] = tuple(scalar(v) for v in rest[0])
@@ -118,7 +124,7 @@ def test_register_coverage() -> None:
             assert callable(getattr(rc, name + "_f32")), name
         if row["ratio"] != "-":
             assert name in EXAMPLES, name
-    assert not any(name.endswith(("_ratio", "_i64")) for name in rc.__all__)
+    assert not any(name.endswith(("_ratio", "_i64")) for name in vars(rc)["__all__"])
 
 
 def _compare_outputs(name: str, plain_args: tuple, single_args: tuple) -> None:

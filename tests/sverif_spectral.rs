@@ -21,7 +21,7 @@ fn spectral<T: Float>() {
     for line in data.lines().filter(|s| !s.starts_with('#')) {
         let row: Vec<_> = line.split('\t').collect();
         assert_eq!(row.len(), 11);
-        if row[0] != precision {
+        if row[0] != precision || row[1] == "series_extrema" {
             continue;
         }
         let n: usize = row[2].parse().unwrap();
@@ -141,4 +141,51 @@ fn spectral_identities<T: Float>(pairs: &[(f64, f64)], scales: &[f64], k: f64, a
 fn fresh_spectral_oracles_both_precisions() {
     spectral::<f32>();
     spectral::<f64>();
+}
+
+/// Given fresh extrema inputs, when both formats run, then independent candidates and ties agree.
+#[test]
+fn fresh_extrema_oracles_both_precisions() {
+    for (precision, epsilon) in [("f64", f64::EPSILON), ("f32", f64::from(f32::EPSILON))] {
+        let mut count = 0;
+        for line in include_str!("sverif/generated/spectral_points.tsv")
+            .lines()
+            .filter(|line| !line.starts_with('#'))
+        {
+            let row: Vec<_> = line.split('\t').collect();
+            if row[0] != precision || row[1] != "series_extrema" {
+                continue;
+            }
+            count += 1;
+            let a: f64 = row[3].parse().unwrap();
+            let b: f64 = row[4].parse().unwrap();
+            let expected = numbers::<f64>(row[7]);
+            let scales = numbers::<f64>(row[8]);
+            assert_eq!(expected.len(), 4);
+            assert_eq!(scales.len(), 4);
+            let actual = if precision == "f64" {
+                let c = numbers::<f64>(row[6]);
+                let mut work = vec![0.0; c.len() * c.len() + 3 * c.len()];
+                roots::series_extrema(Interval::new(a, b).unwrap(), &c, &mut work)
+                    .unwrap()
+            } else {
+                let c = numbers::<f32>(row[6]);
+                let mut work = vec![0.0; c.len() * c.len() + 3 * c.len()];
+                roots::series_extrema(
+                    Interval::new(f32::from_f64(a), f32::from_f64(b)).unwrap(),
+                    &c,
+                    &mut work,
+                )
+                .unwrap()
+                .map(f64::from)
+            };
+            for j in 0..4 {
+                assert!(
+                    (actual[j] - expected[j]).abs() <= epsilon * scales[j],
+                    "extrema result {j}: {actual:?}; {line}"
+                );
+            }
+        }
+        assert_eq!(count, 33, "independent extrema rows for {precision}");
+    }
 }

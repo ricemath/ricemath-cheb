@@ -11,9 +11,10 @@ the original root fixture rule and its minimum k. Neither bound uses Rust errors
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import mpmath as mp
 import numpy as np
-import sympy as sp
 from formula_points import Row, emit, rounded
 from numpy.polynomial import chebyshev as ch
 
@@ -68,22 +69,25 @@ def eigen_rows(precision: str) -> None:
 
 def root_rows(precision: str) -> None:
     """Make exact rational polynomials, exterior/complex factors and T_n series."""
-    x = sp.Symbol("x")
-    rational = sp.Rational
-    polynomials = [
-        (x + rational(13, 16)) * (x + rational(5, 32)) * (x - rational(9, 16)),
-        (x + rational(7, 16)) * (x - rational(7, 16)) * (x - rational(225, 512)),
-        (x + rational(3, 16)) * (x - rational(21, 16)) * (x * x + rational(9, 64)),
+    f = Fraction
+    factors = [
+        [[f(13, 16), f(1)], [f(5, 32), f(1)], [f(-9, 16), f(1)]],
+        [[f(7, 16), f(1)], [f(-7, 16), f(1)], [f(-225, 512), f(1)]],
+        [[f(3, 16), f(1)], [f(-21, 16), f(1)], [f(9, 64), f(0), f(1)]],
     ]
     cases = []
-    for expression in polynomials:
-        power = sp.Poly(expression, x)
-        c = ch.poly2cheb([float(v) for v in reversed(power.all_coeffs())])
-        c = [rounded(float(v), precision) for v in c]
-        # Verify the generated inputs still describe the exact factored polynomial.
-        assert sp.expand(sum(rational(v) * sp.chebyshevt(j, x) for j, v in enumerate(c))
-                         - expression) == 0
-        oracle = mp.polyroots(list(map(float, power.all_coeffs())), maxsteps=500, error=False)
+    for parts in factors:
+        power = [f(1)]
+        for factor in parts:
+            product = [f(0)] * (len(power) + len(factor) - 1)
+            for i, value in enumerate(power):
+                for j, other in enumerate(factor):
+                    product[i + j] += value * other
+            power = product
+        c = [rounded(float(v), precision) for v in ch.poly2cheb(list(map(float, power)))]
+        # These small dyadic coefficients remain exact in both supported types.
+        assert [f(float(v)) for v in ch.cheb2poly(c)] == power
+        oracle = mp.polyroots(list(map(float, reversed(power))), maxsteps=500, error=False)
         cases.append((c, sorted(mp.re(r) for r in oracle if abs(mp.im(r)) < mp.mpf("1e-45")
                                 and -1 <= mp.re(r) <= 1)))
     for n in (7, 13):
@@ -110,7 +114,7 @@ def main() -> None:
     """Write all source versions and independent-route details in the header."""
     mp.mp.dps = 60
     print(f"# tools/sverif/spectral_points.py v1; mpmath {mp.__version__}; "
-          f"numpy {np.__version__}; sympy {sp.__version__}; 60 digits; O/X/S; rounded inputs")
+          f"numpy {np.__version__}; Fraction exact rationals; 60 digits; O/X/S; rounded inputs")
     print("# type fn n a b x input oracle scale k auxiliary; bounds in generator docstring")
     for precision in ("f64", "f32"):
         eigen_rows(precision)

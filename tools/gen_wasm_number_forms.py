@@ -13,7 +13,6 @@ START = "  // @generated number forms: begin\n"
 END = "  // @generated number forms: end\n"
 
 
-
 def parameters(text: str) -> list[str]:
     """Split declarations outside callback arguments."""
     return re.split(r", (?![^()]*\))", text)

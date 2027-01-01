@@ -22,11 +22,11 @@ citations:
 validation:
   - route: O
     what: "variance by the direct sum of squares of the kernel columns, found from the unit-vector responses of the transform without uncertainty"
-    test: tests/uncertainty.rs, tests/uncertain_sums_2.rs
+    test: tests/uncertainty.rs # tests/uncertain_sums_2.rs also checks the sum forms
   - route: X
     what: "no external value; the value part is compared bit for bit with the function without uncertainty"
-    test: tests/uncertainty.rs, tests/uncertain_sums_2.rs
+    test: tests/uncertainty.rs # tests/uncertain_sums_2.rs also checks the sum forms
   - route: P
     what: "zero std_dev gives zero uncertainty; invalid std_dev names std_dev; the helper flags a zero output"
-    test: tests/uncertainty.rs, tests/uncertain_sums_2.rs
+    test: tests/uncertainty.rs # tests/uncertain_sums_2.rs also checks the sum forms
 types: [f32, f64]

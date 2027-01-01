@@ -1,0 +1,4 @@
+I will check the eight named gaps against the Ada, Excel, and Perl APIs.
+I will add missing functions or record technical coverage reasons, with language tests.
+I will regenerate the gap lists and run the relevant focused gate checks.
+The full gate is reserved for the factory under the session rules.

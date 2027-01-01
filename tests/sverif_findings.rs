@@ -236,7 +236,7 @@ fn every_nonpassing_statement_has_a_disposition() {
                 disposition[2],
                 "repaired" | "open" | "cannot close here"
             ));
-            assert!(!disposition[3].is_empty());
+            assert_ne!(disposition[3], "");
         }
     }
 }
@@ -267,8 +267,12 @@ fn interval_edges<T: Float>() {
         Interval::new(T::ZERO, T::from_f64(tiny)),
         Err(Error::InvalidInput { name: "b", .. })
     ));
-    let iv = Interval::new(T::from_f64(-tiny), T::from_f64(tiny)).unwrap();
-    assert_eq!(iv.half_width().to_f64().to_bits(), tiny.to_bits());
+    assert!(matches!(
+        Interval::new(T::from_f64(-tiny), T::from_f64(tiny)),
+        Err(Error::InvalidInput { name: "b", .. })
+    ));
+    let iv = Interval::new(T::from_f64(-2.0 * tiny), T::from_f64(2.0 * tiny)).unwrap();
+    assert_eq!(iv.half_width().to_f64().to_bits(), (2.0 * tiny).to_bits());
     for (a, b) in [(-1.0, 1.0), (-4.0, 2.0), (1000.0, 1001.0)] {
         let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
         assert_eq!(iv.from_unit(-T::ONE).to_f64().to_bits(), a.to_bits());
@@ -331,4 +335,15 @@ fn finite_slots<T: Float>() {
 fn nonfinite_scalar_and_slice_slots() {
     finite_slots::<f32>();
     finite_slots::<f64>();
+}
+
+/// Given adjacent endpoints, when the map rounds its midpoint, then docs allow endpoint rounding.
+#[test]
+fn interval_docs_state_endpoint_rounding() {
+    let source = include_str!("../src/interval.rs");
+    assert!(source.contains("Floating-point maps can round an endpoint"));
+    let iv = Interval::new(1.0_f64, 1.0 + f64::EPSILON).unwrap();
+    assert_ne!(iv.from_unit(1.0).to_bits(), iv.b().to_bits());
+    let iv = Interval::new(1.0_f32, 1.0 + f32::EPSILON).unwrap();
+    assert_ne!(iv.from_unit(1.0).to_bits(), iv.b().to_bits());
 }

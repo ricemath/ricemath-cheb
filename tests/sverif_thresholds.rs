@@ -3,16 +3,30 @@ use ricemath_cheb::{Error, Float, Interval, hessenberg_eigenvalues, roots};
 
 fn finite_matrix<T: Float>() {
     for index in 0..16 {
-        for bad in [T::from_f64(f64::NAN), T::from_f64(f64::INFINITY), T::from_f64(f64::NEG_INFINITY)] {
+        for bad in [
+            T::from_f64(f64::NAN),
+            T::from_f64(f64::INFINITY),
+            T::from_f64(f64::NEG_INFINITY),
+        ] {
             let mut h = [T::ZERO; 16];
             h[index] = bad;
             let before = h;
             let mut re = [T::ONE; 4];
             let mut im = [T::ONE; 4];
-            assert_eq!(hessenberg_eigenvalues(&mut h, 4, &mut re, &mut im),
-                Err(Error::InvalidInput { name: "h", reason: "must be finite" }), "slot {index}");
+            assert_eq!(
+                hessenberg_eigenvalues(&mut h, 4, &mut re, &mut im),
+                Err(Error::InvalidInput {
+                    name: "h",
+                    reason: "must be finite"
+                }),
+                "slot {index}"
+            );
             for (actual, expected) in h.iter().zip(before) {
-                assert!(if expected.is_finite() { *actual == expected } else { !actual.is_finite() });
+                assert!(if expected.is_finite() {
+                    *actual == expected
+                } else {
+                    !actual.is_finite()
+                });
             }
             assert_eq!(re, [T::ONE; 4]);
             assert_eq!(im, [T::ONE; 4]);
@@ -20,14 +34,20 @@ fn finite_matrix<T: Float>() {
     }
     // Finite strict-lower storage is discarded, not used in QR arithmetic.
     let mut h = [T::ZERO; 16];
-    for i in 0..4 { h[i * 4 + i] = T::from_usize(i + 1); }
-    for i in [8, 12, 13] { h[i] = T::from_f64(37.0); }
+    for i in 0..4 {
+        h[i * 4 + i] = T::from_usize(i + 1);
+    }
+    for i in [8, 12, 13] {
+        h[i] = T::from_f64(37.0);
+    }
     let mut re = [T::ZERO; 4];
     let mut im = [T::ONE; 4];
     assert_eq!(hessenberg_eigenvalues(&mut h, 4, &mut re, &mut im), Ok(()));
     assert_eq!(re, [T::ONE, T::TWO, T::from_usize(3), T::from_usize(4)]);
     assert_eq!(im, [T::ZERO; 4]);
-    for i in [8, 12, 13] { assert_eq!(h[i], T::ZERO); }
+    for i in [8, 12, 13] {
+        assert_eq!(h[i], T::ZERO);
+    }
 }
 
 /// Given any nonfinite matrix slot, when validated, then reject before writes.
@@ -47,7 +67,9 @@ fn root_filter<T: Float>() {
             let mut work = [T::ZERO; 8];
             let count = roots(iv, &[-x, T::ONE], &mut out, &mut work).unwrap();
             assert_eq!(count, usize::from(factor <= T::ONE));
-            if count == 1 { assert_eq!(out[0], if sign < T::ZERO { iv.a() } else { iv.b() }); }
+            if count == 1 {
+                assert_eq!(out[0], if sign < T::ZERO { iv.a() } else { iv.b() });
+            }
             assert_eq!(out[1], T::from_usize(37));
         }
     }
@@ -60,7 +82,9 @@ fn root_filter<T: Float>() {
         let mut work = [T::ZERO; 8];
         let count = roots(iv, &c, &mut out, &mut work).unwrap();
         assert_eq!(count, if factor <= T::ONE { 2 } else { 0 });
-        for x in &out[..count] { assert_eq!(*x, iv.mid()); }
+        for x in &out[..count] {
+            assert_eq!(*x, iv.mid());
+        }
     }
 }
 

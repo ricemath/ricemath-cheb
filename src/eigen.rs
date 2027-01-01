@@ -4,7 +4,7 @@
 //! Matrix Computations, the Francis QR step, read: none. Spec:
 //! `spec/hessenberg_eigenvalues.yaml`. Design point C11 of `PLAN.md`.
 
-use crate::error::{Error, MAX_ORDER, check_len, check_finite_slice};
+use crate::error::{Error, MAX_ORDER, check_finite, check_len};
 use crate::float::Float;
 
 /// A Householder reflector `I - tau v v^T` with `v[0] = 1`.
@@ -100,7 +100,9 @@ pub fn hessenberg_eigenvalues<T: Float>(
     check_len("h", h.len(), n * n)?;
     check_len("re", re.len(), n)?;
     check_len("im", im.len(), n)?;
-    check_finite_slice("h", h)?;
+    for value in h.iter() {
+        check_finite("h", *value)?;
+    }
     clear_strict_lower(h, n)?;
     let factor = scale_to_unit(h, n)?;
     drive_qr(h, n, re, im, 30 * n)?;

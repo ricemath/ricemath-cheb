@@ -24,10 +24,12 @@ from numpy.polynomial import polynomial as poly
 
 def rounded(value: float, precision: str) -> float:
     """Round an input before all reference calculations."""
-    return value if precision == "f64" else struct.unpack("f", struct.pack("f", value))[0]
+    return (
+        value if precision == "f64" else struct.unpack("f", struct.pack("f", value))[0]
+    )
 
 
-def nodes(n: int, first: bool) -> list[mp.mpf]:
+def nodes(n: int, *, first: bool) -> list[mp.mpf]:
     """Compute the defining sine grid at oracle precision."""
     if n == 1:
         return [mp.mpf(0)]
@@ -39,7 +41,7 @@ def nodes(n: int, first: bool) -> list[mp.mpf]:
     ]
 
 
-def coefficients(values: list[mp.mpf], first: bool) -> list[mp.mpf]:
+def coefficients(values: list[mp.mpf], *, first: bool) -> list[mp.mpf]:
     """Apply the defining cosine inner products, including endpoint normalization."""
     n = len(values)
     if n == 1:
@@ -47,16 +49,25 @@ def coefficients(values: list[mp.mpf], first: bool) -> list[mp.mpf]:
     result = []
     for k in range(n):
         if first:
-            total = sum(
-                v * mp.cos(mp.pi * k * (2 * j + 1) / (2 * n))
-                for j, v in enumerate(values)
-            ) * 2 / n
+            total = (
+                sum(
+                    v * mp.cos(mp.pi * k * (2 * j + 1) / (2 * n))
+                    for j, v in enumerate(values)
+                )
+                * 2
+                / n
+            )
         else:
-            total = sum(
-                v * mp.cos(mp.pi * k * j / (n - 1))
-                * (mp.mpf("0.5") if j in (0, n - 1) else 1)
-                for j, v in enumerate(values)
-            ) * 2 / (n - 1)
+            total = (
+                sum(
+                    v
+                    * mp.cos(mp.pi * k * j / (n - 1))
+                    * (mp.mpf("0.5") if j in (0, n - 1) else 1)
+                    for j, v in enumerate(values)
+                )
+                * 2
+                / (n - 1)
+            )
         total *= (-1) ** k
         if k == 0 or (not first and k == n - 1):
             total /= 2
@@ -71,23 +82,42 @@ def lagrange(grid: list[mp.mpf], x: mp.mpf) -> tuple[list[mp.mpf], list[mp.mpf]]
         others = [other for k, other in enumerate(grid) if k != j]
         denominator = mp.fprod(node - other for other in others)
         values.append(mp.fprod(x - other for other in others) / denominator)
-        derivatives.append(sum(
-            mp.fprod(x - other for k, other in enumerate(others) if k != omit)
-            for omit in range(len(others))
-        ) / denominator)
+        derivatives.append(
+            sum(
+                mp.fprod(x - other for k, other in enumerate(others) if k != omit)
+                for omit in range(len(others))
+            )
+            / denominator
+        )
     return values, derivatives
 
 
-def emit(precision: str, name: str, n: int, interval: tuple[float, float],
-         x: float, inputs: list[float], expected: list[mp.mpf],
-         scales: list[mp.mpf], k: int, auxiliary: str = "-") -> None:
+def emit(*fields: object) -> None:
     """Write one vector row; all reference numbers originate in the calculations above."""
-    digits = lambda value: mp.nstr(value, 17, min_fixed=-30, max_fixed=30)
-    print("\t".join([
-        precision, name, str(n), repr(interval[0]), repr(interval[1]), repr(x),
-        ",".join(map(repr, inputs)), ",".join(map(digits, expected)),
-        ",".join(map(digits, scales)), str(k), auxiliary,
-    ]))
+    precision, name, n, interval, x, inputs, expected, scales, k, *tail = fields
+    auxiliary = tail[0] if tail else "-"
+
+    def digits(value: mp.mpf) -> str:
+        """Encode the independent result with 17 significant digits."""
+        return mp.nstr(value, 17, min_fixed=-30, max_fixed=30)
+
+    print(
+        "\t".join(
+            [
+                precision,
+                name,
+                str(n),
+                repr(interval[0]),
+                repr(interval[1]),
+                repr(x),
+                ",".join(map(repr, inputs)),
+                ",".join(map(digits, expected)),
+                ",".join(map(digits, scales)),
+                str(k),
+                auxiliary,
+            ]
+        )
+    )
 
 
 def agree(oracle: list[mp.mpf], second: np.ndarray) -> None:
@@ -99,81 +129,191 @@ def agree(oracle: list[mp.mpf], second: np.ndarray) -> None:
 def generate(precision: str) -> None:
     """Generate constants, bases, mixed inputs and polynomial constructions."""
     unit = (-1.0, 1.0)
-    epsilon = mp.mpf(2) ** (-52 if precision == "f64" else -23)
     for n in (1, 2, 6, 11):
-        mixed = [rounded(((j * 37 + n * 11) % 113 - 53) / 128, precision) for j in range(n)]
+        mixed = [
+            rounded(((j * 37 + n * 11) % 113 - 53) / 128, precision) for j in range(n)
+        ]
         cases = [[-0.578125] * n, [0.0] * (n - 1) + [0.7109375], mixed]
         for first in (False, True):
-            grid = nodes(n, first)
+            grid = nodes(n, first=first)
             suffix = "_first" if first else ""
-            cosine = np.zeros(1) if n == 1 else (ch.chebpts1(n) if first else ch.chebpts2(n))
+            cosine = (
+                np.zeros(1) if n == 1 else (ch.chebpts1(n) if first else ch.chebpts2(n))
+            )
             agree(grid, cosine)
-            emit(precision, "chebyshev_points" + ("_first" if first else "_second"),
-                 n, unit, 0.0, [], grid, [mp.mpf(1)] * n, 4)
-            weights = [(-1) ** j * mp.cos(mp.pi * (2 * j + 1 - n) / (2 * n))
-                       if first else mp.mpf((-1) ** j) * (mp.mpf("0.5")
-                       if n > 1 and j in (0, n - 1) else 1) for j in range(n)]
+            emit(
+                precision,
+                "chebyshev_points" + ("_first" if first else "_second"),
+                n,
+                unit,
+                0.0,
+                [],
+                grid,
+                [mp.mpf(1)] * n,
+                4,
+            )
+            weights = [
+                (-1) ** j * mp.cos(mp.pi * (2 * j + 1 - n) / (2 * n))
+                if first
+                else mp.mpf((-1) ** j)
+                * (mp.mpf("0.5") if n > 1 and j in (0, n - 1) else 1)
+                for j in range(n)
+            ]
             # Product-derived weights have the same relative normalization and signs.
-            raw = [1 / mp.fprod(node - other for i, other in enumerate(grid) if i != j)
-                   for j, node in enumerate(grid)]
+            raw = [
+                1 / mp.fprod(node - other for i, other in enumerate(grid) if i != j)
+                for j, node in enumerate(grid)
+            ]
             agree(weights, np.array([float(v * weights[0] / raw[0]) for v in raw]))
-            emit(precision, "barycentric_weights" + ("_first" if first else "_second"),
-                 n, unit, 0.0, [], weights, [mp.mpf(1)] * n, 4)
+            emit(
+                precision,
+                "barycentric_weights" + ("_first" if first else "_second"),
+                n,
+                unit,
+                0.0,
+                [],
+                weights,
+                [mp.mpf(1)] * n,
+                4,
+            )
             for data in cases:
                 values = list(map(mp.mpf, data))
-                forward = coefficients(values, first)
-                agree(forward, ch.chebfit(np.array(list(map(float, grid))), data, n - 1))
+                forward = coefficients(values, first=first)
+                agree(
+                    forward, ch.chebfit(np.array(list(map(float, grid))), data, n - 1)
+                )
                 scale = max(map(abs, values)) * mp.sqrt(n)
-                emit(precision, "values_first_to_coeffs" if first else "values_to_coeffs",
-                     n, unit, 0.0, data, forward, [scale] * n, 16)
-                backward = [sum(c * mp.chebyt(j, node) for j, c in enumerate(values))
-                            for node in grid]
+                emit(
+                    precision,
+                    "values_first_to_coeffs" if first else "values_to_coeffs",
+                    n,
+                    unit,
+                    0.0,
+                    data,
+                    forward,
+                    [scale] * n,
+                    16,
+                )
+                backward = [
+                    sum(c * mp.chebyt(j, node) for j, c in enumerate(values))
+                    for node in grid
+                ]
                 agree(backward, ch.chebval(np.array(list(map(float, grid))), data))
-                emit(precision, "coeffs_to_values" + suffix, n, unit, 0.0, data,
-                     backward, [sum(map(abs, values)) * mp.sqrt(n)] * n, 16)
+                emit(
+                    precision,
+                    "coeffs_to_values" + suffix,
+                    n,
+                    unit,
+                    0.0,
+                    data,
+                    backward,
+                    [sum(map(abs, values)) * mp.sqrt(n)] * n,
+                    16,
+                )
                 for query in (-0.8125, 0.21875, 0.6875):
                     x = rounded(query, precision)
                     basis, derivative = lagrange(grid, mp.mpf(x))
                     power = poly.polyfit(np.array(list(map(float, grid))), data, n - 1)
                     for name, factors, second in [
                         ("barycentric_eval", basis, poly.polyval(x, power)),
-                        ("barycentric_derivative", derivative, poly.polyval(x, poly.polyder(power))),
+                        (
+                            "barycentric_derivative",
+                            derivative,
+                            poly.polyval(x, poly.polyder(power)),
+                        ),
                     ]:
-                        want = sum(v * factor for v, factor in zip(values, factors, strict=True))
+                        want = sum(
+                            v * factor
+                            for v, factor in zip(values, factors, strict=True)
+                        )
                         agree([want], np.array([second]))
                         scale = max(map(abs, values)) * sum(map(abs, factors))
-                        emit(precision, name + suffix, n, unit, x, data, [want], [scale], 32)
+                        emit(
+                            precision,
+                            name + suffix,
+                            n,
+                            unit,
+                            x,
+                            data,
+                            [want],
+                            [scale],
+                            32,
+                        )
                     if not first:
                         want = sum(v * mp.chebyt(j, x) for j, v in enumerate(values))
                         agree([want], np.array([ch.chebval(x, data)]))
-                        emit(precision, "eval_series", n, unit, x, data, [want],
-                             [sum(map(abs, values))], 128 if precision == "f64" else 256)
+                        emit(
+                            precision,
+                            "eval_series",
+                            n,
+                            unit,
+                            x,
+                            data,
+                            [want],
+                            [sum(map(abs, values))],
+                            128 if precision == "f64" else 256,
+                        )
+
+
+def construction(precision: str) -> None:
+    """Compute polynomial fixed and adaptive constructions from the C8 rule."""
+    epsilon = mp.mpf(2) ** (-52 if precision == "f64" else -23)
     for a, b in ((-1.0, 1.0), (-2.0, 3.0), (4.0, 6.0)):
         mid, half = mp.mpf(a + b) / 2, mp.mpf(b - a) / 2
         for n in (1, 2, 7, 19):
-            samples = [((t * t) * t - t) + mp.mpf("0.375")
-                       for node in nodes(n, False) for t in [mid + half * node]]
-            result = coefficients(samples, False)
+            samples = [
+                ((t * t) * t - t) + mp.mpf("0.375")
+                for node in nodes(n, first=False)
+                for t in [mid + half * node]
+            ]
+            result = coefficients(samples, first=False)
             # Coordinate rounding contributes |t| sum j^2 |c_j| / half.
             scale = max(map(abs, samples)) + (abs(a) + abs(b)) / (b - a) * sum(
-                j * j * abs(c) for j, c in enumerate(result))
-            emit(precision, "from_fn", n, (a, b), 0.0, [], result,
-                 [scale * mp.sqrt(n)] * n, 16)
-        tol = rounded(2 ** -12, precision)
+                j * j * abs(c) for j, c in enumerate(result)
+            )
+            emit(
+                precision,
+                "from_fn",
+                n,
+                (a, b),
+                0.0,
+                [],
+                result,
+                [scale * mp.sqrt(n)] * n,
+                16,
+            )
+        tol = rounded(2**-12, precision)
         previous = False
         for n in (17, 33, 65):
-            samples = [((t * t) * t - t) + mp.mpf("0.375")
-                       for node in nodes(n, False) for t in [mid + half * node]]
-            result = coefficients(samples, False)
+            samples = [
+                ((t * t) * t - t) + mp.mpf("0.375")
+                for node in nodes(n, first=False)
+                for t in [mid + half * node]
+            ]
+            result = coefficients(samples, first=False)
             threshold = max(map(abs, samples)) * max(tol, 8 * mp.sqrt(n) * epsilon)
-            resolved = all(abs(c) <= threshold for c in result[n // 2:])
+            resolved = all(abs(c) <= threshold for c in result[n // 2 :])
             if previous and resolved:
-                length = max((j + 1 for j, c in enumerate(result) if abs(c) > threshold), default=1)
+                length = max(
+                    (j + 1 for j, c in enumerate(result) if abs(c) > threshold),
+                    default=1,
+                )
                 result = result[:length] + [mp.mpf(0)] * (65 - length)
                 scale = max(map(abs, samples)) + (abs(a) + abs(b)) / (b - a) * sum(
-                    j * j * abs(c) for j, c in enumerate(result))
-                emit(precision, "from_fn_adaptive", 65, (a, b), tol, [], result,
-                     [scale * mp.sqrt(n)] * 65, 16, str(length))
+                    j * j * abs(c) for j, c in enumerate(result)
+                )
+                emit(
+                    precision,
+                    "from_fn_adaptive",
+                    65,
+                    (a, b),
+                    tol,
+                    [],
+                    result,
+                    [scale * mp.sqrt(n)] * 65,
+                    16,
+                    str(length),
+                )
                 break
             previous = resolved
         else:
@@ -184,11 +324,16 @@ def generate(precision: str) -> None:
 def main() -> None:
     """Write a reproducible supplement; retain versions and precision in its header."""
     mp.mp.dps = 60
-    print(f"# generator: tools/sverif/formula_points.py v1; mpmath {mp.__version__}; "
-          f"numpy {np.__version__}; precision 60; O and X/S; f32 rounded first")
-    print("# type fn n a b x input oracle scale k auxiliary; definitions in generator docstring")
+    print(
+        f"# generator: tools/sverif/formula_points.py v1; mpmath {mp.__version__}; "
+        f"numpy {np.__version__}; precision 60; O and X/S; f32 rounded first"
+    )
+    print(
+        "# type fn n a b x input oracle scale k auxiliary; definitions in generator docstring"
+    )
     for precision in ("f64", "f32"):
         generate(precision)
+        construction(precision)
 
 
 if __name__ == "__main__":

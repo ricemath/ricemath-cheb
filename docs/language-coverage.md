@@ -13,3 +13,7 @@ Never join both sides: this brings back lines of finished functions.
 
 | language | function | reason |
 | --- | --- | --- |
+| excel-xll | from_fn | A worksheet argument cannot supply the C function callback. See docs/excel-xll.md. |
+| excel-xll | from_fn_adaptive | A worksheet argument cannot supply the C function callback. See docs/excel-xll.md. |
+| excel-xll | minimax | A worksheet argument cannot supply the C function callback. See docs/excel-xll.md. |
+| excel-xll | minimax_weighted | A worksheet argument cannot supply the C function callback. See docs/excel-xll.md. |

@@ -76,6 +76,8 @@ derivative orders are dimensionless integers.
 | `CHEB.SERIES_EXTREMA` | `a, b` (U), `c` (V) | `series_extrema` | Four numbers: place of the lowest value (U), the lowest value (V), place of the highest value (U), the highest value (V). The degree must be at most 256. |
 | `CHEB.SERIES_QUOTIENT` | `A` (V), `B` (W), `out` (count) | `series_quotient` | Coefficients of A divided by B (V per W); out = N. B must not be zero at a sample. |
 | `CHEB.SERIES_COMPOSE` | `F` (V), `G` (W), `out` (count) | `series_compose` | Coefficients of F of G (V); out = N. The values of G must stay from -1 to 1. |
+| `CHEB.MINIMAX_WORK_LEN` | `degree` (integer, 0 to 50) | `minimax_work_len` | Scratch length in elements. |
+| `CHEB.VERSION` | No arguments | `version` | C library version text. |
 
 The wrapper supplies C output buffers and scratch space. It passes null for the C error detail. It copies the matrix for
 eigenvalues, so input cells do not change. The XLL does not expose callbacks, f32, or the other C routines. A function that takes a callback (`from_fn`, `from_fn_adaptive`, `minimax`, `minimax_weighted`) cannot be in a worksheet: a worksheet function cannot pass a formula to the C library as a function to call, and an error in such a callback must not cross the C call.
@@ -156,7 +158,7 @@ It runs clang-tidy with `excel-xll/.clang-tidy` and the Windows GNU target. It r
 C11, and the warning, style, performance, and portability checks. A lint exception must use `// NOLINT(<check>):
 <reason>` or `// cppcheck-suppress <id> ; <reason>`. The project lint baseline checks exception counts.
 
-The harness supplies the Excel callback, loads the XLL, and checks all 41 registrations, UDF results against the C
+The harness supplies the Excel callback, loads the XLL, and checks all 43 registrations, UDF results against the C
 library, invalid inputs, and fixture replay. `excel-xll/tests/docs.c` checks that each registered Excel id has one
 function table row. It calls the exported UDFs for the example below and prints the first differing example line. The
 gate compiles only the harness translation unit; it includes the document check.

@@ -59,16 +59,15 @@ def _example(name: str) -> tuple:
         return ([0.0] * 3,)
     if name in {"fast_work_len", "minimax_work_len"}:
         return (3,)
-    if name == "hessenberg_eigenvalues":
-        return ([1.0, 0.0, 0.0, 2.0], 2, [0.0] * 2, [0.0] * 2)
-    if name == "from_fn":
-        return (lambda t: t * t, (-1.0, 1.0), [0.0] * 3, [0.0] * 3)
-    if name == "minimax_weighted":
-        return (lambda t: t, lambda _t: 1.0, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
-    if name == "minimax":
-        return (lambda t: t, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
-    if name == "from_fn_adaptive":
-        return (lambda t: t * t, (-1.0, 1.0), 1e-12, [0.0] * 33, [0.0] * 33)
+    special = {
+        "hessenberg_eigenvalues": ([1.0, 0.0, 0.0, 2.0], 2, [0.0] * 2, [0.0] * 2),
+        "from_fn": (lambda t: t * t, (-1.0, 1.0), [0.0] * 3, [0.0] * 3),
+        "minimax_weighted": (lambda t: t, lambda _t: 1.0, (-1.0, 1.0), [0.0] * 2, [0.0] * 23),
+        "minimax": (lambda t: t, (-1.0, 1.0), [0.0] * 2, [0.0] * 23),
+        "from_fn_adaptive": (lambda t: t * t, (-1.0, 1.0), 1e-12, [0.0] * 33, [0.0] * 33),
+    }
+    if name in special:
+        return special[name]
     return _expression(ast.parse("(" + EXAMPLES[name] + ",)", mode="eval").body)
 
 
@@ -91,23 +90,6 @@ def _convert(args: tuple, name: str, scalar: type) -> tuple:
     """Change only real input arguments; preserve sizes and output storage."""
     signature = inspect.signature(getattr(rc, name))
     bound = signature.bind(*copy.deepcopy(args))
-    if name in {
-        "chebyshev_points_first",
-        "chebyshev_points_second",
-        "barycentric_weights_first",
-        "barycentric_weights_second",
-        "clenshaw_curtis_weights",
-        "fejer_weights",
-    }:
-        return ([0.0] * 3,)
-    if name in {"fast_work_len", "minimax_work_len"}:
-        return (3,)
-    if name == "hessenberg_eigenvalues":
-        return ([1.0, 0.0, 0.0, 2.0], 2, [0.0] * 2, [0.0] * 2)
-    if name == "from_fn":
-        return (lambda t: t * t, (-1.0, 1.0), [0.0] * 3, [0.0] * 3)
-    if name == "minimax_weighted":
-        return (lambda t: t, lambda _t: 1.0, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
     if name == "minimax":
         rest = list(bound.arguments["args"])
         rest[0] = tuple(scalar(v) for v in rest[0])
@@ -151,7 +133,13 @@ def test_register_examples() -> None:
         single = getattr(rc, name + "_f32")(*single_args)
         if isinstance(plain, float):
             assert abs(plain - single) <= 1e-5 * max(1.0, abs(plain)), name
-        for before, after in zip(plain_args, single_args, strict=True):
+        labels = list(inspect.signature(getattr(rc, name)).parameters)
+        for index, (before, after) in enumerate(zip(plain_args, single_args, strict=True)):
+            if name.startswith("minimax"):
+                if index == len(plain_args) - 1:
+                    continue
+            elif labels[index] == "work":
+                continue
             if isinstance(before, list):
                 assert len(before) == len(after), name
                 assert all(

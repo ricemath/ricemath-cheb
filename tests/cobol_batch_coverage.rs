@@ -1,5 +1,6 @@
 //! Deferred batch calls must not hide missing COBOL functions.
 
+use core::fmt::Write;
 use std::{fs, path::Path, process::Command};
 
 #[test]
@@ -20,11 +21,11 @@ fn cobol_batch_gaps_need_page_entries_and_preserve_unknown_checks() {
     let mut header = String::new();
     let mut source = String::new();
     for i in 0..41 {
-        header.push_str(&format!("int32_t rm_cheb_plain_{i}(void);\n"));
-        source.push_str(&format!("call \"rm_cheb_plain_{i}\"\n"));
+        writeln!(header, "int32_t rm_cheb_plain_{i}(void);").unwrap();
+        writeln!(source, "call \"rm_cheb_plain_{i}\"").unwrap();
     }
     for name in ["eval_series_batch", "eval_series_on_batch"] {
-        header.push_str(&format!("int32_t rm_cheb_{name}(void);\n"));
+        writeln!(header, "int32_t rm_cheb_{name}(void);").unwrap();
     }
     fs::write(work.join("cobol/test/replay.cob"), source).unwrap();
     fs::write(work.join("cobol/test/errors.cob"), "").unwrap();

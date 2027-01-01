@@ -2,6 +2,13 @@
 
 The package `cheb` in `go/` ports all 34 public Rust routines. It uses the Go standard library only. It does not call Rust or C.
 
+## Forms with uncertainty that are not in this language yet
+
+| Name | Reason |
+| --- | --- |
+| `series_add_u` | `SeriesAddU` has no Go form; the Go binding needs its own task. |
+| `definite_integral_u` | `DefiniteIntegralU` has no Go form; the Go binding needs its own task. |
+
 ## Status
 
 | Part | Content | Status |

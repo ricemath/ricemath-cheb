@@ -1,9 +1,9 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-derivative	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-integral	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-definite_integral	yes	native	-	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0]	uncertain: to do
+derivative	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
+integral	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
+definite_integral	yes	native	yes	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0]	
 derivative_at	yes	native	-	rounded	yes		Interval::unit(), &[1.0_f64], 0.5	uncertain: list input, use Monte Carlo of the caller
-derivative_n	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], 2, &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+derivative_n	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], 2, &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
 integral_between	yes	native	-	rounded	yes		Interval::unit(), &[2.0_f64], -0.5, 0.5	uncertain: list input, use Monte Carlo of the caller
 clenshaw_curtis_weights	-	native	-	-	-			no real number
 fejer_weights	-	native	-	-	-			no real number

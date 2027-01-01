@@ -7,8 +7,9 @@ const COEFFS: [f64; 5] = [0.5, -1.25, 0.75, 0.125, -0.0625];
 const LENGTHS: [usize; 6] = [0, 1, 63, 64, 65, 200];
 
 fn points(n: usize) -> Vec<f64> {
+    let top = f64::from(u32::try_from(n.max(2)).unwrap()) - 1.0;
     (0..n)
-        .map(|i| -1.0 + 2.0 * (i as f64) / (n.max(2) as f64 - 1.0))
+        .map(|i| -1.0 + 2.0 * f64::from(u32::try_from(i).unwrap()) / top)
         .collect()
 }
 

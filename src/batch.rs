@@ -18,10 +18,11 @@ pub struct BatchError {
 }
 
 fn run(
-    xs_len: usize,
+    xs: &[f64],
     out: &mut [f64],
-    mut f: impl FnMut(usize) -> Result<f64, Error>,
+    mut f: impl FnMut(f64) -> Result<f64, Error>,
 ) -> Result<(), BatchError> {
+    let xs_len = xs.len();
     if out.len() != xs_len {
         return Err(BatchError {
             index: None,
@@ -33,8 +34,8 @@ fn run(
         });
     }
     let mut first = None;
-    for (i, slot) in out.iter_mut().enumerate() {
-        match f(i) {
+    for (i, (slot, &x)) in out.iter_mut().zip(xs.iter()).enumerate() {
+        match f(x) {
             Ok(v) => *slot = v,
             Err(error) => {
                 *slot = f64::NAN;
@@ -91,7 +92,7 @@ fn run(
 /// - [`eval_series`]: the plain function that defines each element
 /// - [`eval_series_on_batch`]: the same on an interval
 pub fn eval_series_batch(coeffs: &[f64], xs: &[f64], out: &mut [f64]) -> Result<(), BatchError> {
-    run(xs.len(), out, |i| eval_series(coeffs, xs[i]))
+    run(xs, out, |x| eval_series(coeffs, x))
 }
 
 /// Evaluates the series `coeffs` on `interval` at each point of `ts`; the same bits as
@@ -126,5 +127,5 @@ pub fn eval_series_on_batch(
     ts: &[f64],
     out: &mut [f64],
 ) -> Result<(), BatchError> {
-    run(ts.len(), out, |i| eval_series_on(interval, coeffs, ts[i]))
+    run(ts, out, |t| eval_series_on(interval, coeffs, t))
 }

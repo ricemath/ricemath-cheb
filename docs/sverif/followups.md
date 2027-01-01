@@ -445,3 +445,12 @@ Focused proof:
 These changes do not close the remaining audits marked open in the
 existing disposition table. They do not assign a grade. The full gate is
 reserved for the factory under this session's rule.
+
+The six focused Rust targets (`sverif`, `sverif_findings`, `sverif_formulas`,
+`sverif_retained`, `sverif_spectral`, and `sverif_thresholds`) pass all 84
+tests with no ignored tests. The retained checklist parser regression passes.
+`node --test wasm/tests/readme.mjs`, with RICEMATH_CHEB_WASM set to the local
+release module, passes all five checks, including the exact example output.
+`mw-test` could not collect Rust tests: it passed `--collect-only` to Cargo.
+The focused targets were therefore run directly with
+`nice -n 10 cargo test --offline --locked -j 2` and the six `--test` options.

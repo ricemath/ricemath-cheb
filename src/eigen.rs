@@ -4,7 +4,7 @@
 //! Matrix Computations, the Francis QR step, read: none. Spec:
 //! `spec/hessenberg_eigenvalues.yaml`. Design point C11 of `PLAN.md`.
 
-use crate::error::{Error, MAX_ORDER, check_len};
+use crate::error::{Error, MAX_ORDER, check_len, check_finite_slice};
 use crate::float::Float;
 
 /// A Householder reflector `I - tau v v^T` with `v[0] = 1`.
@@ -21,8 +21,8 @@ struct Reflector<T: Float> {
 /// All eigenvalues of a real `n` by `n` upper Hessenberg matrix.
 ///
 /// `h` is row major (`h[i * n + j]` is row `i`, column `j`) and is overwritten. The routine
-/// reads an entry only on or above the first subdiagonal. It sets every entry below that
-/// subdiagonal to 0 before it does any other work on `h`.
+/// validates every entry as finite. QR arithmetic uses only entries on or above the first
+/// subdiagonal. It sets entries below that subdiagonal to 0 after validation.
 ///
 /// One Francis double-shift QR step uses Householder reflectors of length 3, and one reflector
 /// of length 2, on the active block. The shifts are the eigenvalues of the trailing 2 by 2
@@ -41,7 +41,7 @@ struct Reflector<T: Float> {
 ///
 /// Use it for a matrix that is already upper Hessenberg. For the roots of a series, use [`roots`](fn@crate::roots).
 /// `h` is row major with `n * n` entries; `1 <= n <=` [`MAX_ORDER`]; `re`, `im` have length `n`.
-/// Entries on and above the first subdiagonal must be finite. Eigenvalues are in the units of the entries.
+/// Every entry must be finite. Eigenvalues are in the units of the entries.
 /// Common mistakes: pass a full matrix (entries below the subdiagonal are ignored); reuse `h` (it is overwritten).
 ///
 /// # Errors
@@ -53,8 +53,7 @@ struct Reflector<T: Float> {
 /// - [`Error::LengthMismatch`] (name `"h"`): `h.len()` is not `n * n`.
 /// - [`Error::LengthMismatch`] (name `"re"`): `re.len()` is not `n`.
 /// - [`Error::LengthMismatch`] (name `"im"`): `im.len()` is not `n`.
-/// - [`Error::InvalidInput`] (name `"h"`): an entry on or above the first subdiagonal is NaN
-///   or infinite.
+/// - [`Error::InvalidInput`] (name `"h"`): any entry is NaN or infinite.
 /// - [`Error::NoConvergence`] (reason `"Francis QR"`): the iteration did not finish.
 ///
 /// # Examples
@@ -101,7 +100,7 @@ pub fn hessenberg_eigenvalues<T: Float>(
     check_len("h", h.len(), n * n)?;
     check_len("re", re.len(), n)?;
     check_len("im", im.len(), n)?;
-    check_finite_band(h, n)?;
+    check_finite_slice("h", h)?;
     clear_strict_lower(h, n)?;
     let factor = scale_to_unit(h, n)?;
     drive_qr(h, n, re, im, 30 * n)?;
@@ -112,22 +111,6 @@ pub fn hessenberg_eigenvalues<T: Float>(
         }
     }
     sort_pairs(re, im)?;
-    Ok(())
-}
-
-/// NaN or an infinite value on or above the first subdiagonal.
-fn check_finite_band<T: Float>(h: &[T], n: usize) -> Result<(), Error> {
-    for i in 0..n {
-        let j0 = i.saturating_sub(1);
-        for j in j0..n {
-            if !entry(h, i * n + j)?.is_finite() {
-                return Err(Error::InvalidInput {
-                    name: "h",
-                    reason: "must be finite",
-                });
-            }
-        }
-    }
     Ok(())
 }
 

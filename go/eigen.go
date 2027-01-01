@@ -5,7 +5,7 @@ package cheb
 // h is overwritten; entries below the first subdiagonal are ignored.
 // Errors in order: EmptySliceError (h, n=0), InvalidInputError (n, n<0),
 // TooLargeError (n>256), LengthMismatchError (h, re, im), InvalidInputError
-// (h, nonfinite band). Validation preserves buffers. After 30*n QR steps,
+// (h, any nonfinite entry). Validation preserves buffers. After 30*n QR steps,
 // NoConvergenceError reports reason "Francis QR". Both outputs have length n.
 func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 	if n == 0 {
@@ -45,11 +45,13 @@ func HessenbergEigenvalues[T Float](h []T, n int, re, im []T) error {
 
 func eigenCheckBand[T Float](h []T, n int) (T, error) {
 	var largest T
+	for _, value := range h {
+		if err := checkFinite("h", value); err != nil {
+			return 0, err
+		}
+	}
 	for i := range n {
 		for j := max(i-1, 0); j < n; j++ {
-			if err := checkFinite("h", h[i*n+j]); err != nil {
-				return 0, err
-			}
 			largest = fmax(largest, abs(h[i*n+j]))
 		}
 	}

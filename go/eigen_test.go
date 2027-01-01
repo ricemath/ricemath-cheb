@@ -102,7 +102,7 @@ func eigenBoundaries[T Float](t *testing.T) {
 			for i := range n {
 				h[i*n+i] = T(T(n-i)/T(n)) * scale
 				for j := 0; j < i-1; j++ {
-					h[i*n+j] = T(math.NaN())
+					h[i*n+j] = 37
 				}
 			}
 			if err := HessenbergEigenvalues(h, n, re, im); err != nil {
@@ -126,4 +126,26 @@ func eigenBoundaries[T Float](t *testing.T) {
 func TestHessenbergEigenvalues(t *testing.T) {
 	t.Run("f64", testEigen[float64])
 	t.Run("f32", testEigen[float32])
+}
+
+// Given any nonfinite matrix slot, validation must reject it before writes.
+func allMatrixEntriesFinite[T Float](t *testing.T) {
+ t.Helper()
+ for index := range 16 {
+  for _, bad := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+   h, re, im := make([]T, 16), []T{7,7,7,7}, []T{7,7,7,7}
+   h[index] = T(bad)
+   before := fmt.Sprint(h, re, im)
+   err := HessenbergEigenvalues(h, 4, re, im)
+   want := &InvalidInputError{Name: "h", Reason: "must be finite"}
+   if !reflect.DeepEqual(err, want) || fmt.Sprint(h, re, im) != before {
+    t.Fatalf("slot %d: %v; validation changed buffers", index, err)
+   }
+  }
+ }
+}
+
+func TestAllMatrixEntriesFinite(t *testing.T) {
+ allMatrixEntriesFinite[float32](t)
+ allMatrixEntriesFinite[float64](t)
 }

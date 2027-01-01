@@ -304,16 +304,38 @@ fn derivative<T: Float>(values: &[T], x: T, first: bool) -> Result<T, Error> {
         }
         return Ok(sum);
     }
-    let p = interpolate(values, x, first)?;
-    let mut numerator = T::ZERO;
-    let mut denominator = T::ZERO;
-    for (j, &value) in values.iter().enumerate() {
-        let delta = x - point(j, n);
-        let term = weight(j, n) / delta;
-        numerator = numerator + term * (p - value) / delta;
-        denominator = denominator + term;
+    // Subtract the nearest sample and multiply numerator and denominator by
+    // x-x_k. This is the same quotient, with the nearest pole removed.
+    // Differentiate the scaled quotient. Constant samples then give exact zero,
+    // and a rounded interpolated value is never subtracted from each sample.
+    let mut nearest = 0;
+    let mut distance = (x - point(0, n)).abs();
+    for j in 1..n {
+        let candidate = (x - point(j, n)).abs();
+        if candidate < distance {
+            nearest = j;
+            distance = candidate;
+        }
     }
-    Ok(numerator / denominator)
+    let anchor = point(nearest, n);
+    let center = values.get(nearest).copied().unwrap_or(T::ZERO);
+    let mut numerator = T::ZERO;
+    let mut denominator = weight(nearest, n);
+    let mut numerator_derivative = T::ZERO;
+    let mut denominator_derivative = T::ZERO;
+    for (j, &value) in values.iter().enumerate() {
+        if j != nearest {
+            let node = point(j, n);
+            let delta = x - node;
+            let term = weight(j, n) * ((x - anchor) / delta);
+            let differentiated = (weight(j, n) * ((anchor - node) / delta)) / delta;
+            numerator = numerator + term * (value - center);
+            denominator = denominator + term;
+            numerator_derivative = numerator_derivative + differentiated * (value - center);
+            denominator_derivative = denominator_derivative + differentiated;
+        }
+    }
+    Ok((numerator_derivative - (numerator / denominator) * denominator_derivative) / denominator)
 }
 
 /// Evaluates the derivative of the interpolant at second-kind points.

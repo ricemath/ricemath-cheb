@@ -8,7 +8,7 @@ signatures: |
   pub fn barycentric_derivative_first<T: Float>(values: &[T], x: T) -> Result<T, Error>
 summary: "Derivative of the interpolant at x, from rising Chebyshev samples of either kind."
 fixture: ../data/bary_derivative.tsv barycentric_derivative
-formula: "Off a node: sum w_j (p-f_j)/(x-x_j)^2 divided by sum w_j/(x-x_j). At x_k: sum over j != k of (w_j/w_k)(f_j-f_k)/(x_k-x_j). One sample gives zero."
+formula: "Off a node: sum w_j (p-f_j)/(x-x_j)^2 divided by sum w_j/(x-x_j). At x_k: sum over j != k of (w_j/w_k)(f_j-f_k)/(x_k-x_j). One sample gives zero. Off-node arithmetic subtracts the nearest sample and multiplies both quotient sums by x-x_k before differentiation; this is the same rational derivative with the nearest pole removed."
 range_note: "Check finite values, length 1..=MAX_LEN, then finite x, as barycentric_eval. Accuracy on [-1,1], except very near a node. Bound k eps max|f| sum|l_j'(x)|; k is a power of two >=32 and >=4 mirror error in units."
 citations:
   - source: "Definitions of the Chebyshev polynomials and the Lagrange interpolant"

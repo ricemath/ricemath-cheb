@@ -32,6 +32,8 @@
   },
   "files": [
     "cheb.js",
+    "number-forms.js",
+    "number-inputs.js",
     "cheb.d.ts",
     "cheb.wasm",
     "README.md",

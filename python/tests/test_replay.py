@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ctypes
 import inspect
+import math
 import os
 import re
 import shutil
@@ -540,6 +541,264 @@ def test_reference_callback_build_command() -> None:
             timeout=45,
         )
         load.assert_called_once()
+
+
+ORACLE_NAMES = {
+    "eval_series",
+    "values_to_coeffs",
+    "coeffs_to_values",
+    "values_first_to_coeffs",
+    "coeffs_to_values_first",
+    "barycentric_weights_first",
+    "barycentric_weights_second",
+    "barycentric_eval",
+    "barycentric_eval_first",
+    "derivative",
+    "integral",
+    "series_add",
+    "hessenberg_eigenvalues",
+    "roots",
+    "from_fn",
+    "from_fn_adaptive",
+}
+ORACLE_FUNCTIONS = {
+    "const3": lambda _t: 3.0,
+    "line": lambda t: 2 * t - 1,
+    "poly5": lambda t: ((t * t - 2) * t * t + 0.5) * t,
+    "exp": math.exp,
+    "runge": lambda t: 1 / (1 + 25 * t * t),
+    "nearpole": lambda t: 1 / (1.0625 - t),
+    "abs": abs,
+    "osc": lambda t: math.sin(6 * t),
+}
+
+
+def _oracle_numbers(value: str) -> list[float]:
+    return [] if value in ("", "-") else list(map(float, value.split(",")))
+
+
+@dataclass
+class OracleReplay:
+    """Compare one binding precision directly with generated independent O values."""
+
+    suffix: str
+    eps: float
+    covered: set[str]
+
+    def table(self, base: str) -> list[dict[str, str]]:
+        """Read named oracle columns without using implementation output."""
+        path = ROOT / "tests" / "fixtures" / f"{base}{self.suffix}.tsv"
+        lines = [
+            line.split("\t")
+            for line in path.read_text().splitlines()
+            if line and not line.startswith("#")
+        ]
+        return [dict(zip(lines[0], row, strict=True)) for row in lines[1:]]
+
+    def near(self, name: str, actual: list[float], expected: list[float], bound: float) -> None:
+        """Check each output and record its routine only after agreement."""
+        assert len(actual) == len(expected), (self.suffix, name, "count")
+        for got, want in zip(actual, expected, strict=True):
+            assert abs(got - want) <= bound, (self.suffix, name, got, want, bound)
+        self.covered.add(name)
+
+    def call_array(self, name: str, args: list[Any], length: int) -> list[float]:
+        """Call a binding with output storage of the requested length."""
+        out = [0.0] * length
+        getattr(rc, name + self.suffix)(*args, out)
+        return out
+
+    def points(self) -> None:
+        """Check both weight arrays against their generated O columns."""
+        sets: dict[tuple[str, int], list[dict[str, str]]] = {}
+        for row in self.table("points"):
+            sets.setdefault((row["kind"], int(row["n"])), []).append(row)
+        for (kind, length), rows in sets.items():
+            name = "barycentric_weights_" + kind
+            self.near(
+                name,
+                self.call_array(name, [], length),
+                [float(r["w"]) for r in rows],
+                float(rows[0]["k"]) * self.eps,
+            )
+
+    def coeffs(self) -> None:
+        """Check both transforms and fixed construction against independent samples."""
+        for row in self.table("coeffs"):
+            first = row["kind"] == "first"
+            values, coeffs = _oracle_numbers(row["values"]), _oracle_numbers(row["coeffs"])
+            length = int(row["n"])
+            name = "values_first_to_coeffs" if first else "values_to_coeffs"
+            self.near(
+                name,
+                self.call_array(name, [values], length),
+                coeffs,
+                float(row["k_vc"]) * self.eps * float(row["vscale"]) * math.sqrt(length),
+            )
+            name = "coeffs_to_values_first" if first else "coeffs_to_values"
+            self.near(
+                name,
+                self.call_array(name, [coeffs], length),
+                values,
+                float(row["k_cv"]) * self.eps * float(row["csum"]) * math.sqrt(length),
+            )
+            if not first:
+                out = [0.0] * length
+                getattr(rc, "from_fn" + self.suffix)(
+                    ORACLE_FUNCTIONS[row["function"]],
+                    (float(row["a"]), float(row["b"])),
+                    out,
+                    [0.0] * length,
+                )
+                bound = (
+                    float(row["k_f"])
+                    * self.eps
+                    * (float(row["vscale"]) + float(row["dscale"]))
+                    * math.sqrt(length)
+                )
+                self.near("from_fn", out, coeffs, bound)
+
+    def eval(self) -> None:
+        """Check direct series evaluation against the O sum."""
+        for row in self.table("eval"):
+            a, b, t = (float(row[k]) for k in ("a", "b", "t"))
+            got = getattr(rc, "eval_series" + self.suffix)(
+                _oracle_numbers(row["coeffs"]), (t - (a + b) / 2) / ((b - a) / 2)
+            )
+            self.near(
+                "eval_series",
+                [got],
+                [float(row["o"])],
+                float(row["k"]) * self.eps * (float(row["csum"]) + float(row["dterm"])),
+            )
+
+    def interp(self) -> None:
+        """Check each interpolant against independent Lagrange values."""
+        for row in self.table("interp"):
+            name = "barycentric_eval_first" if row["kind"] == "first" else "barycentric_eval"
+            got = getattr(rc, name + self.suffix)(_oracle_numbers(row["values"]), float(row["x"]))
+            self.near(
+                name, [got], [float(row["o"])], float(row["k"]) * self.eps * float(row["lam"])
+            )
+
+    def calculus(self) -> None:
+        """Check derivative and primitive coefficients against O."""
+        for row in self.table("calculus"):
+            name = row["op"]
+            if name == "definite_integral":
+                continue
+            expected = _oracle_numbers(row["o"])
+            args = [(float(row["a"]), float(row["b"])), _oracle_numbers(row["coeffs"])]
+            self.near(
+                name,
+                self.call_array(name, args, len(expected)),
+                expected,
+                float(row["k"]) * float(row["unit"]),
+            )
+
+    def algebra(self) -> None:
+        """Check addition against the O coefficient vector."""
+        for row in self.table("algebra"):
+            if row["op"] == "add":
+                expected = _oracle_numbers(row["o"])
+                self.near(
+                    "series_add",
+                    self.call_array(
+                        "series_add",
+                        [_oracle_numbers(row["a"]), _oracle_numbers(row["b"])],
+                        len(expected),
+                    ),
+                    expected,
+                    float(row["k"]) * float(row["unit"]),
+                )
+
+    def eigen(self) -> None:
+        """Match every eigenvalue to a distinct O value within its bound."""
+        for row in self.table("eigen"):
+            length = int(row["n"])
+            re, im = [0.0] * length, [0.0] * length
+            getattr(rc, "hessenberg_eigenvalues" + self.suffix)(
+                _oracle_numbers(row["h"]), length, re, im
+            )
+            expected = list(
+                zip(
+                    _oracle_numbers(row["re"]),
+                    _oracle_numbers(row["im"]),
+                    _oracle_numbers(row["units"]),
+                    strict=True,
+                )
+            )
+            for real, imag in zip(re, im, strict=True):
+                best = min(
+                    range(len(expected)),
+                    key=lambda i: math.hypot(real - expected[i][0], imag - expected[i][1]),
+                )
+                er, ei, unit = expected.pop(best)
+                assert math.hypot(real - er, imag - ei) <= float(row["k"]) * unit
+            assert not expected
+            self.covered.add("hessenberg_eigenvalues")
+
+    def roots(self) -> None:
+        """Check root count and every ordered coordinate against O."""
+        for row in self.table("roots"):
+            if row["error"] != "-":
+                continue
+            coeffs = _oracle_numbers(row["coeffs"])
+            degree = int(row["deg"])
+            out = [0.0] * degree
+            count = getattr(rc, "roots" + self.suffix)(
+                (float(row["a"]), float(row["b"])),
+                coeffs,
+                out,
+                [0.0] * (degree * degree + 2 * degree),
+            )
+            assert count == int(row["count"])
+            for got, want, unit in zip(
+                out[:count],
+                _oracle_numbers(row["roots"]),
+                _oracle_numbers(row["units"]),
+                strict=True,
+            ):
+                assert abs(got - want) <= float(row["k"]) * unit
+            self.covered.add("roots")
+
+    def adaptive(self) -> None:
+        """Check accepted lengths and independent function values."""
+        for row in self.table("adaptive"):
+            if row["error"] != "-":
+                continue
+            capacity = int(row["cap"])
+            interval = (float(row["a"]), float(row["b"]))
+            out = [0.0] * capacity
+            length = getattr(rc, "from_fn_adaptive" + self.suffix)(
+                ORACLE_FUNCTIONS[row["function"]],
+                interval,
+                float(row["tol"]),
+                out,
+                [0.0] * capacity,
+            )
+            assert int(row["l_lo"]) <= length <= int(row["l_hi"])
+            actual = [
+                getattr(rc, "eval_series_on" + self.suffix)(interval, out[:length], t)
+                for t in _oracle_numbers(row["ts"])
+            ]
+            self.near("from_fn_adaptive", actual, _oracle_numbers(row["fts"]), float(row["bound"]))
+
+
+def test_originals_against_independent_oracles() -> None:
+    """Given O rows, when both twins run, then all 16 names meet stored bounds."""
+    for suffix, eps in (("", 2.0**-52), ("_f32", 2.0**-23)):
+        replay = OracleReplay(suffix, eps, set())
+        replay.points()
+        replay.coeffs()
+        replay.eval()
+        replay.interp()
+        replay.calculus()
+        replay.algebra()
+        replay.eigen()
+        replay.roots()
+        replay.adaptive()
+        assert replay.covered == ORACLE_NAMES, (suffix, ORACLE_NAMES - replay.covered)
 
 
 def main() -> int:

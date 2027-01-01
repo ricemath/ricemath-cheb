@@ -1,0 +1,1 @@
+- Repair spectral oracle type annotations and combine consecutive extrema case appends. Reuse one command entry point for the formula and spectral generators. Both generated streams keep the same bytes.

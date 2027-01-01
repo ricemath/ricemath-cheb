@@ -1096,7 +1096,7 @@ console.log(cheb.f64.barycentricDerivative([1, 2, 3], 0.5));
 ```
 
 ```text
-0.9999999999999997
+1
 ```
 
 - **Method:** The derivative of the barycentric interpolation formula.
@@ -1390,12 +1390,69 @@ A Rust panic that is not caught is a `WebAssembly.RuntimeError`.
 
 ## Number types
 
-- Every argument and every result is a JavaScript number (`f64`).
-- A list is a `Float64Array`, or an array-like list of numbers. Every list result is a `Float64Array`.
-- The `cheb.f32` functions round each number argument to `f32` and give `f32` values stored as `f64`.
-- A length is a whole number from 0 to 16777216 at the wrapper. Each function has its own smaller limit in its Inputs table.
-- An interval `[a, b]` uses the unit of your own variable. The functions add no unit.
-- Use one instance of `load()` for one thread.
+Plain functions take JavaScript `number` values and use double precision under `cheb.f64`.
+The same plain names under `cheb.f32` use single precision.
+The added endings work under either object. They keep the input arrays of the caller unchanged.
+
+`F32` takes numbers, rounds each real input with `Math.fround`, and uses single precision
+for the calculation and result. This includes array elements and callback values.
+Counts stay whole numbers. A value outside finite single precision throws `RangeError`.
+
+```js
+console.log(cheb.f64.evalSeriesF32([1, 2, 3], 0.5));
+```
+
+```text
+0.5
+```
+
+`Ratio` takes a `bigint` or `{ num, den }` with bigint parts for each real input.
+You can mix them, including in arrays. Counts still take numbers. Callback arguments and results keep their current number types.
+All ratio forms in the current register return a rounded `number`.
+An exact form, when the register defines one, returns `{ num, den }` with bigint parts.
+
+```js
+console.log(cheb.f64.evalSeriesRatio([1n, 2n, 3n], { num: 1n, den: 2n }));
+```
+
+```text
+0.5
+```
+
+`I64` takes bigint integers for each real input and returns a rounded number.
+
+```js
+console.log(cheb.f64.evalSeriesI64([1n, 2n, 3n], 0n));
+```
+
+```text
+-2
+```
+
+Bigint inputs and ratio parts must fit a signed 64-bit integer. Rounded forms also
+reject parts outside the safe JavaScript integer range. Thus `2n ** 53n + 1n`
+throws `RangeError` rather than losing a bit. A zero denominator also throws `RangeError`.
+The declarations in `cheb.d.ts` name every available form and its input types.
+`fromFnAdaptiveI64` cannot express a tolerance strictly between zero and one;
+use `fromFnAdaptiveRatio` with a fractional tolerance instead.
+
+All functions with a single-precision form in `docs/number-forms.tsv` have an `F32` ending.
+`minimaxWorkLen` has none: it sizes work space and has no real input or output.
+Only the ratio and integer forms present in that register exist here.
+There are no additional omissions for arrays or structures: the current binding already
+copies their values in JavaScript, and the numerical library needs no new allocation.
+The following groups have no `Ratio` or `I64` ending:
+
+- `seriesAdd`, `seriesMultiply`, `seriesMultiplyX`, `seriesFromMonomial`,
+  `seriesToMonomial`, `seriesQuotient`, `seriesCompose`, `derivative`, `derivativeN`,
+  `integral`, `roots`, `seriesExtrema`, and the eight `values*ToCoeffs*` /
+  `coeffsToValues*` transforms: the register excludes ratio and integer output buffers.
+- `fromFn`, `minimax`, `minimaxWeighted`: the register excludes callback conversion.
+- `chebyshevPointsFirst`, `chebyshevPointsSecond`, `barycentricWeightsFirst`,
+  `barycentricWeightsSecond`, `clenshawCurtisWeights`, `fejerWeights`,
+  `hessenbergEigenvalues`, `fastWorkLen`, `minimaxWorkLen`: these take no real input.
+
+These functions use their plain or single-precision forms.
 
 ## Accuracy
 

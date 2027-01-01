@@ -1,5 +1,6 @@
 //! Deferred C number forms must not hide missing Fortran functions.
-use std::{fmt::Write, fs, path::Path, process::Command};
+use core::fmt::Write;
+use std::{fs, path::Path, process::Command};
 
 fn plain_functions() -> (String, String) {
     let mut header = String::new();

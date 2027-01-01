@@ -385,3 +385,25 @@ notes after the historical criteria and still rejects missing or malformed
 criteria. The other open rows in the disposition table remain open. Their
 listed audits still require implementation; this repair does not close F1
 or assign a grade. Page fetching and mutation tests are not run.
+
+Focused validation of this review repair:
+
+- The six SVERIF Rust targets pass 84 tests with no ignored tests. The new
+  extrema proof finishes in less than one second.
+- `node --test wasm/tests/readme.mjs`, with RICEMATH_CHEB_WASM set to the
+  rebuilt release module, passes all five tests. The same command failed
+  at example 36 before the page edit.
+- Regeneration with `python3 tools/sverif/spectral_points.py`, followed by
+  `cmp`, reproduces the whole spectral stream. No old eigen or root data
+  row changed. Ruff and focused Clippy pass with no new lint exception.
+- Fixture MANIFEST, specs, page rules, parts, number forms, keep files,
+  MEX generation and Rust formatting checks pass.
+
+Acceptance proof map: criterion 1 uses
+`tests/sverif_findings.rs::every_nonpassing_statement_has_a_disposition`.
+Criterion 2 uses `wasm/tests/readme.mjs` and
+`tests/sverif_spectral.rs::fresh_extrema_oracles_both_precisions`, each with
+an observed failing run before the repair and a passing run after it.
+Criterion 3 still needs the factory's full gate. This session does not
+claim GATE GREEN. The remaining F1 audits in the table are unfinished
+repository work, so the full close-all-findings task remains partial.

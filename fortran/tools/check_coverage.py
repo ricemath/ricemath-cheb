@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+
 def main() -> int:
     """Check that the Fortran module offers each function of the C header."""
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")

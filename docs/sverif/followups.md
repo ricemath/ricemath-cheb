@@ -538,3 +538,25 @@ Focused validation of the Perl repair:
 The new test and Perl tests both failed on the old snapshots and pass after
 regeneration. This is the repaired-finding proof. The full gate result must
 come from the factory; this focused run does not claim GATE GREEN.
+
+## Retained MATLAB derivative snapshot repair
+
+The retained MATLAB failure is repaired. The verbose Octave shape test
+failed on the second-kind derivative bit comparison before this repair.
+The earlier numeric repair changed that result. The MATLAB compatibility
+snapshot still held the previous bits. No core formula changes here.
+
+`tests/matlab_derivative_pins.rs::matlab_derivative_snapshots_match_core`
+failed before regeneration. It runs the exact calls in the MATLAB shape
+test for both point kinds. Run
+`WRITE_PINS=1 cargo test --offline --locked -j 2 --test matlab_derivative_pins`
+to regenerate their snapshots from direct Rust calls. This command changes
+only the stale second-kind entry. No expected bit string is typed by hand.
+The test reads MATLAB data at run time from CARGO_MANIFEST_DIR and prints
+one skip reason when the MATLAB folder is absent from a packaged crate.
+
+These snapshots prove binding agreement. They are not independent accuracy
+oracles. The `bary_derivative` and `sverif_formulas` tests keep their independent
+expected values and bounds. The MATLAB test keeps its exact bit comparison.
+The open audit rows above keep their stated proof gaps. No grade is assigned.
+The full gate remains a factory check under this session's rule.

@@ -25,7 +25,7 @@ from numpy.polynomial import chebyshev as ch
 from numpy.polynomial import polynomial as poly
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     # The context factory creates subclasses of this real-number implementation.
     from mpmath.ctx_mp_python import _mpf
@@ -411,21 +411,25 @@ def smooth_construction(precision: str) -> None:
             )
 
 
-def main() -> None:
-    """Write a reproducible supplement; retain versions and precision in its header."""
+def main(
+    generator: str,
+    routes: str,
+    bounds: str,
+    writers: tuple[Callable[[str], None], ...],
+) -> None:
+    """Write shared version headers and run each independent route for both types."""
     mp.mp.dps = 60
-    print(
-        f"# generator: tools/sverif/formula_points.py v2; mpmath {mp.__version__}; "
-        f"numpy {np.__version__}; precision 60; O and X/S; f32 rounded first"
-    )
-    print(
-        "# type fn n a b x input oracle scale k auxiliary; definitions in generator docstring"
-    )
+    print(f"# {generator}; mpmath {mp.__version__}; numpy {np.__version__}; {routes}")
+    print(f"# type fn n a b x input oracle scale k auxiliary; {bounds}")
     for precision in ("f64", "f32"):
-        generate(precision)
-        construction(precision)
-        smooth_construction(precision)
+        for writer in writers:
+            writer(precision)
 
 
 if __name__ == "__main__":
-    main()
+    main(
+        "generator: tools/sverif/formula_points.py v2",
+        "precision 60; O and X/S; f32 rounded first",
+        "definitions in generator docstring",
+        (generate, construction, smooth_construction),
+    )

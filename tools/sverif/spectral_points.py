@@ -19,11 +19,15 @@ Exact ties choose the first candidate in coordinate order.
 from __future__ import annotations
 
 from fractions import Fraction
+from typing import TYPE_CHECKING
 
 import mpmath as mp
 import numpy as np
-from formula_points import Row, emit, rounded
+from formula_points import Row, emit, main, rounded
 from numpy.polynomial import chebyshev as ch
+
+if TYPE_CHECKING:
+    from formula_points import OracleReal
 
 
 def match(oracle: list[complex], second: list[complex]) -> None:
@@ -170,14 +174,18 @@ def extrema_cases() -> list[tuple[list[float], list[float]]]:
         )
     cases.extend(([0.15625, -3 * r * r, 0.0, 1.0], [-r, r]) for r in (0.3125, 0.4375))
     # Equal endpoint maxima, and equal interior minima at -1/2 and 1/2.
-    cases.append(([0.28125, 0.0, -0.5, 0.0, 1.0], [-0.5, 0.0, 0.5]))
-    cases.append(([0.09375, 0.625], []))
+    cases.extend(
+        (
+            ([0.28125, 0.0, -0.5, 0.0, 1.0], [-0.5, 0.0, 0.5]),
+            ([0.09375, 0.625], []),
+        )
+    )
     return cases
 
 
 def extrema_scales(
-    c: list[float], u: mp.mpf, half: mp.mpf, mid: mp.mpf, precision: str
-) -> tuple[mp.mpf, mp.mpf]:
+    c: list[float], u: OracleReal, half: OracleReal, mid: OracleReal, precision: str
+) -> tuple[OracleReal, OracleReal]:
     """Propagate the root-position bound and C7 through the coordinate and value."""
     slope = sum(j * j * abs(v) for j, v in enumerate(c))
     position = mp.mpf(0)
@@ -234,21 +242,10 @@ def extrema_rows(precision: str) -> None:
             )
 
 
-def main() -> None:
-    """Write all source versions and independent-route details in the header."""
-    mp.mp.dps = 60
-    print(
-        f"# tools/sverif/spectral_points.py v2; mpmath {mp.__version__}; "
-        f"numpy {np.__version__}; Fraction exact rationals; 60 digits; O/X/S; rounded inputs"
-    )
-    print(
-        "# type fn n a b x input oracle scale k auxiliary; bounds in generator docstring"
-    )
-    for precision in ("f64", "f32"):
-        eigen_rows(precision)
-        root_rows(precision)
-        extrema_rows(precision)
-
-
 if __name__ == "__main__":
-    main()
+    main(
+        "tools/sverif/spectral_points.py v2",
+        "Fraction exact rationals; 60 digits; O/X/S; rounded inputs",
+        "bounds in generator docstring",
+        (eigen_rows, root_rows, extrema_rows),
+    )

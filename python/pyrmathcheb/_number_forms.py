@@ -13,17 +13,24 @@ FORMS = {
     'barycentric_weights_second': ('native', '-', '-'),
     'barycentric_weights_first': ('native', '-', '-'),
     'barycentric_eval': ('native', 'rounded', 'yes'),
+    # C entries: barycentric_eval_ratio and barycentric_eval_i64.
     'barycentric_eval_first': ('native', 'rounded', 'yes'),
+    # C entries: barycentric_eval_first_ratio and barycentric_eval_first_i64.
     'derivative': ('native', '-', '-'),
     'integral': ('native', '-', '-'),
     'definite_integral': ('native', 'rounded', 'yes'),
+    # C entries: definite_integral_ratio and definite_integral_i64.
     'derivative_at': ('native', 'rounded', 'yes'),
+    # C entries: derivative_at_ratio and derivative_at_i64.
     'derivative_n': ('native', '-', '-'),
     'integral_between': ('native', 'rounded', 'yes'),
+    # C entries: integral_between_ratio and integral_between_i64.
     'clenshaw_curtis_weights': ('native', '-', '-'),
     'fejer_weights': ('native', '-', '-'),
     'eval_series': ('native', 'rounded', 'yes'),
+    # C entries: eval_series_ratio and eval_series_i64.
     'eval_series_on': ('native', 'rounded', 'yes'),
+    # C entries: eval_series_on_ratio and eval_series_on_i64.
     'from_fn': ('native', '-', '-'),
     'hessenberg_eigenvalues': ('native', '-', '-'),
     'chebyshev_points_first': ('native', '-', '-'),
@@ -42,6 +49,7 @@ FORMS = {
     'coeffs_to_values_fast': ('native', '-', '-'),
     'coeffs_to_values_first_fast': ('native', '-', '-'),
     'amplitude_phase': ('native', 'rounded', 'yes'),
+    # C entries: amplitude_phase_ratio and amplitude_phase_i64.
 }
 
 INPUTS = {
@@ -121,32 +129,90 @@ EXAMPLES = {
 
 def _install(namespace):
     """Add number selection to the existing functions with their existing names."""
-    namespace['from_fn_adaptive'] = _wrap(namespace, 'from_fn_adaptive', INPUTS['from_fn_adaptive'], FORMS['from_fn_adaptive'])
-    namespace['series_add'] = _wrap(namespace, 'series_add', INPUTS['series_add'], FORMS['series_add'])
-    namespace['series_multiply'] = _wrap(namespace, 'series_multiply', INPUTS['series_multiply'], FORMS['series_multiply'])
-    namespace['series_multiply_x'] = _wrap(namespace, 'series_multiply_x', INPUTS['series_multiply_x'], FORMS['series_multiply_x'])
-    namespace['series_from_monomial'] = _wrap(namespace, 'series_from_monomial', INPUTS['series_from_monomial'], FORMS['series_from_monomial'])
-    namespace['series_to_monomial'] = _wrap(namespace, 'series_to_monomial', INPUTS['series_to_monomial'], FORMS['series_to_monomial'])
-    namespace['barycentric_eval'] = _wrap(namespace, 'barycentric_eval', INPUTS['barycentric_eval'], FORMS['barycentric_eval'])
-    namespace['barycentric_eval_first'] = _wrap(namespace, 'barycentric_eval_first', INPUTS['barycentric_eval_first'], FORMS['barycentric_eval_first'])
-    namespace['derivative'] = _wrap(namespace, 'derivative', INPUTS['derivative'], FORMS['derivative'])
-    namespace['integral'] = _wrap(namespace, 'integral', INPUTS['integral'], FORMS['integral'])
-    namespace['definite_integral'] = _wrap(namespace, 'definite_integral', INPUTS['definite_integral'], FORMS['definite_integral'])
-    namespace['derivative_at'] = _wrap(namespace, 'derivative_at', INPUTS['derivative_at'], FORMS['derivative_at'])
-    namespace['derivative_n'] = _wrap(namespace, 'derivative_n', INPUTS['derivative_n'], FORMS['derivative_n'])
-    namespace['integral_between'] = _wrap(namespace, 'integral_between', INPUTS['integral_between'], FORMS['integral_between'])
-    namespace['eval_series'] = _wrap(namespace, 'eval_series', INPUTS['eval_series'], FORMS['eval_series'])
-    namespace['eval_series_on'] = _wrap(namespace, 'eval_series_on', INPUTS['eval_series_on'], FORMS['eval_series_on'])
-    namespace['from_fn'] = _wrap(namespace, 'from_fn', INPUTS['from_fn'], FORMS['from_fn'])
-    namespace['minimax'] = _wrap(namespace, 'minimax', INPUTS['minimax'], FORMS['minimax'])
-    namespace['minimax_weighted'] = _wrap(namespace, 'minimax_weighted', INPUTS['minimax_weighted'], FORMS['minimax_weighted'])
-    namespace['roots'] = _wrap(namespace, 'roots', INPUTS['roots'], FORMS['roots'])
-    namespace['values_to_coeffs'] = _wrap(namespace, 'values_to_coeffs', INPUTS['values_to_coeffs'], FORMS['values_to_coeffs'])
-    namespace['coeffs_to_values'] = _wrap(namespace, 'coeffs_to_values', INPUTS['coeffs_to_values'], FORMS['coeffs_to_values'])
-    namespace['values_first_to_coeffs'] = _wrap(namespace, 'values_first_to_coeffs', INPUTS['values_first_to_coeffs'], FORMS['values_first_to_coeffs'])
-    namespace['coeffs_to_values_first'] = _wrap(namespace, 'coeffs_to_values_first', INPUTS['coeffs_to_values_first'], FORMS['coeffs_to_values_first'])
-    namespace['values_to_coeffs_fast'] = _wrap(namespace, 'values_to_coeffs_fast', INPUTS['values_to_coeffs_fast'], FORMS['values_to_coeffs_fast'])
-    namespace['values_first_to_coeffs_fast'] = _wrap(namespace, 'values_first_to_coeffs_fast', INPUTS['values_first_to_coeffs_fast'], FORMS['values_first_to_coeffs_fast'])
-    namespace['coeffs_to_values_fast'] = _wrap(namespace, 'coeffs_to_values_fast', INPUTS['coeffs_to_values_fast'], FORMS['coeffs_to_values_fast'])
-    namespace['coeffs_to_values_first_fast'] = _wrap(namespace, 'coeffs_to_values_first_fast', INPUTS['coeffs_to_values_first_fast'], FORMS['coeffs_to_values_first_fast'])
-    namespace['amplitude_phase'] = _wrap(namespace, 'amplitude_phase', INPUTS['amplitude_phase'], FORMS['amplitude_phase'])
+    namespace['from_fn_adaptive'] = _wrap(
+        namespace, 'from_fn_adaptive', INPUTS['from_fn_adaptive'], FORMS['from_fn_adaptive']
+    )
+    namespace['series_add'] = _wrap(
+        namespace, 'series_add', INPUTS['series_add'], FORMS['series_add']
+    )
+    namespace['series_multiply'] = _wrap(
+        namespace, 'series_multiply', INPUTS['series_multiply'], FORMS['series_multiply']
+    )
+    namespace['series_multiply_x'] = _wrap(
+        namespace, 'series_multiply_x', INPUTS['series_multiply_x'], FORMS['series_multiply_x']
+    )
+    namespace['series_from_monomial'] = _wrap(
+        namespace, 'series_from_monomial', INPUTS['series_from_monomial'], FORMS['series_from_monomial']
+    )
+    namespace['series_to_monomial'] = _wrap(
+        namespace, 'series_to_monomial', INPUTS['series_to_monomial'], FORMS['series_to_monomial']
+    )
+    namespace['barycentric_eval'] = _wrap(
+        namespace, 'barycentric_eval', INPUTS['barycentric_eval'], FORMS['barycentric_eval']
+    )
+    namespace['barycentric_eval_first'] = _wrap(
+        namespace, 'barycentric_eval_first', INPUTS['barycentric_eval_first'], FORMS['barycentric_eval_first']
+    )
+    namespace['derivative'] = _wrap(
+        namespace, 'derivative', INPUTS['derivative'], FORMS['derivative']
+    )
+    namespace['integral'] = _wrap(
+        namespace, 'integral', INPUTS['integral'], FORMS['integral']
+    )
+    namespace['definite_integral'] = _wrap(
+        namespace, 'definite_integral', INPUTS['definite_integral'], FORMS['definite_integral']
+    )
+    namespace['derivative_at'] = _wrap(
+        namespace, 'derivative_at', INPUTS['derivative_at'], FORMS['derivative_at']
+    )
+    namespace['derivative_n'] = _wrap(
+        namespace, 'derivative_n', INPUTS['derivative_n'], FORMS['derivative_n']
+    )
+    namespace['integral_between'] = _wrap(
+        namespace, 'integral_between', INPUTS['integral_between'], FORMS['integral_between']
+    )
+    namespace['eval_series'] = _wrap(
+        namespace, 'eval_series', INPUTS['eval_series'], FORMS['eval_series']
+    )
+    namespace['eval_series_on'] = _wrap(
+        namespace, 'eval_series_on', INPUTS['eval_series_on'], FORMS['eval_series_on']
+    )
+    namespace['from_fn'] = _wrap(
+        namespace, 'from_fn', INPUTS['from_fn'], FORMS['from_fn']
+    )
+    namespace['minimax'] = _wrap(
+        namespace, 'minimax', INPUTS['minimax'], FORMS['minimax']
+    )
+    namespace['minimax_weighted'] = _wrap(
+        namespace, 'minimax_weighted', INPUTS['minimax_weighted'], FORMS['minimax_weighted']
+    )
+    namespace['roots'] = _wrap(
+        namespace, 'roots', INPUTS['roots'], FORMS['roots']
+    )
+    namespace['values_to_coeffs'] = _wrap(
+        namespace, 'values_to_coeffs', INPUTS['values_to_coeffs'], FORMS['values_to_coeffs']
+    )
+    namespace['coeffs_to_values'] = _wrap(
+        namespace, 'coeffs_to_values', INPUTS['coeffs_to_values'], FORMS['coeffs_to_values']
+    )
+    namespace['values_first_to_coeffs'] = _wrap(
+        namespace, 'values_first_to_coeffs', INPUTS['values_first_to_coeffs'], FORMS['values_first_to_coeffs']
+    )
+    namespace['coeffs_to_values_first'] = _wrap(
+        namespace, 'coeffs_to_values_first', INPUTS['coeffs_to_values_first'], FORMS['coeffs_to_values_first']
+    )
+    namespace['values_to_coeffs_fast'] = _wrap(
+        namespace, 'values_to_coeffs_fast', INPUTS['values_to_coeffs_fast'], FORMS['values_to_coeffs_fast']
+    )
+    namespace['values_first_to_coeffs_fast'] = _wrap(
+        namespace, 'values_first_to_coeffs_fast', INPUTS['values_first_to_coeffs_fast'], FORMS['values_first_to_coeffs_fast']
+    )
+    namespace['coeffs_to_values_fast'] = _wrap(
+        namespace, 'coeffs_to_values_fast', INPUTS['coeffs_to_values_fast'], FORMS['coeffs_to_values_fast']
+    )
+    namespace['coeffs_to_values_first_fast'] = _wrap(
+        namespace, 'coeffs_to_values_first_fast', INPUTS['coeffs_to_values_first_fast'], FORMS['coeffs_to_values_first_fast']
+    )
+    namespace['amplitude_phase'] = _wrap(
+        namespace, 'amplitude_phase', INPUTS['amplitude_phase'], FORMS['amplitude_phase']
+    )

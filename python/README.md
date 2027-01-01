@@ -1197,13 +1197,62 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+## Number types
+
+The plain name selects its number type from the real inputs. Output buffers and
+integer sizes do not select the type. Python `float` inputs use the same plain
+backend and result bits as before. Existing explicit `_f32` names still work.
+
+An `int` or `fractions.Fraction` selects the ratio form when the table has one.
+A `float` beside it selects the plain form. Each integer must fit exactly in a
+Python float. This rule also applies to a fraction with denominator one.
+Ratio components must fit signed 64 bit integers when the C ratio form is used.
+`2**53 + 1` raises an error. `bool` inputs are refused. A fraction with denominator
+zero raises `ZeroDivisionError` when you construct it.
+
+```python
+from fractions import Fraction
+import pyrmathcheb as rc
+
+print(rc.eval_series([1.0, 2.0], 0.5))
+print(rc.eval_series([1, 2], 0))
+print(rc.eval_series([Fraction(1), Fraction(2)], Fraction(1, 2)))
+```
+
+The example prints this output:
+
+```text
+2.0
+1.0
+2.0
+```
+
+If the user has imported NumPy, real inputs that are all `numpy.float32` select
+the existing `_f32` backend. The package does not import NumPy. The result is a
+Python float that holds the single precision result. Values above the finite
+single precision range raise `OverflowError` during checked conversion.
+
+```python
+import pyrmathcheb as rc
+
+print(rc.eval_series_f32([1.0, 2.0], 0.5))
+# With NumPy already imported as np, the same call is:
+# rc.eval_series([np.float32(1), np.float32(2)], np.float32(0.5))
+```
+
+The example prints this output:
+
+```text
+2.0
+```
+
 <!-- generated number forms: begin -->
 
 The following forms are not available:
 
 - `barycentric_derivative`, `barycentric_derivative_first`, `series_quotient`, `series_compose`, `series_extrema`: the present Python binding has no plain callable for these functions.
 - `from_fn_adaptive`: ratio and integer inputs use checked conversion to the plain backend. The C header has no callback ratio entry point.
-- The rows marked `-` in the [number forms table](../docs/number-forms.tsv) have no separate ratio or integer form. Their lists and intervals accept checked integers in the plain form. Fractions need a ratio form.
+- The rows marked `-` in the [number forms table](https://github.com/ricemath/ricemath-cheb/blob/main/docs/number-forms.tsv) have no separate ratio or integer form. Their lists and intervals accept checked integers in the plain form. Fractions need a ratio form.
 - `hessenberg_eigenvalues` uses its explicit `_f32` name. Its matrix is both input and output, so its contents cannot select a form.
 - Points, weights and work lengths have no real input with which to select a type. Use the existing `_f32` name for single precision points and weights.
 - No row in this table has an exact ratio result. All present ratio results are rounded Python floats.

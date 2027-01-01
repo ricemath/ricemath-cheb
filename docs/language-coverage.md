@@ -47,3 +47,7 @@ Never join both sides: this brings back lines of finished functions.
 | excel | *_i64 | the forms of this language come with its own task |
 | excel-xll | *_ratio | the forms of this language come with its own task |
 | excel-xll | *_i64 | the forms of this language come with its own task |
+| python | barycentric_derivative_ratio | The present Python binding has no plain callable for this function. |
+| python | barycentric_derivative_i64 | The present Python binding has no plain callable for this function. |
+| python | barycentric_derivative_first_ratio | The present Python binding has no plain callable for this function. |
+| python | barycentric_derivative_first_i64 | The present Python binding has no plain callable for this function. |

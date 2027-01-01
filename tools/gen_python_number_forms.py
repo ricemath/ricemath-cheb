@@ -65,6 +65,8 @@ def render() -> tuple[str, str]:
             absent.append(name)
             continue
         source.append(f"    {name!r}: ({row['f32']!r}, {row['ratio']!r}, {row['integer']!r}),")
+        if row["ratio"] != "-" and name != "from_fn_adaptive":
+            source.append(f"    # C entries: {name}_ratio and {name}_i64.")
     source += ["}", "", "INPUTS = {"]
     for name, spec in specs.items():
         cells = tuple(tuple(p.split(":")) for p in spec.split() if p.split(":")[1] in "SIV")
@@ -84,22 +86,41 @@ def render() -> tuple[str, str]:
     for row in rows:
         name = row["function"]
         if name in specs and any(p.endswith((":S", ":I", ":V")) for p in specs[name].split()):
-            source.append(
-                f"    namespace[{name!r}] = _wrap(namespace, {name!r}, INPUTS[{name!r}], FORMS[{name!r}])"
-            )
+            source += [
+                f"    namespace[{name!r}] = _wrap(",
+                f"        namespace, {name!r}, INPUTS[{name!r}], FORMS[{name!r}]",
+                "    )",
+            ]
     page += [
         "- `"
         + "`, `".join(absent)
         + "`: the present Python binding has no plain callable for these functions.",
-        "- `from_fn_adaptive`: ratio and integer inputs use checked conversion to the plain backend. The C header has no callback ratio entry point.",
-        "- The rows marked `-` in the [number forms table](../docs/number-forms.tsv) have no separate ratio or integer form. Their lists and intervals accept checked integers in the plain form. Fractions need a ratio form.",
-        "- `hessenberg_eigenvalues` uses its explicit `_f32` name. Its matrix is both input and output, so its contents cannot select a form.",
-        "- Points, weights and work lengths have no real input with which to select a type. Use the existing `_f32` name for single precision points and weights.",
-        "- No row in this table has an exact ratio result. All present ratio results are rounded Python floats.",
+        (
+            "- `from_fn_adaptive`: ratio and integer inputs use checked conversion to t"
+            "he plain backend. The C header has no callback ratio entry point."
+        ),
+        (
+            "- The rows marked `-` in the [number forms table](https://github.com/ricem"
+            "ath/ricemath-cheb/blob/main/docs/number-forms.tsv) have no separate ratio "
+            "or integer form. Their lists and intervals accept checked integers in the "
+            "plain form. Fractions need a ratio form."
+        ),
+        (
+            "- `hessenberg_eigenvalues` uses its explicit `_f32` name. Its matrix is bo"
+            "th input and output, so its contents cannot select a form."
+        ),
+        (
+            "- Points, weights and work lengths have no real input with which to select"
+            " a type. Use the existing `_f32` name for single precision points and weig"
+            "hts."
+        ),
+        (
+            "- No row in this table has an exact ratio result. All present ratio result"
+            "s are rounded Python floats."
+        ),
         "",
         END,
     ]
-    # Long generated table rows are split by the standard formatter before check-in.
     return "\n".join(source) + "\n", "\n".join(page)
 
 

@@ -299,18 +299,35 @@ macro_rules! float_contract {
             assert_eq!(<$t as Float>::MIN_POSITIVE, <$t>::MIN_POSITIVE);
             assert_eq!(<$t as Float>::INFINITY, <$t>::INFINITY);
             assert_eq!(<$t as Float>::MANTISSA_DIGITS, <$t>::MANTISSA_DIGITS);
-            for value in [-1.0, -0.0, 0.0, 0.375, 1.0, <$t>::MIN_POSITIVE, <$t>::MAX,
-                <$t>::INFINITY, <$t>::NEG_INFINITY, <$t>::NAN] {
+            for value in [
+                -1.0,
+                -0.0,
+                0.0,
+                0.375,
+                1.0,
+                <$t>::MIN_POSITIVE,
+                <$t>::MAX,
+                <$t>::INFINITY,
+                <$t>::NEG_INFINITY,
+                <$t>::NAN,
+            ] {
                 assert_eq!(Float::abs(value).to_bits(), value.abs().to_bits());
                 assert_eq!(Float::is_nan(value), value.is_nan());
                 assert_eq!(Float::is_finite(value), value.is_finite());
                 assert_eq!(Float::is_sign_negative(value), value.is_sign_negative());
                 for sign in [-0.0, 0.0] {
-                    assert_eq!(Float::copysign(value, sign).to_bits(), $copysign(value, sign).to_bits());
+                    assert_eq!(
+                        Float::copysign(value, sign).to_bits(),
+                        $copysign(value, sign).to_bits()
+                    );
                 }
-                for (got, want) in [(Float::sqrt(value), $sqrt(value)),
-                    (Float::exp(value), $exp(value)), (Float::sin(value), $sin(value)),
-                    (Float::cos(value), $cos(value)), (Float::acos(value), $acos(value))] {
+                for (got, want) in [
+                    (Float::sqrt(value), $sqrt(value)),
+                    (Float::exp(value), $exp(value)),
+                    (Float::sin(value), $sin(value)),
+                    (Float::cos(value), $cos(value)),
+                    (Float::acos(value), $acos(value)),
+                ] {
                     assert!(got.to_bits() == want.to_bits() || (got.is_nan() && want.is_nan()));
                 }
                 if value.is_finite() {
@@ -318,16 +335,26 @@ macro_rules! float_contract {
                     assert_eq!(Float::to_f64(value), f64::from(value));
                 }
             }
-            for (a, b) in [(-0.375, 0.625), (0.625, -0.375), (<$t>::NAN, 0.625),
-                (0.625, <$t>::NAN)] {
+            for (a, b) in [
+                (-0.375, 0.625),
+                (0.625, -0.375),
+                (<$t>::NAN, 0.625),
+                (0.625, <$t>::NAN),
+            ] {
                 assert_eq!(Float::min(a, b), a.min(b));
                 assert_eq!(Float::max(a, b), a.max(b));
             }
             for n in [0, 1, 2, 4097, 1 << 24] {
-                assert_eq!(<$t as Float>::from_usize(n).to_f64(), f64::from(u32::try_from(n).unwrap()));
+                assert_eq!(
+                    <$t as Float>::from_usize(n).to_f64(),
+                    f64::from(u32::try_from(n).unwrap())
+                );
             }
             let iv = Interval::<$t>::new(-2.0, 6.0).unwrap();
-            assert_eq!((iv.a(), iv.b(), iv.mid(), iv.half_width()), (-2.0, 6.0, 2.0, 4.0));
+            assert_eq!(
+                (iv.a(), iv.b(), iv.mid(), iv.half_width()),
+                (-2.0, 6.0, 2.0, 4.0)
+            );
             for (x, t) in [(-1.0, -2.0), (0.0, 2.0), (1.0, 6.0)] {
                 assert_eq!(iv.from_unit(x), t);
                 assert_eq!(iv.to_unit(t), x);
@@ -337,10 +364,26 @@ macro_rules! float_contract {
     };
 }
 
-float_contract!(float_contract_f32, f32, libm::copysignf, libm::sqrtf, libm::expf,
-    libm::sinf, libm::cosf, libm::acosf);
-float_contract!(float_contract_f64, f64, libm::copysign, libm::sqrt, libm::exp,
-    libm::sin, libm::cos, libm::acos);
+float_contract!(
+    float_contract_f32,
+    f32,
+    libm::copysignf,
+    libm::sqrtf,
+    libm::expf,
+    libm::sinf,
+    libm::cosf,
+    libm::acosf
+);
+float_contract!(
+    float_contract_f64,
+    f64,
+    libm::copysign,
+    libm::sqrt,
+    libm::exp,
+    libm::sin,
+    libm::cos,
+    libm::acos
+);
 
 /// Given the sealed implementation, when its bounds are audited, then only the two types are named.
 #[test]
@@ -354,11 +397,20 @@ fn float_sealing_has_only_the_two_supported_implementations() {
 }
 
 fn transform_roundtrips<T: Float>() {
-    use ricemath_cheb::{coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs};
+    use ricemath_cheb::{
+        coeffs_to_values, coeffs_to_values_first, values_first_to_coeffs, values_to_coeffs,
+    };
     for n in [1, 2, 7, 19] {
-        let cases = [vec![T::ONE; n], (0..n).map(|j|
-            T::from_f64(f64::from(u32::try_from((j * 29 + n * 17) % 61).unwrap()) / 64.0 - 0.5))
-            .collect()];
+        let cases = [
+            vec![T::ONE; n],
+            (0..n)
+                .map(|j| {
+                    T::from_f64(
+                        f64::from(u32::try_from((j * 29 + n * 17) % 61).unwrap()) / 64.0 - 0.5,
+                    )
+                })
+                .collect(),
+        ];
         for values in cases {
             for first in [false, true] {
                 let mut c = vec![T::ZERO; n];

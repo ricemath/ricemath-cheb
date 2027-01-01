@@ -1,0 +1,1 @@
+- Add `uncertainty::series_add_u` for independent coefficient errors and `uncertainty::definite_integral_u` for an exact interval. Record list-input or callback reasons for the other 21 remaining forms.

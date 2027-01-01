@@ -245,7 +245,8 @@ pub fn eval_series_u<T: Float>(coeffs: &[T], std_dev: &[T], x: T) -> Result<(T, 
 /// - [`crate::series_add`] adds values without deviations.
 ///
 /// # References
-/// - Method: `docs/methods/uncertainty.md#series_add_u`
+///
+/// - Same method as `series_add`.
 pub fn series_add_u<T: Float>(
     a: &[T],
     a_std: &[T],
@@ -306,7 +307,8 @@ fn deviation_norm<T: Float>(a: T, b: T) -> Result<T, Error> {
 /// - [`crate::definite_integral`] integrates without deviations.
 ///
 /// # References
-/// - Method: `docs/methods/uncertainty.md#definite_integral_u`
+///
+/// - Same method as `definite_integral`.
 pub fn definite_integral_u<T: Float>(
     interval: crate::Interval<T>,
     coeffs: &[T],

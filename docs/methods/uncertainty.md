@@ -11,3 +11,21 @@ For `y = A x` with independent errors `std_j` of `x_j`, the variance of a sum of
 ## amplitude_phase
 
 Amplitude and phase of `re + i im`, with standard deviations. **Derivation.** `amp = sqrt(re^2 + im^2)`, so `d amp / d re = re / amp` and `d amp / d im = im / amp`. `phase = angle(re, im)`, so `d phase / d re = -im / amp^2` and `d phase / d im = re / amp^2`. First-order propagation with independent errors: `amp_std = sqrt((re re_std)^2 + (im im_std)^2) / amp` and `phase_std = sqrt((re im_std)^2 + (im re_std)^2) / amp^2`. **Code.** `phase = acos(re / amp)` with the sign of `im` (the spec text says `atan2(im, re)`; the code decides). Error `InvalidInput` when `re` or `im` is not finite, a std is negative or not finite, or `amp <= sqrt(re_std^2 + im_std^2)`.
+
+## series_add_u
+
+For independent coefficient errors, each output has variance
+`a_std[k]^2 + b_std[k]^2`. A missing coefficient has zero variance.
+The derivative with respect to either present coefficient is one.
+The value calls `series_add`, so its bits stay the same.
+The deviation calculation scales the sum of squares to avoid intermediate overflow.
+Only marginal deviations are returned. The two input lists must be independent.
+
+## definite_integral_u
+
+The interval has no uncertainty. The integral is a weighted sum of coefficients.
+The derivative with respect to coefficient `k` is
+`2 * half_width / (1 - k*k)` for even `k`, and zero for odd `k`.
+For independent errors the variance is the sum of the squared weighted deviations.
+The value calls `definite_integral`, so its bits stay the same.
+The deviation calculation scales the sum of squares to avoid intermediate overflow.

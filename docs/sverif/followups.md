@@ -106,7 +106,7 @@ The report remains a historical independent check. Its results are not rewritten
 | D7.7 | cannot close here | F3 cannot close here: this session explicitly forbids the full gate. The factory must run TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh after creating both folders. This run has no GATE GREEN result. |
 | D7.9 | cannot close here | This statement constrains the historical checklist-authoring task, not this repair task. The current scope expressly allows tests, docs and the required worker note. It cannot be retroactively proved by changing this repair. |
 
-Current scope correction for F6: quotient and composition exist in src/algebra.rs.
+Current scope correction for F6: quotient and composition exist in src/construct.rs.
 Python and the language folders in the repository exist. FFT transforms and Remez exist.
 Workflow files include .github/workflows/ci.yml, release-ci.yml, release.yml,
 c-release.yml, wheels.yml, npm.yml, cpan.yml, maven.yml and nuget.yml.

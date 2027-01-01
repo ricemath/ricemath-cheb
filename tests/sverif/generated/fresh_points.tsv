@@ -1,4 +1,4 @@
-# generator: tools/sverif/fresh_points.py 2026-12-06 mpmath 1.4.1 upstream none
+# generator: tools/sverif/fresh_points.py 2027-01-01 mpmath 1.3.0 upstream none
 fn	type	n	a	b	x	coeffs	coeffs2	o	csum	upstream
 eval_series_on	f64	3	-1.0	1.0	0.1234567	0.205755761424935,0.4151622257051468,-0.3757255403721267		0.62128257583655831	0.9966435275022085	-
 eval_series_on	f64	3	-1.0	1.0	-0.7654321	0.205755761424935,0.4151622257051468,-0.3757255403721267		-0.17656208557574187	0.9966435275022085	-

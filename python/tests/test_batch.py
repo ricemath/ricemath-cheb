@@ -3,10 +3,20 @@
 
 import math
 import struct
-import unittest
 from array import array
+from collections.abc import Callable
 
 import pyrmathcheb as rc
+
+
+def _error(function: Callable[..., None], *args: object) -> rc.ChebError:
+    """Return the public error for an invalid batch input."""
+    try:
+        function(*args)
+    except rc.ChebError as error:
+        return error
+    message = "invalid input accepted"
+    raise AssertionError(message)
 
 
 def test_batch_buffers() -> None:
@@ -39,12 +49,14 @@ def test_batch_errors() -> None:
         for bad in (math.nan, math.inf, -math.inf):
             xs = array("d", [0.0, bad, 0.5])
             out = array("d", [0.0]) * 3
-            with unittest.TestCase().assertRaises(rc.InvalidInputError) as caught:
-                if interval is None:
-                    rc.eval_series_batch(array("d", [1.0, 2.0]), xs, out)
-                else:
-                    rc.eval_series_on_batch(interval, array("d", [1.0, 2.0]), xs, out)
-            assert caught.exception.index == 1
+            if interval is None:
+                error = _error(rc.eval_series_batch, array("d", [1.0, 2.0]), xs, out)
+            else:
+                error = _error(
+                    rc.eval_series_on_batch, interval, array("d", [1.0, 2.0]), xs, out
+                )
+            assert isinstance(error, rc.InvalidInputError)
+            assert error.index == 1
             assert math.isnan(out[1])
             for i in (0, 2):
                 expected = (
@@ -61,11 +73,13 @@ def test_batch_lengths() -> None:
     for interval in (None, (-2.0, 6.0)):
         for length in (0, 2, 4):
             out = array("d", [7.0]) * length
-            with unittest.TestCase().assertRaises(rc.LengthMismatchError):
-                if interval is None:
-                    rc.eval_series_batch(array("d", [1.0]), xs, out)
-                else:
-                    rc.eval_series_on_batch(interval, array("d", [1.0]), xs, out)
+            if interval is None:
+                error = _error(rc.eval_series_batch, array("d", [1.0]), xs, out)
+            else:
+                error = _error(
+                    rc.eval_series_on_batch, interval, array("d", [1.0]), xs, out
+                )
+            assert isinstance(error, rc.LengthMismatchError)
             assert out == array("d", [7.0]) * length
 
 

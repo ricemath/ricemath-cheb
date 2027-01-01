@@ -5,3 +5,5 @@
 - Document the two open Java batch wrappers so the Java coverage check reads their status.
 - Document the two open C# batch wrappers so the C# coverage check reads their status.
 - Test reversed input buffers that share storage with the output in both Python batch calls.
+- Keep the batch deferrals in each language coverage check after the number-form merge.
+- Test documented Fortran batch gaps and the SIMD choices on the benchmark page.

@@ -19,54 +19,54 @@ fn evaluate<T: Float>(row: &[&str]) -> Vec<T> {
     let input = list::<T>(row[6]);
     let mut out = vec![T::ZERO; n];
     match row[1] {
-            "chebyshev_points_first" => chebyshev_points_first(&mut out).unwrap(),
-            "chebyshev_points_second" => chebyshev_points_second(&mut out).unwrap(),
-            "eval_series" => out = vec![eval_series(&input, x).unwrap()],
-            "values_to_coeffs" => values_to_coeffs(&input, &mut out).unwrap(),
-            "values_first_to_coeffs" => values_first_to_coeffs(&input, &mut out).unwrap(),
-            "coeffs_to_values" => coeffs_to_values(&input, &mut out).unwrap(),
-            "coeffs_to_values_first" => coeffs_to_values_first(&input, &mut out).unwrap(),
-            "barycentric_weights_first" => barycentric_weights_first(&mut out).unwrap(),
-            "barycentric_weights_second" => barycentric_weights_second(&mut out).unwrap(),
-            "barycentric_eval" => out = vec![barycentric_eval(&input, x).unwrap()],
-            "barycentric_eval_first" => out = vec![barycentric_eval_first(&input, x).unwrap()],
-            "barycentric_derivative" => {
-                out = vec![barycentric::barycentric_derivative(&input, x).unwrap()];
-            }
-            "barycentric_derivative_first" => {
-                out = vec![barycentric::barycentric_derivative_first(&input, x).unwrap()];
-            }
-            "from_fn" => {
-                // The generator evaluates this polynomial directly in powers, in 60 digits.
-                let mut work = vec![T::ZERO; n];
-                from_fn(
-                    |t| ((t * t) * t - t) + T::from_f64(0.375),
-                    iv,
-                    &mut out,
-                    &mut work,
-                )
-                .unwrap();
-            }
-            "from_fn_adaptive" => {
-                let mut work = vec![T::ZERO; n];
-                let mut calls = 0;
-                let len = from_fn_adaptive(
-                    |t| {
-                        calls += 1;
-                        ((t * t) * t - t) + T::from_f64(0.375)
-                    },
-                    iv,
-                    x,
-                    &mut out,
-                    &mut work,
-                )
-                .unwrap();
-                assert_eq!(len, row[10].parse::<usize>().unwrap());
-                assert_eq!(calls, 17 + 33);
-                assert!(out[len..].iter().all(|v| *v == T::ZERO));
-            }
-            other => panic!("unknown independent formula {other}"),
+        "chebyshev_points_first" => chebyshev_points_first(&mut out).unwrap(),
+        "chebyshev_points_second" => chebyshev_points_second(&mut out).unwrap(),
+        "eval_series" => out = vec![eval_series(&input, x).unwrap()],
+        "values_to_coeffs" => values_to_coeffs(&input, &mut out).unwrap(),
+        "values_first_to_coeffs" => values_first_to_coeffs(&input, &mut out).unwrap(),
+        "coeffs_to_values" => coeffs_to_values(&input, &mut out).unwrap(),
+        "coeffs_to_values_first" => coeffs_to_values_first(&input, &mut out).unwrap(),
+        "barycentric_weights_first" => barycentric_weights_first(&mut out).unwrap(),
+        "barycentric_weights_second" => barycentric_weights_second(&mut out).unwrap(),
+        "barycentric_eval" => out = vec![barycentric_eval(&input, x).unwrap()],
+        "barycentric_eval_first" => out = vec![barycentric_eval_first(&input, x).unwrap()],
+        "barycentric_derivative" => {
+            out = vec![barycentric::barycentric_derivative(&input, x).unwrap()];
         }
+        "barycentric_derivative_first" => {
+            out = vec![barycentric::barycentric_derivative_first(&input, x).unwrap()];
+        }
+        "from_fn" => {
+            // The generator evaluates this polynomial directly in powers, in 60 digits.
+            let mut work = vec![T::ZERO; n];
+            from_fn(
+                |t| ((t * t) * t - t) + T::from_f64(0.375),
+                iv,
+                &mut out,
+                &mut work,
+            )
+            .unwrap();
+        }
+        "from_fn_adaptive" => {
+            let mut work = vec![T::ZERO; n];
+            let mut calls = 0;
+            let len = from_fn_adaptive(
+                |t| {
+                    calls += 1;
+                    ((t * t) * t - t) + T::from_f64(0.375)
+                },
+                iv,
+                x,
+                &mut out,
+                &mut work,
+            )
+            .unwrap();
+            assert_eq!(len, row[10].parse::<usize>().unwrap());
+            assert_eq!(calls, 17 + 33);
+            assert!(out[len..].iter().all(|v| *v == T::ZERO));
+        }
+        other => panic!("unknown independent formula {other}"),
+    }
     out
 }
 
@@ -479,7 +479,8 @@ fn sampled_domain_boundaries<T: Float>() {
                 found: 2 * n - 1
             })
         );
-    }}
+    }
+}
 
 /// Given the retained edge gaps, when both types run, then named fields and boundaries hold.
 #[test]
@@ -496,5 +497,4 @@ fn retained_edges_and_barycentric_properties_both_precisions() {
     conversion_boundaries::<f64>();
     sampled_domain_boundaries::<f32>();
     sampled_domain_boundaries::<f64>();
-
 }

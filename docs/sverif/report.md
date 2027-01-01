@@ -291,7 +291,8 @@ remains for the factory. No Python implementation changes.
 Focused checks run in this repair:
 
 - `cargo test --offline --locked -j 2 --test sverif --test sverif_findings`:
-  52 existing and nine new tests pass, zero ignored.
+  52 existing and nine new tests pass, zero ignored. The same focused suites
+  also pass with `--no-default-features`.
 - `cargo test --offline --locked -j 2 -p ricemath-cheb-capi --test replay`:
   11 tests pass, including both direct O and shared fresh replays.
 - `node wasm/tests/replay.mjs` with both generated native result files and the
@@ -305,9 +306,11 @@ Focused checks run in this repair:
 - `python3 -I tools/gen_number_forms.py --check --complete`: 12 modules pass.
 
 The fresh generator now builds the invariant set of fixture numbers once per
-type, rather than once per query. It reproduces all 286 stored data rows with
-no numeric change. Its generated header now records the current interpreter's
-mpmath version and generation date. `python3 tools/sverif/check_fresh.py`
+type, rather than once per query. One regeneration reproduced all 286 stored
+data rows with no numeric change. A second run exceeded the 60-second limit
+and produced no complete comparison file, so byte-for-byte repeat proof is
+not claimed. The generated header records the current interpreter's mpmath
+version and generation date. `python3 tools/sverif/check_fresh.py`
 checks every row independently with NumPy: 286 rows, five names, largest
 error/bound 0.532332. This is the coarse float64 route X; it does not replace
 the f32 replay bound. It imports no crate or binding implementation.

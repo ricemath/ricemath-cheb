@@ -24,34 +24,34 @@ The report remains a historical independent check. Its results are not rewritten
 | D1.6 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32 and algebra_calculus_signatures_f64 coerce the three calculus signatures. |
 | D1.7 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32 and algebra_calculus_signatures_f64 coerce both algebra signatures. |
 | D1.9 | open | The Float sealing and full operation-by-operation type audit remains unwritten. Interval endpoints now have focused tests. No claim about the unaudited trait surface is made. |
-| D1.10 | open | tests/sverif.rs::error_variants_c3 covers the variants, but the complete Error/Display/core::error::Error/constant signature inventory remains unwritten. |
+| D1.10 | repaired | tests/sverif_formulas.rs::error_traits_variants_and_constants checks every C3 field, Display text, core::error::Error, the non-exhaustive declaration, MAX_LEN, MAX_ORDER and VERSION. |
 | D1.12 | repaired | tests/sverif.rs::signatures_match_specs_f32 and signatures_match_specs_f64 coerce both barycentric derivatives. |
 | D1.13 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32 and algebra_calculus_signatures_f64 coerce all five signatures. |
 | D1.14 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32/f64 cover conversions; eigen_roots_extrema_signatures_match_the_specs covers extrema for both types. |
 | D1.15 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32/f64 coerce quotient and composition; docs/sverif/followups.md records them as present extensions of release 0.1. |
 | D1.16 | cannot close here | No upstream inventory or source copy is supplied offline. This repository cannot establish upstream completeness from its own function list. Do not fetch or infer upstream APIs. |
 | D1.18 | open | Host tests cover std and no_std. A full allocation and transcendental-call audit of all current modules is still required; host builds alone do not prove it. |
-| D2.1 | open | Singleton zero and exact grid properties now pass in tests/sverif_findings.rs. The fresh O stream still has no singleton or separate sine-route row; do not report the whole requested route as proved. |
-| D2.2 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
-| D2.3 | open | Direct basis evaluation is now checked by evaluation_basis_signatures_and_reflection. The shared O stream still lacks direct eval_series rows. |
-| D2.4 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
-| D2.5 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
-| D2.6 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.1 | repaired | fresh_formula_oracles_both_precisions adds singleton and full-grid rows at lengths 1, 2, 6 and 11. formula_points.py uses 60-digit sine definitions and a separate NumPy cosine calculation; Rust uses 4 eps. |
+| D2.2 | repaired | fresh_formula_oracles_both_precisions checks all four direct transforms with constant, basis and mixed rounded data. The generator checks 60-digit cosine inner products and independent NumPy fitting/evaluation. Bounds remain C6. |
+| D2.3 | repaired | fresh_formula_oracles_both_precisions adds direct eval_series on rounded constant, basis and mixed inputs at the C7 type-specific bound. Existing fresh_points_f32/f64 checks physical intervals; evaluation_basis_signatures_and_reflection checks basis vectors. |
+| D2.4 | repaired | fresh_formula_oracles_both_precisions checks both weight formulas against product-derived weights and both values against independent Lagrange products. NumPy power fitting supplies a second calculation. k=32 and the Lagrange scale are fixed before running Rust. |
+| D2.5 | open | fresh_formula_oracles_both_precisions adds fixed construction of a cubic on three intervals at four lengths, using 60-digit sampled cosine coefficients and the C6 mapping scale. Additional nonpolynomial smooth callbacks remain to be added. |
+| D2.6 | open | The supplemental oracle independently runs C8 for a cubic on three intervals and verifies the returned length and 50 calls. The complete sequence and near-threshold retained-term audit remains unwritten; see D3.10. |
 | D2.9 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
 | D2.10 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
-| D2.11 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.11 | open | fresh_formula_oracles_both_precisions checks both off-node derivatives against differentiated Lagrange products and independent NumPy power derivatives. The tests found and repaired cancellation in the scaled quotient; every-node O rows remain to be generated. Node polynomial and constant properties now pass for both types. |
 | D2.15 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
 | D3.1 | open | Point maximums and rejection above MAX_LEN are now checked. The complete length matrix for the other public routines remains to be added. |
 | D3.2 | open | nonfinite_scalar_and_slice_slots checks 15 scalar/slice positions with NaN and both infinities in both types. Extension routines and callback result matrices remain to be audited. |
 | D3.3 | open | Subnormal interval widths are checked. Signed zeros, negative, subnormal and largest finite values for every other scalar/slice slot remain to be audited. |
 | D3.4 | open | Both type-specific minimum-subnormal widths are checked. A complete paired overflow, underflow and width-loss matrix remains to be added. |
 | D3.5 | repaired | tests/sverif_findings.rs::interval_endpoint_fields_and_subnormal_width and adjacent_interval_endpoints_map_exactly check both fields, all three nonfinite values, invalid order, collapsed and accepted subnormal widths, adjacent endpoints and exact endpoint maps in both types. |
-| D3.6 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
-| D3.7 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.6 | repaired | retained_edges_and_barycentric_properties_both_precisions checks both evaluators at exterior points, exact endpoints, adjacent interior points, center, constants and linear series in both formats. C7 is not extended outside the interval. |
+| D3.7 | repaired | retained_edges_and_barycentric_properties_both_precisions checks every actual node of lengths 1, 2, 6 and 11 for both kinds and formats. Values reproduce samples bitwise; derivatives reproduce the quadratic, constant and singleton rules. |
 | D3.8 | repaired | tests/sverif_findings.rs::construction_samples_in_order_after_validation checks exact count and mapped rising nodes for lengths 1, 2, 7 and 19, and zero callback calls on short work in both types. |
-| D3.9 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.9 | repaired | retained_edges_and_barycentric_properties_both_precisions checks all invalid tolerance classes, capacities 0 and 32, and exact/short work for grid and nongrid capacities. Named error fields, zero callback calls and unchanged sentinel buffers are asserted. |
 | D3.10 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
-| D3.11 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.11 | repaired | retained_edges_and_barycentric_properties_both_precisions checks capacities 33, 48, 65 and 80: success clears the whole tail; abs fails with the exact NoConvergence reason, retains largest-grid coefficients and preserves the unused sentinel tail. The latter comparison uses fixed construction only as a mutation check, not an oracle route. |
 | D3.15 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D3.16 | open | The public API does not expose QR iteration state or a forced iteration budget. Deterministic exceptional-shift and exact-budget proof needs private eigen-module instrumentation tests. No such test is added in this repair. |
 | D3.17 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
@@ -59,15 +59,15 @@ The report remains a historical independent check. Its results are not rewritten
 | D3.19 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D3.20 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D3.21 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
-| D3.22 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.22 | open | retained_edges_and_barycentric_properties_both_precisions adds exact/short conversion output and work lengths, input finite checks before size checks, and output before work checks. Empty/oversized input combinations still need the full ordered matrix. |
 | D3.24 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
-| D3.25 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.25 | open | retained_edges_and_barycentric_properties_both_precisions checks zero and minimum-subnormal constant denominators, exact and short 2n workspace, and composition at and just beyond both endpoints. A denominator that vanishes at only one interior node remains to be added. |
 | D3.26 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D4.1 | repaired | tests/sverif_findings.rs::points_have_exact_limits_and_nested_nodes checks singleton zero, odd centers through MAX_LEN, exact endpoints and nested nodes in both types; tests/sverif.rs::points_properties_f32/f64 checks bitwise antisymmetry. |
 | D4.2 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
 | D4.3 | repaired | tests/sverif_findings.rs::evaluation_basis_signatures_and_reflection checks cosine values at rounded inputs, parity and exact endpoints for degrees 0, 1, 2, 7, 13 and 29, using C7 bounds for each type. |
-| D4.4 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
-| D4.5 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.4 | repaired | fresh_formula_oracles_both_precisions supplies O and X/S constant, basis and mixed interpolation. retained_edges_and_barycentric_properties_both_precisions checks alternating weight signs, exact node values and off-node constants; the quadratic derivative check covers sampled polynomial symmetry in both kinds and formats. |
+| D4.5 | repaired | retained_edges_and_barycentric_properties_both_precisions checks constant derivative zero at nodes and off nodes, singleton zero, and odd derivatives of even quadratic samples for both kinds and formats. The new test failed before the scaled-quotient repair. |
 | D4.6 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
 | D4.10 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
 | D4.11 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
@@ -118,6 +118,37 @@ Extend the generator and every applicable replay together for D5.18; include
 root/eigen counts, sort order and shared error categories. Write the per-slot
 edge matrices and the per-routine route/bound inventory. Keep the original
 criteria and do not change a check to obtain a passing result.
+
+## Supplemental formula repair
+
+`tools/sverif/formula_points.py` makes `tests/sverif/generated/formula_points.tsv`.
+It does not call the crate. It computes O at 60 digits and checks a second route
+with NumPy. The table has 259 rows per precision and 15 routine names.
+The generator docstring gives each bound and scale. No bound comes from Rust errors.
+Singleton and basis rows supplement coverage; they are not unique-input evidence.
+The original shared binding stream stays unchanged.
+
+The new regression first failed in two places: a constant off-node derivative was
+nonzero, and a mixed f32 derivative exceeded its 32 eps Lagrange derivative bound.
+The derivative now subtracts the nearest sample and differentiates a scaled
+quotient. This removes the nearest pole and avoids subtracting the rounded
+interpolated value from the samples. Constant derivatives now give exact zero.
+The new tests pass without changing the oracle or its bounds.
+
+Focused command: `nice -n 10 cargo test --offline --locked -j 2 --test sverif_formulas
+--test bary_derivative --test sverif_findings --test sverif`.
+This runs 67 tests. The new tests each finish in less than one second.
+`cargo clippy --offline --locked -j 2 --test sverif_formulas -- -D warnings` passes.
+`python3 -I tools/check_fixtures.py` and `python3 -I tools/check_specs.py` pass.
+Regeneration followed by `cmp` reproduces the supplemental table exactly.
+Ruff checks the generator with the existing configuration and no new exception.
+The full gate remains a factory check; this session does not claim GATE GREEN.
+
+F1 stays open. The open rows above are work that remains in this repository.
+They are not external limits and are not marked repaired. The existing continuation
+requirements still apply. In particular, complete the full binding audit and shared
+stream, the remaining edge/threshold matrices, the API and implementation audit,
+and the per-routine documentation and validation-route inventories.
 
 ## Historical proposed work rows
 

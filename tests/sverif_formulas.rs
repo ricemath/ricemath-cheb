@@ -124,6 +124,7 @@ fn fresh_formula_oracles_both_precisions() {
 #[test]
 fn error_traits_variants_and_constants() {
     use ricemath_cheb::{MAX_LEN, MAX_ORDER, VERSION};
+    assert!(include_str!("../src/error.rs").contains("#[non_exhaustive]"));
     assert_eq!(MAX_LEN, 4097);
     assert_eq!(MAX_ORDER, 256);
     assert_eq!(VERSION, env!("CARGO_PKG_VERSION"));
@@ -245,6 +246,13 @@ fn barycentric_properties<T: Float>() {
                 let constants = vec![number(0.375); n];
                 assert!((evaluate(&constants, x).unwrap().to_f64() - 0.375).abs() <= 32.0 * e);
                 assert_eq!(differentiate(&constants, x).unwrap(), T::ZERO);
+                if n >= 3 {
+                    let want = x.to_f64() * x.to_f64() + 0.375;
+                    assert!(
+                        (evaluate(&values, x).unwrap().to_f64() - want).abs()
+                            <= 32.0 * e * 1.375 * T::from_usize(n * n).to_f64()
+                    );
+                }
                 let d = differentiate(&values, x).unwrap().to_f64();
                 let reflected = differentiate(&values, -x).unwrap().to_f64();
                 let want = if n >= 3 { 2.0 * x.to_f64() } else { 0.0 };

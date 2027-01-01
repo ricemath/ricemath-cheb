@@ -93,9 +93,7 @@ def test_batch_errors() -> None:
             if interval is None:
                 error = _error(rc.eval_series_batch, array("d", [1.0, 2.0]), xs, out)
             else:
-                error = _error(
-                    rc.eval_series_on_batch, interval, array("d", [1.0, 2.0]), xs, out
-                )
+                error = _error(rc.eval_series_on_batch, interval, array("d", [1.0, 2.0]), xs, out)
             assert isinstance(error, rc.InvalidInputError)
             assert error.index == 1
             assert math.isnan(out[1])
@@ -117,9 +115,7 @@ def test_batch_lengths() -> None:
             if interval is None:
                 error = _error(rc.eval_series_batch, array("d", [1.0]), xs, out)
             else:
-                error = _error(
-                    rc.eval_series_on_batch, interval, array("d", [1.0]), xs, out
-                )
+                error = _error(rc.eval_series_on_batch, interval, array("d", [1.0]), xs, out)
             assert isinstance(error, rc.LengthMismatchError)
             assert out == array("d", [7.0]) * length
 

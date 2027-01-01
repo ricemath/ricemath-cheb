@@ -74,6 +74,34 @@ fn first_of_two_invalid_elements_is_reported() {
 }
 
 #[test]
+fn finite_point_with_nan_result_keeps_its_index() {
+    let xs = [0.0, f64::MAX, 0.5];
+    for on in [false, true] {
+        let scalar = |x| {
+            if on {
+                eval_series_on(Interval::unit(), &COEFFS, x)
+            } else {
+                eval_series(&COEFFS, x)
+            }
+        };
+        let expected_error = scalar(xs[1]).unwrap_err();
+        let mut out = [0.0; 3];
+        let error = if on {
+            eval_series_on_batch(Interval::unit(), &COEFFS, &xs, &mut out)
+        } else {
+            eval_series_batch(&COEFFS, &xs, &mut out)
+        }
+        .unwrap_err();
+        assert_eq!(error.index, Some(1));
+        assert_eq!(error.error, expected_error);
+        assert!(out[1].is_nan());
+        for i in [0, 2] {
+            assert_eq!(out[i].to_bits(), scalar(xs[i]).unwrap().to_bits());
+        }
+    }
+}
+
+#[test]
 fn on_interval_invalid_element() {
     let iv = Interval::new(0.0, 4.0).unwrap();
     let ts = [1.0, f64::NAN, 3.0];

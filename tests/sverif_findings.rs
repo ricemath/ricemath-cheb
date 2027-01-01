@@ -227,6 +227,7 @@ fn every_nonpassing_statement_has_a_disposition() {
     }
     let report = std::fs::read_to_string(dir.join("report.md")).expect("read report.md");
     let followups = std::fs::read_to_string(dir.join("followups.md")).expect("read followups.md");
+    check_finding_dispositions(&report, &followups);
     for line in report.lines().filter(|line| line.starts_with("| D")) {
         let cells: Vec<_> = line.split('|').map(str::trim).collect();
         if matches!(cells[2], "SKIPPED" | "no") {
@@ -243,6 +244,44 @@ fn every_nonpassing_statement_has_a_disposition() {
             ));
             assert_ne!(disposition[3], "");
         }
+    }
+}
+
+/// Given an open finding, when its follow-up is missing or invalid, then the audit fails.
+#[test]
+fn finding_dispositions_require_unique_status_and_proof() {
+    let report = "F1 (OPEN, grade B): incomplete audit.\nF2 (OPEN, grade B): reused rows.\n";
+    let followups = concat!(
+        "| F1 | open | The per-slot audit remains unwritten. |\n",
+        "| F2 | repaired | fresh_rows_do_not_reuse_fixture_rows passes. |\n",
+    );
+    check_finding_dispositions(report, followups);
+    let embedded = format!("{report}Later recheck: F3 (OPEN, grade B): gate proof absent.\n");
+    assert!(std::panic::catch_unwind(|| check_finding_dispositions(&embedded, followups)).is_err());
+    for invalid in [
+        followups.replace("| F1 | open | The per-slot audit remains unwritten. |\n", ""),
+        format!("{followups}{followups}"),
+        followups.replace("| repaired |", "| done |"),
+        followups.replace("fresh_rows_do_not_reuse_fixture_rows passes.", ""),
+    ] {
+        assert!(std::panic::catch_unwind(|| check_finding_dispositions(report, &invalid)).is_err());
+    }
+}
+
+fn check_finding_dispositions(report: &str, followups: &str) {
+    for line in report.lines() {
+        let Some((id, _)) = line.split_once(" (OPEN,") else {
+            continue;
+        };
+        if !id.starts_with('F') || !id[1..].bytes().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        let prefix = format!("| {id} |");
+        let rows: Vec<_> = followups.lines().filter(|row| row.starts_with(&prefix)).collect();
+        assert_eq!(rows.len(), 1, "one disposition for {id}");
+        let cells: Vec<_> = rows[0].split('|').map(str::trim).collect();
+        assert!(matches!(cells[2], "repaired" | "repaired on the base" | "open" | "cannot close here"));
+        assert!(!cells[3].is_empty(), "proof or remaining work for {id}");
     }
 }
 

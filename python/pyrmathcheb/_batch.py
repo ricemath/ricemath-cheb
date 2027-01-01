@@ -40,17 +40,11 @@ def _buffer(value: object, *, writable: bool = False) -> memoryview:
     return view
 
 
-def _call(
-    name: str, lead: tuple[object, ...], coeffs: object, points: object, out: object
-) -> None:
+def _call(name: str, lead: tuple[object, ...], coeffs: object, points: object, out: object) -> None:
     """Copy buffers to disjoint C storage, then copy results before raising an error."""
     c, x, result = _buffer(coeffs), _buffer(points), _buffer(out, writable=True)
-    hc = (ctypes.c_double * len(c))(
-        *(v[0] for v in struct.iter_unpack(c.format, c.tobytes()))
-    )
-    hx = (ctypes.c_double * len(x))(
-        *(v[0] for v in struct.iter_unpack(x.format, x.tobytes()))
-    )
+    hc = (ctypes.c_double * len(c))(*(v[0] for v in struct.iter_unpack(c.format, c.tobytes())))
+    hx = (ctypes.c_double * len(x))(*(v[0] for v in struct.iter_unpack(x.format, x.tobytes())))
     ho = (ctypes.c_double * len(result))(
         *(v[0] for v in struct.iter_unpack(result.format, result.tobytes()))
     )

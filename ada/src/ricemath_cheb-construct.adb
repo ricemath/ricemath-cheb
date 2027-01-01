@@ -31,6 +31,54 @@ is
        Input_Name   => Name (Label),
        Input_Reason => Name (Reason));
 
+   procedure From_Fn
+     (A, B   : Real;
+      Coeffs : in out Vector;
+      Work   : in out Vector;
+      Result : out Error)
+   is
+      N : constant Natural := Coeffs'Length;
+   begin
+      Result := T.C.Check_Finite ("a", A);
+      if Result.Kind = Ok then
+         Result := T.C.Check_Finite ("b", B);
+      end if;
+      if Result.Kind = Ok
+        and then not (A < B and then T.C.Half_Width (A, B) > 0.0)
+      then
+         Result := Bad ("b", "must exceed a with a positive half width");
+      end if;
+      if Result.Kind = Ok then
+         Result := Check_Slice ("coeffs", Len (Coeffs));
+      end if;
+      if Result.Kind = Ok then
+         Result := Check_Min_Len ("work", Len (Work), Len (Coeffs));
+      end if;
+      if Result.Kind /= Ok then
+         return;
+      end if;
+      for J in 0 .. N - 1 loop
+         declare
+            X : constant Real := P.Point_Second (J, N);
+            V : constant Real :=
+              F
+                ((if X = -1.0
+                  then A
+                  elsif X = 1.0
+                  then B
+                  else (0.5 * A + 0.5 * B) + T.C.Half_Width (A, B) * X));
+         begin
+            Work (Work'First + J) := V;
+            Result := T.C.Check_Finite ("f", V);
+            if Result.Kind /= Ok then
+               return;
+            end if;
+         end;
+      end loop;
+      T.Values_To_Coeffs
+        (Work (Work'First .. Work'First + N - 1), Coeffs, Result);
+   end From_Fn;
+
    procedure Series_Quotient
      (A, B   : Vector;
       Coeffs : in out Vector;

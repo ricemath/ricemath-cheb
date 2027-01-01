@@ -4,3 +4,4 @@ Check dependent language generators for new C types and names.
 Run focused tests and lint steps; the factory runs the full gate.
 The C header already has all f32 forms. Added failing coverage and checked-input tests. Generate ratio and i64 exports with caller scratch; exclude the adaptive callback form with a page reason.
 - 2027-01-01T04:54:20Z launcher: no commit for 61 s; 152 s elapsed. Files changed so far: capi/tests/number_forms.rs, capi/tests/pages.rs, docs/worker-notes/demand-daa10ef963a24f0d9a143bb0a21f90b6.md, tests/api_names.rs.
+The new tests fail on the missing exports, as required. The generator now renders complete export names and uses the existing boundary helpers to retain argument error details.

@@ -318,7 +318,10 @@ fn followup_criteria_end_before_the_next_markdown_section() {
     check_followups("B", row);
     let with_notes = format!("{row}\n## Repair notes\n\nThe focused proof passes.\n");
     check_followups("B", &with_notes);
-    let missing = with_notes.replace("2. Given a repair, when tested, then its test passes.\n", "");
+    let missing = with_notes.replace(
+        "2. Given a repair, when tested, then its test passes.\n",
+        "",
+    );
     assert!(std::panic::catch_unwind(|| check_followups("B", &missing)).is_err());
     let malformed = with_notes.replace("then its test passes", "no observable result");
     assert!(std::panic::catch_unwind(|| check_followups("B", &malformed)).is_err());

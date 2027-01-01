@@ -6,7 +6,14 @@ X: NumPy eigenvalues and Chebyshev roots, each matched once at coarse 1e-9.
 S: trace/determinant identities and exact rational polynomial factors.
 Eigen bounds use 16*n*eps*norm_F(H)*cond, the generator's minimum k.
 Root bounds use 64*eps*(half*(sum(abs(c))/abs(p'(r))+1)+abs(mid)+half),
-the original root fixture rule and its minimum k. Neither bound uses Rust errors.
+the original root fixture rule and its minimum k.
+The extrema spec has no tolerance or result order. Output order follows the
+public API: [coordinate of min, min value, coordinate of max, max value].
+For these exact dyadic power inputs, endpoints have zero coordinate error;
+simple stationary roots use the same conditioned root bound on p'. Value
+bounds add C7 (128 or 256 eps with interval mapping scale) and the mean-value
+bound sum(j*j*abs(c_j))*coordinate_error/half. No bound uses Rust errors.
+Exact ties choose the first candidate in coordinate order.
 """
 
 from __future__ import annotations
@@ -154,11 +161,84 @@ def root_rows(precision: str) -> None:
             )
 
 
+def extrema_cases() -> list[tuple[list[float], list[float]]]:
+    """Use dyadic powers with exact analytic stationary points, including ties."""
+    cases = [([0.0], []), ([0.6875], []), ([-0.4375], [])]
+    for r in (-0.375, 0.4375):
+        for sign in (-1, 1):
+            cases.append(([sign * (r * r + 0.21875), -2 * sign * r, sign], [r]))
+    for r in (0.3125, 0.4375):
+        cases.append(([0.15625, -3 * r * r, 0.0, 1.0], [-r, r]))
+    # Equal endpoint maxima, and equal interior minima at -1/2 and 1/2.
+    cases.append(([0.28125, 0.0, -0.5, 0.0, 1.0], [-0.5, 0.0, 0.5]))
+    cases.append(([0.09375, 0.625], []))
+    return cases
+
+
+def extrema_scales(
+    c: list[float], u: mp.mpf, half: mp.mpf, mid: mp.mpf, precision: str
+) -> tuple[mp.mpf, mp.mpf]:
+    """Propagate the root-position bound and C7 through the coordinate and value."""
+    slope = sum(j * j * abs(v) for j, v in enumerate(c))
+    position = mp.mpf(0)
+    if -1 < u < 1:
+        # Evaluate p'' independently rather than differentiating in the power basis.
+        curvature = mp.diff(
+            lambda x: sum(mp.mpf(v) * mp.chebyt(j, x) for j, v in enumerate(c)), u, 2
+        )
+        condition = sum(abs(v) for v in ch.chebder(c)) / abs(curvature) + 1
+        position = 64 * (half * condition + abs(mid) + half)
+    # C7 evaluation plus the mean-value bound sum j^2|c_j| times coordinate error.
+    k = 128 if precision == "f64" else 256
+    mapping = slope * (abs(mid - half) + abs(mid + half)) / (2 * half)
+    value = k * (sum(map(abs, c)) + mapping) + slope * position / half
+    return position, value
+
+
+def extrema_rows(precision: str) -> None:
+    """Check analytic candidates with 60-digit powers and separate NumPy roots."""
+    for power, stationary in extrema_cases():
+        c = [rounded(float(v), precision) for v in ch.poly2cheb(power)]
+        assert list(map(float, ch.cheb2poly(c))) == power
+        candidates = sorted({mp.mpf(-1), mp.mpf(1), *map(mp.mpf, stationary)})
+        values = [mp.polyval(list(reversed(power)), u) for u in candidates]
+        selected = [values.index(min(values)), values.index(max(values))]
+        second = [-1.0, 1.0]
+        if stationary:
+            second.extend(
+                float(v.real)
+                for v in np.polynomial.polynomial.polyroots(
+                    np.polynomial.polynomial.polyder(power)
+                )
+                if abs(v.imag) < 1e-9 and -1 < v.real < 1
+            )
+        match(list(map(complex, candidates)), list(map(complex, sorted(second))))
+        for a, b in ((-1.0, 1.0), (-3.0, 2.0), (1000.0, 1001.0)):
+            mid, half = mp.mpf(a + b) / 2, mp.mpf(b - a) / 2
+            expected, scales = [], []
+            for i in selected:
+                expected.extend([mid + half * candidates[i], values[i]])
+                scales.extend(extrema_scales(c, candidates[i], half, mid, precision))
+            emit(
+                Row(
+                    precision,
+                    "series_extrema",
+                    len(c),
+                    (a, b),
+                    0.0,
+                    c,
+                    expected,
+                    scales,
+                    1,
+                )
+            )
+
+
 def main() -> None:
     """Write all source versions and independent-route details in the header."""
     mp.mp.dps = 60
     print(
-        f"# tools/sverif/spectral_points.py v1; mpmath {mp.__version__}; "
+        f"# tools/sverif/spectral_points.py v2; mpmath {mp.__version__}; "
         f"numpy {np.__version__}; Fraction exact rationals; 60 digits; O/X/S; rounded inputs"
     )
     print(
@@ -167,6 +247,7 @@ def main() -> None:
     for precision in ("f64", "f32"):
         eigen_rows(precision)
         root_rows(precision)
+        extrema_rows(precision)
 
 
 if __name__ == "__main__":

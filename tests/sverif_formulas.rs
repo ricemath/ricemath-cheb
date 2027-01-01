@@ -40,7 +40,9 @@ fn evaluate<T: Float>(row: &[&str]) -> Vec<T> {
             // The generator evaluates this polynomial directly in powers, in 60 digits.
             let mut work = vec![T::ZERO; n];
             from_fn(
-                |t| ((t * t) * t - t) + T::from_f64(0.375),
+                |t| {
+                    if row[10] == "exp" { t.exp() } else { ((t * t) * t - t) + T::from_f64(0.375) }
+                },
                 iv,
                 &mut out,
                 &mut work,
@@ -108,7 +110,7 @@ fn replay<T: Float>() {
     }
     assert_eq!(names.len(), 15, "every added routine must have oracle rows");
     assert!(
-        count >= 150,
+        count >= 277,
         "formula stream unexpectedly lost cases: {count}"
     );
 }

@@ -116,7 +116,7 @@ fn node_denominators<T: Float>() {
     // The three-point grid contains 0 exactly. This denominator is not identically zero.
     assert_eq!(
         series_quotient(&[T::ONE], &[T::ZERO, T::ONE], &mut out, &mut work),
-        Err(Error::InvalidInput { name: "b", reason: "zero at a sample point" })
+        Err(Error::InvalidInput { name: "b", reason: "b is zero or the quotient is not finite" })
     );
     // Perturb the zero by one representable unit at 1. The reciprocal stays finite.
     assert!(series_quotient(&[e], &[e, T::ONE], &mut out, &mut work).is_ok());

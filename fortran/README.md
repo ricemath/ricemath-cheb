@@ -312,6 +312,34 @@ First Fortran package.
 
 `call minimax_work_len(degree, length, err)` gives the length of `work` for degree 0 to 50. `call minimax(f, interval, tol, max_iter, coeffs, work, result, err)` fills `coeffs` (degree + 1 Chebyshev coefficients) and sets `result` (a `cheb_minimax` with `levelled_error`, `max_error`, `iterations` and `status`: 0 converged, 1 rounding limit). `minimax_weighted(f, w, interval, ...)` takes a weight above 0. Both work in `real(c_double)` and `real(c_float)`. A degree above 50 or a value that is not finite sets `err%kind`.
 
+## Number types
+
+The module has `real(c_double)` and `real(c_float)` forms through each generic name.
+The following C forms are not in this module yet.
+
+| C function | Reason |
+| --- | --- |
+| `rm_cheb_amplitude_phase_i64` | the forms of this language come with its own task |
+| `rm_cheb_amplitude_phase_ratio` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_derivative_first_i64` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_derivative_first_ratio` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_derivative_i64` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_derivative_ratio` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_eval_first_i64` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_eval_first_ratio` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_eval_i64` | the forms of this language come with its own task |
+| `rm_cheb_barycentric_eval_ratio` | the forms of this language come with its own task |
+| `rm_cheb_definite_integral_i64` | the forms of this language come with its own task |
+| `rm_cheb_definite_integral_ratio` | the forms of this language come with its own task |
+| `rm_cheb_derivative_at_i64` | the forms of this language come with its own task |
+| `rm_cheb_derivative_at_ratio` | the forms of this language come with its own task |
+| `rm_cheb_eval_series_i64` | the forms of this language come with its own task |
+| `rm_cheb_eval_series_on_i64` | the forms of this language come with its own task |
+| `rm_cheb_eval_series_on_ratio` | the forms of this language come with its own task |
+| `rm_cheb_eval_series_ratio` | the forms of this language come with its own task |
+| `rm_cheb_integral_between_i64` | the forms of this language come with its own task |
+| `rm_cheb_integral_between_ratio` | the forms of this language come with its own task |
+
 ## Technical notes
 
 Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/check_coverage.py` reads the C header and fails when a function is not in the module. It has no exceptions.

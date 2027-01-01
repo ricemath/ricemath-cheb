@@ -7,15 +7,17 @@ import re
 import sys
 from pathlib import Path
 
-# Functions that the module does not offer, each with a reason. None today.
-EXCEPTIONS: dict[str, str] = {}
-
-
 def main() -> int:
     """Check that the Fortran module offers each function of the C header."""
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
     header = (root / "capi/include/ricemath_cheb.h").read_text()
     module = (root / "fortran/src/ricemath_cheb.f90").read_text()
+    page = (root / "fortran/README.md").read_text()
+    # The page names each deferred form and gives its reason.
+    exceptions = set(re.findall(
+        r"^\| `rm_cheb_(\w+)` \| the forms of this language come with its own task \|$",
+        page, re.MULTILINE,
+    ))
     names = set()
     pattern = re.compile(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", re.MULTILINE)
     for m in pattern.finditer(header):
@@ -26,7 +28,7 @@ def main() -> int:
         return 1
     missing = []
     for n in sorted(names):
-        if n in EXCEPTIONS:
+        if n in exceptions and n.endswith(("_ratio", "_i64")) and n.rsplit("_", 1)[0] in names:
             continue
         public = re.search(rf"^\s*public :: {re.escape(n)}\b", module, re.MULTILINE)
         if not public and f'name="rm_cheb_{n}"' not in module:

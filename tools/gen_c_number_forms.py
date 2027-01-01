@@ -245,7 +245,7 @@ def outputs() -> dict[Path, str]:
         if row["ratio"] != "rounded":
             msg = f"{name}: exact output needs a checked rm_ratio conversion"
             raise ValueError(msg)
-        for suffix, column in [("ratio", "ratio"), ("i64", "integer")]:
+        for suffix, column in (("ratio", "ratio"), ("i64", "integer")):
             if row[column] != "-":
                 rust, decl = form(row, declarations[name], suffix)
                 source.append(rust)
@@ -264,16 +264,16 @@ def outputs() -> dict[Path, str]:
             "int32_t rm_cheb_error_kind(int32_t code);",
             block + "\n\nint32_t rm_cheb_error_kind(int32_t code);",
         )
-    options = {"args": [str(shutil.which("rustfmt")), "--edition", "2024"]}
+    command = [str(shutil.which("rustfmt")), "--edition", "2024"]
     rust = subprocess.run(
-        **options,
+        command,
         input="".join(source),
         text=True,
         capture_output=True,
         check=True,
     ).stdout
     test_source = subprocess.run(
-        **options,
+        command,
         input="".join(tests),
         text=True,
         capture_output=True,

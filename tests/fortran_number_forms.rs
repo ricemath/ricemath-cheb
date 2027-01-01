@@ -86,25 +86,34 @@ fn fortran_coverage_checks_documented_forms_and_plain_functions() {
             false,
         ),
     ] {
-        fs::write(
-            work.join("capi/include/ricemath_cheb.h"),
-            format!("{header}{extra}"),
-        )
-        .unwrap();
-        fs::write(work.join("fortran/src/ricemath_cheb.f90"), source).unwrap();
-        fs::write(work.join("fortran/README.md"), docs).unwrap();
-        let output = Command::new("python3")
-            .arg("-I")
-            .arg(&script)
-            .arg(&work)
-            .output()
-            .unwrap();
-        assert_eq!(
-            output.status.success(),
-            expected,
-            "{label}: {}",
-            String::from_utf8_lossy(&output.stdout)
-        );
+        check_case(&script, &work, &header, (label, extra, source, docs, expected));
     }
     fs::remove_dir_all(work).unwrap();
+}
+
+fn check_case(
+    script: &Path,
+    work: &Path,
+    header: &str,
+    (label, extra, source, docs, expected): (&str, &str, String, String, bool),
+) {
+    fs::write(
+        work.join("capi/include/ricemath_cheb.h"),
+        format!("{header}{extra}"),
+    )
+    .unwrap();
+    fs::write(work.join("fortran/src/ricemath_cheb.f90"), source).unwrap();
+    fs::write(work.join("fortran/README.md"), docs).unwrap();
+    let output = Command::new("python3")
+        .arg("-I")
+        .arg(script)
+        .arg(work)
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.success(),
+        expected,
+        "{label}: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
 }

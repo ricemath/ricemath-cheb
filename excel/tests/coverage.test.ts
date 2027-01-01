@@ -31,7 +31,10 @@ await test("only documented number forms with a plain C function are deferred", 
     const row = `| excel | *_${suffix} | the forms of this language come with its own task |`;
     assert.equal(deferredForm(`eval_series_${suffix}`, names, row), true);
     assert.equal(deferredForm(`eval_series_${suffix}`, names, ""), false);
-    assert.equal(deferredForm(`eval_series_${suffix}`, names, row.replace("its own task", "")), false);
+    assert.equal(
+      deferredForm(`eval_series_${suffix}`, names, row.replace("its own task", "")),
+      false,
+    );
     assert.equal(deferredForm(`eval_series_${suffix}`, names, row.replace("excel", "wasm")), false);
     assert.equal(deferredForm(`eval_series_${suffix}`, new Set(), row), false);
     assert.equal(deferredForm("eval_series", names, row), false);

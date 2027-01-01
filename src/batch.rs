@@ -55,10 +55,29 @@ fn run(
 /// Evaluates the series `coeffs` at each point of `xs` on `[-1, 1]`; the same bits as
 /// [`eval_series`] for each element. `out.len()` must equal `xs.len()`.
 ///
+/// # Usage
+///
+/// Use it for each row of a table of points. `coeffs` is 1 to [`MAX_LEN`](crate::MAX_LEN)
+/// finite values; each point is finite. `out` is yours: the call does not allocate.
+///
 /// # Errors
 ///
 /// [`Error::LengthMismatch`] (name `"out"`) when the lengths differ. Otherwise the first
 /// invalid element, with the error of [`eval_series`]; its result is NaN.
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_cheb::batch::eval_series_batch;
+/// let mut out = [0.0; 2];
+/// assert!(eval_series_batch(&[1.0, 2.0, 3.0], &[1.0, 0.0], &mut out).is_ok());
+/// assert_eq!(out, [6.0, -2.0]);
+/// ```
+///
+/// # See also
+///
+/// - [`eval_series`]: the plain function that defines each element
+/// - [`eval_series_on_batch`]: the same on an interval
 pub fn eval_series_batch(coeffs: &[f64], xs: &[f64], out: &mut [f64]) -> Result<(), BatchError> {
     run(xs.len(), out, |i| eval_series(coeffs, xs[i]))
 }
@@ -66,9 +85,29 @@ pub fn eval_series_batch(coeffs: &[f64], xs: &[f64], out: &mut [f64]) -> Result<
 /// Evaluates the series `coeffs` on `interval` at each point of `ts`; the same bits as
 /// [`eval_series_on`] for each element. `out.len()` must equal `ts.len()`.
 ///
+/// # Usage
+///
+/// Use it for each row of a table of points on your own interval. The limits are those of
+/// [`eval_series_on`].
+///
 /// # Errors
 ///
 /// As [`eval_series_batch`], with the error of [`eval_series_on`].
+///
+/// # Examples
+///
+/// ```
+/// use ricemath_cheb::{Interval, batch::eval_series_on_batch};
+/// let iv = Interval::new(0.0, 2.0).unwrap();
+/// let mut out = [0.0; 2];
+/// assert!(eval_series_on_batch(iv, &[1.0, 2.0, 3.0], &[1.0, 2.0], &mut out).is_ok());
+/// assert_eq!(out, [-2.0, 6.0]);
+/// ```
+///
+/// # See also
+///
+/// - [`eval_series_on`]: the plain function that defines each element
+/// - [`eval_series_batch`]: the same on `[-1, 1]`
 pub fn eval_series_on_batch(
     interval: Interval<f64>,
     coeffs: &[f64],

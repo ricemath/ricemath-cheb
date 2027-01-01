@@ -36,7 +36,7 @@ The report remains a historical independent check. Its results are not rewritten
 | D2.3 | repaired | fresh_formula_oracles_both_precisions adds direct eval_series on rounded constant, basis and mixed inputs at the C7 type-specific bound. Existing fresh_points_f32/f64 checks physical intervals; evaluation_basis_signatures_and_reflection checks basis vectors. |
 | D2.4 | repaired | fresh_formula_oracles_both_precisions checks both weight formulas against product-derived weights and both values against independent Lagrange products. NumPy power fitting supplies a second calculation. k=32 and the Lagrange scale are fixed before running Rust. |
 | D2.5 | repaired | fresh_formula_oracles_both_precisions now checks cubic and exponential callbacks on three intervals at four lengths. O uses 60-digit sampled cosine sums; NumPy fitting checks the exponential coefficients. The original C6 bound is retained. |
-| D2.6 | open | The supplemental oracle independently runs C8 for a cubic on three intervals and verifies the returned length and 50 calls. The complete sequence and near-threshold retained-term audit remains unwritten; see D3.10. |
+| D2.6 | repaired | tests/sverif_thresholds.rs::adaptive_sequence_floor_and_strict_threshold_both_types checks complete sampled grids through 257 with prescribed constant or top-mode data. Analytic coefficients independently determine resolution, stop counts, tolerance floor and strict retention; the supplemental 60-digit cubic oracle remains in fresh_formula_oracles_both_precisions. |
 | D2.9 | repaired | tests/sverif_spectral.rs::fresh_spectral_oracles_both_precisions checks ten matrices per type: real, complex-pair, nonnormal, split and triangular. O is mpmath.eig at 60 digits; X is NumPy. Every expected eigenvalue matches one unused result at 16*n*eps*norm_F*cond. |
 | D2.10 | repaired | fresh_spectral_oracles_both_precisions checks 15 root rows per type on three intervals. O uses 60-digit power roots or T_n cosine roots; exact rational factors and NumPy check them. Counts are exact; the original conditioned root bound uses its minimum k=64. root_thresholds_and_trimmed_lengths_both_types checks trimming. |
 | D2.11 | repaired | fresh_formula_oracles_both_precisions now includes every node of lengths 1, 2, 6 and 11, both kinds and types, as well as separated off-node queries. Expected derivatives come from Lagrange products and NumPy power derivatives. The original 32 eps derivative scale remains unchanged. |
@@ -50,14 +50,14 @@ The report remains a historical independent check. Its results are not rewritten
 | D3.7 | repaired | retained_edges_and_barycentric_properties_both_precisions checks every actual node of lengths 1, 2, 6 and 11 for both kinds and formats. Values reproduce samples bitwise; derivatives reproduce the quadratic, constant and singleton rules. |
 | D3.8 | repaired | tests/sverif_findings.rs::construction_samples_in_order_after_validation checks exact count and mapped rising nodes for lengths 1, 2, 7 and 19, and zero callback calls on short work in both types. |
 | D3.9 | repaired | retained_edges_and_barycentric_properties_both_precisions checks all invalid tolerance classes, capacities 0 and 32, and exact/short work for grid and nongrid capacities. Named error fields, zero callback calls and unchanged sentinel buffers are asserted. |
-| D3.10 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.10 | repaired | tests/sverif_thresholds.rs::adaptive_sequence_floor_and_strict_threshold_both_types checks resolved/unresolved sequences at 17, 33, 65, 129 and 257, resets after a failed grid, exact equality and adjacent tolerances, and floor-dominated tails in both types. |
 | D3.11 | repaired | retained_edges_and_barycentric_properties_both_precisions checks capacities 33, 48, 65 and 80: success clears the whole tail; abs fails with the exact NoConvergence reason, retains largest-grid coefficients and preserves the unused sentinel tail. The latter comparison uses fixed construction only as a mutation check, not an oracle route. |
 | D3.15 | repaired | tests/sverif.rs::eigen_fresh_spectra_f32/f64 covers n=1, real and complex n=2, split blocks and lengths. qr_order_limit_and_deflation_boundary_both_types adds MAX_ORDER and values below, at and above the C11 deflation boundary. The spectral stream supplies independent split-block values. |
-| D3.16 | open | Existing private tests eigen::tests::exceptional_shifts_use_both_subdiagonals and qr_budget_allows_deflation_after_the_last_step pass in the focused library run. They cover shift helpers and injected budgets, but do not trace the public drive through both scheduled exceptional shifts and the exact 30n limit. That full instrumentation proof remains open. |
-| D3.17 | open | Finite below-band entries are unused in eigen_fresh_spectra_f32/f64. A contract mismatch remains: spec/hessenberg_eigenvalues.yaml says every entry finite; src/eigen.rs and tests/mutants_1_eigen.rs accept nonfinite storage below the band. This run does not change that public behavior or mark the full statement repaired. |
+| D3.16 | repaired | eigen::tests::driver_observes_exceptional_steps_and_exact_total_budget observes the actual QR driver in both types: 120 consecutive steps for n=4, including 10 and 20, then NoConvergence before step 121. exceptional_shifts_use_both_subdiagonals checks shift values at 10 and 20 and ordinary shifts on adjacent steps. qr_budget_allows_deflation_after_the_last_step checks deflation at the budget boundary. |
+| D3.17 | repaired | tests/sverif_thresholds.rs::all_matrix_entries_must_be_finite_both_types rejects NaN and both infinities in every 4x4 slot before writes, then checks finite below-band storage is cleared and unused. It failed at slot 8 before the repair. Rust and pure Go now enforce the unchanged spec finite-entry rule. |
 | D3.18 | repaired | tests/sverif_retained.rs::root_thresholds_and_trimmed_lengths_both_types checks below, equal and above eps*max, exact degree-one values, positive and negative constants, signed-zero series, and named length errors. |
 | D3.19 | repaired | root_degree_and_workspace_limits_both_types accepts degree 256 in both types and rejects 257 before output/work checks. It tests exact and one-short work/output. root_thresholds_and_trimmed_lengths_both_types checks a MAX_LEN vector that trims to degree one. |
-| D3.20 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.20 | repaired | tests/sverif_thresholds.rs::root_filter_below_equal_above_tau_both_types uses exact linear roots at both interval extensions and dyadic quadratic near-real pairs at half, equal and twice tau. Counts, inclusive equality, clamping and mapping to [2,6] are asserted for both types. |
 | D3.21 | repaired | fresh_spectral_oracles_both_precisions checks exact-factor close roots 1/512 apart, an exterior root, a complex pair, far-offset intervals and T_7/T_13. Counts and positions satisfy the original conditioned bound in both formats. Double roots retain no count promise. |
 | D3.22 | repaired | retained_edges_and_barycentric_properties_both_precisions checks exact and one-short output/work lengths. conversion_input_order_and_sentinels_both_types adds empty and oversized inputs with invalid output/work, exact named fields and unchanged sentinels. |
 | D3.24 | repaired | extrema_dense_power_values_and_ties_both_types checks zero, constants, interior extrema, equal endpoint maxima and one-short work. extrema_trimmed_degree_and_work_limits_both_types adds exact work and degrees 256 and 257 after trimming. |
@@ -71,7 +71,7 @@ The report remains a historical independent check. Its results are not rewritten
 | D4.6 | repaired | construction_polynomial_tail_and_first_stop_both_types checks cubic tails against independently expanded power coefficients and the C6 bound on three intervals. Adaptive calls total 17+33, return length four and clear the tail. The supplemental O stream checks the same C8 stopping rule independently. |
 | D4.10 | repaired | fresh_spectral_oracles_both_precisions checks order, conjugate pairs, trace and determinant for ten matrices per type. Trace bounds sum eigenvalue bounds; determinant bounds propagate products and include f64 accumulation error. O and X spectra are independently computed. |
 | D4.11 | repaired | fresh_spectral_oracles_both_precisions checks rising roots, independent T_n cosine positions, and residuals evaluated by an independent trigonometric sum. The residual bound propagates root position through sum j^2|c_j| and adds the C7 evaluation term. |
-| D4.13 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.13 | repaired | tests/sverif_thresholds.rs::monomial_roundtrip_and_multiply_x_both_types uses exact degree-four power and inverse matrices on three fresh vectors. It checks the forward formula before the round trip, propagates both 16 eps matrix bounds, and compares multiply-x and full multiplication separately against exact coefficients. |
 | D4.14 | repaired | extrema_dense_power_values_and_ties_both_types checks independent power values at 129 points, analytic quadratic stationary and endpoint values, constants and the smallest-coordinate tie rule on two intervals. C7 supplies the value bound; the stationary root and maps are dyadic. |
 | D4.15 | repaired | sampled_identities_with_independent_coefficients_both_types checks quotient by one, identity composition and constant composition at three fitting output lengths. Exact power/Chebyshev identities give the expected coefficients. The test derives its bound from C6 with |p| <= sum|c| and |p′| <= sum k^2|c_k|. |
 | D5.1 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
@@ -274,3 +274,34 @@ CRITERIA:
 2. Given the D3 rows, when `cargo test --offline --test sverif` runs, then each slot of each matrix has a passing assertion.
 3. Given the D4 rows, when the tests run, then each property is checked for f32 and f64 and passes.
 4. Given the head, when `tools/gate.sh` runs, then it exits 0 and its last line is GATE GREEN.
+
+## Threshold and finite-entry continuation
+
+D2.6, D3.10, D3.16, D3.17, D3.20 and D4.13 are repaired by the focused
+proofs named in the table. No grade is assigned. The report stays historical.
+
+D3.17 changed observable behavior. A nonfinite entry below the first
+subdiagonal now returns InvalidInput with field h before any buffer changes.
+Finite entries in that region still have no effect on the spectrum. The
+unchanged spec requires every entry to be finite. Rust and pure Go now agree.
+The former tests that accepted ignored NaN storage now assert the spec error.
+The new all-slot test failed before the core repair and passes after it.
+
+The adaptive proof uses permitted stateful callbacks to prescribe samples.
+Each grid is constant or samples of 1 + T_(n-1). Their exact coefficients
+are independent of the transform code. This gives exact resolution and
+retention thresholds, not thresholds chosen from measured library errors.
+The root-filter proof uses linear roots and x^2 + b^2. These formulas give
+the real and imaginary parts independently of the colleague solver.
+
+The QR observer calls the same driver as the public routine. It records
+steps without changing the matrix or iteration choices. The production
+observer is empty. The tests check both formats and the exact 30*n budget.
+The shift-value tests check the actual shift selector at 10 and 20.
+
+F1 remains open. The next continuation must complete D1.18, D2.15,
+D3.1-D3.4, D3.26, D5.1-D5.18, D6.1-D6.3, D6.6 and D7.1-D7.5.
+Keep their original definitions and bounds. D1.16 needs the absent upstream
+inventory. F6 and D6.7 still need an owner-authorized plan update.
+D7.7 remains a factory check because this session forbids the full gate.
+These are not claims that missing proof passed.

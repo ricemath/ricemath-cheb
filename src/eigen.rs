@@ -548,20 +548,27 @@ mod tests {
         assert_eq!(im.map(f64::to_bits), [0; 3]);
     }
 
-    #[test]
-    fn driver_observes_exceptional_steps_and_exact_total_budget() {
-        // Given a stagnant active block, when the real driver runs, then it
-        // visits steps 10 and 20 and stops before step 30*n+1.
-        let tiny = libm::scalbn(1.0, -333);
-        let mut h = [
-            1.0, 0.0, 0.0, 0.0, 0.0, tiny, 0.0, 0.0, 0.0, tiny, tiny, 0.0, 0.0, 0.0, tiny, tiny,
-        ];
+    fn observed_budget<T: Float>() {
+        let exponent = if T::MANTISSA_DIGITS == 24 { -80 } else { -333 };
+        let tiny = T::from_f64(libm::scalbn(1.0, exponent));
+        let mut h = [T::ZERO; 16];
+        *h.get_mut(0).unwrap() = T::ONE;
+        for index in [5, 9, 10, 14, 15] {
+            *h.get_mut(index).unwrap() = tiny;
+        }
         let mut visits = [0; 120];
         let mut count = 0;
-        let result = drive_qr_observed(&mut h, 4, &mut [0.0; 4], &mut [0.0; 4], 120, |since| {
-            *visits.get_mut(count).unwrap() = since;
-            count += 1;
-        });
+        let result = drive_qr_observed(
+            &mut h,
+            4,
+            &mut [T::ZERO; 4],
+            &mut [T::ZERO; 4],
+            120,
+            |since| {
+                *visits.get_mut(count).unwrap() = since;
+                count += 1;
+            },
+        );
         assert_eq!(
             result,
             Err(Error::NoConvergence {
@@ -572,6 +579,14 @@ mod tests {
         assert_eq!(visits, core::array::from_fn(|i| i + 1));
         assert_eq!(visits.get(9), Some(&10));
         assert_eq!(visits.get(19), Some(&20));
+    }
+
+    #[test]
+    fn driver_observes_exceptional_steps_and_exact_total_budget() {
+        // Given a stagnant active block, when the real driver runs, then it
+        // visits steps 10 and 20 and stops before step 30*n+1 in both formats.
+        observed_budget::<f32>();
+        observed_budget::<f64>();
     }
 
     #[test]

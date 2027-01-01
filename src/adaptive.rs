@@ -121,3 +121,8 @@ pub fn from_fn_adaptive<T: Float, F: FnMut(T) -> T>(
         reason: "no consecutive resolved sizes within the coefficient capacity",
     })
 }
+
+#[rustfmt::skip]
+#[path = "generated/adaptive.rs"]
+mod forms;
+pub use forms::*;

@@ -69,6 +69,7 @@ class Function(NamedTuple):
     params: list[Param]
     result: str
     generic: bool
+    type_params: str
     docs: str
 
     def reals(self) -> list[Param]:
@@ -137,7 +138,17 @@ def read_module(module: str) -> list[Function]:
         out = " ".join((result[1] or "()").split()) if result else "()"
         out = re.sub(rf"\b{number[1]}\b", "f64", out) if number else out
         docs = text[: m.start()].rsplit("\n\n", 1)[-1]
-        found.append(Function(m[1], params, out, bool(number), docs))
+        type_params = ""
+        if m[2]:
+            number_name = number[1] if number else None
+            kept = [
+                re.sub(rf"\b{number_name}\b", "f64", item)
+                for item in split_top(m[2][1:-1])
+                if not number_name or not re.match(rf"{number_name}\s*:", item)
+            ]
+            if kept:
+                type_params = "<" + ", ".join(kept) + ">"
+        found.append(Function(m[1], params, out, bool(number), type_params, docs))
     return found
 
 
@@ -290,12 +301,12 @@ def signature(f: Function, form: str, params: list[str], result: str) -> str:
         head += (
             '#[expect(clippy::too_many_arguments, reason = "the plain form has the same inputs")]\n'
         )
-    line = f"pub fn {f.name}_{form}({', '.join(params)}) -> {result} {{"
+    line = f"pub fn {f.name}_{form}{f.type_params}({', '.join(params)}) -> {result} {{"
     if len(line) <= WIDTH:
         return head + line
     return (
         head
-        + f"pub fn {f.name}_{form}(\n"
+        + f"pub fn {f.name}_{form}{f.type_params}(\n"
         + "".join(f"    {p},\n" for p in params)
         + f") -> {result} {{"
     )
@@ -525,8 +536,11 @@ def tests_of(f: Function, row: dict[str, str]) -> str:
     for p, arg in zip(f.params, args, strict=True):
         if p.kind == "out":
             size = arg.rsplit(";", 1)[-1].strip(" ]")
-            names = f"(mut {p.name}_f64, mut {p.name}_f32)"
-            lines += [f"        let {names} = ([0.0; {size}], [0.0; {size}]);"]
+            if row["f32"] == "rounded":
+                names = f"(mut {p.name}_f64, mut {p.name}_f32)"
+                lines += [f"        let {names} = ([0.0; {size}], [0.0; {size}]);"]
+            else:
+                lines += [f"        let mut {p.name}_f64 = [0.0; {size}];"]
     if row["f32"] == "rounded":
         lines += f32_test(f, args)
     if row["ratio"] != "-":

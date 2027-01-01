@@ -28,7 +28,7 @@ include = [
     # Tests of the repository itself (they read files outside the package or start python3) stay out.
     "!/tests/ada_coverage.rs", "!/tests/refactory8.rs", "!/tests/replay_guard.rs",
     "!/tests/readme_links_repo.rs", "!/tests/fn_docs.rs", "!/tests/oracle_density.rs",
-    "!/tests/refactory6.rs", "!/tests/tool_present/**",
+    "!/tests/refactory6.rs",
 ]
 
 [lib]

@@ -18,6 +18,7 @@ pub struct BatchError {
 }
 
 fn run(
+    coeffs: &[f64],
     xs: &[f64],
     out: &mut [f64],
     mut f: impl FnMut(f64) -> Result<f64, Error>,
@@ -51,13 +52,8 @@ fn run(
     match first {
         None => Ok(()),
         Some(mut e) => {
-            // An error in a shared input is the same for every row: it has no index.
-            if matches!(
-                e.error,
-                Error::InvalidInput { name: "coeffs", .. }
-                    | Error::EmptySlice { .. }
-                    | Error::TooLarge { .. }
-            ) {
+            // A result error can also name coeffs. Check the shared input itself.
+            if crate::error::check_values("coeffs", coeffs).is_err() {
                 e.index = None;
             }
             Err(e)
@@ -96,7 +92,7 @@ fn run(
 ///
 /// - Same method as `eval_series`.
 pub fn eval_series_batch(coeffs: &[f64], xs: &[f64], out: &mut [f64]) -> Result<(), BatchError> {
-    run(xs, out, |x| eval_series(coeffs, x))
+    run(coeffs, xs, out, |x| eval_series(coeffs, x))
 }
 
 /// Evaluates the series `coeffs` on `interval` at each point of `ts`; the same bits as
@@ -135,5 +131,5 @@ pub fn eval_series_on_batch(
     ts: &[f64],
     out: &mut [f64],
 ) -> Result<(), BatchError> {
-    run(ts, out, |t| eval_series_on(interval, coeffs, t))
+    run(coeffs, ts, out, |t| eval_series_on(interval, coeffs, t))
 }

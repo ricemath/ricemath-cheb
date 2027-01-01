@@ -62,6 +62,28 @@ def test_ctypes_buffers() -> None:
     assert list(out) == [1, 0, 2, 0, 3, 0]
 
 
+def test_reversed_and_shared_buffers() -> None:
+    """Given shared reversed buffers, when batched, then reads precede result writes."""
+    coeffs = array("d", [0.5, -1.25, 0.75, 0.125])
+    for interval in (None, (-2.0, 6.0)):
+        storage = array("d", [-1.0, -0.5, 0.0, 0.5, 1.0])
+        points = memoryview(storage)[::-1]
+        expected = array("d")
+        for point in points:
+            value = (
+                rc.eval_series(coeffs, point)
+                if interval is None
+                else rc.eval_series_on(interval, coeffs, point)
+            )
+            assert isinstance(value, float)
+            expected.append(value)
+        if interval is None:
+            rc.eval_series_batch(coeffs, points, storage)
+        else:
+            rc.eval_series_on_batch(interval, coeffs, points, storage)
+        assert storage.tobytes() == expected.tobytes()
+
+
 def test_batch_errors() -> None:
     """Given one bad point, when batched, then other rows finish and its index is raised."""
     for interval in (None, (-2.0, 6.0)):
@@ -105,6 +127,7 @@ def test_batch_lengths() -> None:
 if __name__ == "__main__":
     test_batch_buffers()
     test_ctypes_buffers()
+    test_reversed_and_shared_buffers()
     test_batch_errors()
     test_batch_lengths()
     print("batch buffers: OK")

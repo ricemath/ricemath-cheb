@@ -4,3 +4,4 @@
 - Remove the invalid stub export declaration and use the buffer type in an annotation.
 - Document the two open Java batch wrappers so the Java coverage check reads their status.
 - Document the two open C# batch wrappers so the C# coverage check reads their status.
+- Test reversed input buffers that share storage with the output in both Python batch calls.

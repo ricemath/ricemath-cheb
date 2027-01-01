@@ -1,0 +1,7 @@
+["series_add_u"]
+kind = "same-as"
+of = "series_add"
+
+["definite_integral_u"]
+kind = "same-as"
+of = "definite_integral"

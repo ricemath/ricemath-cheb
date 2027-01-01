@@ -326,7 +326,30 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	}
 	slices.Sort(have)
 	want := rustPublicFunctions(t)
-	if len(want) != 43 || !slices.Equal(have, want) {
+	if len(want) != 45 {
+		t.Fatalf("want 45 Rust functions, got %d", len(want))
+	}
+	// The page records only uncertainty forms whose plain Go function exists.
+	_, table, _ := strings.Cut(readGoDoc(t), "## Forms with uncertainty that are not in this language yet\n")
+	table, _, _ = strings.Cut(table, "\n## ")
+	exempt := make(map[string]bool)
+	for _, line := range strings.Split(table, "\n") {
+		cells := strings.Split(line, "|")
+		if len(cells) != 4 {
+			continue
+		}
+		name := strings.Trim(strings.TrimSpace(cells[1]), "`")
+		if name == "Name" || strings.HasPrefix(name, "---") {
+			continue
+		}
+		base := strings.TrimSuffix(strings.TrimSuffix(name, "_propagate"), "_u")
+		if base == name || ports[base] == nil || ports[name] != nil || !slices.Contains(want, name) || strings.TrimSpace(cells[2]) == "" || exempt[name] {
+			t.Fatalf("invalid uncertainty exception %q", line)
+		}
+		exempt[name] = true
+	}
+	want = slices.DeleteFunc(want, func(name string) bool { return exempt[name] })
+	if !slices.Equal(have, want) {
 		t.Errorf("Rust functions %v differ from Go ports %v", want, have)
 	}
 }

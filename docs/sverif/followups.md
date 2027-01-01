@@ -588,3 +588,7 @@ extraction without docs/sverif passes the same 64 tests. The new test prints
 its reason when the MATLAB folder is absent; the three document checks
 print their reasons when docs/sverif is absent.
 MISS_HIT style, lint and metric checks pass for `matlab/tests/test_shapes.m`.
+
+## Recheck 4 note
+
+Open after recheck 4: F1 (statement audits listed in report.md), F3 (full gate reserved for the factory), F6 (limit: PLAN.md edit). D1.1 to D1.7 are now proved by their tests. Grade B. The KEY_TAIL rows above remain the follow-up rows.

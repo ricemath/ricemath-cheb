@@ -152,6 +152,12 @@ fn adaptive_sequence<T: Float>() {
                     reason: "no consecutive resolved sizes within the coefficient capacity"
                 })
             );
+            let bound =
+                32.0 * T::EPSILON.to_f64() * libm::sqrt(f64::from(u32::try_from(last).unwrap()));
+            for (k, value) in out[..last].iter().enumerate() {
+                let expected = if k == 0 || k + 1 == last { 1.0 } else { 0.0 };
+                assert!((value.to_f64() - expected).abs() <= bound);
+            }
             assert_eq!(&out[last..], &[T::from_usize(37); 3]);
         }
     }

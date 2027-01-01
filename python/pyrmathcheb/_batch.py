@@ -29,7 +29,8 @@ for _name in ("eval_series_batch", "eval_series_on_batch"):
 
 def _buffer(value: object, *, writable: bool = False) -> memoryview:
     """Accept a one-dimensional buffer of doubles, including strided views."""
-    view = memoryview(cast("ReadableBuffer", value))
+    buffer: ReadableBuffer = cast("ReadableBuffer", value)
+    view = memoryview(buffer)
     if view.ndim != 1 or view.format not in ("d", "@d", "=d", "<d", ">d"):
         message = "a one-dimensional buffer of doubles is required"
         raise TypeError(message)

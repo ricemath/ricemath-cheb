@@ -53,18 +53,15 @@ fn existing_amplitude_phase_matches_analytic_slopes_and_keeps_value_bits() {
     // amplitude and phase errors equal the analytic first-order rule.
     for (re, im) in [(3.0_f64, 4.0), (-3.0, 4.0), (3.0, -4.0), (0.0, 2.0)] {
         for (re_std, im_std) in [(0.01, 0.02), (0.0, 0.02), (0.01, 0.0), (0.0, 0.0)] {
-            let (amp, amp_std, phase, phase_std) =
-                amplitude_phase(re, re_std, im, im_std).unwrap();
+            let (amp, amp_std, phase, phase_std) = amplitude_phase(re, re_std, im, im_std).unwrap();
             let plain = amplitude_phase(re, 0.0, im, 0.0).unwrap();
             assert_eq!(amp.to_bits(), plain.0.to_bits());
             assert_eq!(phase.to_bits(), plain.2.to_bits());
             let squared_radius = re * re + im * im;
             let radius = libm::sqrt(squared_radius);
             let want_amp = libm::hypot(re / radius * re_std, im / radius * im_std);
-            let want_phase = libm::hypot(
-                -im / squared_radius * re_std,
-                re / squared_radius * im_std,
-            );
+            let want_phase =
+                libm::hypot(-im / squared_radius * re_std, re / squared_radius * im_std);
             for (actual, expected) in [(amp_std, want_amp), (phase_std, want_phase)] {
                 if expected == 0.0 {
                     assert_eq!(actual, 0.0);

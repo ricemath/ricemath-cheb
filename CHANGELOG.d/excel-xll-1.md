@@ -1,0 +1,1 @@
+- Add XLL minimax scratch length and version functions. Record worksheet callback limits.

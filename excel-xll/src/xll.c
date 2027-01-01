@@ -155,6 +155,26 @@ static XLOPER12 *length(double n)
     size_t nw = 0; int32_t status = rm_cheb_fast_work_len((size_t)n, &nw, NULL);
     values[0] = (double)nw; return scalar(status);
 }
+static XLOPER12 *minimax_length(double degree)
+{
+    if (!(degree >= 0 && degree <= 50 && floor(degree) == degree)) { return error(xlerrNum); }
+    size_t nw = 0; int32_t status = rm_cheb_minimax_work_len((size_t)degree, &nw, NULL);
+    values[0] = (double)nw; return scalar(status);
+}
+static XLOPER12 text(XCHAR *buffer, const char *source);
+static XLOPER12 *version(void)
+{
+    static _Thread_local XCHAR buffer[256];
+    result = text(buffer, rm_cheb_version()); return &result;
+}
+#define DECL_minimax_length(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(double degree)
+#define CALL_minimax_length(name) minimax_length(degree)
+#define TYPE_minimax_length "QB$"
+#define ARGS_minimax_length "degree"
+#define DECL_version(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(void)
+#define CALL_version(name) version()
+#define TYPE_version "Q$"
+#define ARGS_version ""
 #define DECL_fast(name) __declspec(dllexport) XLOPER12 *WINAPI xll_##name(XLOPER12 *a, double count)
 #define CALL_fast(name) fast(rm_cheb_##name, a, count)
 #define TYPE_fast "QQB$"

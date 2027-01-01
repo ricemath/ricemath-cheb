@@ -14,16 +14,19 @@ Singleton and basis cases supplement the fresh data; their exact zeros and
 ones also occur in fixtures. They are not evidence of fresh-input uniqueness.
 """
 
+from __future__ import annotations
+
 import struct
-from typing import Any, NamedTuple, TypeAlias
+from typing import TYPE_CHECKING, NamedTuple
 
 import mpmath as mp
 import numpy as np
 from numpy.polynomial import chebyshev as ch
 from numpy.polynomial import polynomial as poly
 
-# mpmath exports a context-dependent number factory, not a static type.
-OracleReal: TypeAlias = Any
+if TYPE_CHECKING:
+    # The context factory creates subclasses of this real-number implementation.
+    from mpmath.ctx_mp_python import _mpf as OracleReal
 
 
 def rounded(value: float, precision: str) -> float:

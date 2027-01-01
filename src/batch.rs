@@ -25,7 +25,11 @@ fn run(
     if out.len() != xs_len {
         return Err(BatchError {
             index: None,
-            error: Error::LengthMismatch { name: "out", expected: xs_len, found: out.len() },
+            error: Error::LengthMismatch {
+                name: "out",
+                expected: xs_len,
+                found: out.len(),
+            },
         });
     }
     let mut first = None;
@@ -35,7 +39,10 @@ fn run(
             Err(error) => {
                 *slot = f64::NAN;
                 if first.is_none() {
-                    first = Some(BatchError { index: Some(i), error });
+                    first = Some(BatchError {
+                        index: Some(i),
+                        error,
+                    });
                 }
             }
         }
@@ -44,7 +51,12 @@ fn run(
         None => Ok(()),
         Some(mut e) => {
             // An error in a shared input is the same for every row: it has no index.
-            if matches!(e.error, Error::InvalidInput { name: "coeffs", .. } | Error::EmptySlice { .. } | Error::TooLarge { .. }) {
+            if matches!(
+                e.error,
+                Error::InvalidInput { name: "coeffs", .. }
+                    | Error::EmptySlice { .. }
+                    | Error::TooLarge { .. }
+            ) {
                 e.index = None;
             }
             Err(e)

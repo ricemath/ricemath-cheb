@@ -528,7 +528,10 @@ pub unsafe extern "C" fn rm_cheb_eval_series_on_batch(
         // SAFETY: the C caller guarantees the documented storage requirements.
         let (c, t, o) = unsafe { (read(coeffs, "coeffs")?, read(ts, "ts")?, write(out, "out")?) };
         let iv = Interval::new(interval.a, interval.b)?;
-        batch_done(ricemath_cheb::batch::eval_series_on_batch(iv, c, t, o), bad_index)
+        batch_done(
+            ricemath_cheb::batch::eval_series_on_batch(iv, c, t, o),
+            bad_index,
+        )
     });
     finish(result, detail)
 }

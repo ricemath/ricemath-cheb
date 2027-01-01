@@ -8,3 +8,4 @@ The harness failed on the base DLL because the two exports were absent. Both wra
 The XLL harness passed with 43 registrations and no replay differences. The core sets the maximum Remez degree to 50; I aligned the guard, guide and boundary tests with that limit.
 The coverage check, its self-test, the page check and repository basics passed. I am running XLL static analysis and the focused exception test; mw-test supplies Cargo offline flags itself.
 Static analysis rejected integer sscanf and a C include suffix in the new test. I changed the parser to check strtod end pointers and moved the included test to gaps.h. No lint exception was added.
+The mw-test wrapper selected no Rust tests for this C change, so it gave no test evidence. The C harness passed all 2803 replay rows. I split its new parser from the boundary checks to meet the complexity limit.

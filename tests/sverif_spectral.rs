@@ -42,6 +42,23 @@ fn spectral<T: Float>() {
             for i in 0..count {
                 let bound = k * T::EPSILON.to_f64() * scales[i];
                 assert!((out[i].to_f64() - expected[i]).abs() <= bound, "{line}");
+                let x =
+                    ((out[i].to_f64() - (a / 2.0 + b / 2.0)) / ((b - a) / 2.0)).clamp(-1.0, 1.0);
+                let theta = libm::acos(x);
+                let csum = input.iter().map(|v| v.to_f64().abs()).sum::<f64>();
+                let mut slope = 0.0;
+                let mut residual = 0.0;
+                for (j, c) in input.iter().enumerate() {
+                    let degree = f64::from(u32::try_from(j).unwrap());
+                    slope += degree * degree * c.to_f64().abs();
+                    residual += c.to_f64() * libm::cos(degree * theta);
+                }
+                // Mean value theorem: |p(x)-p(r)| <= sum j^2|c_j| |x-r|.
+                // Add C7 for the independent f64 trigonometric sum, including
+                // argument conversion. Position error includes interval mapping.
+                let residual_bound =
+                    slope * bound / ((b - a) / 2.0) + 256.0 * f64::EPSILON * (csum + slope);
+                assert!(residual.abs() <= residual_bound, "residual: {line}");
             }
         } else {
             eigen_count += 1;

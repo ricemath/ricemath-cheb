@@ -289,10 +289,14 @@ macro_rules! float_contract {
         #[test]
         fn $name() {
             // Given C1, when each operation runs, then constants, signs and libm bits agree.
-            assert_eq!(<$t as Float>::ZERO.to_bits(), (0.0 as $t).to_bits());
-            assert_eq!(<$t as Float>::ONE.to_bits(), (1.0 as $t).to_bits());
-            assert_eq!(<$t as Float>::TWO.to_bits(), (2.0 as $t).to_bits());
-            assert_eq!(<$t as Float>::HALF.to_bits(), (0.5 as $t).to_bits());
+            let expected: $t = 0.0;
+            assert_eq!(<$t as Float>::ZERO.to_bits(), expected.to_bits());
+            let expected: $t = 1.0;
+            assert_eq!(<$t as Float>::ONE.to_bits(), expected.to_bits());
+            let expected: $t = 2.0;
+            assert_eq!(<$t as Float>::TWO.to_bits(), expected.to_bits());
+            let expected: $t = 0.5;
+            assert_eq!(<$t as Float>::HALF.to_bits(), expected.to_bits());
             assert_eq!(<$t as Float>::PI.to_bits(), $acos(-1.0).to_bits());
             assert_eq!(<$t as Float>::EPSILON.to_bits(), <$t>::EPSILON.to_bits());
             assert_eq!(<$t as Float>::MAX.to_bits(), <$t>::MAX.to_bits());

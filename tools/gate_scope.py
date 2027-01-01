@@ -84,7 +84,7 @@ def owner(name: str) -> str | None:
 
 
 def part_language(name: str) -> str | None:
-    """Return the language that the file name of a gate part names; None when it names none or two."""
+    """Return the language that a gate part file name names; None when it names none or two."""
     words = [w for w in re.split(r"[^a-z0-9]+", Path(name).stem.lower()) if w]
 
     def named(stem: str) -> bool:

@@ -285,7 +285,7 @@ fn extrema_dense_power_values_and_ties_both_types() {
 }
 
 macro_rules! float_contract {
-    ($name:ident, $t:ty, $copysign:path, $sqrt:path, $exp:path, $sin:path, $cos:path, $acos:path) => {
+    ($name:ident, $t:ty, $pi:expr, $copysign:path, $sqrt:path, $exp:path, $sin:path, $cos:path, $acos:path) => {
         #[test]
         fn $name() {
             // Given C1, when each operation runs, then constants, signs and libm bits agree.
@@ -297,7 +297,7 @@ macro_rules! float_contract {
             assert_eq!(<$t as Float>::TWO.to_bits(), expected.to_bits());
             let expected: $t = 0.5;
             assert_eq!(<$t as Float>::HALF.to_bits(), expected.to_bits());
-            assert_eq!(<$t as Float>::PI.to_bits(), $acos(-1.0).to_bits());
+            assert_eq!(<$t as Float>::PI.to_bits(), $pi.to_bits());
             assert_eq!(<$t as Float>::EPSILON.to_bits(), <$t>::EPSILON.to_bits());
             assert_eq!(<$t as Float>::MAX.to_bits(), <$t>::MAX.to_bits());
             assert_eq!(
@@ -374,6 +374,7 @@ macro_rules! float_contract {
 float_contract!(
     float_contract_f32,
     f32,
+    core::f32::consts::PI,
     libm::copysignf,
     libm::sqrtf,
     libm::expf,
@@ -384,6 +385,7 @@ float_contract!(
 float_contract!(
     float_contract_f64,
     f64,
+    core::f64::consts::PI,
     libm::copysign,
     libm::sqrt,
     libm::exp,

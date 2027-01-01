@@ -5,6 +5,9 @@ import * as functions from "../src/functions.ts";
 
 // A C name (without the prefix) with no Excel function of its own, and the reason.
 const exceptions: Record<string, string> = {
+  eval_series_batch: "the other languages get the batch calls with a later task",
+  eval_series_on_batch: "the other languages get the batch calls with a later task",
+
   from_fn: "it takes a callback; an Excel function cannot take one",
   from_fn_adaptive: "it takes a callback; an Excel function cannot take one",
   error_kind: "the error carries its kind; the cell shows an Excel error code",

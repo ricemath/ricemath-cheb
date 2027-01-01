@@ -350,3 +350,10 @@ Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/chec
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+## Batch calls deferred
+
+| C function | Reason |
+| --- | --- |
+| `rm_cheb_eval_series_batch` | the other languages get the batch calls with a later task |
+| `rm_cheb_eval_series_on_batch` | the other languages get the batch calls with a later task |

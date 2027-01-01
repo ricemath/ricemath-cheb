@@ -28,8 +28,11 @@ MODES = {"integral": 2, "series_multiply_x": 2, "series_add": 3,
          "minimax_work_len": 13, "minimax": 14, "minimax_weighted": 14}
 # Exports that the C header offers for double only; both thunks call it.
 DOUBLE_ONLY = ("minimax_work_len",)
-# Exports that this gateway cannot offer, with the reason. None today.
-UNSUPPORTED: dict[str, str] = {}
+# Exports that this gateway cannot offer, with the reason.
+UNSUPPORTED: dict[str, str] = {
+    "eval_series_batch": "the other languages get the batch calls with a later task",
+    "eval_series_on_batch": "the other languages get the batch calls with a later task",
+}
 # Minimax fits take the degree as a last argument; the output vector holds the
 # coefficients, then levelled_error, max_error, iterations and status.
 MINIMAX = ("minimax", "minimax_weighted")

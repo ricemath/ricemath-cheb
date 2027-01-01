@@ -15,13 +15,16 @@ ones also occur in fixtures. They are not evidence of fresh-input uniqueness.
 """
 
 import struct
-from typing import NamedTuple
+from typing import Any, NamedTuple, TypeAlias
 
 import mpmath as mp
 import numpy as np
-from mpmath.ctx_mp_python import mpf
 from numpy.polynomial import chebyshev as ch
 from numpy.polynomial import polynomial as poly
+
+
+# mpmath exports a context-dependent number factory, not a static type.
+OracleReal: TypeAlias = Any
 
 
 def rounded(value: float, precision: str) -> float:
@@ -31,10 +34,10 @@ def rounded(value: float, precision: str) -> float:
     )
 
 
-def nodes(n: int, *, first: bool) -> list[mpf]:
+def nodes(n: int, *, first: bool) -> list[OracleReal]:
     """Compute the defining sine grid at oracle precision."""
     if n == 1:
-        return [mpf(0)]
+        return [mp.mpf(0)]
     return [
         mp.sin(mp.pi * (2 * j + 1 - n) / (2 * n))
         if first
@@ -43,7 +46,7 @@ def nodes(n: int, *, first: bool) -> list[mpf]:
     ]
 
 
-def coefficients(values: list[mpf], *, first: bool) -> list[mpf]:
+def coefficients(values: list[OracleReal], *, first: bool) -> list[OracleReal]:
     """Apply the defining cosine inner products, including endpoint normalization."""
     n = len(values)
     if n == 1:
@@ -64,7 +67,7 @@ def coefficients(values: list[mpf], *, first: bool) -> list[mpf]:
                 sum(
                     v
                     * mp.cos(mp.pi * k * j / (n - 1))
-                    * (mpf("0.5") if j in (0, n - 1) else 1)
+                    * (mp.mpf("0.5") if j in (0, n - 1) else 1)
                     for j, v in enumerate(values)
                 )
                 * 2
@@ -77,7 +80,9 @@ def coefficients(values: list[mpf], *, first: bool) -> list[mpf]:
     return result
 
 
-def lagrange(grid: list[mpf], x: mpf) -> tuple[list[mpf], list[mpf]]:
+def lagrange(
+    grid: list[OracleReal], x: OracleReal
+) -> tuple[list[OracleReal], list[OracleReal]]:
     """Compute Lagrange basis values and derivatives by products, without weights."""
     values, derivatives = [], []
     for j, node in enumerate(grid):
@@ -103,8 +108,8 @@ class Row(NamedTuple):
     interval: tuple[float, float]
     x: float
     inputs: list[float]
-    expected: list[mpf]
-    scales: list[mpf]
+    expected: list[OracleReal]
+    scales: list[OracleReal]
     k: int
     auxiliary: str = "-"
 
@@ -112,7 +117,7 @@ class Row(NamedTuple):
 def emit(row: Row) -> None:
     """Write one vector row from the independent reference calculations."""
 
-    def digits(value: mpf) -> str:
+    def digits(value: OracleReal) -> str:
         """Encode the independent result with 17 significant digits."""
         result = mp.nstr(value, 17, min_fixed=-30, max_fixed=30)
         assert isinstance(result, str)
@@ -137,7 +142,7 @@ def emit(row: Row) -> None:
     )
 
 
-def agree(oracle: list[mpf], second: np.ndarray) -> None:
+def agree(oracle: list[OracleReal], second: np.ndarray) -> None:
     """Check the independent coarse route; it never calls the implementation under test."""
     assert len(oracle) == len(second)
     assert np.allclose(list(map(float, oracle)), second, rtol=1e-9, atol=1e-9)
@@ -166,14 +171,15 @@ def generate(precision: str) -> None:
                     0.0,
                     [],
                     grid,
-                    [mpf(1)] * n,
+                    [mp.mpf(1)] * n,
                     4,
                 )
             )
             weights = [
                 (-1) ** j * mp.cos(mp.pi * (2 * j + 1 - n) / (2 * n))
                 if first
-                else mpf((-1) ** j) * (mpf("0.5") if n > 1 and j in (0, n - 1) else 1)
+                else mp.mpf((-1) ** j)
+                * (mp.mpf("0.5") if n > 1 and j in (0, n - 1) else 1)
                 for j in range(n)
             ]
             # Product-derived weights have the same relative normalization and signs.
@@ -191,7 +197,7 @@ def generate(precision: str) -> None:
                     0.0,
                     [],
                     weights,
-                    [mpf(1)] * n,
+                    [mp.mpf(1)] * n,
                     4,
                 )
             )
@@ -201,12 +207,12 @@ def generate(precision: str) -> None:
 
 
 def transform_rows(
-    precision: str, data: list[float], grid: list[mpf], *, first: bool
+    precision: str, data: list[float], grid: list[OracleReal], *, first: bool
 ) -> None:
     """Check and emit forward and backward transforms for one sample vector."""
     n, unit = len(data), (-1.0, 1.0)
     suffix = "_first" if first else ""
-    values = list(map(mpf, data))
+    values = list(map(mp.mpf, data))
     forward = coefficients(values, first=first)
     agree(forward, ch.chebfit(np.array(list(map(float, grid))), data, n - 1))
     scale = max(map(abs, values)) * mp.sqrt(n)
@@ -243,15 +249,15 @@ def transform_rows(
 
 
 def query_rows(
-    precision: str, data: list[float], grid: list[mpf], *, first: bool
+    precision: str, data: list[float], grid: list[OracleReal], *, first: bool
 ) -> None:
     """Check and emit interpolation, derivative and series values at fresh queries."""
     n, unit = len(data), (-1.0, 1.0)
     suffix = "_first" if first else ""
-    values = list(map(mpf, data))
+    values = list(map(mp.mpf, data))
     for query in (-0.8125, 0.21875, 0.6875):
         x = rounded(query, precision)
-        basis, derivative = lagrange(grid, mpf(x))
+        basis, derivative = lagrange(grid, mp.mpf(x))
         power = poly.polyfit(np.array(list(map(float, grid))), data, n - 1)
         for name, factors, second in (
             ("barycentric_eval", basis, poly.polyval(x, power)),
@@ -297,12 +303,12 @@ def query_rows(
 
 def construction(precision: str) -> None:
     """Compute polynomial fixed and adaptive constructions from the C8 rule."""
-    epsilon = mpf(2) ** (-52 if precision == "f64" else -23)
+    epsilon = mp.mpf(2) ** (-52 if precision == "f64" else -23)
     for a, b in ((-1.0, 1.0), (-2.0, 3.0), (4.0, 6.0)):
-        mid, half = mpf(a + b) / 2, mpf(b - a) / 2
+        mid, half = mp.mpf(a + b) / 2, mp.mpf(b - a) / 2
         for n in (1, 2, 7, 19):
             samples = [
-                ((t * t) * t - t) + mpf("0.375")
+                ((t * t) * t - t) + mp.mpf("0.375")
                 for node in nodes(n, first=False)
                 for t in (mid + half * node,)
             ]
@@ -328,7 +334,7 @@ def construction(precision: str) -> None:
         previous = False
         for n in (17, 33, 65):
             samples = [
-                ((t * t) * t - t) + mpf("0.375")
+                ((t * t) * t - t) + mp.mpf("0.375")
                 for node in nodes(n, first=False)
                 for t in (mid + half * node,)
             ]
@@ -340,7 +346,7 @@ def construction(precision: str) -> None:
                     (j + 1 for j, c in enumerate(result) if abs(c) > threshold),
                     default=1,
                 )
-                result = result[:length] + [mpf(0)] * (65 - length)
+                result = result[:length] + [mp.mpf(0)] * (65 - length)
                 scale = max(map(abs, samples)) + (abs(a) + abs(b)) / (b - a) * sum(
                     j * j * abs(c) for j, c in enumerate(result)
                 )

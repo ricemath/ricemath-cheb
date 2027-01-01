@@ -91,6 +91,10 @@ fn run(
 ///
 /// - [`eval_series`]: the plain function that defines each element
 /// - [`eval_series_on_batch`]: the same on an interval
+///
+/// # References
+///
+/// - Same method as `eval_series`.
 pub fn eval_series_batch(coeffs: &[f64], xs: &[f64], out: &mut [f64]) -> Result<(), BatchError> {
     run(xs, out, |x| eval_series(coeffs, x))
 }
@@ -121,6 +125,10 @@ pub fn eval_series_batch(coeffs: &[f64], xs: &[f64], out: &mut [f64]) -> Result<
 ///
 /// - [`eval_series_on`]: the plain function that defines each element
 /// - [`eval_series_batch`]: the same on `[-1, 1]`
+///
+/// # References
+///
+/// - Same method as `eval_series_on`.
 pub fn eval_series_on_batch(
     interval: Interval<f64>,
     coeffs: &[f64],

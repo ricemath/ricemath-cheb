@@ -73,14 +73,17 @@ fn {row["function"]}_{suffix}_example() {{
     let mut work = [0.0; 64];
     let mut result = {initial};
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(unsafe {{ {name}_{suffix}({", ".join(args)}) }}, 0);
+    let status = unsafe {{ {name}_{suffix}({", ".join(args)}) }};
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(unsafe {{ {name}({", ".join(refargs)}) }}, 0);
+    let status = unsafe {{ {name}({", ".join(refargs)}) }};
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: {"[f32; 4]" if vector else "f32"} = {initial};
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(unsafe {{ {name}_f32({", ".join(singleargs)}) }}, 0);
+    let status = unsafe {{ {name}_f32({", ".join(singleargs)}) }};
+    assert_eq!(status, 0);
     {comparison}
 }}
 
@@ -191,6 +194,9 @@ pub unsafe extern "C" fn {name}_{suffix}({", ".join(rust)}) -> i32 {{
 def outputs() -> dict[Path, str]:
     """Render exports and declarations."""
     header = HEADER.read_text()
+    banner = "/* @generated number forms by tools/gen_c_number_forms.py; plain declarations are manual. */\n"
+    if not header.startswith(banner):
+        header = banner + header
     declarations = dict(
         re.findall(r"^int32_t (rm_cheb_\w+)\(([^\n]*)\);", header, re.MULTILINE)
     )

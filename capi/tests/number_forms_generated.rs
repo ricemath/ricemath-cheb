@@ -23,45 +23,39 @@ fn barycentric_eval_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_ratio(
-                input(&values),
-                RmRatio { num: -1, den: 1 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_ratio(
+            input(&values),
+            RmRatio { num: -1, den: 1 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval(
-                input(&[2.0, 5.0, 7.0]),
-                -1.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval(
+            input(&[2.0, 5.0, 7.0]),
+            -1.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_f32(
-                input(&[2.0, 5.0, 7.0]),
-                -1.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_f32(
+            input(&[2.0, 5.0, 7.0]),
+            -1.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -71,45 +65,39 @@ fn barycentric_eval_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_i64(
-                input(&values),
-                -1,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_i64(
+            input(&values),
+            -1,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval(
-                input(&[2.0, 5.0, 7.0]),
-                -1.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval(
+            input(&[2.0, 5.0, 7.0]),
+            -1.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_f32(
-                input(&[2.0, 5.0, 7.0]),
-                -1.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_f32(
+            input(&[2.0, 5.0, 7.0]),
+            -1.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -123,45 +111,39 @@ fn barycentric_eval_first_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_first_ratio(
-                input(&values),
-                RmRatio { num: 1, den: 2 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_first_ratio(
+            input(&values),
+            RmRatio { num: 1, den: 2 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_first(
-                input(&[2.0, 5.0, 7.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_first(
+            input(&[2.0, 5.0, 7.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_first_f32(
-                input(&[2.0, 5.0, 7.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_first_f32(
+            input(&[2.0, 5.0, 7.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -171,45 +153,39 @@ fn barycentric_eval_first_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_first_i64(
-                input(&values),
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_first_i64(
+            input(&values),
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_first(
-                input(&[2.0, 5.0, 7.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_first(
+            input(&[2.0, 5.0, 7.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_eval_first_f32(
-                input(&[2.0, 5.0, 7.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_eval_first_f32(
+            input(&[2.0, 5.0, 7.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -219,45 +195,39 @@ fn barycentric_derivative_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_ratio(
-                input(&values),
-                RmRatio { num: 0, den: 1 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_ratio(
+            input(&values),
+            RmRatio { num: 0, den: 1 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative(
-                input(&[1.0, 1.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative(
+            input(&[1.0, 1.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_f32(
-                input(&[1.0, 1.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_f32(
+            input(&[1.0, 1.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -267,45 +237,39 @@ fn barycentric_derivative_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_i64(
-                input(&values),
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_i64(
+            input(&values),
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative(
-                input(&[1.0, 1.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative(
+            input(&[1.0, 1.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_f32(
-                input(&[1.0, 1.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_f32(
+            input(&[1.0, 1.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -315,45 +279,39 @@ fn barycentric_derivative_first_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_first_ratio(
-                input(&values),
-                RmRatio { num: 0, den: 1 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_first_ratio(
+            input(&values),
+            RmRatio { num: 0, den: 1 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_first(
-                input(&[1.0, 2.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_first(
+            input(&[1.0, 2.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_first_f32(
-                input(&[1.0, 2.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_first_f32(
+            input(&[1.0, 2.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -363,45 +321,39 @@ fn barycentric_derivative_first_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_first_i64(
-                input(&values),
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_first_i64(
+            input(&values),
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_first(
-                input(&[1.0, 2.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_first(
+            input(&[1.0, 2.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_barycentric_derivative_first_f32(
-                input(&[1.0, 2.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_barycentric_derivative_first_f32(
+            input(&[1.0, 2.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -415,48 +367,42 @@ fn definite_integral_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_definite_integral_ratio(
-                RmChebInterval {
-                    a: RmRatio { num: -1, den: 1 },
-                    b: RmRatio { num: 1, den: 1 },
-                },
-                input(&coeffs),
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_definite_integral_ratio(
+            RmChebInterval {
+                a: RmRatio { num: -1, den: 1 },
+                b: RmRatio { num: 1, den: 1 },
+            },
+            input(&coeffs),
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_definite_integral(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_definite_integral(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_definite_integral_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_definite_integral_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -466,45 +412,39 @@ fn definite_integral_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_definite_integral_i64(
-                RmChebInterval { a: -1, b: 1 },
-                input(&coeffs),
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_definite_integral_i64(
+            RmChebInterval { a: -1, b: 1 },
+            input(&coeffs),
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_definite_integral(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_definite_integral(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_definite_integral_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_definite_integral_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -514,51 +454,45 @@ fn derivative_at_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_derivative_at_ratio(
-                RmChebInterval {
-                    a: RmRatio { num: -1, den: 1 },
-                    b: RmRatio { num: 1, den: 1 },
-                },
-                input(&coeffs),
-                RmRatio { num: 1, den: 2 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_derivative_at_ratio(
+            RmChebInterval {
+                a: RmRatio { num: -1, den: 1 },
+                b: RmRatio { num: 1, den: 1 },
+            },
+            input(&coeffs),
+            RmRatio { num: 1, den: 2 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_derivative_at(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_derivative_at(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_derivative_at_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_derivative_at_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -568,48 +502,42 @@ fn derivative_at_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_derivative_at_i64(
-                RmChebInterval { a: -1, b: 1 },
-                input(&coeffs),
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_derivative_at_i64(
+            RmChebInterval { a: -1, b: 1 },
+            input(&coeffs),
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_derivative_at(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_derivative_at(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_derivative_at_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_derivative_at_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -619,54 +547,48 @@ fn integral_between_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_integral_between_ratio(
-                RmChebInterval {
-                    a: RmRatio { num: -1, den: 1 },
-                    b: RmRatio { num: 1, den: 1 },
-                },
-                input(&coeffs),
-                RmRatio { num: -1, den: 2 },
-                RmRatio { num: 1, den: 2 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_integral_between_ratio(
+            RmChebInterval {
+                a: RmRatio { num: -1, den: 1 },
+                b: RmRatio { num: 1, den: 1 },
+            },
+            input(&coeffs),
+            RmRatio { num: -1, den: 2 },
+            RmRatio { num: 1, den: 2 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_integral_between(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[2.0]),
-                -0.5,
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_integral_between(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[2.0]),
+            -0.5,
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_integral_between_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[2.0]),
-                -0.5,
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_integral_between_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[2.0]),
+            -0.5,
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -676,51 +598,45 @@ fn integral_between_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_integral_between_i64(
-                RmChebInterval { a: -1, b: 1 },
-                input(&coeffs),
-                0,
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_integral_between_i64(
+            RmChebInterval { a: -1, b: 1 },
+            input(&coeffs),
+            0,
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_integral_between(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[2.0]),
-                0.0,
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_integral_between(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[2.0]),
+            0.0,
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_integral_between_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[2.0]),
-                0.0,
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_integral_between_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[2.0]),
+            0.0,
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -734,45 +650,39 @@ fn eval_series_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_ratio(
-                input(&coeffs),
-                RmRatio { num: 1, den: 2 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_ratio(
+            input(&coeffs),
+            RmRatio { num: 1, den: 2 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series(
-                input(&[1.0, 2.0, 3.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series(
+            input(&[1.0, 2.0, 3.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_f32(
-                input(&[1.0, 2.0, 3.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_f32(
+            input(&[1.0, 2.0, 3.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -782,45 +692,39 @@ fn eval_series_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_i64(
-                input(&coeffs),
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_i64(
+            input(&coeffs),
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series(
-                input(&[1.0, 2.0, 3.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series(
+            input(&[1.0, 2.0, 3.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_f32(
-                input(&[1.0, 2.0, 3.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_f32(
+            input(&[1.0, 2.0, 3.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -834,51 +738,45 @@ fn eval_series_on_ratio_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_on_ratio(
-                RmChebInterval {
-                    a: RmRatio { num: -1, den: 1 },
-                    b: RmRatio { num: 1, den: 1 },
-                },
-                input(&coeffs),
-                RmRatio { num: 1, den: 2 },
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_on_ratio(
+            RmChebInterval {
+                a: RmRatio { num: -1, den: 1 },
+                b: RmRatio { num: 1, den: 1 },
+            },
+            input(&coeffs),
+            RmRatio { num: 1, den: 2 },
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_on(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_on(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_on_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                0.5,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_on_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            0.5,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -888,48 +786,42 @@ fn eval_series_on_i64_example() {
     let mut work = [0.0; 64];
     let mut result = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_on_i64(
-                RmChebInterval { a: -1, b: 1 },
-                input(&coeffs),
-                0,
-                &raw mut result,
-                output(&mut work),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_on_i64(
+            RmChebInterval { a: -1, b: 1 },
+            input(&coeffs),
+            0,
+            &raw mut result,
+            output(&mut work),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_on(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_on(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: f32 = 0.0;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_eval_series_on_f32(
-                RmChebInterval { a: -1.0, b: 1.0 },
-                input(&[1.0, 2.0, 3.0]),
-                0.0,
-                &raw mut result,
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_eval_series_on_f32(
+            RmChebInterval { a: -1.0, b: 1.0 },
+            input(&[1.0, 2.0, 3.0]),
+            0.0,
+            &raw mut result,
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert!((exact_result - f64::from(result)).abs() <= 1e-5 * exact_result.abs().max(1.0));
 }
 
@@ -937,50 +829,44 @@ fn eval_series_on_i64_example() {
 fn amplitude_phase_ratio_example() {
     let mut result = [0.0; 4];
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_amplitude_phase_ratio(
-                RmRatio { num: 3, den: 1 },
-                RmRatio { num: 0, den: 1 },
-                RmRatio { num: 4, den: 1 },
-                RmRatio { num: 0, den: 1 },
-                output(&mut result),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_amplitude_phase_ratio(
+            RmRatio { num: 3, den: 1 },
+            RmRatio { num: 0, den: 1 },
+            RmRatio { num: 4, den: 1 },
+            RmRatio { num: 0, den: 1 },
+            output(&mut result),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_amplitude_phase(
-                3.0,
-                0.0,
-                4.0,
-                0.0,
-                output(&mut result),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_amplitude_phase(
+            3.0,
+            0.0,
+            4.0,
+            0.0,
+            output(&mut result),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: [f32; 4] = [0.0; 4];
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_amplitude_phase_f32(
-                3.0,
-                0.0,
-                4.0,
-                0.0,
-                output(&mut result),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_amplitude_phase_f32(
+            3.0,
+            0.0,
+            4.0,
+            0.0,
+            output(&mut result),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     for (a, b) in exact_result.into_iter().zip(result) {
         assert!((a - f64::from(b)).abs() <= 1e-5 * a.abs().max(1.0));
     }
@@ -990,43 +876,37 @@ fn amplitude_phase_ratio_example() {
 fn amplitude_phase_i64_example() {
     let mut result = [0.0; 4];
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_amplitude_phase_i64(3, 0, 4, 0, output(&mut result), core::ptr::null_mut())
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_amplitude_phase_i64(3, 0, 4, 0, output(&mut result), core::ptr::null_mut())
+    };
+    assert_eq!(status, 0);
     let exact_result = result;
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_amplitude_phase(
-                3.0,
-                0.0,
-                4.0,
-                0.0,
-                output(&mut result),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_amplitude_phase(
+            3.0,
+            0.0,
+            4.0,
+            0.0,
+            output(&mut result),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     assert_eq!(exact_result, result);
     let mut result: [f32; 4] = [0.0; 4];
     // SAFETY: all arrays and outputs are live, aligned and disjoint.
-    assert_eq!(
-        unsafe {
-            rm_cheb_amplitude_phase_f32(
-                3.0,
-                0.0,
-                4.0,
-                0.0,
-                output(&mut result),
-                core::ptr::null_mut(),
-            )
-        },
-        0
-    );
+    let status = unsafe {
+        rm_cheb_amplitude_phase_f32(
+            3.0,
+            0.0,
+            4.0,
+            0.0,
+            output(&mut result),
+            core::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
     for (a, b) in exact_result.into_iter().zip(result) {
         assert!((a - f64::from(b)).abs() <= 1e-5 * a.abs().max(1.0));
     }

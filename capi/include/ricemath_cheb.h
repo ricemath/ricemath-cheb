@@ -1,3 +1,4 @@
+/* @generated number forms by tools/gen_c_number_forms.py; plain declarations are manual. */
 /*
  * Kinds: 0 ok, 1 invalid_input, 2 too_large, 3 length_mismatch,
  * 4 slice_too_short, 5 empty_slice, 6 no_convergence, 7 null_pointer,

@@ -81,7 +81,15 @@ test("Given a registered form, when coverage runs, then its method and example a
           const convert = (v) => typeof v === "bigint" ? Number(v) : typeof v === "object" ? Number(v.num) / Number(v.den) : v;
           return Array.isArray(value) ? value.map(convert) : convert(value);
         });
-        const expected = cheb[single ? "f32" : "f64"][name](...plain);
+        const outcome = (fn, input) => {
+          try { return { value: fn(...input) }; }
+          catch (error) { return { error: error.code ?? error.name }; }
+        };
+        const reference = outcome(cheb[single ? "f32" : "f64"][name], plain);
+        const actual = outcome(cheb[kind][member], inputs);
+        assert.deepEqual(actual, reference, member);
+        if (reference.error) continue;
+        const expected = reference.value;
         assert.deepEqual(cheb[kind][member](...inputs), expected, member);
         if (single) assert.deepEqual(expected, roundResult(expected), `${member} has f32 results`);
       }

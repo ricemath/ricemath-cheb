@@ -68,8 +68,8 @@ def generate() -> dict[Path, str]:
             "import { floatInput, floatList, ratioInput, ratioList, integerInput, integerList } "
             'from "./number-inputs.js";\n'
         ),
-        '/** @typedef {ArrayLike<number>} Nums */\n',
-        '/** @typedef {(value: number) => number} Host */\n',
+        "/** @typedef {ArrayLike<number>} Nums */\n",
+        "/** @typedef {(value: number) => number} Host */\n",
         '/** @typedef {import("./cheb.d.ts").Uncertain} Uncertain */\n',
         '/** @typedef {import("./cheb.d.ts").Minimax} Minimax */\n',
         plain + "\n",

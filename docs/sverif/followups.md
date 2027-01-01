@@ -582,3 +582,9 @@ The focused Cargo commands above run the named Rust tests directly and
 report their test counts. This is not recorded as a passing mw-test run.
 Criterion 3 still needs the factory's full gate result. The repaired MATLAB
 step does not establish a full `GATE GREEN` result.
+The unpacked crate also passes all 64 tests across `matlab_derivative_pins`,
+`sverif` and `sverif_findings`, with python3, node and git blocked. A second
+extraction without docs/sverif passes the same 64 tests. The new test prints
+its reason when the MATLAB folder is absent; the three document checks
+print their reasons when docs/sverif is absent.
+MISS_HIT style, lint and metric checks pass for `matlab/tests/test_shapes.m`.

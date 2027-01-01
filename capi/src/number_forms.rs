@@ -24,7 +24,11 @@ impl Input for RmRatio {
     fn real(self) -> Option<f64> {
         let value = (self.num, self.den).to_fraction()?;
         if value.denom() == 1 {
-            i64::try_from(value.numer()).ok()?.to_f64()
+            let size = value.numer().unsigned_abs();
+            if 128 - size.leading_zeros() > 53 + size.trailing_zeros() {
+                return None;
+            }
+            (self.num, self.den).to_f64()
         } else {
             (self.num, self.den).to_f64()
         }

@@ -319,11 +319,15 @@ pub fn definite_integral_u<T: Float>(
     let mut std = T::ZERO;
     for k in (0..coeffs.len()).step_by(2) {
         let index = T::from_usize(k);
-        // Multiply the deviation before the interval scale to avoid a wide-interval overflow.
+        let kernel = T::TWO / (T::ONE - index * index);
+        let weight = kernel * interval.half_width();
+        // A wide interval can overflow the constant coefficient's weight alone.
         let part = if sd(std_dev, k) == T::ZERO {
             T::ZERO
+        } else if weight.is_finite() {
+            weight * sd(std_dev, k)
         } else {
-            (sd(std_dev, k) * (T::TWO / (T::ONE - index * index))) * interval.half_width()
+            (sd(std_dev, k) * kernel) * interval.half_width()
         };
         std = deviation_norm(std, part)?;
     }

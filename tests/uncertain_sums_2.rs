@@ -63,3 +63,38 @@ fn f32_and_zero_deviations_work() {
     assert_eq!(value.to_bits(), 4.0_f32.to_bits());
     assert_eq!(std, 0.0);
 }
+
+#[test]
+fn scaled_norms_and_integral_weights_avoid_intermediate_overflow() {
+    let (mut value, mut std) = ([0.0_f64; 1], [0.0_f64; 1]);
+    for scale in [1e-300_f64, 1e300] {
+        series_add_u(
+            &[0.0],
+            &[3.0 * scale],
+            &[0.0],
+            &[4.0 * scale],
+            &mut value,
+            &mut std,
+        )
+        .unwrap();
+        assert!((std[0] / (5.0 * scale) - 1.0).abs() < 1e-6);
+    }
+    let wide = Interval::new(-f64::MAX, f64::MAX).unwrap();
+    let (_, std) = definite_integral_u(wide, &[0.0], &[0.25]).unwrap();
+    assert_eq!(std, f64::MAX * 0.5);
+    let small = Interval::new(-0.125, 0.125).unwrap();
+    let (_, std) = definite_integral_u(small, &[0.0], &[f64::MAX]).unwrap();
+    assert_eq!(std, f64::MAX * 0.25);
+    assert!(definite_integral_u(Interval::unit(), &[0.0], &[f64::MAX]).is_err());
+    assert!(
+        series_add_u(
+            &[0.0],
+            &[f64::MAX],
+            &[0.0],
+            &[f64::MAX],
+            &mut value,
+            &mut std
+        )
+        .is_err()
+    );
+}

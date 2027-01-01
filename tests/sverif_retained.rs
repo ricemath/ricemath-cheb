@@ -289,15 +289,18 @@ macro_rules! float_contract {
         #[test]
         fn $name() {
             // Given C1, when each operation runs, then constants, signs and libm bits agree.
-            assert_eq!(<$t as Float>::ZERO, 0.0);
-            assert_eq!(<$t as Float>::ONE, 1.0);
-            assert_eq!(<$t as Float>::TWO, 2.0);
-            assert_eq!(<$t as Float>::HALF, 0.5);
-            assert_eq!(<$t as Float>::PI, $acos(-1.0));
-            assert_eq!(<$t as Float>::EPSILON, <$t>::EPSILON);
-            assert_eq!(<$t as Float>::MAX, <$t>::MAX);
-            assert_eq!(<$t as Float>::MIN_POSITIVE, <$t>::MIN_POSITIVE);
-            assert_eq!(<$t as Float>::INFINITY, <$t>::INFINITY);
+            assert_eq!(<$t as Float>::ZERO.to_bits(), (0.0 as $t).to_bits());
+            assert_eq!(<$t as Float>::ONE.to_bits(), (1.0 as $t).to_bits());
+            assert_eq!(<$t as Float>::TWO.to_bits(), (2.0 as $t).to_bits());
+            assert_eq!(<$t as Float>::HALF.to_bits(), (0.5 as $t).to_bits());
+            assert_eq!(<$t as Float>::PI.to_bits(), $acos(-1.0).to_bits());
+            assert_eq!(<$t as Float>::EPSILON.to_bits(), <$t>::EPSILON.to_bits());
+            assert_eq!(<$t as Float>::MAX.to_bits(), <$t>::MAX.to_bits());
+            assert_eq!(
+                <$t as Float>::MIN_POSITIVE.to_bits(),
+                <$t>::MIN_POSITIVE.to_bits()
+            );
+            assert_eq!(<$t as Float>::INFINITY.to_bits(), <$t>::INFINITY.to_bits());
             assert_eq!(<$t as Float>::MANTISSA_DIGITS, <$t>::MANTISSA_DIGITS);
             for value in [
                 -1.0,
@@ -476,4 +479,90 @@ fn sampled_identities<T: Float>() {
 fn sampled_identities_with_independent_coefficients_both_types() {
     sampled_identities::<f32>();
     sampled_identities::<f64>();
+}
+
+fn qr_boundaries<T: Float>() {
+    use ricemath_cheb::hessenberg_eigenvalues;
+    let mut re = vec![T::ZERO; MAX_ORDER];
+    let mut im = vec![T::ZERO; MAX_ORDER];
+    let mut h = vec![T::ZERO; MAX_ORDER * MAX_ORDER];
+    for i in 0..MAX_ORDER {
+        h[i * MAX_ORDER + i] = T::from_usize(i + 1);
+    }
+    hessenberg_eigenvalues(&mut h, MAX_ORDER, &mut re, &mut im).unwrap();
+    for i in 0..MAX_ORDER {
+        assert_eq!(re[i], T::from_usize(i + 1));
+        assert_eq!(im[i], T::ZERO);
+    }
+    for factor in [T::ONE, T::TWO, T::from_f64(4.0)] {
+        let delta = factor * T::EPSILON;
+        let mut h = [
+            T::ONE,
+            T::ONE,
+            T::ZERO,
+            delta,
+            T::ONE,
+            T::ZERO,
+            T::ZERO,
+            T::ZERO,
+            T::from_f64(5.0),
+        ];
+        hessenberg_eigenvalues(&mut h, 3, &mut re[..3], &mut im[..3]).unwrap();
+        if factor <= T::TWO {
+            // The C11 comparison is <= eps*(1+1), including equality.
+            assert_eq!(re[0], T::ONE);
+            assert_eq!(re[1], T::ONE);
+        } else {
+            let shift = delta.sqrt();
+            let bound = T::from_usize(16 * 3) * T::EPSILON;
+            assert!((re[0] - (T::ONE - shift)).abs() <= bound);
+            assert!((re[1] - (T::ONE + shift)).abs() <= bound);
+        }
+        assert_eq!(re[2], T::from_f64(5.0));
+        assert!(im[..3].iter().all(|v| *v == T::ZERO));
+    }
+}
+
+/// Given a maximum-order diagonal matrix and deflation boundary blocks, when QR runs, then C11 holds.
+#[test]
+fn qr_order_limit_and_deflation_boundary_both_types() {
+    qr_boundaries::<f32>();
+    qr_boundaries::<f64>();
+}
+
+fn extrema_degree_limits<T: Float>() {
+    use ricemath_cheb::roots::series_extrema;
+    let d = MAX_ORDER;
+    let mut c = vec![T::ZERO; d + 2];
+    c[d] = T::ONE;
+    let needed = c.len() + d * d + 2 * d;
+    let mut work = vec![T::ZERO; needed];
+    assert_eq!(
+        series_extrema(Interval::unit(), &c, &mut work[..needed - 1]),
+        Err(Error::SliceTooShort {
+            name: "work",
+            needed,
+            found: needed - 1
+        })
+    );
+    let extrema = series_extrema(Interval::unit(), &c, &mut work).unwrap();
+    let bound = T::from_usize(256) * T::EPSILON;
+    assert!((extrema[1] + T::ONE).abs() <= bound);
+    assert!((extrema[3] - T::ONE).abs() <= bound);
+    c[d + 1] = T::ONE;
+    assert_eq!(
+        series_extrema(Interval::unit(), &c, &mut []),
+        Err(Error::TooLarge {
+            name: "coeffs",
+            value: d + 1,
+            max: d
+        })
+    );
+}
+
+/// Given extrema at degrees 256 and 257, when called, then work and trimmed degree limits hold.
+#[test]
+fn extrema_trimmed_degree_and_work_limits_both_types() {
+    extrema_degree_limits::<f32>();
+    extrema_degree_limits::<f64>();
 }

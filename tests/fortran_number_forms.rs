@@ -33,9 +33,14 @@ fn fortran_coverage_checks_documented_forms_and_plain_functions() {
             )
         })
         .concat();
-    let batch = "int32_t rm_cheb_eval_series_batch(void);\nint32_t rm_cheb_eval_series_on_batch(void);\n";
+    let batch =
+        "int32_t rm_cheb_eval_series_batch(void);\nint32_t rm_cheb_eval_series_on_batch(void);\n";
     let batch_page = ["eval_series_batch", "eval_series_on_batch"]
-        .map(|name| format!("| `rm_cheb_{name}` | the other languages get the batch calls with a later task |\n"))
+        .map(|name| {
+            format!(
+                "| `rm_cheb_{name}` | the other languages get the batch calls with a later task |\n"
+            )
+        })
         .concat();
     for (label, extra, source, docs, expected) in [
         ("documented batch calls", batch, module.clone(), batch_page.clone(), true),

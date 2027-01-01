@@ -398,6 +398,12 @@ Focused validation of this review repair:
   row changed. Ruff and focused Clippy pass with no new lint exception.
 - Fixture MANIFEST, specs, page rules, parts, number forms, keep files,
   MEX generation and Rust formatting checks pass.
+- The isolated unpacked crate passes 64 tests across sverif,
+  sverif_findings and sverif_spectral with python3, node and git blocked.
+  The same targets pass all 64 tests after docs/sverif is omitted. The
+  document checks print their skip reasons. No package manifest is edited.
+- The spectral and findings targets also pass all 11 tests with
+  `--no-default-features`.
 
 Acceptance proof map: criterion 1 uses
 `tests/sverif_findings.rs::every_nonpassing_statement_has_a_disposition`.

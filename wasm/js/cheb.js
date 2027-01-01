@@ -425,7 +425,7 @@ async function readPackaged() {
  * Instantiate the module and return named functions.
  * `source` is an `ArrayBuffer`, a typed array, or a `WebAssembly.Module`. With no `source`,
  * the module file `cheb.wasm` packaged next to this file is loaded.
- * The wrapper computes no number. Every number comes from the module.
+ * Numerical routines run in the module. Number forms convert their inputs in JavaScript.
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  * @returns {Promise<{
  *   version: string,

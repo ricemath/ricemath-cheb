@@ -53,7 +53,7 @@ The report remains a historical independent check. Its results are not rewritten
 | D3.10 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D3.11 | repaired | retained_edges_and_barycentric_properties_both_precisions checks capacities 33, 48, 65 and 80: success clears the whole tail; abs fails with the exact NoConvergence reason, retains largest-grid coefficients and preserves the unused sentinel tail. The latter comparison uses fixed construction only as a mutation check, not an oracle route. |
 | D3.15 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
-| D3.16 | open | The public API does not expose QR iteration state or a forced iteration budget. Deterministic exceptional-shift and exact-budget proof needs private eigen-module instrumentation tests. No such test is added in this repair. |
+| D3.16 | open | Existing private tests eigen::tests::exceptional_shifts_use_both_subdiagonals and qr_budget_allows_deflation_after_the_last_step pass in the focused library run. They cover shift helpers and injected budgets, but do not trace the public drive through both scheduled exceptional shifts and the exact 30n limit. That full instrumentation proof remains open. |
 | D3.17 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D3.18 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
 | D3.19 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
@@ -134,6 +134,10 @@ The derivative now subtracts the nearest sample and differentiates a scaled
 quotient. This removes the nearest pole and avoids subtracting the rounded
 interpolated value from the samples. Constant derivatives now give exact zero.
 The new tests pass without changing the oracle or its bounds.
+The existing plain API bit check detected two expected result changes.
+`WRITE_PINS=1 cargo test --offline --locked -j 2 --test plain_api` regenerates
+its compatibility snapshot from calls. This snapshot is not an oracle route.
+The independent O checks establish the numeric repair.
 
 Focused command: `nice -n 10 cargo test --offline --locked -j 2 --test sverif_formulas
 --test bary_derivative --test sverif_findings --test sverif`.

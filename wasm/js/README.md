@@ -1407,7 +1407,7 @@ console.log(cheb.f64.evalSeriesF32([1, 2, 3], 0.5));
 ```
 
 `Ratio` takes a `bigint` or `{ num, den }` with bigint parts for each real input.
-You can mix them, including in arrays. Counts still take numbers.
+You can mix them, including in arrays. Counts still take numbers. Callback arguments and results keep their current number types.
 All ratio forms in the current register return a rounded `number`.
 An exact form, when the register defines one, returns `{ num, den }` with bigint parts.
 
@@ -1433,6 +1433,8 @@ Bigint inputs and ratio parts must fit a signed 64-bit integer. Rounded forms al
 reject parts outside the safe JavaScript integer range. Thus `2n ** 53n + 1n`
 throws `RangeError` rather than losing a bit. A zero denominator also throws `RangeError`.
 The declarations in `cheb.d.ts` name every available form and its input types.
+`fromFnAdaptiveI64` cannot express a tolerance strictly between zero and one;
+use `fromFnAdaptiveRatio` with a fractional tolerance instead.
 
 All functions with a single-precision form in `docs/number-forms.tsv` have an `F32` ending.
 `minimaxWorkLen` has none: it sizes work space and has no real input or output.

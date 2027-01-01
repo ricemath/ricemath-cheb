@@ -11,3 +11,4 @@ All number-form calls and boundary cases pass in under one second. Page tests fo
 Fixture replay passed: 5,711 calls have equal bits, including both float types. Workspace clippy with warnings as errors passed. Checking package examples and language lint, then tightening overload and coverage checks.
 Kept optional f32 uncertainty overloads and added regressions for them. Fixed callback conversion so ratio forms keep double precision; added a direct callback comparison. No core or fixture changes.
 All 21 Excel tests pass, including 2,803 fixture lines and wrapper coverage. Wasm and Excel language lint pass. Final checks cover generated drift, page examples, npm package contents and repository text rules.
+Npm package test first hit the read-only default cache; rerunning with a cache under target/. The gate loads parts after the wasm build, so all number-form checks now share the required step 12. Added installed-package calls for all three endings.

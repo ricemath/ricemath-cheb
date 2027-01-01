@@ -576,7 +576,7 @@ static void check_edges(HMODULE module)
     check(rm_cheb_integral_between(case_interval, case_input, 2, 0, case_output, NULL) == 0);
     check(same(between(0, 2, &case_a, 2, 0), case_output, 1, 0));
 }
-#include "gaps.c"
+#include "gaps.h"
 int main(int argc, char **argv)
 {
     wchar_t path[1024];

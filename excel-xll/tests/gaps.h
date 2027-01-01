@@ -11,12 +11,16 @@ static int gap_functions(HMODULE module)
     if (file == NULL) { return 1; }
     char line[8192]; SIZE_T rows = 0;
     while (fgets(line, sizeof line, file) != NULL) {
-        unsigned degree = 0; unsigned expected = 0;
-        if (sscanf(line, "minimax_work_len(%u)\tOk(%u)", &degree, &expected) == 2) {
-            const XLOPER12 *got = length_udf((double)degree);
-            bad |= got == NULL || got->xltype != xltypeNum || got->val.num != (double)expected;
-            ++rows;
-        }
+        if (strncmp(line, "minimax_work_len(", 17) != 0) { continue; }
+        char *end = NULL;
+        const double degree = strtod(line + 17, &end);
+        if (end == line + 17 || strncmp(end, ")\tOk(", 5) != 0) { bad = 1; continue; }
+        const char *start = end + 5;
+        const double expected = strtod(start, &end);
+        if (end == start || strcmp(end, ")\n") != 0) { bad = 1; continue; }
+        const XLOPER12 *got = length_udf(degree);
+        bad |= got == NULL || got->xltype != xltypeNum || got->val.num != expected;
+        ++rows;
     }
     bad |= ferror(file) != 0; (void)fclose(file);
     /* Given boundary degrees, when called, then C values or Excel errors match. */

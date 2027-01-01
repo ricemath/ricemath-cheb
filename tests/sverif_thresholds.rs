@@ -22,11 +22,7 @@ fn finite_matrix<T: Float>() {
                 "slot {index}"
             );
             for (actual, expected) in h.iter().zip(before) {
-                assert!(if expected.is_finite() {
-                    *actual == expected
-                } else {
-                    !actual.is_finite()
-                });
+                assert_eq!(actual.to_f64().to_bits(), expected.to_f64().to_bits());
             }
             assert_eq!(re, [T::ONE; 4]);
             assert_eq!(im, [T::ONE; 4]);

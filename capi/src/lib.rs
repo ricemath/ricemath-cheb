@@ -2409,3 +2409,8 @@ mod tests {
         reenter_f32
     );
 }
+
+mod number_forms;
+pub use number_forms::RmRatio;
+mod number_forms_generated;
+pub use number_forms_generated::*;

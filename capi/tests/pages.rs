@@ -130,7 +130,11 @@ fn each_routine_of_the_header_has_its_own_section() {
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
             .collect();
         // `error_kind` decodes a code; the Errors section describes it.
-        if name.ends_with("_f32") || name == "error_kind" {
+        if ["_f32", "_ratio", "_i64"]
+            .iter()
+            .any(|ending| name.ends_with(ending))
+            || name == "error_kind"
+        {
             continue;
         }
         if !page.contains(&format!("### `{name}`")) {

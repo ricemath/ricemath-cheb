@@ -916,3 +916,24 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+- `rm_cheb_barycentric_eval_ratio`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_eval_i64`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_eval_first_ratio`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_eval_first_i64`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_derivative_ratio`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_derivative_i64`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_derivative_first_ratio`: the forms of this language come with its own task.
+- `rm_cheb_barycentric_derivative_first_i64`: the forms of this language come with its own task.
+- `rm_cheb_definite_integral_ratio`: the forms of this language come with its own task.
+- `rm_cheb_definite_integral_i64`: the forms of this language come with its own task.
+- `rm_cheb_derivative_at_ratio`: the forms of this language come with its own task.
+- `rm_cheb_derivative_at_i64`: the forms of this language come with its own task.
+- `rm_cheb_integral_between_ratio`: the forms of this language come with its own task.
+- `rm_cheb_integral_between_i64`: the forms of this language come with its own task.
+- `rm_cheb_eval_series_ratio`: the forms of this language come with its own task.
+- `rm_cheb_eval_series_i64`: the forms of this language come with its own task.
+- `rm_cheb_eval_series_on_ratio`: the forms of this language come with its own task.
+- `rm_cheb_eval_series_on_i64`: the forms of this language come with its own task.
+- `rm_cheb_amplitude_phase_ratio`: the forms of this language come with its own task.
+- `rm_cheb_amplitude_phase_i64`: the forms of this language come with its own task.

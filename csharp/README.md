@@ -97,6 +97,29 @@ Not in C#: these functions of the C header have no C# method.
 - `rm_cheb_error_kind_name`: `ErrorKind.ToString()` gives the name of a kind.
 - `rm_cheb_status_name`: a status number never reaches you, so you need no name for it.
 
+Not in C#: the forms of this language come with its own task.
+
+- `rm_cheb_barycentric_eval_ratio`
+- `rm_cheb_barycentric_eval_i64`
+- `rm_cheb_barycentric_eval_first_ratio`
+- `rm_cheb_barycentric_eval_first_i64`
+- `rm_cheb_barycentric_derivative_ratio`
+- `rm_cheb_barycentric_derivative_i64`
+- `rm_cheb_barycentric_derivative_first_ratio`
+- `rm_cheb_barycentric_derivative_first_i64`
+- `rm_cheb_definite_integral_ratio`
+- `rm_cheb_definite_integral_i64`
+- `rm_cheb_derivative_at_ratio`
+- `rm_cheb_derivative_at_i64`
+- `rm_cheb_integral_between_ratio`
+- `rm_cheb_integral_between_i64`
+- `rm_cheb_eval_series_ratio`
+- `rm_cheb_eval_series_i64`
+- `rm_cheb_eval_series_on_ratio`
+- `rm_cheb_eval_series_on_i64`
+- `rm_cheb_amplitude_phase_ratio`
+- `rm_cheb_amplitude_phase_i64`
+
 ### `ChebyshevPointsFirst`
 
 ```csharp

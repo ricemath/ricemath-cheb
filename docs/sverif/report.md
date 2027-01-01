@@ -7,13 +7,13 @@ This corrects the earlier yes entries that covered only part of a statement.
 
 | Id | Result | Evidence |
 |---|---|---|
-| D1.1 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.2 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.3 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.4 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.5 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.6 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.7 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.1 | yes | tests/sverif.rs::signatures_match_specs_f32 and _f64 pass (recheck 4 run). |
+| D1.2 | yes | tests/sverif.rs::signatures_match_specs_f32 and _f64 pass (recheck 4 run). |
+| D1.3 | yes | tests/sverif_findings.rs::evaluation_basis_signatures_and_reflection passes (recheck 4 run). |
+| D1.4 | yes | tests/sverif.rs::signatures_match_specs_f32 and _f64 pass (recheck 4 run). |
+| D1.5 | yes | tests/sverif.rs::signatures_match_specs_f32/f64 and sverif_findings::construction_samples_in_order_after_validation pass (recheck 4 run). |
+| D1.6 | yes | tests/sverif.rs::algebra_calculus_signatures_f32 and _f64 pass (recheck 4 run). |
+| D1.7 | yes | tests/sverif.rs::algebra_calculus_signatures_f32 and _f64 pass (recheck 4 run). |
 | D1.8 | yes | tests/sverif.rs eigen_roots_extrema_signatures_match_the_specs coerces hessenberg_eigenvalues and roots to the spec fn types for f32 and f64. |
 | D1.9 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.10 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
@@ -320,4 +320,18 @@ rows, errors, counts and ordering. F6 needs a later authorized PLAN.md edit.
 The full run-local gate is reserved for the factory; no new GATE GREEN result
 is claimed. No ignored SVERIF test exists to enable. No check is weakened.
 
-SVERIF: B 2026-12-07 c3f847b47d3ed6ff9c32f2da8b77aaa9ab5f4364
+## Recheck 4
+
+Base commit 805bee43cff1cac7fdbe40de447b56ec13a7f276 plus merge. Independent reruns in this session:
+- `cargo test --offline --locked --test sverif --test sverif_findings`: 53 and 10 passed, 0 failed, 0 ignored.
+- `python3 -I tools/check_fixtures.py`: 20 files match the MANIFEST. `python3 -I tools/check_specs.py`: 18 specs, 48 routines, 48 implemented.
+- `python3 -I -c "import mpmath"` gives 1.3.0. `import chebpy` fails (not installed, not allowed to download): D1.16 stays SKIPPED.
+- D1.1 to D1.7 changed from SKIPPED to yes: their named tests were run and pass. They were not accepted on the word `repaired`.
+- The other SKIPPED and no rows name an audit that is still absent (D1.9 to D7.9 as listed in the table); no test here proves them, so they keep their result.
+- F2, F4 (blocker is the Wine environment, not a defect) and F5 stay closed or repaired as in the earlier evidence; F5 proof `failure_docs_name_output_mutation` passes.
+- F1 stays OPEN, grade B: incomplete audits D1.9-D1.18, D2, D3, D4, D5.x, D6.3, D6.6, D7.1-D7.5, D7.9 and D5.17/D5.18.
+- F3 stays OPEN, grade B: the whole gate is reserved for the factory; no GATE GREEN is claimed here.
+- F6 is a limit: D6.7 needs a PLAN.md edit that this task may not make. It keeps grade B.
+- Grade: the lowest grade of the open findings is B. No code was changed.
+
+SVERIF: B 2027-01-01 805bee43cff1cac7fdbe40de447b56ec13a7f276

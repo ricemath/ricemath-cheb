@@ -34,6 +34,19 @@ entry that holds for all inputs. There is no call with one standard deviation fo
 other than that one-entry form. The functions are `values_to_coeffs_u`, `coeffs_to_values_u`,
 `eval_series_u` and `amplitude_phase`.
 
+`amplitude_phase` already takes a standard deviation for each component. It returns the
+amplitude, its standard deviation, the phase and its standard deviation. It needs no separate
+`amplitude_phase_u` form.
+
+The four barycentric calls (`barycentric_eval`, `barycentric_eval_first`,
+`barycentric_derivative` and `barycentric_derivative_first`) take a list of samples.
+`derivative_at` and `integral_between` take a list of coefficients. These calls evaluate an
+interpolant, a derivative or an integral, rather than a sum or a mean of the readings. They have
+no uncertainty form. Use Monte Carlo in the caller: draw input lists from the measurement
+model, call the plain function for each list, and estimate the result's standard deviation.
+Include uncertain evaluation points or interval endpoints in the draws when needed. The
+reasons are in `docs/number-forms/barycentric.tsv` and `docs/number-forms/calculus.tsv`.
+
 ## When to use it
 
 Use it when each reading has its own known error, for example the noise of a sensor, and you want

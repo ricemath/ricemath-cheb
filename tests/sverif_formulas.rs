@@ -1,6 +1,6 @@
 //! Fresh independent formula checks for the retained verification findings.
 
-use ricemath_cheb::{Error, Float, Interval};
+use ricemath_cheb::{Error, Float};
 use std::collections::BTreeSet;
 
 fn list<T: Float>(text: &str) -> Vec<T> {
@@ -10,38 +10,15 @@ fn list<T: Float>(text: &str) -> Vec<T> {
         .collect()
 }
 
-fn replay<T: Float>() {
+fn evaluate<T: Float>(row: &[&str]) -> Vec<T> {
     use ricemath_cheb::*;
-    let data = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/sverif/generated/formula_points.tsv"
-    ))
-    .unwrap();
-    let precision = if T::MANTISSA_DIGITS == 53 {
-        "f64"
-    } else {
-        "f32"
-    };
-    let mut names = BTreeSet::new();
-    let mut count = 0;
-    for line in data.lines().filter(|v| !v.starts_with('#')) {
-        let row: Vec<_> = line.split('\t').collect();
-        assert_eq!(row.len(), 11);
-        if row[0] != precision {
-            continue;
-        }
-        let name = row[1];
-        names.insert(name);
-        let n: usize = row[2].parse().unwrap();
-        let number = |s: &str| T::from_f64(s.parse().unwrap());
-        let iv = Interval::new(number(row[3]), number(row[4])).unwrap();
-        let x = number(row[5]);
-        let input = list::<T>(row[6]);
-        let expected = list::<f64>(row[7]);
-        let units = list::<f64>(row[8]);
-        let k: f64 = row[9].parse().unwrap();
-        let mut out = vec![T::ZERO; n];
-        match name {
+    let n: usize = row[2].parse().unwrap();
+    let number = |s: &str| T::from_f64(s.parse().unwrap());
+    let iv = Interval::new(number(row[3]), number(row[4])).unwrap();
+    let x = number(row[5]);
+    let input = list::<T>(row[6]);
+    let mut out = vec![T::ZERO; n];
+    match row[1] {
             "chebyshev_points_first" => chebyshev_points_first(&mut out).unwrap(),
             "chebyshev_points_second" => chebyshev_points_second(&mut out).unwrap(),
             "eval_series" => out = vec![eval_series(&input, x).unwrap()],
@@ -90,6 +67,34 @@ fn replay<T: Float>() {
             }
             other => panic!("unknown independent formula {other}"),
         }
+    out
+}
+
+fn replay<T: Float>() {
+    let data = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/sverif/generated/formula_points.tsv"
+    ))
+    .unwrap();
+    let precision = if T::MANTISSA_DIGITS == 53 {
+        "f64"
+    } else {
+        "f32"
+    };
+    let mut names = BTreeSet::new();
+    let mut count = 0;
+    for line in data.lines().filter(|v| !v.starts_with('#')) {
+        let row: Vec<_> = line.split('\t').collect();
+        assert_eq!(row.len(), 11);
+        if row[0] != precision {
+            continue;
+        }
+        let name = row[1];
+        names.insert(name);
+        let expected = list::<f64>(row[7]);
+        let units = list::<f64>(row[8]);
+        let k: f64 = row[9].parse().unwrap();
+        let out = evaluate::<T>(&row);
         assert_eq!(out.len(), expected.len(), "{line}");
         assert_eq!(units.len(), expected.len(), "{line}");
         for (i, ((actual, want), unit)) in out.iter().zip(&expected).zip(&units).enumerate() {
@@ -169,8 +174,8 @@ fn error_traits_variants_and_constants() {
     }
 }
 
-fn edge_matrix<T: Float>() {
-    use ricemath_cheb::{algebra::*, barycentric::*, construct::*, *};
+fn evaluation_edges<T: Float>() {
+    use ricemath_cheb::{Interval, eval_series, eval_series_on};
     let iv = Interval::<T>::unit();
     let e = T::EPSILON.to_f64();
     let number = T::from_f64;
@@ -193,6 +198,12 @@ fn edge_matrix<T: Float>() {
             number(x)
         );
     }
+}
+
+fn barycentric_properties<T: Float>() {
+    use ricemath_cheb::{barycentric::*, chebyshev_points_first, chebyshev_points_second};
+    let e = T::EPSILON.to_f64();
+    let number = T::from_f64;
     // D3.7 and D4.4-5: actual node equality, constant derivatives and even symmetry.
     for n in [1, 2, 6, 11] {
         for first in [false, true] {
@@ -245,6 +256,12 @@ fn edge_matrix<T: Float>() {
             }
         }
     }
+}
+
+fn adaptive_validation<T: Float>() {
+    use ricemath_cheb::{Interval, from_fn_adaptive};
+    let iv = Interval::<T>::unit();
+    let number = T::from_f64;
     // D3.9: reject all invalid tolerance/capacity/work inputs before sampling or writes.
     for tol in [
         0.0,
@@ -310,6 +327,12 @@ fn edge_matrix<T: Float>() {
         assert_eq!(calls, 0);
         assert!(c.iter().chain(&work).all(|v| *v == number(37.0)));
     }
+}
+
+fn adaptive_mutation<T: Float>() {
+    use ricemath_cheb::{Interval, from_fn, from_fn_adaptive};
+    let iv = Interval::<T>::unit();
+    let number = T::from_f64;
     // D3.11: success clears a nongrid capacity; failure preserves the unused tail
     // and leaves the final grid's coefficients, independently reconstructed here.
     for capacity in [33, 48, 65, 80] {
@@ -345,6 +368,11 @@ fn edge_matrix<T: Float>() {
         from_fn(Float::abs, iv, &mut expected, &mut scratch).unwrap();
         assert_eq!(&c[..largest], expected);
     }
+}
+
+fn conversion_boundaries<T: Float>() {
+    use ricemath_cheb::algebra::*;
+    let number = T::from_f64;
     // D3.22: input -> output -> work ordering, exact and one-short sizes.
     for n in [1, 2, 7] {
         let input = vec![number(0.375); n];
@@ -400,6 +428,12 @@ fn edge_matrix<T: Float>() {
             Err(Error::InvalidInput { name: "coeffs", .. })
         ));
     }
+}
+
+fn sampled_domain_boundaries<T: Float>() {
+    use ricemath_cheb::construct::*;
+    let e = T::EPSILON.to_f64();
+    let number = T::from_f64;
     // D3.25: minimum workspace and both sides of the sampled-domain thresholds.
     for n in [1, 2, 7] {
         let mut out = vec![T::ZERO; n];
@@ -445,12 +479,22 @@ fn edge_matrix<T: Float>() {
                 found: 2 * n - 1
             })
         );
-    }
-}
+    }}
 
 /// Given the retained edge gaps, when both types run, then named fields and boundaries hold.
 #[test]
 fn retained_edges_and_barycentric_properties_both_precisions() {
-    edge_matrix::<f32>();
-    edge_matrix::<f64>();
+    evaluation_edges::<f32>();
+    evaluation_edges::<f64>();
+    barycentric_properties::<f32>();
+    barycentric_properties::<f64>();
+    adaptive_validation::<f32>();
+    adaptive_validation::<f64>();
+    adaptive_mutation::<f32>();
+    adaptive_mutation::<f64>();
+    conversion_boundaries::<f32>();
+    conversion_boundaries::<f64>();
+    sampled_domain_boundaries::<f32>();
+    sampled_domain_boundaries::<f64>();
+
 }

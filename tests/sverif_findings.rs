@@ -116,11 +116,13 @@ fn points_have_exact_limits_and_nested_nodes() {
     point_limits_and_nesting::<f64>();
 }
 
+type OnInterval<T> = fn(Interval<T>, &[T], T) -> Result<T, Error>;
+
 fn evaluation_basis<T: Float>() {
     use ricemath_cheb::{eval_series, eval_series_on};
     let epsilon = T::EPSILON.to_f64();
     let _: fn(&[T], T) -> Result<T, Error> = eval_series::<T>;
-    let _: fn(Interval<T>, &[T], T) -> Result<T, Error> = eval_series_on::<T>;
+    let _: OnInterval<T> = eval_series_on::<T>;
     for degree in [0, 1, 2, 7, 13, 29] {
         let mut c = vec![T::ZERO; degree + 1];
         c[degree] = T::ONE;
@@ -213,4 +215,22 @@ fn construction_order<T: Float>() {
 fn construction_samples_in_order_after_validation() {
     construction_order::<f32>();
     construction_order::<f64>();
+}
+
+/// Given the old report, when each nonpassing row is followed up, then it has an explicit disposition.
+#[test]
+fn every_nonpassing_statement_has_a_disposition() {
+    let report = include_str!("../docs/sverif/report.md");
+    let followups = include_str!("../docs/sverif/followups.md");
+    for line in report.lines().filter(|line| line.starts_with("| D")) {
+        let cells: Vec<_> = line.split('|').map(str::trim).collect();
+        if matches!(cells[2], "SKIPPED" | "no") {
+            let prefix = format!("| {} |", cells[1]);
+            let rows: Vec<_> = followups.lines().filter(|row| row.starts_with(&prefix)).collect();
+            assert_eq!(rows.len(), 1, "one disposition for {}", cells[1]);
+            let disposition: Vec<_> = rows[0].split('|').map(str::trim).collect();
+            assert!(matches!(disposition[2], "repaired" | "open" | "cannot close here"));
+            assert!(!disposition[3].is_empty());
+        }
+    }
 }

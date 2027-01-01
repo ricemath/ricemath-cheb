@@ -16,7 +16,7 @@ my %exceptions = (
         'same numbers as values_to_coeffs; the binding takes no work buffer for it',
     values_first_to_coeffs_fast =>
         'same numbers as values_first_to_coeffs; the binding takes no work buffer for it',
-    error_kind    => 'the error class of the call gives the kind',
+    error_kind      => 'the error class of the call gives the kind',
     error_kind_name => 'the loader uses it to name the error class',
     status_name     => 'the error object gives the status name',
     version         => 'the module has $VERSION',

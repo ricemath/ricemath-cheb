@@ -447,17 +447,21 @@ These routines do the shared work of the routines above. They do not check their
 | `Series_From_Monomial` | `Algebra` | Turns power coefficients into a series. |
 | `Series_To_Monomial` | `Algebra` | Turns a series into power coefficients. `Work` has 2 n entries. |
 
-### From_Fn
+### `From_Fn`
 
 **In plain words:** Builds a series from a function that you can call. Use it when you know how many terms you want.
 
-`Construct.From_Fn` builds a fixed-length series. Instantiate it with the function
+**Call:** Instantiate `Construct.From_Fn` with the function
 as a generic formal, then call it with `A, B, Coeffs, Work, Result`. The length of
 `Coeffs` sets the sample count (1 to 4097). `Work` needs that many entries.
-The units of the samples are the units of the result. For one coefficient it samples
-the midpoint; otherwise it includes both ends. Errors: a bad interval, an empty or
+**Units:** The samples and the coefficients have the same unit. For one coefficient it samples
+the midpoint; otherwise it includes both ends.
+**Errors:** A bad interval, an empty or
 long coefficient array, a short work array, or a sample that is not finite.
 `Coeffs` changes only on success. `From_Fn_Adaptive` also chooses the length.
+**Example:** `procedure Build is new K.From_Fn (F);` with a `Construct` instance `K`,
+then `Build (0.0, 2.0, Coeffs, Work, Result);`. For `F (X) = X` and two
+coefficients, the result is `[1.0, 1.0]`.
 
 The C names `error_kind`, `error_kind_name` and `status_name` are the field `Kind` of the `Error` record and its literals. The C name `version` is the constant `Version`. The C name `fast_work_len` is `Work_Length`.
 

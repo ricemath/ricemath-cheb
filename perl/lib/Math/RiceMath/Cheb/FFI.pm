@@ -319,7 +319,8 @@ sub work_len_binding {
         croak "Wrong argument count for $name\n" if @_ != 1;
         $function
             //= instance()
-            ->function( q{rm_cheb_} . $name =>
+            ->function( q{rm_cheb_}
+                . $name                                                                  =>
                 [ q{size_t}, q{size_t*}, q{record(Math::RiceMath::Cheb::FFI::Detail)*} ] =>
                 q{sint32} );
         my $len    = 0;

@@ -35,15 +35,15 @@ for my $line (@lines) {
     chomp $line;
     my %r;
     @r{@head} = split /\t/x, $line;
-    my @v     = split /,/x, $r{values};
-    my @c     = split /,/x, $r{coeffs};
-    my $n     = scalar @v;
-    my $first = $r{kind} eq 'first';
-    my @got   = (0) x $n;
+    my @v      = split /,/x, $r{values};
+    my @c      = split /,/x, $r{coeffs};
+    my $n      = scalar @v;
+    my $first  = $r{kind} eq 'first';
+    my @got    = (0) x $n;
     my $length = fast_work_len($n);
     is( $length, work_len($n),
         'Given a replay length, when fast_work_len runs, then it gives the defined work count' );
-    my @work  = (0) x $length;
+    my @work = (0) x $length;
     ( $first ? \&values_first_to_coeffs_fast : \&values_to_coeffs_fast )->( \@v, \@got, \@work );
     my $tol = $r{k_vc} * $eps * sqrt($n) * ( $r{vscale} + 1 );
     for my $i ( 0 .. $n - 1 ) { $bad++ if abs( $got[$i] - $c[$i] ) > $tol; }

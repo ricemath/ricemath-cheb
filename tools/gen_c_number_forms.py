@@ -293,13 +293,18 @@ def outputs() -> dict[Path, str]:
     }
 
 
-def main() -> int:
+def main(
+    files: dict[Path, str] | None = None,
+    *,
+    root: Path = ROOT,
+    label: str = "C number forms",
+) -> int:
     """Write generated files, or fail if they are stale."""
     stale = False
-    for path, text in outputs().items():
+    for path, text in (outputs() if files is None else files).items():
         if "--check" in sys.argv:
             if not path.exists() or path.read_text() != text:
-                print(f"stale C number forms: {path.relative_to(ROOT)}")
+                print(f"stale {label}: {path.relative_to(root)}")
                 stale = True
         else:
             path.write_text(text)

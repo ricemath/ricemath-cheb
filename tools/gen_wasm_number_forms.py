@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import importlib
 import re
 import sys
 from pathlib import Path
@@ -11,11 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 START = "  // @generated number forms: begin\n"
 END = "  // @generated number forms: end\n"
 
-
-def camel(name: str) -> str:
-    """Use the existing JavaScript spelling."""
-    first, *rest = name.split("_")
-    return first + "".join(word.title() for word in rest)
 
 
 def parameters(text: str) -> list[str]:
@@ -66,6 +62,8 @@ def read_signatures(
 
 def generate() -> dict[Path, str]:
     """Build the wrappers and the declaration block without changing plain signatures."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    php = importlib.import_module("gen_php")
     path = ROOT / "wasm/js/cheb.d.ts"
     types = path.read_text()
     generated_header = "// @generated number forms by tools/gen_wasm_number_forms.py.\n"
@@ -99,7 +97,7 @@ def generate() -> dict[Path, str]:
     with (ROOT / "docs/number-forms.tsv").open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     for row in rows:
-        name = camel(row["function"])
+        name = php.cam(row["function"])
         for suffix, column in (("F32", "f32"), ("Ratio", "ratio"), ("I64", "integer")):
             if row[column] == "-":
                 continue
@@ -142,18 +140,7 @@ def generate() -> dict[Path, str]:
     return {ROOT / "wasm/js/number-forms.js": "".join(js), path: types}
 
 
-def main() -> int:
-    """Write output or check its bytes."""
-    failed = False
-    for path, text in generate().items():
-        if "--check" in sys.argv:
-            if not path.exists() or path.read_text() != text:
-                print(f"stale generated file: {path.relative_to(ROOT)}")
-                failed = True
-        else:
-            path.write_text(text)
-    return int(failed)
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.path.insert(0, str(ROOT / "tools"))
+    writer = importlib.import_module("gen_c_number_forms")
+    raise SystemExit(writer.main(generate(), root=ROOT, label="generated file"))

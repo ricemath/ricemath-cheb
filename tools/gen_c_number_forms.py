@@ -9,11 +9,18 @@ import subprocess
 import sys
 from fractions import Fraction
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "capi/include/ricemath_cheb.h"
 MARK = "/* @generated number forms: begin */"
 END = "/* @generated number forms: end */"
+
+
+class RunOptions(TypedDict):
+    """Pass only the formatter command to subprocess.run."""
+
+    args: list[str]
 
 
 def example(row: dict[str, str], arguments: str, suffix: str) -> str:
@@ -264,15 +271,16 @@ def outputs() -> dict[Path, str]:
             "int32_t rm_cheb_error_kind(int32_t code);",
             block + "\n\nint32_t rm_cheb_error_kind(int32_t code);",
         )
+    options: RunOptions = {"args": [str(shutil.which("rustfmt")), "--edition", "2024"]}
     rust = subprocess.run(
-        args=[str(shutil.which("rustfmt")), "--edition", "2024"],
+        **options,
         input="".join(source),
         text=True,
         capture_output=True,
         check=True,
     ).stdout
     test_source = subprocess.run(
-        args=[str(shutil.which("rustfmt")), "--edition", "2024"],
+        **options,
         input="".join(tests),
         text=True,
         capture_output=True,

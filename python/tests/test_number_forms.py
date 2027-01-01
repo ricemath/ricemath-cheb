@@ -98,7 +98,7 @@ def _convert(args: tuple, name: str, scalar: type) -> tuple:
     else:
         for param, kind in INPUTS[name]:
             value = bound.arguments[param]
-            bound.arguments[param] = [scalar(v) for v in value] if kind in "SI" else scalar(value)
+            bound.arguments[param] = [scalar(v) for v in value] if kind in "SIH" else scalar(value)
     return bound.args, bound.kwargs
 
 
@@ -218,6 +218,36 @@ def test_numpy_selection_without_import() -> None:
         assert call([Float32(1)], Float32(0)) == "single"
         assert call([1.0], Float32(0)) == "plain"
     assert calls == ["single", "plain"]
+
+
+def test_all_float32_inputs() -> None:
+    """Given float32 real inputs for each callable, when dispatched, then f32 bits agree."""
+
+    class Float32(float):
+        pass
+
+    class Numpy:
+        float32 = Float32
+
+    with patch.dict(sys.modules, {"numpy": Numpy}):
+        for name in FORMS:
+            if not INPUTS[name]:
+                continue
+            args = _example(name)
+            # Callback outputs do not select precision; their real parameters do.
+            if name in {"minimax", "minimax_weighted"}:
+                position = 2 if name == "minimax_weighted" else 1
+                args = list(args)
+                args[position] = tuple(Float32(v) for v in args[position])
+                args = tuple(args)
+                kwargs = {"tol": Float32(1e-3)}
+            else:
+                args, kwargs = _convert(args, name, Float32)
+            single_args, single_kwargs = copy.deepcopy((args, kwargs))
+            automatic = getattr(rc, name)(*args, **kwargs)
+            explicit = getattr(rc, name + "_f32")(*single_args, **single_kwargs)
+            assert automatic == explicit, name
+            assert args == single_args, name
 
 
 def test_plain_bits_and_backend() -> None:

@@ -114,6 +114,21 @@ def _inputs(given: dict[str, Any], inputs: tuple) -> Iterator[object]:
             yield from value if kind in "SIH" else (value,)
 
 
+def _convert_inputs(real: dict, inputs: tuple, *, single: bool) -> dict:
+    """Convert real inputs and keep references to in-place output storage."""
+    inout = {param: real[param] for param, kind in inputs if kind == "H"}
+    for param, kind in inputs:
+        if param not in real:
+            continue
+        value = real[param]
+        real[param] = (
+            [_float(v, single=single) for v in value]
+            if kind in "SIH"
+            else _float(value, single=single)
+        )
+    return inout
+
+
 def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
     """Keep the signature and backend while selecting checked number inputs."""
     plain = namespace[name]
@@ -152,22 +167,12 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
         all_exact = bool(values) and all(isinstance(v, (int, Fraction)) for v in values)
         if all_exact and forms[1] != "-" and name in PROTOTYPES and given.get("std_dev") is None:
             return _ratio_call(name, given)
-        inout = {param: real[param] for param, kind in inputs if kind == "H"}
-        for param, kind in inputs:
-            if param not in real:
-                continue
-            value = real[param]
-            real[param] = (
-                [_float(v, single=single) for v in value]
-                if kind in "SIH"
-                else _float(value, single=single)
-            )
+        inout = _convert_inputs(real, inputs, single=single)
         if name.startswith("minimax"):
             rest = list(given["args"])
             rest[position] = real["interval"]
             given["args"] = tuple(rest)
-            if "tol" in real:
-                given["tol"] = real["tol"]
+            given.update({k: real[k] for k in ("tol",) if k in real})
         backend = single_backend if single and single_backend is not None else plain
         result = backend(*bound.args, **bound.kwargs)
         for param, output in inout.items():

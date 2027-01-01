@@ -48,6 +48,23 @@ def test_bool_is_refused() -> None:
 def _example(name: str) -> tuple:
     """Read a generated register expression with only its small Python vocabulary."""
     # The source is generated repository code, never external input.
+    if name in {
+        "chebyshev_points_first",
+        "chebyshev_points_second",
+        "barycentric_weights_first",
+        "barycentric_weights_second",
+        "clenshaw_curtis_weights",
+        "fejer_weights",
+    }:
+        return ([0.0] * 3,)
+    if name in {"fast_work_len", "minimax_work_len"}:
+        return (3,)
+    if name == "hessenberg_eigenvalues":
+        return ([1.0, 0.0, 0.0, 2.0], 2, [0.0] * 2, [0.0] * 2)
+    if name == "from_fn":
+        return (lambda t: t * t, (-1.0, 1.0), [0.0] * 3, [0.0] * 3)
+    if name == "minimax_weighted":
+        return (lambda t: t, lambda _t: 1.0, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
     if name == "minimax":
         return (lambda t: t, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
     if name == "from_fn_adaptive":
@@ -74,6 +91,23 @@ def _convert(args: tuple, name: str, scalar: type) -> tuple:
     """Change only real input arguments; preserve sizes and output storage."""
     signature = inspect.signature(getattr(rc, name))
     bound = signature.bind(*copy.deepcopy(args))
+    if name in {
+        "chebyshev_points_first",
+        "chebyshev_points_second",
+        "barycentric_weights_first",
+        "barycentric_weights_second",
+        "clenshaw_curtis_weights",
+        "fejer_weights",
+    }:
+        return ([0.0] * 3,)
+    if name in {"fast_work_len", "minimax_work_len"}:
+        return (3,)
+    if name == "hessenberg_eigenvalues":
+        return ([1.0, 0.0, 0.0, 2.0], 2, [0.0] * 2, [0.0] * 2)
+    if name == "from_fn":
+        return (lambda t: t * t, (-1.0, 1.0), [0.0] * 3, [0.0] * 3)
+    if name == "minimax_weighted":
+        return (lambda t: t, lambda _t: 1.0, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
     if name == "minimax":
         rest = list(bound.arguments["args"])
         rest[0] = tuple(scalar(v) for v in rest[0])
@@ -107,20 +141,36 @@ def test_register_coverage() -> None:
 
 def test_register_examples() -> None:
     """Given each register example, when forms run, then plain and ratio results agree."""
-    for name in EXAMPLES:
+    for name in FORMS:
         args = _example(name)
         plain_args = copy.deepcopy(args)
         plain = getattr(rc, name)(*plain_args)
+        if FORMS[name][0] == "-":
+            continue
         single_args = copy.deepcopy(args)
         single = getattr(rc, name + "_f32")(*single_args)
         if isinstance(plain, float):
             assert abs(plain - single) <= 1e-5 * max(1.0, abs(plain)), name
+        for before, after in zip(plain_args, single_args, strict=True):
+            if isinstance(before, list):
+                assert len(before) == len(after), name
+                assert all(
+                    abs(a - b) <= 1e-5 * max(1.0, abs(a))
+                    for a, b in zip(before, after, strict=True)
+                ), name
         if FORMS[name][1] == "-":
             continue
         exact_args, exact_kwargs = _convert(args, name, Fraction)
         assert getattr(rc, name)(*exact_args, **exact_kwargs) == plain, name
         if name == "from_fn_adaptive":
-            continue  # Its positive fractional tolerance has no valid integer counterpart.
+            # Its tolerance must remain positive and less than one.
+            assert (
+                rc.from_fn_adaptive(
+                    lambda t: t * t, (-1, 1), Fraction(1, 10**12), [0.0] * 33, [0.0] * 33
+                )
+                == plain
+            )
+            continue
         integer_args, integer_kwargs = _convert(args, name, int)
         float_args, float_kwargs = _convert(args, name, lambda v: float(int(v)))
         assert getattr(rc, name)(*integer_args, **integer_kwargs) == getattr(rc, name)(

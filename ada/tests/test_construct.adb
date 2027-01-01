@@ -149,6 +149,23 @@ package body Test_Construct is
                   Series_Compose
                     (List (To_String (F (2))), List (To_String (F (3))), Y, W, E);
                end if;
+               if not Bad and then Op = "series_quotient" then
+                  declare
+                     A : constant Vector := List (To_String (F (2)));
+                     B : constant Vector := List (To_String (F (3)));
+                     Calls : Natural := 0;
+                     function Sample (X : Real) return Real is
+                     begin
+                        Calls := Calls + 1;
+                        return K.T.C.Sum (A, X) / K.T.C.Sum (B, X);
+                     end Sample;
+                     procedure Build is new K.From_Fn (Sample);
+                  begin
+                     Y := [others => 7.0];
+                     Build (-1.0, 1.0, Y, W, E);
+                     Check (Calls = N, Label & ": From_Fn sample count");
+                  end;
+               end if;
                if Bad then
                   Check
                     (Kind_Name (E) = To_String (F (6))

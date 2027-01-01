@@ -116,6 +116,8 @@ Not in Java: these functions of the C header have no Java method yet, or the pac
 
 - `rm_cheb_error_kind`: the package decodes the status number itself and gives `ErrorKind`.
 - `rm_cheb_error_kind_name`: `ErrorKind.name()` gives the name of a kind.
+- `rm_cheb_eval_series_batch`: this batch call is available in Rust, C and Python. A Java wrapper is open work, tracked in `tools/language_gaps/java.txt`.
+- `rm_cheb_eval_series_on_batch`: this batch call is available in Rust, C and Python. A Java wrapper is open work, tracked in `tools/language_gaps/java.txt`.
 - `rm_cheb_fast_work_len_f32`: `fastWorkLen` gives the same number for the `float` form, so it has no second method.
 - `rm_cheb_status_name`: a status number never reaches the caller, so no name of it is needed.
 

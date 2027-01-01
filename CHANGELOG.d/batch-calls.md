@@ -2,3 +2,4 @@
 - Track the new batch calls as Ada gaps and keep the Ada coverage test strict for unlisted names.
 - Declare Python batch buffer and error types, and export the batch calls by name.
 - Remove the invalid stub export declaration and use the buffer type in an annotation.
+- Document the two open Java batch wrappers so the Java coverage check reads their status.

@@ -1,3 +1,126 @@
+# Repair dispositions
+
+This section supersedes the proposed work rows below. It does not assign a grade.
+`repaired` names a focused proof. `open` names unfinished repository work.
+`cannot close here` names an absent external input, a scope limit or a run restriction.
+The report remains a historical independent check. Its results are not rewritten as passes.
+
+| Finding | Disposition | Proof or limit |
+|---|---|---|
+| F1 | open | The statement table below names every nonpassing report row and its remaining work. |
+| F2 | repaired | tests/sverif.rs::fresh_rows_do_not_reuse_fixture_rows passes with no ignore on the base and this repair. No fixture number was edited. |
+| F3 | cannot close here | D7.7: the full gate is reserved for the factory in this session. |
+| F4 | repaired on the base | The report records the later successful XLL harness. This repair does not claim a new Wine or full-gate run. |
+| F5 | repaired | failure_docs_name_output_mutation failed before seven error-doc edits and passes after them; validation_failure_preserves_buffers checks both precisions. |
+| F6 | cannot close here | D6.7: PLAN.md is outside this packet scope; no plan edit is made. |
+
+| Statement | Disposition | Proof or remaining work |
+|---|---|---|
+| D1.1 | repaired | tests/sverif.rs::signatures_match_specs_f32 and signatures_match_specs_f64 coerce both point functions. |
+| D1.2 | repaired | tests/sverif.rs::signatures_match_specs_f32 and signatures_match_specs_f64 coerce all four direct transforms. |
+| D1.3 | repaired | tests/sverif_findings.rs::evaluation_basis_signatures_and_reflection adds both evaluator fn types for f32 and f64; root exports resolve to the module items. |
+| D1.4 | repaired | tests/sverif.rs::signatures_match_specs_f32 and signatures_match_specs_f64 coerce the four barycentric signatures. |
+| D1.5 | repaired | tests/sverif.rs::signatures_match_specs_f32/f64 coerce both constructors. tests/sverif_findings.rs::construction_samples_in_order_after_validation passes a stateful FnMut in both types. |
+| D1.6 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32 and algebra_calculus_signatures_f64 coerce the three calculus signatures. |
+| D1.7 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32 and algebra_calculus_signatures_f64 coerce both algebra signatures. |
+| D1.9 | open | The Float sealing and full operation-by-operation type audit remains unwritten. Interval endpoints now have focused tests. No claim about the unaudited trait surface is made. |
+| D1.10 | open | tests/sverif.rs::error_variants_c3 covers the variants, but the complete Error/Display/core::error::Error/constant signature inventory remains unwritten. |
+| D1.12 | repaired | tests/sverif.rs::signatures_match_specs_f32 and signatures_match_specs_f64 coerce both barycentric derivatives. |
+| D1.13 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32 and algebra_calculus_signatures_f64 coerce all five signatures. |
+| D1.14 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32/f64 cover conversions; eigen_roots_extrema_signatures_match_the_specs covers extrema for both types. |
+| D1.15 | repaired | tests/sverif.rs::algebra_calculus_signatures_f32/f64 coerce quotient and composition; docs/sverif/followups.md records them as present extensions of release 0.1. |
+| D1.16 | cannot close here | No upstream inventory or source copy is supplied offline. This repository cannot establish upstream completeness from its own function list. Do not fetch or infer upstream APIs. |
+| D1.18 | open | Host tests cover std and no_std. A full allocation and transcendental-call audit of all current modules is still required; host builds alone do not prove it. |
+| D2.1 | open | Singleton zero and exact grid properties now pass in tests/sverif_findings.rs. The fresh O stream still has no singleton or separate sine-route row; do not report the whole requested route as proved. |
+| D2.2 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.3 | open | Direct basis evaluation is now checked by evaluation_basis_signatures_and_reflection. The shared O stream still lacks direct eval_series rows. |
+| D2.4 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.5 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.6 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.9 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.10 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.11 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D2.15 | open | Existing tests/sverif.rs formula checks pass for both types, but the complete independent fresh O stream requested by this row remains unwritten. Existing spot checks do not close the full statement. |
+| D3.1 | open | Point maximums and rejection above MAX_LEN are now checked. The complete length matrix for the other public routines remains to be added. |
+| D3.2 | open | nonfinite_scalar_and_slice_slots checks 15 scalar/slice positions with NaN and both infinities in both types. Extension routines and callback result matrices remain to be audited. |
+| D3.3 | open | Subnormal interval widths are checked. Signed zeros, negative, subnormal and largest finite values for every other scalar/slice slot remain to be audited. |
+| D3.4 | open | Both type-specific minimum-subnormal widths are checked. A complete paired overflow, underflow and width-loss matrix remains to be added. |
+| D3.5 | repaired | tests/sverif_findings.rs::interval_endpoint_fields_and_subnormal_width and adjacent_interval_endpoints_map_exactly check both fields, all three nonfinite values, invalid order, collapsed and accepted subnormal widths, adjacent endpoints and exact endpoint maps in both types. |
+| D3.6 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.7 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.8 | repaired | tests/sverif_findings.rs::construction_samples_in_order_after_validation checks exact count and mapped rising nodes for lengths 1, 2, 7 and 19, and zero callback calls on short work in both types. |
+| D3.9 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.10 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.11 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.15 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.16 | open | The public API does not expose QR iteration state or a forced iteration budget. Deterministic exceptional-shift and exact-budget proof needs private eigen-module instrumentation tests. No such test is added in this repair. |
+| D3.17 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.18 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.19 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.20 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.21 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.22 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.24 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.25 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D3.26 | open | Existing edge tests pass, but the complete per-slot and threshold matrix specified in docs/sverif/dod.md for this row remains unwritten. Keep this row open until each named case has a direct assertion. |
+| D4.1 | repaired | tests/sverif_findings.rs::points_have_exact_limits_and_nested_nodes checks singleton zero, odd centers through MAX_LEN, exact endpoints and nested nodes in both types; tests/sverif.rs::points_properties_f32/f64 checks bitwise antisymmetry. |
+| D4.2 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.3 | repaired | tests/sverif_findings.rs::evaluation_basis_signatures_and_reflection checks cosine values at rounded inputs, parity and exact endpoints for degrees 0, 1, 2, 7, 13 and 29, using C7 bounds for each type. |
+| D4.4 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.5 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.6 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.10 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.11 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.13 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.14 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D4.15 | open | Existing property tests pass, but the complete independent, two-type property audit specified in docs/sverif/dod.md for this row remains unwritten. Keep the original property and bounds. |
+| D5.1 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.2 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.3 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.4 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.5 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.6 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.7 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.8 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.9 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.10 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.11 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.12 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.13 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.14 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.15 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.16 | open | The binding replay runs, but the complete per-function, per-error and field audit specified in docs/sverif/dod.md for this binding row remains unwritten. A replay pass alone does not close every clause. |
+| D5.17 | open | Python now directly checks all 16 listed original names against stored O values in test_originals_against_independent_oracles. C replay passes 11 tests; Node replay passes 5711 calls and its O checks. A complete per-binding applicable-fixture inventory, including C construction oracle checks and Go, remains to be reconciled before the whole statement can close. |
+| D5.18 | open | The unchanged shared stream has 143 rows per type and five names. The other 29 original-audit names, shared errors, and root/eigen count and ordering records still need generation and replay in every applicable binding. This is unfinished repository work, not an external-source limit. |
+| D6.1 | open | The older named unit/citation gaps were edited on the base. A complete inventory of all current types, constants and binding helper docs is still absent; the earlier partial text scan is not full proof. |
+| D6.2 | open | The older named f32 doc gaps were edited on the base. The full current public-function f32-rule inventory is still absent. |
+| D6.3 | open | Rust doctests and the Python/Node replay run here. A checked-use-example inventory for every public item and binding helper remains to be written. |
+| D6.4 | repaired | F5 repaired: tests/sverif_findings.rs::failure_docs_name_output_mutation failed before the doc edits and now passes for all seven items. validation_failure_preserves_buffers checks validation failures in both types. Existing usage text supplies nodes, convention, scale, sizes and domains. |
+| D6.6 | open | Unread sources retain read:none and missing locators. This offline run cannot validate an unread locator against absent source text; the full citation-field audit also remains to be written. |
+| D6.7 | cannot close here | F6 cannot close here: PLAN.md is outside this packet scope and the owner forbids task-plan edits. Its Later and Not measured lists are stale. Current scope corrections appear immediately below this table; a later authorized PLAN.md edit is required. |
+| D7.1 | open | python3 -I tools/check_fixtures.py checks the MANIFEST. The full independence audit of every generator remains unwritten. No fixture or oracle definition is changed here. |
+| D7.2 | open | A complete per-routine, per-type O/X-or-S/P matrix remains unwritten. Do not substitute an implementation bit comparison for an independent route. |
+| D7.3 | open | New basis tests use the C7 type-specific bound; Python uses stored bounds and scales. The repository-wide assertion/scale audit remains unfinished. |
+| D7.4 | open | The SVERIF suite has zero ignored tests. A repository-wide assertion-to-name and explicit skip-reason audit remains unfinished; there is no SVERIF ignore to remove. |
+| D7.5 | open | New Python expected values come from independent fixture columns and eigenvalues are matched once each. Full dependency and plausible-broken-formula checks for every property remain unfinished. |
+| D7.7 | cannot close here | F3 cannot close here: this session explicitly forbids the full gate. The factory must run TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh after creating both folders. This run has no GATE GREEN result. |
+| D7.9 | cannot close here | This statement constrains the historical checklist-authoring task, not this repair task. The current scope expressly allows tests, docs and the required worker note. It cannot be retroactively proved by changing this repair. |
+
+Current scope correction for F6: quotient and composition exist in src/algebra.rs.
+Python and the language folders in the repository exist. FFT transforms and Remez exist.
+Workflow files include .github/workflows/ci.yml, release-ci.yml, release.yml,
+c-release.yml, wheels.yml, npm.yml, cpan.yml, maven.yml and nuget.yml.
+The old seed claim that there is no workflow file is historical.
+A workflow file does not prove that a platform or MSRV build passed.
+
+Continuation requirements: finish the open rows above with their original bounds.
+Extend the generator and every applicable replay together for D5.18; include
+root/eigen counts, sort order and shared error categories. Write the per-slot
+edge matrices and the per-routine route/bound inventory. Keep the original
+criteria and do not change a check to obtain a passing result.
+
+## Historical proposed work rows
+
 KEY_TAIL: SVERIF-FIX-R4-1-DOCS-F5-F6
 TITLE: Cheb SVERIF close F5 and F6 doc defects
 SIZE: m

@@ -226,11 +226,109 @@ fn every_nonpassing_statement_has_a_disposition() {
         let cells: Vec<_> = line.split('|').map(str::trim).collect();
         if matches!(cells[2], "SKIPPED" | "no") {
             let prefix = format!("| {} |", cells[1]);
-            let rows: Vec<_> = followups.lines().filter(|row| row.starts_with(&prefix)).collect();
+            let rows: Vec<_> = followups
+                .lines()
+                .filter(|row| row.starts_with(&prefix))
+                .collect();
             assert_eq!(rows.len(), 1, "one disposition for {}", cells[1]);
             let disposition: Vec<_> = rows[0].split('|').map(str::trim).collect();
-            assert!(matches!(disposition[2], "repaired" | "open" | "cannot close here"));
+            assert!(matches!(
+                disposition[2],
+                "repaired" | "open" | "cannot close here"
+            ));
             assert!(!disposition[3].is_empty());
         }
     }
+}
+
+fn interval_edges<T: Float>() {
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(matches!(
+            Interval::new(T::from_f64(bad), T::ONE),
+            Err(Error::InvalidInput { name: "a", .. })
+        ));
+        assert!(matches!(
+            Interval::new(-T::ONE, T::from_f64(bad)),
+            Err(Error::InvalidInput { name: "b", .. })
+        ));
+    }
+    for (a, b) in [(0.0, -0.0), (1.0, 1.0), (2.0, -2.0)] {
+        assert!(matches!(
+            Interval::new(T::from_f64(a), T::from_f64(b)),
+            Err(Error::InvalidInput { name: "b", .. })
+        ));
+    }
+    let tiny = if T::MANTISSA_DIGITS == 53 {
+        f64::from_bits(1)
+    } else {
+        f64::from(f32::from_bits(1))
+    };
+    assert!(matches!(
+        Interval::new(T::ZERO, T::from_f64(tiny)),
+        Err(Error::InvalidInput { name: "b", .. })
+    ));
+    let iv = Interval::new(T::from_f64(-tiny), T::from_f64(tiny)).unwrap();
+    assert_eq!(iv.half_width().to_f64().to_bits(), tiny.to_bits());
+    for (a, b) in [(-1.0, 1.0), (-4.0, 2.0), (1000.0, 1001.0)] {
+        let iv = Interval::new(T::from_f64(a), T::from_f64(b)).unwrap();
+        assert_eq!(iv.from_unit(-T::ONE).to_f64().to_bits(), a.to_bits());
+        assert_eq!(iv.from_unit(T::ONE).to_f64().to_bits(), b.to_bits());
+        assert_eq!(iv.to_unit(iv.a()).to_f64().to_bits(), (-1.0_f64).to_bits());
+        assert_eq!(iv.to_unit(iv.b()).to_f64().to_bits(), 1.0_f64.to_bits());
+    }
+}
+
+/// Given invalid and subnormal endpoints, when intervals are built, then fields and width checks agree.
+#[test]
+fn interval_endpoint_fields_and_subnormal_width() {
+    interval_edges::<f32>();
+    interval_edges::<f64>();
+}
+
+fn finite_slots<T: Float>() {
+    use ricemath_cheb::{
+        barycentric_eval, barycentric_eval_first, definite_integral, derivative, eval_series,
+        eval_series_on, integral, series_add, series_multiply,
+    };
+    let iv = Interval::unit();
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let bad = T::from_f64(bad);
+        let mut out = [T::ZERO; 3];
+        for (result, name) in [
+            (eval_series(&[T::ONE], bad), "x"),
+            (eval_series(&[bad], T::ZERO), "coeffs"),
+            (eval_series_on(iv, &[T::ONE], bad), "t"),
+            (eval_series_on(iv, &[bad], T::ZERO), "coeffs"),
+            (barycentric_eval(&[T::ONE], bad), "x"),
+            (barycentric_eval_first(&[T::ONE], bad), "x"),
+            (barycentric_eval(&[bad], T::ZERO), "values"),
+            (barycentric_eval_first(&[bad], T::ZERO), "values"),
+            (definite_integral(iv, &[bad]), "coeffs"),
+        ] {
+            assert!(
+                matches!(result, Err(Error::InvalidInput { name: actual, .. }) if actual == name),
+                "{name}: {result:?}"
+            );
+        }
+        for (result, name) in [
+            (derivative(iv, &[bad], &mut out[..1]), "coeffs"),
+            (integral(iv, &[bad], &mut out[..2]), "coeffs"),
+            (series_add(&[bad], &[T::ONE], &mut out[..1]), "a"),
+            (series_add(&[T::ONE], &[bad], &mut out[..1]), "b"),
+            (series_multiply(&[bad], &[T::ONE], &mut out), "a"),
+            (series_multiply(&[T::ONE], &[bad], &mut out), "b"),
+        ] {
+            assert!(
+                matches!(result, Err(Error::InvalidInput { name: actual, .. }) if actual == name),
+                "{name}: {result:?}"
+            );
+        }
+    }
+}
+
+/// Given nonfinite numbers in separate input slots, when routines run, then they name that slot.
+#[test]
+fn nonfinite_scalar_and_slice_slots() {
+    finite_slots::<f32>();
+    finite_slots::<f64>();
 }

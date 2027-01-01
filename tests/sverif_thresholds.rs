@@ -1,5 +1,5 @@
 //! Given retained verification thresholds, check each boundary in both formats.
-use ricemath_cheb::{Error, Float, Interval, hessenberg_eigenvalues, roots};
+use ricemath_cheb::{Error, Float, Interval, from_fn_adaptive, hessenberg_eigenvalues, roots};
 
 fn finite_matrix<T: Float>() {
     for index in 0..16 {
@@ -96,7 +96,6 @@ fn root_filter_below_equal_above_tau_both_types() {
 }
 
 fn adaptive_sequence<T: Float>() {
-    use ricemath_cheb::from_fn_adaptive;
     // A stateful callback is permitted. Each grid is either constant (resolved)
     // or samples of 1 + T_(n-1) (unresolved at tol=1/8).
     for schedule in [
@@ -112,8 +111,8 @@ fn adaptive_sequence<T: Float>() {
         let result = from_fn_adaptive(
             |x: T| {
                 let expected = libm::sin(
-                    core::f64::consts::PI * (2.0 * j as f64 - (n - 1) as f64)
-                        / (2.0 * (n - 1) as f64),
+                    core::f64::consts::PI * (2.0 * f64::from(j) - f64::from(n - 1))
+                        / (2.0 * f64::from(n - 1)),
                 );
                 assert!((x.to_f64() - expected).abs() <= 4.0 * T::EPSILON.to_f64());
                 let value = if schedule[grid] {
@@ -156,6 +155,9 @@ fn adaptive_sequence<T: Float>() {
             assert_eq!(&out[last..], &[T::from_usize(37); 3]);
         }
     }
+}
+
+fn adaptive_threshold<T: Float>() {
     // For samples 1 + T_(n-1), vscale=2 and the last coefficient is 1.
     // tol=1/2 makes th=1 exactly: resolution includes equality; retention excludes it.
     for tol in [T::HALF, T::HALF - T::EPSILON, T::HALF + T::EPSILON] {
@@ -184,6 +186,9 @@ fn adaptive_sequence<T: Float>() {
             assert!(out[1..].iter().all(|v| *v == T::ZERO));
         }
     }
+}
+
+fn adaptive_floor<T: Float>() {
     // The floor, not a sub-epsilon requested tolerance, resolves small tails.
     for factor in [0.25, 4.0] {
         let a = T::from_f64(factor * 8.0 * libm::sqrt(33.0)) * T::EPSILON;
@@ -218,6 +223,10 @@ fn adaptive_sequence<T: Float>() {
 fn adaptive_sequence_floor_and_strict_threshold_both_types() {
     adaptive_sequence::<f32>();
     adaptive_sequence::<f64>();
+    adaptive_threshold::<f32>();
+    adaptive_threshold::<f64>();
+    adaptive_floor::<f32>();
+    adaptive_floor::<f64>();
 }
 
 fn conversion_properties<T: Float>() {
@@ -276,8 +285,8 @@ fn conversion_properties<T: Float>() {
         let expected = [
             input[1] / 2.,
             input[0] + input[2] / 2.,
-            (input[1] + input[3]) / 2.,
-            (input[2] + input[4]) / 2.,
+            input[1] / 2. + input[3] / 2.,
+            input[2] / 2. + input[4] / 2.,
             input[3] / 2.,
             input[4] / 2.,
         ];

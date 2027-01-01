@@ -182,6 +182,18 @@ fn drive_qr<T: Float>(
     im: &mut [T],
     max_steps: usize,
 ) -> Result<(), Error> {
+    drive_qr_observed(h, n, re, im, max_steps, |_| {})
+}
+
+/// The same driver with a step observer for a direct iteration-budget proof.
+fn drive_qr_observed<T: Float, F: FnMut(usize)>(
+    h: &mut [T],
+    n: usize,
+    re: &mut [T],
+    im: &mut [T],
+    max_steps: usize,
+    mut observe: F,
+) -> Result<(), Error> {
     let mut steps = 0..max_steps;
     let mut since_deflation = 0usize;
     let mut high = n - 1;
@@ -219,6 +231,7 @@ fn drive_qr<T: Float>(
             reason: "Francis QR",
         })?;
         since_deflation += 1;
+        observe(since_deflation);
         let (sum, product) = shift_pair(h, n, high, since_deflation)?;
         francis_step(h, n, low, high, sum, product)?;
     }
@@ -533,6 +546,32 @@ mod tests {
         assert_eq!(drive_qr(&mut stepped, 3, &mut re, &mut im, 1), Ok(()));
         assert_eq!(re.map(f64::to_bits), [1.0_f64.to_bits(); 3]);
         assert_eq!(im.map(f64::to_bits), [0; 3]);
+    }
+
+    #[test]
+    fn driver_observes_exceptional_steps_and_exact_total_budget() {
+        // Given a stagnant active block, when the real driver runs, then it
+        // visits steps 10 and 20 and stops before step 30*n+1.
+        let tiny = libm::scalbn(1.0, -333);
+        let mut h = [
+            1.0, 0.0, 0.0, 0.0, 0.0, tiny, 0.0, 0.0, 0.0, tiny, tiny, 0.0, 0.0, 0.0, tiny, tiny,
+        ];
+        let mut visits = [0; 120];
+        let mut count = 0;
+        let result = drive_qr_observed(&mut h, 4, &mut [0.0; 4], &mut [0.0; 4], 120, |since| {
+            *visits.get_mut(count).unwrap() = since;
+            count += 1;
+        });
+        assert_eq!(
+            result,
+            Err(Error::NoConvergence {
+                reason: "Francis QR"
+            })
+        );
+        assert_eq!(count, 30 * 4);
+        assert_eq!(visits, core::array::from_fn(|i| i + 1));
+        assert_eq!(visits.get(9), Some(&10));
+        assert_eq!(visits.get(19), Some(&20));
     }
 
     #[test]

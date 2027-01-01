@@ -31,7 +31,7 @@ open my $fh, '<', $header or croak "$header: $!";
 local $/ = undef;
 my $text = <$fh>;
 close $fh or croak "$header: $!";
-my %names   = map { $_ => 1 } grep { !/_(?:f32|i64|ratio)$/x } $text =~ /\brm_cheb_([a-z0-9_]+)\(/gx;
+my %names = map { $_ => 1 } grep { !/_(?:f32|i64|ratio)$/x } $text =~ /\brm_cheb_([a-z0-9_]+)\(/gx;
 my %has_f32 = map { $_ => 1 } $text =~ /\brm_cheb_([a-z0-9_]+)_f32\(/gx;
 ok( scalar( keys %names ) > 40, 'Given the header, when read, then it lists the functions' );
 

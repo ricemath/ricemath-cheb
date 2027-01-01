@@ -15,9 +15,9 @@ fn maximum_order_is_accepted() {
 }
 
 #[test]
-fn finite_band_checks_every_row_and_ignores_strict_lower() {
+fn finite_validation_checks_every_row_and_strict_lower() {
     // Given a nonfinite band entry, when checked, then the input error names h.
-    for index in [3, 4, 5, 7, 8] {
+    for index in 0..9 {
         let mut h = [0.0_f64; 9];
         *h.get_mut(index).unwrap() = f64::INFINITY;
         assert_eq!(
@@ -28,8 +28,8 @@ fn finite_band_checks_every_row_and_ignores_strict_lower() {
             })
         );
     }
-    // Given ignored NaN storage, when solved, then that storage is cleared.
-    let mut h = [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, f64::NAN, 0.0, 3.0];
+    // Given finite strict-lower storage, when solved, then that storage is cleared.
+    let mut h = [1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 37.0, 0.0, 3.0];
     let mut re = [0.0; 3];
     assert_eq!(
         hessenberg_eigenvalues(&mut h, 3, &mut re, &mut [0.0; 3]),

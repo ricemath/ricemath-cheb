@@ -1,0 +1,1 @@
+- Fix the SVERIF checklist test to stop historical criteria at the next Markdown section. Keep all criterion checks. Skip the report checks with one reason when the package omits docs/sverif.

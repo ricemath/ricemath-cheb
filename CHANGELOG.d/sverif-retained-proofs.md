@@ -1,0 +1,1 @@
+- Add independent eigenvalue and root oracles, node derivative and exponential construction rows, and two-type boundary and property proofs for retained verification findings. Keep the original bounds and record the remaining open audits.

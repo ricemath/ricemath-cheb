@@ -60,6 +60,7 @@ def draw(rng: list[int], n: int, t: str) -> list[float]:
 def eval_rows(rng: list[int], t: str, fix: list[set[float]]) -> list[Row]:
     """Clenshaw sums and definite integrals on three intervals."""
     out: list[Row] = []
+    known = set().union(*fix)
     for n in (3, 8, 17, 33):
         for lo, hi in ((-1.0, 1.0), (0.0, 4.0), (1000.0, 1001.0)):
             a, b = rnd(lo, t), rnd(hi, t)
@@ -71,7 +72,7 @@ def eval_rows(rng: list[int], t: str, fix: list[set[float]]) -> list[Row]:
             # inside, near each end, and on each side of the mid point
             for u in (0.1234567, -0.7654321, 0.999, -0.999, 1 - 2**-20, 0.4999, 0.5001):
                 tt = rnd(float(mid + half * mpmath.mpf(u)), t)
-                if {tt, *c} <= set().union(*fix):
+                if {tt, *c} <= known:
                     continue
                 x = (mpmath.mpf(tt) - mid) / half
                 o = sum(mpmath.mpf(ck) * mpmath.chebyt(k, x) for k, ck in enumerate(c))

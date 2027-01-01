@@ -1,0 +1,1 @@
+- Regenerate the stale MATLAB second-kind barycentric derivative bit snapshot from a direct Rust call. Add a Rust check and regeneration command for both derivative snapshots. Keep exact binding comparisons and independent accuracy bounds.

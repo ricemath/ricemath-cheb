@@ -1096,7 +1096,7 @@ console.log(cheb.f64.barycentricDerivative([1, 2, 3], 0.5));
 ```
 
 ```text
-0.9999999999999997
+1
 ```
 
 - **Method:** The derivative of the barycentric interpolation formula.

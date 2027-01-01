@@ -1,0 +1,1 @@
+- Reject every nonfinite Hessenberg matrix entry before writes in Rust and Go, as the spec requires. Below-band NaN and infinity previously passed validation. Add two-type proofs for adaptive thresholds, root filtering, conversion bounds and the exact QR iteration budget.

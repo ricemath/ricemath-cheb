@@ -1,0 +1,4 @@
+- State failure mutation for both point routines, the four direct transforms and series extrema. Add failing-first doc checks and two-type buffer, signature, point, interval, evaluation and callback checks.
+- Check the 16 original Python binding names directly against generated independent oracle values in both precisions. Retain the stored bounds, scales and eigenvalue matching without reuse.
+- Reuse the fixture-number set in the fresh generator. Reproduce all 286 data rows without a numeric change. Refresh the generated header and add an independent NumPy check of the five-name stream.
+- Record every nonpassing verification statement in the follow-up document. Keep unfinished audits, unavailable upstream evidence, the protected plan correction and the factory gate explicit. Do not assign a grade.

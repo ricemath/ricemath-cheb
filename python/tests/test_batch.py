@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Batch calls accept double buffers and keep scalar bits, including after errors."""
 
+import ctypes
 import math
 import struct
 from array import array
@@ -41,6 +42,15 @@ def test_batch_buffers() -> None:
     )
     assert storage[::2] == array("d", [rc.eval_series(coeffs, x) for x in (0, 1, -1)])
     assert storage[1::2] == array("d", [0.0]) * 3
+
+
+def test_ctypes_buffers() -> None:
+    """Given ctypes double buffers, when strided, then results match scalar bits."""
+    coeffs = (ctypes.c_double * 2)(1.0, 2.0)
+    xs = (ctypes.c_double * 6)(0, 9, 0.5, 9, 1, 9)
+    out = (ctypes.c_double * 6)()
+    rc.eval_series_batch(coeffs, memoryview(xs)[::2], memoryview(out)[::2])
+    assert list(out) == [1, 0, 2, 0, 3, 0]
 
 
 def test_batch_errors() -> None:
@@ -85,6 +95,7 @@ def test_batch_lengths() -> None:
 
 if __name__ == "__main__":
     test_batch_buffers()
+    test_ctypes_buffers()
     test_batch_errors()
     test_batch_lengths()
     print("batch buffers: OK")

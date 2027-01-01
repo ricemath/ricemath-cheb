@@ -7,7 +7,7 @@ SIMD kernel. No speed is written here: this task measured none. No SIMD kernel e
 
 A user of a table calls a plain `f64` function for each row. Two functions take one scalar for
 each row and give one `f64`. They have a batch call in Rust (`ricemath_cheb::batch`), in the C
-library and in the Python package. Python accepts one-dimensional native double buffers,
+library and in the Python package. Python accepts one-dimensional double buffers,
 including read-only input buffers and strided buffers. The output buffer must be writable.
 The wrapper copies buffers to disjoint C storage and writes results before it raises an error.
 The error has the first invalid row in `index`. Length errors leave the output unchanged.

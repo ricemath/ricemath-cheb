@@ -129,3 +129,58 @@ fn invalid_shared_coeffs_have_the_plain_error() {
     let err = eval_series_batch(&bad, &xs, &mut out).unwrap_err();
     assert_eq!(err.error, eval_series(&bad, 0.0).unwrap_err());
 }
+
+#[test]
+fn both_calls_cover_each_length_and_isolated_error() {
+    for on in [false, true] {
+        let call = |xs: &[f64], out: &mut [f64]| {
+            if on {
+                eval_series_on_batch(Interval::unit(), &COEFFS, xs, out)
+            } else {
+                eval_series_batch(&COEFFS, xs, out)
+            }
+        };
+        for n in LENGTHS {
+            let xs = points(n);
+            for m in [Some(n + 1), n.checked_sub(1)].into_iter().flatten() {
+                let mut out = vec![7.0; m];
+                let error = call(&xs, &mut out).unwrap_err();
+                assert_eq!(error.index, None);
+                assert_eq!(
+                    error.error,
+                    Error::LengthMismatch {
+                        name: "out",
+                        expected: n,
+                        found: m,
+                    }
+                );
+                assert_eq!(out, vec![7.0; m]);
+            }
+            if n == 0 {
+                continue;
+            }
+            for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                let mut xs = xs.clone();
+                let k = n / 2;
+                xs[k] = bad;
+                let mut out = vec![0.0; n];
+                let error = call(&xs, &mut out).unwrap_err();
+                assert_eq!(error.index, Some(k));
+                let scalar = |x| {
+                    if on {
+                        eval_series_on(Interval::unit(), &COEFFS, x)
+                    } else {
+                        eval_series(&COEFFS, x)
+                    }
+                };
+                assert_eq!(error.error, scalar(bad).unwrap_err());
+                assert!(out[k].is_nan());
+                for (i, value) in out.iter().enumerate() {
+                    if i != k {
+                        assert_eq!(value.to_bits(), scalar(xs[i]).unwrap().to_bits());
+                    }
+                }
+            }
+        }
+    }
+}

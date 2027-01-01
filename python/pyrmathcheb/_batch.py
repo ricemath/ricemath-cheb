@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import struct
 import sys
 
 from pyrmathcheb._errors import ChebError, check
@@ -23,10 +24,10 @@ for _name in ("eval_series_batch", "eval_series_on_batch"):
 
 
 def _buffer(value: object, *, writable: bool = False) -> memoryview:
-    """Accept a one-dimensional buffer of native doubles, including strided views."""
+    """Accept a one-dimensional buffer of doubles, including strided views."""
     view = memoryview(value)
-    if view.ndim != 1 or view.format not in ("d", "@d", "=d"):
-        message = "a one-dimensional buffer of native doubles is required"
+    if view.ndim != 1 or view.format not in ("d", "@d", "=d", "<d", ">d"):
+        message = "a one-dimensional buffer of doubles is required"
         raise TypeError(message)
     if writable and view.readonly:
         message = "the result buffer must be writable"
@@ -39,9 +40,15 @@ def _call(
 ) -> None:
     """Copy buffers to disjoint C storage, then copy results before raising an error."""
     c, x, result = _buffer(coeffs), _buffer(points), _buffer(out, writable=True)
-    hc = (ctypes.c_double * len(c))(*c)
-    hx = (ctypes.c_double * len(x))(*x)
-    ho = (ctypes.c_double * len(result))(*result)
+    hc = (ctypes.c_double * len(c))(
+        *(v[0] for v in struct.iter_unpack(c.format, c.tobytes()))
+    )
+    hx = (ctypes.c_double * len(x))(
+        *(v[0] for v in struct.iter_unpack(x.format, x.tobytes()))
+    )
+    ho = (ctypes.c_double * len(result))(
+        *(v[0] for v in struct.iter_unpack(result.format, result.tobytes()))
+    )
     detail = Detail()
     bad_index = ctypes.c_size_t(len(x))
     status = getattr(LIB, f"rm_cheb_{name}")(
@@ -53,7 +60,8 @@ def _call(
         ctypes.byref(detail),
     )
     for i, value in enumerate(ho):
-        result[i] = value
+        # A one-element slice is contiguous even when the whole buffer is strided.
+        result[i : i + 1].cast("B")[:] = struct.pack(result.format, value)
     try:
         check(status, detail)
     except ChebError as error:

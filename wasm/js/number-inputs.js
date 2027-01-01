@@ -42,3 +42,8 @@ export function integerList(values) {
 export function ratioList(values) {
   return Array.from(values, ratioInput);
 }
+
+/** @param {number | ArrayLike<number>} value @returns {number | number[]} */
+export function floatStd(value) {
+  return typeof value === "number" ? floatInput(value) : floatList(value);
+}

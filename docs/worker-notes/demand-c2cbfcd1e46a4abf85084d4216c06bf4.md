@@ -9,3 +9,4 @@ Added register-driven calls for every form and explicit zero denominator, i64 ov
 Table coverage found the integer adaptive tolerance becomes zero. Tests now compare matching domain errors as well as values. Moved runtime coverage after the wasm build; generator drift stays in step 12.
 All number-form calls and boundary cases pass in under one second. Page tests found their old single-file package copy; updating it for the generated assets and shared Number types documentation. Started fixture replay and workspace clippy.
 Fixture replay passed: 5,711 calls have equal bits, including both float types. Workspace clippy with warnings as errors passed. Checking package examples and language lint, then tightening overload and coverage checks.
+Kept optional f32 uncertainty overloads and added regressions for them. Fixed callback conversion so ratio forms keep double precision; added a direct callback comparison. No core or fixture changes.

@@ -30,6 +30,9 @@ await test("Given an unbound wrapper member, coverage fails and names it", (): v
   assert.throws((): void => {
     requireBindings(["derivativeAt"], {});
   }, /derivativeAt/);
+  assert.throws((): void => {
+    requireBindings(["orphanRatio"], {});
+  }, /orphanRatio/);
 });
 await test("Given absent fields and signed zero bits, decoding preserves their meaning", (): void => {
   assert.deepEqual(numbers("-"), []);

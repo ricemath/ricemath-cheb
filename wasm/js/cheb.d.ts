@@ -1,3 +1,4 @@
+// @generated number forms by tools/gen_wasm_number_forms.py.
 /** A signed integer or a ratio with signed 64-bit bigint parts. */
 export type RatioInput = bigint | { num: bigint; den: bigint };
 /** A result with the standard uncertainty of each output (the errors of the samples are independent). */
@@ -125,6 +126,7 @@ export interface Functions {
   clenshawCurtisWeightsF32(n: number): Float64Array;
   fejerWeightsF32(n: number): Float64Array;
   evalSeriesF32(coeffs: ArrayLike<number>, x: number): number;
+  evalSeriesF32(coeffs: ArrayLike<number>, x: number, stdDev: number | ArrayLike<number>): { value: number; std: number };
   evalSeriesRatio(coeffs: ArrayLike<RatioInput>, x: RatioInput): number;
   evalSeriesI64(coeffs: ArrayLike<bigint>, x: bigint): number;
   evalSeriesOnF32(a: number, b: number, coeffs: ArrayLike<number>, t: number): number;
@@ -141,7 +143,9 @@ export interface Functions {
   rootsF32(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
   seriesExtremaF32(a: number, b: number, coeffs: ArrayLike<number>): Float64Array;
   valuesToCoeffsF32(values: ArrayLike<number>): Float64Array;
+  valuesToCoeffsF32(values: ArrayLike<number>, stdDev: number | ArrayLike<number>): Uncertain;
   coeffsToValuesF32(coeffs: ArrayLike<number>): Float64Array;
+  coeffsToValuesF32(coeffs: ArrayLike<number>, stdDev: number | ArrayLike<number>): Uncertain;
   valuesFirstToCoeffsF32(values: ArrayLike<number>): Float64Array;
   coeffsToValuesFirstF32(coeffs: ArrayLike<number>): Float64Array;
   fastWorkLenF32(n: number): number;

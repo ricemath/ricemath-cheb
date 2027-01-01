@@ -118,3 +118,21 @@ test("Given invalid number inputs, when a form is called, then it rejects loss a
   assert.equal(f.evalSeriesRatio([1n, { num: 2n, den: 1n }, 3n], { num: 1n, den: 2n }), 0.5);
   assert.equal(f.evalSeriesF32([1.1, 2.2], 0.1), f.evalSeriesF32(values.slice(0, 2), 0.1));
 });
+
+
+test("Given optional uncertainties, when F32 is used, then the native f32 overload is kept", () => {
+  for (const name of ["valuesToCoeffs", "coeffsToValues", "evalSeries"]) {
+    for (const std of [0.1, [0.1, 0.2, 0.3]]) {
+      const input = [1.1, 2.2, 3.3];
+      const args = name === "evalSeries" ? [input, 0.1, std] : [input, std];
+      const rounded = args.map((v) => Array.isArray(v) ? v.map(Math.fround) : Math.fround(v));
+      assert.deepEqual(cheb.f64[name + "F32"](...args), cheb.f32[name](...rounded));
+    }
+  }
+});
+
+test("Given a callback in a ratio form, when called, then it keeps double precision", () => {
+  const fn = () => 1.123456789;
+  assert.deepEqual(cheb.f64.fromFnAdaptiveRatio(fn, -1n, 1n, { num: 1n, den: 1000000000000n }, 33),
+    cheb.f64.fromFnAdaptive(fn, -1, 1, 1e-12, 33));
+});

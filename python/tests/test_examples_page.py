@@ -1,9 +1,10 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Run the Python examples on the Worked examples page."""
 
-import os
+import code as code_module
+import contextlib
+import io
 import re
-import subprocess
 import sys
 import textwrap
 from pathlib import Path
@@ -24,16 +25,16 @@ def _examples(document: str) -> list[tuple[str, str, str, bool]]:
         output = [code for lang, code in blocks if lang == "text"]
         if rust and not python:
             message = f"{heading}: Rust block has no Python block"
-            assert False, message
+            assert python, message
         if not python:
             message = f"{heading}: example has no Python block"
-            assert False, message
+            assert python, message
         if len(python) != 1:
             message = f"{heading}: expected one Python block, found {len(python)}"
-            assert False, message
+            assert len(python) == 1, message
         if len(output) != 1:
             message = f"{heading}: expected one result block, found {len(output)}"
-            assert False, message
+            assert len(output) == 1, message
         examples.append((heading, python[0], output[0], rust))
     return examples
 
@@ -46,21 +47,17 @@ def test_examples_print_the_documented_output() -> None:
     assert PAGE.is_file(), f"Worked examples page is missing: {PAGE}"
     examples = _examples(PAGE.read_text(encoding="utf-8"))
     assert examples, "Worked examples page has no examples"
+    sys.path.insert(0, str(ROOT / "python"))
     for heading, source, expected, _ in examples:
-        env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
-        result = subprocess.run(
-            [sys.executable, "-c", source],
-            cwd=ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=10,
-        )
-        message = f"{heading}: example failed: {result.stderr}"
-        assert result.returncode == 0, message
-        message = f"{heading}: printed {result.stdout!r}; expected {expected!r}"
-        assert result.stdout == expected, message
+        out, err = io.StringIO(), io.StringIO()
+        interpreter = code_module.InteractiveInterpreter({"__name__": "__main__"})
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            interpreter.runcode(compile(source, f"<{heading}>", "exec"))
+        message = f"{heading}: example failed: {err.getvalue()}"
+        assert not err.getvalue(), message
+        message = f"{heading}: printed {out.getvalue()!r}; expected {expected!r}"
+        assert out.getvalue() == expected, message
+    sys.path.remove(str(ROOT / "python"))
 
 
 if __name__ == "__main__":

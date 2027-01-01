@@ -1,0 +1,4 @@
+Implement CHEB-NUMBER-FORMS-WASM from the fixed work packet.
+Read the rules and existing bindings. Use the number-form table to generate wrappers and types.
+Add coverage and boundary tests. Keep plain binding behavior unchanged.
+Run focused tests and lint steps. The session prohibits the full gate.

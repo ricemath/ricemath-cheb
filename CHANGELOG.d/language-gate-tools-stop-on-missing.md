@@ -1,0 +1,1 @@
+- Gate: the Kotlin, PHP, Swift and Visual Basic gate scripts stop with status 1 and print MISSING TOOL when their tool is not installed; none prints a skipped line. Check: tools/gate.d/64-language-gate-tools.sh.

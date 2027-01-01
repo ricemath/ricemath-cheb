@@ -33,7 +33,7 @@ def form(row: dict[str, str], arguments: str, suffix: str) -> tuple[str, str]:
         elif ctype == "rm_cheb_slice":
             arrays = True
             ty, ct = f"RmChebSlice<{scalar}>", f"rm_cheb_slice_{suffix}"
-            setup.append(f'let {arg} = unsafe {{ convert({arg}, work, "{arg}")? }};')
+            setup.append(f'let {arg} = convert({arg}, work, "{arg}")?;')
         elif ctype == "rm_cheb_interval":
             ty, ct = f"RmChebInterval<{scalar}>", f"rm_cheb_interval_{suffix}"
             setup.append(f'let {arg} = RmChebInterval {{ a: real({arg}.a, "a")?, b: real({arg}.b, "b")? }};')

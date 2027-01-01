@@ -17,7 +17,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_eval_ratio(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(ricemath_cheb::barycentric::barycentric_eval, values, x, out)
     });
@@ -39,7 +39,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_eval_i64(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(ricemath_cheb::barycentric::barycentric_eval, values, x, out)
     });
@@ -61,7 +61,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_eval_first_ratio(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(
             ricemath_cheb::barycentric::barycentric_eval_first,
@@ -88,7 +88,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_eval_first_i64(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(
             ricemath_cheb::barycentric::barycentric_eval_first,
@@ -115,7 +115,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_derivative_ratio(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(
             ricemath_cheb::barycentric::barycentric_derivative,
@@ -142,7 +142,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_derivative_i64(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(
             ricemath_cheb::barycentric::barycentric_derivative,
@@ -169,7 +169,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_derivative_first_ratio(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(
             ricemath_cheb::barycentric::barycentric_derivative_first,
@@ -196,7 +196,7 @@ pub unsafe extern "C" fn rm_cheb_barycentric_derivative_first_i64(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["values", "x", "out", "work"], || unsafe {
-        let values = unsafe { convert(values, work, "values")? };
+        let values = convert(values, work, "values")?;
         let x = real(x, "x")?;
         interpolate(
             ricemath_cheb::barycentric::barycentric_derivative_first,
@@ -227,7 +227,7 @@ pub unsafe extern "C" fn rm_cheb_definite_integral_ratio(
             a: real(interval.a, "a")?,
             b: real(interval.b, "b")?,
         };
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         definite(
             ricemath_cheb::calculus::definite_integral,
             interval,
@@ -257,7 +257,7 @@ pub unsafe extern "C" fn rm_cheb_definite_integral_i64(
             a: real(interval.a, "a")?,
             b: real(interval.b, "b")?,
         };
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         definite(
             ricemath_cheb::calculus::definite_integral,
             interval,
@@ -288,7 +288,7 @@ pub unsafe extern "C" fn rm_cheb_derivative_at_ratio(
             a: real(interval.a, "a")?,
             b: real(interval.b, "b")?,
         };
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         let t = real(t, "t")?;
         point_value(
             ricemath_cheb::calculus::derivative_at,
@@ -321,7 +321,7 @@ pub unsafe extern "C" fn rm_cheb_derivative_at_i64(
             a: real(interval.a, "a")?,
             b: real(interval.b, "b")?,
         };
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         let t = real(t, "t")?;
         point_value(
             ricemath_cheb::calculus::derivative_at,
@@ -357,7 +357,7 @@ pub unsafe extern "C" fn rm_cheb_integral_between_ratio(
                 a: real(interval.a, "a")?,
                 b: real(interval.b, "b")?,
             };
-            let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+            let coeffs = convert(coeffs, work, "coeffs")?;
             let u = real(u, "u")?;
             let v = real(v, "v")?;
             between(
@@ -396,7 +396,7 @@ pub unsafe extern "C" fn rm_cheb_integral_between_i64(
                 a: real(interval.a, "a")?,
                 b: real(interval.b, "b")?,
             };
-            let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+            let coeffs = convert(coeffs, work, "coeffs")?;
             let u = real(u, "u")?;
             let v = real(v, "v")?;
             between(
@@ -427,7 +427,7 @@ pub unsafe extern "C" fn rm_cheb_eval_series_ratio(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["coeffs", "x", "out", "work"], || unsafe {
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         let x = real(x, "x")?;
         eval(
             |coeffs| ricemath_cheb::clenshaw::eval_series(coeffs, x),
@@ -453,7 +453,7 @@ pub unsafe extern "C" fn rm_cheb_eval_series_i64(
 ) -> i32 {
     // SAFETY: the caller provides live, aligned, disjoint storage as documented.
     let result = run(&["coeffs", "x", "out", "work"], || unsafe {
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         let x = real(x, "x")?;
         eval(
             |coeffs| ricemath_cheb::clenshaw::eval_series(coeffs, x),
@@ -484,7 +484,7 @@ pub unsafe extern "C" fn rm_cheb_eval_series_on_ratio(
             a: real(interval.a, "a")?,
             b: real(interval.b, "b")?,
         };
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         let t = real(t, "t")?;
         eval(
             |coeffs| {
@@ -521,7 +521,7 @@ pub unsafe extern "C" fn rm_cheb_eval_series_on_i64(
             a: real(interval.a, "a")?,
             b: real(interval.b, "b")?,
         };
-        let coeffs = unsafe { convert(coeffs, work, "coeffs")? };
+        let coeffs = convert(coeffs, work, "coeffs")?;
         let t = real(t, "t")?;
         eval(
             |coeffs| {

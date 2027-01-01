@@ -1,0 +1,1 @@
+- Add generated C ratio and integer input forms with checked conversion and caller work storage.

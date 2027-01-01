@@ -71,6 +71,8 @@ def parse(text: str) -> list[Func]:
     """Read the function declarations of the header."""
     funcs = []
     for m in DECL.finditer(text):
+        if m.group(1).endswith(("_ratio", "_i64")) and m.group(1).rsplit("_", 1)[0] + "(" in text:
+            continue  # The forms of this language come with its own task.
         params = []
         for raw in m.group(2).split(", "):
             star = "*" if "*" in raw else ""

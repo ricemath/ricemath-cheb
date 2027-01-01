@@ -1,0 +1,1 @@
+- Run each Python block on the Worked examples page in the gate and compare its output with the page.

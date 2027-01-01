@@ -16,6 +16,8 @@ static int coverage(HMODULE module)
         if (sscanf(line, "int32_t rm_cheb_%127[^ (](", name) != 1 || strstr(name, "_f32") != NULL || deferred_number_form(name)) { continue; }
         if (strncmp(name, "from_fn", 7) == 0 || strncmp(name, "minimax", 7) == 0 || strncmp(name, "error_", 6) == 0 ||
             strncmp(name, "barycentric_derivative", 22) == 0) { continue; }
+        /* The other languages get the batch calls with a later task. */
+        if (strcmp(name, "eval_series_batch") == 0 || strcmp(name, "eval_series_on_batch") == 0) { continue; }
         int found = 0;
         for (SIZE_T i = 0; i < sizeof procedures / sizeof procedures[0]; ++i) {
             if (strcmp(name, procedures[i]) == 0) { char symbol[160]; (void)snprintf(symbol, sizeof symbol, "xll_%s", name); found = GetProcAddress(module, symbol) != NULL; }

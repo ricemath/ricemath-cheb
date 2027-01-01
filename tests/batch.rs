@@ -184,3 +184,18 @@ fn both_calls_cover_each_length_and_isolated_error() {
         }
     }
 }
+
+#[test]
+fn benchmark_page_names_each_choice_and_reason() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    if !root.join("docs/benchmarks.md").is_file() {
+        eprintln!("Batch benchmark page needs the repository docs folder; skipped");
+        return;
+    }
+    let page = std::fs::read_to_string(root.join("docs/benchmarks.md")).unwrap();
+    for name in ["eval_series", "eval_series_on"] {
+        let prefix = format!("| `{name}` | `{name}_batch` | yes | ");
+        let row = page.lines().find(|line| line.starts_with(&prefix)).unwrap();
+        assert!(row[prefix.len()..].trim_end_matches('|').trim().len() > 20);
+    }
+}

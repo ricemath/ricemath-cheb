@@ -340,6 +340,14 @@ The following C forms are not in this module yet.
 | `rm_cheb_integral_between_i64` | the forms of this language come with its own task |
 | `rm_cheb_integral_between_ratio` | the forms of this language come with its own task |
 
+## Batch calls deferred
+
+| C function | Reason |
+| --- | --- |
+| `rm_cheb_eval_series_batch` | the other languages get the batch calls with a later task |
+| `rm_cheb_eval_series_on_batch` | the other languages get the batch calls with a later task |
+
+
 ## Technical notes
 
 Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/check_coverage.py` reads the C header and fails when a function is not in the module. It has no exceptions.
@@ -350,10 +358,3 @@ Not in this package: `from_fn_adaptive` is present. The test `fortran/tools/chec
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-cheb/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-## Batch calls deferred
-
-| C function | Reason |
-| --- | --- |
-| `rm_cheb_eval_series_batch` | the other languages get the batch calls with a later task |
-| `rm_cheb_eval_series_on_batch` | the other languages get the batch calls with a later task |

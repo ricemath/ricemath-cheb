@@ -19,6 +19,9 @@ function requireBindings(members: string[], available: typeof bindings): void {
       )
     )
       continue;
+    // Number forms use bigint or single precision. Worksheet functions use double precision.
+    const form = /^(.*)(F32|Ratio|I64)$/.exec(member);
+    if (form && members.includes(form[1] ?? "")) continue;
     const name = customName(member);
     assert.equal(typeof available[name], "function", `missing custom function for ${member}`);
   }

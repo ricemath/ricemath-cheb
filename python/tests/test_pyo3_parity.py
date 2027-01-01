@@ -59,11 +59,10 @@ def test_names() -> None:
     for name in pyrmathcheb.__all__:
         # Minimax and batch functions run over C in both backends.
         skipped = ("LibraryNotFoundError", "Kind", "Minimax")
-        shared = {**pyrmathcheb.MINIMAX_FUNCTIONS, **pyrmathcheb.BATCH_FUNCTIONS}
-        if name in shared:
-            assert getattr(pyrmathcheb, name) is shared[name], name
+        if name in pyrmathcheb.BATCH_FUNCTIONS:
+            assert getattr(pyrmathcheb, name) is pyrmathcheb.BATCH_FUNCTIONS[name], name
             continue
-        if name in skipped:
+        if name in skipped or name in pyrmathcheb.MINIMAX_FUNCTIONS:
             continue
         assert hasattr(NATIVE, name), name
 

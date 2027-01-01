@@ -121,6 +121,22 @@ def test_register_coverage() -> None:
     assert not any(name.endswith(("_ratio", "_i64")) for name in rc.__all__)
 
 
+def _compare_outputs(name: str, plain_args: tuple, single_args: tuple) -> None:
+    """Compare result buffers; scratch has no promised value after a call."""
+    labels = list(inspect.signature(getattr(rc, name)).parameters)
+    for index, (before, after) in enumerate(zip(plain_args, single_args, strict=True)):
+        if name.startswith("minimax"):
+            if index == len(plain_args) - 1:
+                continue
+        elif labels[index] == "work":
+            continue
+        if isinstance(before, list):
+            assert len(before) == len(after), name
+            assert all(
+                abs(a - b) <= 1e-5 * max(1.0, abs(a)) for a, b in zip(before, after, strict=True)
+            ), name
+
+
 def test_register_examples() -> None:
     """Given each register example, when forms run, then plain and ratio results agree."""
     for name in FORMS:
@@ -133,19 +149,7 @@ def test_register_examples() -> None:
         single = getattr(rc, name + "_f32")(*single_args)
         if isinstance(plain, float):
             assert abs(plain - single) <= 1e-5 * max(1.0, abs(plain)), name
-        labels = list(inspect.signature(getattr(rc, name)).parameters)
-        for index, (before, after) in enumerate(zip(plain_args, single_args, strict=True)):
-            if name.startswith("minimax"):
-                if index == len(plain_args) - 1:
-                    continue
-            elif labels[index] == "work":
-                continue
-            if isinstance(before, list):
-                assert len(before) == len(after), name
-                assert all(
-                    abs(a - b) <= 1e-5 * max(1.0, abs(a))
-                    for a, b in zip(before, after, strict=True)
-                ), name
+        _compare_outputs(name, plain_args, single_args)
         if FORMS[name][1] == "-":
             continue
         exact_args, exact_kwargs = _convert(args, name, Fraction)

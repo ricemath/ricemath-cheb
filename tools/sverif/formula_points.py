@@ -17,7 +17,6 @@ ones also occur in fixtures. They are not evidence of fresh-input uniqueness.
 from __future__ import annotations
 
 import struct
-from collections.abc import Sequence
 from typing import TYPE_CHECKING, NamedTuple, TypeAlias
 
 import mpmath as mp
@@ -26,6 +25,8 @@ from numpy.polynomial import chebyshev as ch
 from numpy.polynomial import polynomial as poly
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     # The context factory creates subclasses of this real-number implementation.
     from mpmath.ctx_mp_python import _mpf
 

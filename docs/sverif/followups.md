@@ -164,8 +164,9 @@ The original generator produced 20 Pyright errors and four Refurb findings.
 `ruff check --config tools/lint/ruff.toml tools/sverif/formula_points.py`
 and `ruff format --check tools/sverif/formula_points.py` pass.
 
-`Row` gives the output fields explicit types. The oracle number alias describes
-mpmath's dynamic number type; it does not convert reference values to float.
+`Row` gives the output fields explicit types. The oracle number aliases name
+mpmath's real base type and integer or float values. These type-only imports
+do not convert reference values to float.
 The string writer checks the result type of `mp.nstr` before it returns it.
 `transform_rows` and `query_rows` remove nested calculation stages from `generate`.
 No lint exception or limit was added. The four Refurb changes use `copy` and tuples.

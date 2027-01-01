@@ -1,7 +1,15 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Check number selection without changing the public function names."""
 
+import copy
+import csv
+import struct
+import sys
 from fractions import Fraction
+from pathlib import Path
+from unittest.mock import patch
+
+from pyrmathcheb._number_forms import EXAMPLES, FORMS, INPUTS
 
 import pyrmathcheb as rc
 
@@ -34,8 +42,132 @@ def test_bool_is_refused() -> None:
         raise AssertionError(message)
 
 
+def _example(name: str) -> tuple:
+    """Read a generated register expression with only its small Python vocabulary."""
+    # The source is generated repository code, never external input.
+    if name == "minimax":
+        return (lambda t: t, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
+    return eval("(" + EXAMPLES[name] + ",)", {"__builtins__": {}})
+
+
+def _convert(args: tuple, name: str, scalar: type) -> tuple:
+    """Change only real input arguments; preserve sizes and output storage."""
+    import inspect
+
+    signature = inspect.signature(getattr(rc, name))
+    bound = signature.bind(*copy.deepcopy(args))
+    if name == "minimax":
+        rest = list(bound.arguments["args"])
+        rest[0] = tuple(scalar(v) for v in rest[0])
+        bound.arguments["args"] = tuple(rest)
+        bound.arguments["tol"] = scalar(1e-3)
+    else:
+        for param, kind in INPUTS[name]:
+            value = bound.arguments[param]
+            bound.arguments[param] = (
+                [scalar(v) for v in value] if kind in "SI" else scalar(value)
+            )
+    return bound.args, bound.kwargs
+
+
+def test_register_coverage() -> None:
+    """Given each table form, when checked, then a callable or page reason exists."""
+    root = Path(__file__).resolve().parents[2]
+    page = (root / "python/README.md").read_text()
+    with (root / "docs/number-forms.tsv").open() as stream:
+        rows = list(csv.DictReader(stream, delimiter="\t"))
+    for row in rows:
+        name = row["function"]
+        if not hasattr(rc, name):
+            assert f"`{name}`" in page, name
+            continue
+        assert FORMS[name] == (row["f32"], row["ratio"], row["integer"]), name
+        if row["f32"] != "-":
+            assert callable(getattr(rc, name + "_f32")), name
+        if row["ratio"] != "-":
+            assert name in EXAMPLES, name
+    assert not any(name.endswith(("_ratio", "_i64")) for name in rc.__all__)
+
+
+def test_register_examples() -> None:
+    """Given each register example, when forms run, then plain and ratio results agree."""
+    for name in EXAMPLES:
+        args = _example(name)
+        plain_args = copy.deepcopy(args)
+        plain = getattr(rc, name)(*plain_args)
+        single_args = copy.deepcopy(args)
+        single = getattr(rc, name + "_f32")(*single_args)
+        if isinstance(plain, float):
+            assert abs(plain - single) <= 1e-5 * max(1.0, abs(plain)), name
+        if FORMS[name][1] == "-":
+            continue
+        exact_args, exact_kwargs = _convert(args, name, Fraction)
+        assert getattr(rc, name)(*exact_args, **exact_kwargs) == plain, name
+        integer_args, integer_kwargs = _convert(args, name, int)
+        float_args, float_kwargs = _convert(args, name, lambda v: float(int(v)))
+        assert getattr(rc, name)(*integer_args, **integer_kwargs) == getattr(rc, name)(
+            *float_args, **float_kwargs
+        ), name
+
+
+def test_denominator_and_ranges() -> None:
+    """Given invalid exact inputs or f32 overflow, when converted, then they raise."""
+    cases = (
+        (lambda: Fraction(1, 0), ZeroDivisionError),
+        (lambda: rc.eval_series_f32([1e40], 0.0), OverflowError),
+        (lambda: rc.eval_series([Fraction(2**63)], Fraction(0)), OverflowError),
+        (lambda: rc.eval_series([Fraction(2**53 + 1)], Fraction(0)), ValueError),
+        (lambda: rc.eval_series([Fraction(1)], Fraction(1, 2**63 + 1)), OverflowError),
+    )
+    for call, error in cases:
+        try:
+            call()
+        except error:
+            pass
+        else:
+            message = f"expected {error.__name__}"
+            raise AssertionError(message)
+
+
+def test_numpy_selection_without_import() -> None:
+    """Given all float32 inputs, when called, then only the f32 backend runs."""
+    from pyrmathcheb._number_dispatch import _wrap
+
+    class Float32(float):
+        pass
+
+    class Numpy:
+        float32 = Float32
+
+    calls = []
+
+    def plain(coeffs: object, x: object) -> str:
+        calls.append("plain")
+        return "plain"
+
+    def single(coeffs: object, x: object) -> str:
+        calls.append("single")
+        return "single"
+
+    namespace = {"eval_series": plain, "eval_series_f32": single}
+    call = _wrap(namespace, "eval_series", INPUTS["eval_series"], FORMS["eval_series"])
+    with patch.dict(sys.modules, {"numpy": Numpy}):
+        assert call([Float32(1)], Float32(0)) == "single"
+        assert call([1.0], Float32(0)) == "plain"
+    assert calls == ["single", "plain"]
+
+
+def test_plain_bits_and_backend() -> None:
+    """Given float inputs, when dispatched, then the existing backend gives the same bits."""
+    from pyrmathcheb._functions import FUNCTIONS
+
+    want = FUNCTIONS["eval_series"]([1.1, 2.3, 4.5], 0.123)
+    got = rc.eval_series([1.1, 2.3, 4.5], 0.123)
+    assert struct.pack("d", got) == struct.pack("d", want)
+
+
 if __name__ == "__main__":
-    test_large_integer_is_checked()
-    test_fraction_selects_ratio()
-    test_bool_is_refused()
-    print("number form tests passed")
+    for _name, _test in sorted(list(globals().items())):
+        if _name.startswith("test_"):
+            _test()
+            print(f"ok {_name}")

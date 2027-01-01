@@ -136,7 +136,9 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
             raise TypeError(message)
         numpy = sys.modules.get("numpy")
         float32 = getattr(numpy, "float32", ())
-        single = bool(values) and all(isinstance(v, float32) for v in values)
+        single = name.endswith("_f32") or (
+            bool(values) and all(isinstance(v, float32) for v in values)
+        )
         exact = any(isinstance(v, (int, Fraction)) for v in values)
         if not exact and not single:
             return plain(*args, **kwargs)

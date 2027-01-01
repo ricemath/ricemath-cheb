@@ -90,6 +90,9 @@ def render() -> tuple[str, str]:
                 f"    namespace[{name!r}] = _wrap(",
                 f"        namespace, {name!r}, INPUTS[{name!r}], FORMS[{name!r}]",
                 "    )",
+                f"    namespace[{name + '_f32'!r}] = _wrap(",
+                f"        namespace, {name + '_f32'!r}, INPUTS[{name!r}], FORMS[{name!r}]",
+                "    )",
             ]
     page += [
         "- `"

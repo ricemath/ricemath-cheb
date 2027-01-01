@@ -132,87 +132,174 @@ def _install(namespace):
     namespace['from_fn_adaptive'] = _wrap(
         namespace, 'from_fn_adaptive', INPUTS['from_fn_adaptive'], FORMS['from_fn_adaptive']
     )
+    namespace['from_fn_adaptive_f32'] = _wrap(
+        namespace, 'from_fn_adaptive_f32', INPUTS['from_fn_adaptive'], FORMS['from_fn_adaptive']
+    )
     namespace['series_add'] = _wrap(
         namespace, 'series_add', INPUTS['series_add'], FORMS['series_add']
+    )
+    namespace['series_add_f32'] = _wrap(
+        namespace, 'series_add_f32', INPUTS['series_add'], FORMS['series_add']
     )
     namespace['series_multiply'] = _wrap(
         namespace, 'series_multiply', INPUTS['series_multiply'], FORMS['series_multiply']
     )
+    namespace['series_multiply_f32'] = _wrap(
+        namespace, 'series_multiply_f32', INPUTS['series_multiply'], FORMS['series_multiply']
+    )
     namespace['series_multiply_x'] = _wrap(
         namespace, 'series_multiply_x', INPUTS['series_multiply_x'], FORMS['series_multiply_x']
+    )
+    namespace['series_multiply_x_f32'] = _wrap(
+        namespace, 'series_multiply_x_f32', INPUTS['series_multiply_x'], FORMS['series_multiply_x']
     )
     namespace['series_from_monomial'] = _wrap(
         namespace, 'series_from_monomial', INPUTS['series_from_monomial'], FORMS['series_from_monomial']
     )
+    namespace['series_from_monomial_f32'] = _wrap(
+        namespace, 'series_from_monomial_f32', INPUTS['series_from_monomial'], FORMS['series_from_monomial']
+    )
     namespace['series_to_monomial'] = _wrap(
         namespace, 'series_to_monomial', INPUTS['series_to_monomial'], FORMS['series_to_monomial']
+    )
+    namespace['series_to_monomial_f32'] = _wrap(
+        namespace, 'series_to_monomial_f32', INPUTS['series_to_monomial'], FORMS['series_to_monomial']
     )
     namespace['barycentric_eval'] = _wrap(
         namespace, 'barycentric_eval', INPUTS['barycentric_eval'], FORMS['barycentric_eval']
     )
+    namespace['barycentric_eval_f32'] = _wrap(
+        namespace, 'barycentric_eval_f32', INPUTS['barycentric_eval'], FORMS['barycentric_eval']
+    )
     namespace['barycentric_eval_first'] = _wrap(
         namespace, 'barycentric_eval_first', INPUTS['barycentric_eval_first'], FORMS['barycentric_eval_first']
+    )
+    namespace['barycentric_eval_first_f32'] = _wrap(
+        namespace, 'barycentric_eval_first_f32', INPUTS['barycentric_eval_first'], FORMS['barycentric_eval_first']
     )
     namespace['derivative'] = _wrap(
         namespace, 'derivative', INPUTS['derivative'], FORMS['derivative']
     )
+    namespace['derivative_f32'] = _wrap(
+        namespace, 'derivative_f32', INPUTS['derivative'], FORMS['derivative']
+    )
     namespace['integral'] = _wrap(
         namespace, 'integral', INPUTS['integral'], FORMS['integral']
+    )
+    namespace['integral_f32'] = _wrap(
+        namespace, 'integral_f32', INPUTS['integral'], FORMS['integral']
     )
     namespace['definite_integral'] = _wrap(
         namespace, 'definite_integral', INPUTS['definite_integral'], FORMS['definite_integral']
     )
+    namespace['definite_integral_f32'] = _wrap(
+        namespace, 'definite_integral_f32', INPUTS['definite_integral'], FORMS['definite_integral']
+    )
     namespace['derivative_at'] = _wrap(
         namespace, 'derivative_at', INPUTS['derivative_at'], FORMS['derivative_at']
+    )
+    namespace['derivative_at_f32'] = _wrap(
+        namespace, 'derivative_at_f32', INPUTS['derivative_at'], FORMS['derivative_at']
     )
     namespace['derivative_n'] = _wrap(
         namespace, 'derivative_n', INPUTS['derivative_n'], FORMS['derivative_n']
     )
+    namespace['derivative_n_f32'] = _wrap(
+        namespace, 'derivative_n_f32', INPUTS['derivative_n'], FORMS['derivative_n']
+    )
     namespace['integral_between'] = _wrap(
         namespace, 'integral_between', INPUTS['integral_between'], FORMS['integral_between']
+    )
+    namespace['integral_between_f32'] = _wrap(
+        namespace, 'integral_between_f32', INPUTS['integral_between'], FORMS['integral_between']
     )
     namespace['eval_series'] = _wrap(
         namespace, 'eval_series', INPUTS['eval_series'], FORMS['eval_series']
     )
+    namespace['eval_series_f32'] = _wrap(
+        namespace, 'eval_series_f32', INPUTS['eval_series'], FORMS['eval_series']
+    )
     namespace['eval_series_on'] = _wrap(
         namespace, 'eval_series_on', INPUTS['eval_series_on'], FORMS['eval_series_on']
+    )
+    namespace['eval_series_on_f32'] = _wrap(
+        namespace, 'eval_series_on_f32', INPUTS['eval_series_on'], FORMS['eval_series_on']
     )
     namespace['from_fn'] = _wrap(
         namespace, 'from_fn', INPUTS['from_fn'], FORMS['from_fn']
     )
+    namespace['from_fn_f32'] = _wrap(
+        namespace, 'from_fn_f32', INPUTS['from_fn'], FORMS['from_fn']
+    )
     namespace['minimax'] = _wrap(
         namespace, 'minimax', INPUTS['minimax'], FORMS['minimax']
+    )
+    namespace['minimax_f32'] = _wrap(
+        namespace, 'minimax_f32', INPUTS['minimax'], FORMS['minimax']
     )
     namespace['minimax_weighted'] = _wrap(
         namespace, 'minimax_weighted', INPUTS['minimax_weighted'], FORMS['minimax_weighted']
     )
+    namespace['minimax_weighted_f32'] = _wrap(
+        namespace, 'minimax_weighted_f32', INPUTS['minimax_weighted'], FORMS['minimax_weighted']
+    )
     namespace['roots'] = _wrap(
         namespace, 'roots', INPUTS['roots'], FORMS['roots']
+    )
+    namespace['roots_f32'] = _wrap(
+        namespace, 'roots_f32', INPUTS['roots'], FORMS['roots']
     )
     namespace['values_to_coeffs'] = _wrap(
         namespace, 'values_to_coeffs', INPUTS['values_to_coeffs'], FORMS['values_to_coeffs']
     )
+    namespace['values_to_coeffs_f32'] = _wrap(
+        namespace, 'values_to_coeffs_f32', INPUTS['values_to_coeffs'], FORMS['values_to_coeffs']
+    )
     namespace['coeffs_to_values'] = _wrap(
         namespace, 'coeffs_to_values', INPUTS['coeffs_to_values'], FORMS['coeffs_to_values']
+    )
+    namespace['coeffs_to_values_f32'] = _wrap(
+        namespace, 'coeffs_to_values_f32', INPUTS['coeffs_to_values'], FORMS['coeffs_to_values']
     )
     namespace['values_first_to_coeffs'] = _wrap(
         namespace, 'values_first_to_coeffs', INPUTS['values_first_to_coeffs'], FORMS['values_first_to_coeffs']
     )
+    namespace['values_first_to_coeffs_f32'] = _wrap(
+        namespace, 'values_first_to_coeffs_f32', INPUTS['values_first_to_coeffs'], FORMS['values_first_to_coeffs']
+    )
     namespace['coeffs_to_values_first'] = _wrap(
         namespace, 'coeffs_to_values_first', INPUTS['coeffs_to_values_first'], FORMS['coeffs_to_values_first']
+    )
+    namespace['coeffs_to_values_first_f32'] = _wrap(
+        namespace, 'coeffs_to_values_first_f32', INPUTS['coeffs_to_values_first'], FORMS['coeffs_to_values_first']
     )
     namespace['values_to_coeffs_fast'] = _wrap(
         namespace, 'values_to_coeffs_fast', INPUTS['values_to_coeffs_fast'], FORMS['values_to_coeffs_fast']
     )
+    namespace['values_to_coeffs_fast_f32'] = _wrap(
+        namespace, 'values_to_coeffs_fast_f32', INPUTS['values_to_coeffs_fast'], FORMS['values_to_coeffs_fast']
+    )
     namespace['values_first_to_coeffs_fast'] = _wrap(
         namespace, 'values_first_to_coeffs_fast', INPUTS['values_first_to_coeffs_fast'], FORMS['values_first_to_coeffs_fast']
+    )
+    namespace['values_first_to_coeffs_fast_f32'] = _wrap(
+        namespace, 'values_first_to_coeffs_fast_f32', INPUTS['values_first_to_coeffs_fast'], FORMS['values_first_to_coeffs_fast']
     )
     namespace['coeffs_to_values_fast'] = _wrap(
         namespace, 'coeffs_to_values_fast', INPUTS['coeffs_to_values_fast'], FORMS['coeffs_to_values_fast']
     )
+    namespace['coeffs_to_values_fast_f32'] = _wrap(
+        namespace, 'coeffs_to_values_fast_f32', INPUTS['coeffs_to_values_fast'], FORMS['coeffs_to_values_fast']
+    )
     namespace['coeffs_to_values_first_fast'] = _wrap(
         namespace, 'coeffs_to_values_first_fast', INPUTS['coeffs_to_values_first_fast'], FORMS['coeffs_to_values_first_fast']
     )
+    namespace['coeffs_to_values_first_fast_f32'] = _wrap(
+        namespace, 'coeffs_to_values_first_fast_f32', INPUTS['coeffs_to_values_first_fast'], FORMS['coeffs_to_values_first_fast']
+    )
     namespace['amplitude_phase'] = _wrap(
         namespace, 'amplitude_phase', INPUTS['amplitude_phase'], FORMS['amplitude_phase']
+    )
+    namespace['amplitude_phase_f32'] = _wrap(
+        namespace, 'amplitude_phase_f32', INPUTS['amplitude_phase'], FORMS['amplitude_phase']
     )

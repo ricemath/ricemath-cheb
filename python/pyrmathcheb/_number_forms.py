@@ -62,7 +62,7 @@ INPUTS = {
     'definite_integral': (('interval', 'I'), ('coeffs', 'S')),
     'series_add': (('a', 'S'), ('b', 'S')),
     'series_multiply': (('a', 'S'), ('b', 'S')),
-    'hessenberg_eigenvalues': (),
+    'hessenberg_eigenvalues': (('h', 'H'),),
     'values_to_coeffs': (('values', 'S'),),
     'coeffs_to_values': (('coeffs', 'S'),),
     'values_first_to_coeffs': (('values', 'S'),),
@@ -230,6 +230,12 @@ def _install(namespace):
     )
     namespace['from_fn_f32'] = _wrap(
         namespace, 'from_fn_f32', INPUTS['from_fn'], FORMS['from_fn']
+    )
+    namespace['hessenberg_eigenvalues'] = _wrap(
+        namespace, 'hessenberg_eigenvalues', INPUTS['hessenberg_eigenvalues'], FORMS['hessenberg_eigenvalues']
+    )
+    namespace['hessenberg_eigenvalues_f32'] = _wrap(
+        namespace, 'hessenberg_eigenvalues_f32', INPUTS['hessenberg_eigenvalues'], FORMS['hessenberg_eigenvalues']
     )
     namespace['minimax'] = _wrap(
         namespace, 'minimax', INPUTS['minimax'], FORMS['minimax']

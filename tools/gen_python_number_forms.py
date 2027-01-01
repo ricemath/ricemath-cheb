@@ -31,6 +31,7 @@ def prototypes() -> dict[str, str]:
                 found.update(ast.literal_eval(node.value))
     found.update({"minimax": "interval:I tol:V", "minimax_weighted": "interval:I tol:V"})
     found["minimax_work_len"] = "degree:N"
+    found["hessenberg_eigenvalues"] = "h:H n:N re:M im:M"
     return found
 
 
@@ -69,7 +70,7 @@ def render() -> tuple[str, str]:
             source.append(f"    # C entries: {name}_ratio and {name}_i64.")
     source += ["}", "", "INPUTS = {"]
     for name, spec in specs.items():
-        cells = tuple(tuple(p.split(":")) for p in spec.split() if p.split(":")[1] in "SIV")
+        cells = tuple(tuple(p.split(":")) for p in spec.split() if p.split(":")[1] in "SIVH")
         source.append(f"    {name!r}: {cells!r},")
     source += ["}", "", "EXAMPLES = {"]
     for row in rows:
@@ -88,7 +89,7 @@ def render() -> tuple[str, str]:
     ]
     for row in rows:
         name = row["function"]
-        if name in specs and any(p.endswith((":S", ":I", ":V")) for p in specs[name].split()):
+        if name in specs and any(p.endswith((":S", ":I", ":V", ":H")) for p in specs[name].split()):
             source += [
                 f"    namespace[{name!r}] = _wrap(",
                 f"        namespace, {name!r}, INPUTS[{name!r}], FORMS[{name!r}]",
@@ -110,10 +111,6 @@ def render() -> tuple[str, str]:
             "ath/ricemath-cheb/blob/main/docs/number-forms.tsv) have no separate ratio "
             "or integer form. Their lists and intervals accept checked integers in the "
             "plain form. Fractions need a ratio form."
-        ),
-        (
-            "- `hessenberg_eigenvalues` uses its explicit `_f32` name. Its matrix is bo"
-            "th input and output, so its contents cannot select a form."
         ),
         (
             "- Points, weights and work lengths have no real input with which to select"

@@ -109,8 +109,9 @@ def _ratio_call(name: str, given: dict[str, Any]) -> object:
 def _inputs(given: dict[str, Any], inputs: tuple) -> Iterator[object]:
     """Read real inputs; output buffers and sizes do not select a form."""
     for param, kind in inputs:
-        value = given[param]
-        yield from value if kind in "SI" else (value,)
+        if param in given:
+            value = given[param]
+            yield from value if kind in "SIH" else (value,)
 
 
 def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
@@ -128,7 +129,9 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
         if name.startswith("minimax"):
             rest = given["args"]
             position = 1 if base == "minimax_weighted" else 0
-            real = {"interval": rest[position], "tol": given.get("tol", 1e-3)}
+            real = {"interval": rest[position]}
+            if "tol" in given:
+                real["tol"] = given["tol"]
         else:
             real = given
         values = tuple(_inputs(real, inputs))
@@ -149,19 +152,26 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
         all_exact = bool(values) and all(isinstance(v, (int, Fraction)) for v in values)
         if all_exact and forms[1] != "-" and name in PROTOTYPES and given.get("std_dev") is None:
             return _ratio_call(name, given)
+        inout = {param: real[param] for param, kind in inputs if kind == "H"}
         for param, kind in inputs:
+            if param not in real:
+                continue
             value = real[param]
             real[param] = (
                 [_float(v, single=single) for v in value]
-                if kind in "SI"
+                if kind in "SIH"
                 else _float(value, single=single)
             )
         if name.startswith("minimax"):
             rest = list(given["args"])
             rest[position] = real["interval"]
             given["args"] = tuple(rest)
-            given["tol"] = real["tol"]
+            if "tol" in real:
+                given["tol"] = real["tol"]
         backend = single_backend if single and single_backend is not None else plain
-        return backend(*bound.args, **bound.kwargs)
+        result = backend(*bound.args, **bound.kwargs)
+        for param, output in inout.items():
+            output[:] = real[param]
+        return result
 
     return call

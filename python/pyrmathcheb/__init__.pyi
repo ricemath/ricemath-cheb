@@ -3,7 +3,9 @@ import enum
 from collections.abc import Callable, MutableSequence, Sequence
 
 __version__: str
+__all__: list[str]
 BATCH_FUNCTIONS: dict[str, Callable[..., None]]
+MINIMAX_FUNCTIONS: dict[str, Callable[..., object]]
 
 class Kind(enum.IntEnum):
     OK = 0

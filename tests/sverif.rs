@@ -298,6 +298,27 @@ fn recheck_artifacts_cover_the_checklist() {
     check_followups(fields[1], &followups);
 }
 
+#[test]
+fn followup_criteria_end_before_the_next_markdown_section() {
+    // Given historical rows, when repair notes follow, then only their criteria are checked.
+    let row = concat!(
+        "KEY_TAIL: SVERIF-FIX-R4-1-EXAMPLE\n",
+        "TITLE: Example\nSIZE: m\nDEPENDS_ON: none\nTEXT: Example repair.\n",
+        "Files it may change: tests/sverif.rs\n",
+        "Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.\n",
+        "CRITERIA:\n",
+        "1. Given a row, when checked, then its proof passes.\n",
+        "2. Given a repair, when tested, then its test passes.\n",
+    );
+    check_followups("B", row);
+    let with_notes = format!("{row}\n## Repair notes\n\nThe focused proof passes.\n");
+    check_followups("B", &with_notes);
+    let missing = with_notes.replace("2. Given a repair, when tested, then its test passes.\n", "");
+    assert!(std::panic::catch_unwind(|| check_followups("B", &missing)).is_err());
+    let malformed = with_notes.replace("then its test passes", "no observable result");
+    assert!(std::panic::catch_unwind(|| check_followups("B", &malformed)).is_err());
+}
+
 fn check_followups(grade: &str, followups: &str) {
     if grade == "A" {
         assert_eq!(followups.trim(), "No follow-up rows: grade A.");

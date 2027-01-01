@@ -3,3 +3,4 @@ I will fix repository artifact tests so they handle the published package layout
 I will preserve the existing criteria and run focused Rust tests and affected generator checks.
 The full gate is reserved for the factory under this session's rules.
 The checklist parser includes a later Markdown section in its last criteria block. Two report tests also lack the folder-absence guard used by the disposition test. I will add focused parser regression cases before the repair.
+The existing checklist test reproduces the reported criteria-count failure. mw-test cannot run Rust here: it selects zero files and passes the unsupported --collect-only flag to cargo. I will use focused cargo commands directly.

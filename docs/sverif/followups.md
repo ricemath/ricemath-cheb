@@ -454,3 +454,29 @@ release module, passes all five checks, including the exact example output.
 `mw-test` could not collect Rust tests: it passed `--collect-only` to Cargo.
 The focused targets were therefore run directly with
 `nice -n 10 cargo test --offline --locked -j 2` and the six `--test` options.
+
+## Retained review proof
+
+The two retained review failures are repaired on this head. No grade is assigned.
+The checklist parser stops at the next Markdown section. Its regression is
+`tests/sverif.rs::followup_criteria_end_before_the_next_markdown_section`.
+The exact WebAssembly example output is `1`. After a fresh release build,
+`RICEMATH_CHEB_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_cheb_wasm.wasm"
+node --test wasm/tests/readme.mjs` passes all five checks. The test still
+compares the complete printed output with the page text.
+
+Criterion 1 now has a direct check for both statement rows and named findings:
+`tests/sverif_findings.rs::every_nonpassing_statement_has_a_disposition`.
+The finding check reads every OPEN marker, including F5 and F6 in prose.
+It requires one row, a known disposition and a nonempty proof or reason.
+`finding_dispositions_require_unique_status_and_proof` rejects missing rows,
+duplicate rows, unknown dispositions and empty proofs. Its embedded-finding
+case failed before the parser repair and passes after it. This is the
+criterion 2 proof for this change. The new test takes less than one second.
+The error-doc check now reads source files at run time from CARGO_MANIFEST_DIR.
+When a checked folder is absent, the document checks print one reason and return.
+
+The open audit rows in the disposition table remain open. This change checks
+their recorded reasons; it does not claim that their audits are complete.
+Criterion 3 still requires the factory to run the whole gate. This session
+must not run it and does not claim a new GATE GREEN result.

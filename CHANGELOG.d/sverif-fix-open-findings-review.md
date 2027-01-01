@@ -1,0 +1,1 @@
+- Correct the JavaScript barycentric derivative example output to 1 after the scaled derivative repair. The checked example retains the exact output comparison.

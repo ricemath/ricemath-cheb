@@ -154,6 +154,34 @@ requirements still apply. In particular, complete the full binding audit and sha
 stream, the remaining edge/threshold matrices, the API and implementation audit,
 and the per-routine documentation and validation-route inventories.
 
+
+## Formula generator post-check repair
+
+The reported Pyright and Refurb findings are `repaired`.
+The original generator produced 20 Pyright errors and four Refurb findings.
+`pyright tools/sverif/formula_points.py` now reports zero errors.
+`refurb tools/sverif/formula_points.py` exits zero with no finding.
+`ruff check --config tools/lint/ruff.toml tools/sverif/formula_points.py`
+and `ruff format --check tools/sverif/formula_points.py` pass.
+
+`Row` gives the output fields explicit types. The oracle number alias describes
+mpmath's dynamic number type; it does not convert reference values to float.
+The string writer checks the result type of `mp.nstr` before it returns it.
+`transform_rows` and `query_rows` remove nested calculation stages from `generate`.
+No lint exception or limit was added. The four Refurb changes use `copy` and tuples.
+The Complexipy check is still a factory check: the tool is not installed here,
+and its package is not in the offline cache. No complexity result is claimed.
+
+Regeneration and `cmp` reproduce `tests/sverif/generated/formula_points.tsv`
+byte for byte. The existing independent calculations and bounds do not change.
+The focused Cargo run of `sverif_formulas`, `bary_derivative`,
+`sverif_findings` and `sverif` passes all 67 tests with no ignored test.
+The `mw-test` wrapper selected zero Rust tests and returned a failure, so this
+proof uses the direct Cargo command already given above.
+
+This repair does not close the remaining open F1 rows. Their continuation
+requirements above still apply. The full gate remains reserved for the factory.
+
 ## Historical proposed work rows
 
 KEY_TAIL: SVERIF-FIX-R4-1-DOCS-F5-F6

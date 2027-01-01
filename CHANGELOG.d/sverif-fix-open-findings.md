@@ -4,3 +4,4 @@
 - Record every nonpassing verification statement in the follow-up document. Keep unfinished audits, unavailable upstream evidence, the protected plan correction and the factory gate explicit. Do not assign a grade.
 - Repair off-node barycentric derivatives with a quotient scaled around the nearest sample. Constant samples now give exact zero; the new mixed f32 case meets its original independent bound. Add 259 supplemental formula rows per precision and edge checks without changing any tolerance.
 - Regenerate the plain API compatibility snapshot for the two derivative calls whose rounded results change. Keep the independent oracle bounds and the snapshot comparison check.
+- Type supplemental formula records and split transform and query row generation. Fix the reported Python type and style findings without a numeric or bound change.

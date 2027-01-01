@@ -41,8 +41,7 @@ def example(text: str) -> str:
     text = text.replace("Interval::unit()", "(-1.0, 1.0)")
     text = text.replace("crate::remez::MinimaxOptions::default(), ", "")
     text = text.replace("|x| x * x", "lambda x: x * x").replace("|t| t", "lambda t: t")
-    text = re.sub(r"&mut \[([^;]+);\s*(\d+)\]", r"[\1] * \2", text)
-    return text.replace("&[", "[")
+    return re.sub(r"&mut \[([^;]+);\s*(\d+)\]", r"[\1] * \2", text).replace("&[", "[")
 
 
 def render() -> tuple[str, str]:

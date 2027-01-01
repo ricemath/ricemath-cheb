@@ -1,5 +1,5 @@
-//! Uncertainty (`_u`) forms of the second-kind transforms and of series evaluation, and the
-//! amplitude and phase helper.
+//! Uncertainty (`_u`) forms of the second-kind transforms, series evaluation, addition,
+//! and the definite integral, and the amplitude and phase helper.
 //!
 //! `std_dev` has one entry for each sample, or one entry for all samples. Each entry is finite and
 //! not negative. The errors of two samples are independent: no covariance is used or returned.
@@ -11,6 +11,8 @@
 //! - `values_to_coeffs_u(values, std_dev, coeffs, coeffs_std)`
 //! - `coeffs_to_values_u(coeffs, std_dev, values, values_std)`
 //! - `eval_series_u(coeffs, std_dev, x) -> (value, std)`
+//! - `series_add_u(a, a_std, b, b_std, out, out_std)`
+//! - `definite_integral_u(interval, coeffs, std_dev) -> (value, std)`
 //! - `amplitude_phase(re, re_std, im, im_std) -> (amp, amp_std, phase, phase_std)`
 
 use crate::clenshaw::eval_series;

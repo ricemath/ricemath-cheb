@@ -80,11 +80,11 @@ fn scaled_norms_and_integral_weights_avoid_intermediate_overflow() {
         assert!((std[0] / (5.0 * scale) - 1.0).abs() < 1e-6);
     }
     let wide = Interval::new(-f64::MAX, f64::MAX).unwrap();
-    let (_, std) = definite_integral_u(wide, &[0.0], &[0.25]).unwrap();
-    assert_eq!(std, f64::MAX * 0.5);
+    let (_, wide_std) = definite_integral_u(wide, &[0.0], &[0.25]).unwrap();
+    assert_eq!(wide_std, f64::MAX * 0.5);
     let small = Interval::new(-0.125, 0.125).unwrap();
-    let (_, std) = definite_integral_u(small, &[0.0], &[f64::MAX]).unwrap();
-    assert_eq!(std, f64::MAX * 0.25);
+    let (_, small_std) = definite_integral_u(small, &[0.0], &[f64::MAX]).unwrap();
+    assert_eq!(small_std, f64::MAX * 0.25);
     assert!(definite_integral_u(Interval::unit(), &[0.0], &[f64::MAX]).is_err());
     assert!(
         series_add_u(

@@ -7,3 +7,4 @@ Wrote the generator and checked conversions. Native f32 calls do the arithmetic;
 The first bigint boundary regression passes. Generated method names match declarations. Added package files, page examples and the focused gate step; next expand table-driven coverage and check Excel integration.
 Added register-driven calls for every form and explicit zero denominator, i64 overflow, unsafe integer, f32 overflow and mixed-input cases. Running these now before further changes.
 Table coverage found the integer adaptive tolerance becomes zero. Tests now compare matching domain errors as well as values. Moved runtime coverage after the wasm build; generator drift stays in step 12.
+All number-form calls and boundary cases pass in under one second. Page tests found their old single-file package copy; updating it for the generated assets and shared Number types documentation. Started fixture replay and workspace clippy.

@@ -94,7 +94,7 @@ test("each example runs and prints the text block after it", () => {
   // A copy of the package files in a temporary folder, so the examples run as an installed package would.
   const dir = mkdtempSync(join(tmpdir(), "ricemath-cheb-readme-"));
   try {
-    for (const name of ["cheb.js", "package.json"]) copyFileSync(join(js, name), join(dir, name));
+    for (const name of ["cheb.js", "number-forms.js", "number-inputs.js", "package.json"]) copyFileSync(join(js, name), join(dir, name));
     copyFileSync(wasm, join(dir, "cheb.wasm"));
     const prelude = 'import { load, ChebError } from "./cheb.js";\nconst cheb = await load();\n';
     blocks.forEach(([code, expected], k) => {
@@ -113,6 +113,12 @@ test("each example runs and prints the text block after it", () => {
 test("each function of the type file has its own section", () => {
   const dts = readFileSync(join(js, "cheb.d.ts"), "utf8");
   const names = [...dts.matchAll(/^  (\w+)\(/gm)].map((m) => m[1]).filter((n) => n !== "call" && n !== "testFunction" && n !== "constructor");
-  const missing = names.filter((n) => !readme.includes(`### \`${n}\``));
+  // Number forms share the Number types section and the plain function section.
+  const missing = names.filter((n) => {
+    const form = /^(.*)(F32|Ratio|I64)$/.exec(n);
+    return form
+      ? !names.includes(form[1]) || !readme.includes(`\`\`${form[2]}\`\``.replace(/``/g, "`"))
+      : !readme.includes(`### \`${n}\``);
+  });
   assert.deepEqual(missing, []);
 });

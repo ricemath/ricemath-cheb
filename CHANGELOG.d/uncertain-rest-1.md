@@ -1,0 +1,1 @@
+- Record caller Monte Carlo reasons for the four barycentric calls, `derivative_at` and `integral_between`. Confirm the existing uncertainty outputs of `amplitude_phase` with analytic slopes and unchanged value bits.

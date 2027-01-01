@@ -1,7 +1,7 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 barycentric_weights_second	-	native	-	-	-			no real number
 barycentric_weights_first	-	native	-	-	-			no real number
-barycentric_eval	yes	native	-	rounded	yes		&[2.0_f64, 5.0, 7.0], -1.0	uncertain: to do
-barycentric_eval_first	yes	native	-	rounded	yes		&[2.0, 5.0, 7.0], 0.5	uncertain: to do
-barycentric_derivative	yes	native	-	rounded	yes		&[1.0_f64, 1.0], 0.0	uncertain: to do
-barycentric_derivative_first	yes	native	-	rounded	yes		&[1.0, 2.0], 0.0	uncertain: to do
+barycentric_eval	yes	native	-	rounded	yes		&[2.0_f64, 5.0, 7.0], -1.0	uncertain: list input, use Monte Carlo of the caller
+barycentric_eval_first	yes	native	-	rounded	yes		&[2.0, 5.0, 7.0], 0.5	uncertain: list input, use Monte Carlo of the caller
+barycentric_derivative	yes	native	-	rounded	yes		&[1.0_f64, 1.0], 0.0	uncertain: list input, use Monte Carlo of the caller
+barycentric_derivative_first	yes	native	-	rounded	yes		&[1.0, 2.0], 0.0	uncertain: list input, use Monte Carlo of the caller

@@ -74,19 +74,30 @@ def render() -> tuple[str, str]:
         name = row["function"]
         if name in specs and row["example"]:
             source.append(f"    {name!r}: {example(row['example'])!r},")
-    source += ["}", "", "", "def _install(namespace):", '    """Add number selection to the existing functions with their existing names."""']
+    source += [
+        "}",
+        "",
+        "",
+        "def _install(namespace):",
+        '    """Add number selection to the existing functions with their existing names."""',
+    ]
     for row in rows:
         name = row["function"]
         if name in specs and any(p.endswith((":S", ":I", ":V")) for p in specs[name].split()):
-            source.append(f"    namespace[{name!r}] = _wrap(namespace, {name!r}, INPUTS[{name!r}], FORMS[{name!r}])")
+            source.append(
+                f"    namespace[{name!r}] = _wrap(namespace, {name!r}, INPUTS[{name!r}], FORMS[{name!r}])"
+            )
     page += [
-        "- `" + "`, `".join(absent) + "`: the present Python binding has no plain callable for these functions.",
+        "- `"
+        + "`, `".join(absent)
+        + "`: the present Python binding has no plain callable for these functions.",
         "- `from_fn_adaptive`: ratio and integer inputs use checked conversion to the plain backend. The C header has no callback ratio entry point.",
         "- The rows marked `-` in the [number forms table](../docs/number-forms.tsv) have no separate ratio or integer form. Their lists and intervals accept checked integers in the plain form. Fractions need a ratio form.",
         "- `hessenberg_eigenvalues` uses its explicit `_f32` name. Its matrix is both input and output, so its contents cannot select a form.",
         "- Points, weights and work lengths have no real input with which to select a type. Use the existing `_f32` name for single precision points and weights.",
         "- No row in this table has an exact ratio result. All present ratio results are rounded Python floats.",
-        "", END,
+        "",
+        END,
     ]
     # Long generated table rows are split by the standard formatter before check-in.
     return "\n".join(source) + "\n", "\n".join(page)
@@ -103,7 +114,11 @@ def main() -> int:
         page += "\n" + block + "\n"
     # Use deterministic source text; the generated table is not a hand-written wrapper.
     outputs = {TARGET: source, page_path: page}
-    stale = [str(p.relative_to(ROOT)) for p, content in outputs.items() if not p.exists() or p.read_text() != content]
+    stale = [
+        str(p.relative_to(ROOT))
+        for p, content in outputs.items()
+        if not p.exists() or p.read_text() != content
+    ]
     if "--check" in sys.argv:
         if stale:
             print("stale Python number forms: " + ", ".join(stale))

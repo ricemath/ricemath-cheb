@@ -1,0 +1,1 @@
+- Python selects number forms from real input types. It checks integers before conversion and uses the C ratio entries for exact inputs. Generated coverage follows the shared number forms table.

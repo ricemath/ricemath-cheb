@@ -24,14 +24,7 @@ const ALIASES: &[(&str, &str)] = &[
 
 /// Names of C functions that Ada does not offer, each with its reason.
 /// Only a real reason is accepted here. "Not written yet" is not a reason.
-const EXCEPTIONS: &[(&str, &str)] = &[
-    // docs/pages/functions.md: From_Fn_Adaptive takes the function as a generic
-    // formal, so Ada has no separate from_fn.
-    (
-        "from_fn",
-        "Ada takes the function as a generic formal (From_Fn_Adaptive)",
-    ),
-];
+const EXCEPTIONS: &[(&str, &str)] = &[];
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
@@ -117,6 +110,10 @@ fn ada_words(dir: &Path) -> Vec<String> {
 #[test]
 fn ada_folder_has_every_c_function_or_a_reason() {
     let root = repo_root();
+    if !root.join("ada/src").is_dir() || !root.join("capi/include/ricemath_cheb.h").is_file() {
+        eprintln!("Ada coverage needs the repository language folders; skipped");
+        return;
+    }
     let header =
         fs::read_to_string(root.join("capi/include/ricemath_cheb.h")).expect("read C header");
     let ada = ada_names(&root.join("ada/src"));

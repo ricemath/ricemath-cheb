@@ -1,0 +1,1 @@
+- Add Ada fixed-length construction and the Perl fast transform work length. Record the Ada work length name and Excel callback exclusions in the language coverage table.

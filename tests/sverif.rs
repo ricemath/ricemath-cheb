@@ -1732,7 +1732,10 @@ fn eigen_arguments<T: Float>() {
     assert!(hessenberg_eigenvalues(&mut h3, 3, &mut s, &mut t).is_err());
     h3[1] = T::ZERO;
     h3[6] = T::from_f64(f64::NAN);
-    assert!(hessenberg_eigenvalues(&mut h3, 3, &mut s, &mut t).is_ok());
+    assert_eq!(
+        hessenberg_eigenvalues(&mut h3, 3, &mut s, &mut t),
+        Err(Error::InvalidInput { name: "h", reason: "must be finite" })
+    );
 }
 
 #[test]

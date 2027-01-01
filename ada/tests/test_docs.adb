@@ -239,7 +239,7 @@ package body Test_Docs is
       Header : Line_Vectors.Vector;
    begin
       Header.Append ("int32_t rm_cheb_eval_series(void);");
-      for Suffix of Split ("ratio i64") loop
+      for Suffix of Split ("ratio" & Ada.Characters.Latin_1.LF & "i64" & Ada.Characters.Latin_1.LF) loop
          AUnit.Assertions.Assert
            (Deferred_Form ("eval_series_" & Suffix, Header), "known form " & Suffix);
          AUnit.Assertions.Assert
@@ -283,7 +283,7 @@ package body Test_Docs is
           new String'("outside the row of the 17 functions; From_Fn_Adaptive "
                       & "takes the function as a generic formal and samples "
                       & "the same points"))];
-      Names   : Line_Vectors.Vector;
+      Header  : constant Line_Vectors.Vector := Read_Lines ("capi/include/ricemath_cheb.h");
       Missing : Ada.Strings.Unbounded.Unbounded_String;
       Count   : Natural := 0;
 
@@ -321,7 +321,7 @@ package body Test_Docs is
          return False;
       end In_Specs;
    begin
-      for Line of Read_Lines ("capi/include/ricemath_cheb.h") loop
+      for Line of Header loop
          declare
             Start : constant Natural := Ada.Strings.Fixed.Index (Line, Key);
             Stop  : constant Natural := Ada.Strings.Fixed.Index (Line, "(");
@@ -333,6 +333,24 @@ package body Test_Docs is
                begin
                   if Name'Length > 4 and then Name (Name'Last - 3 .. Name'Last) = "_f32" then
                      Done := True;
+                  end if;
+                  if Deferred_Form (Name, Header) then
+                     Done := True;
+                     declare
+                        Documented : Boolean := False;
+                        Suffix : constant String :=
+                          (if Name (Name'Last - 3 .. Name'Last) = "_i64"
+                           then "i64" else "ratio");
+                     begin
+                        for Row of Read_Lines ("docs/language-coverage.md") loop
+                           if Row = "| ada | *_" & Suffix
+                             & " | the forms of this language come with its own task |"
+                           then
+                              Documented := True;
+                           end if;
+                        end loop;
+                        AUnit.Assertions.Assert (Documented, "no reason for " & Name);
+                     end;
                   end if;
                   for E of Table loop
                      if E.C_Name.all = Name then
@@ -353,7 +371,6 @@ package body Test_Docs is
             end if;
          end;
       end loop;
-      Names.Clear;
       AUnit.Assertions.Assert (Count > 30, "the header lists the functions");
       AUnit.Assertions.Assert
         (Ada.Strings.Unbounded.Length (Missing) = 0,

@@ -51,6 +51,7 @@ mod number;
 pub mod adaptive;
 pub mod algebra;
 pub mod barycentric;
+pub mod batch;
 pub mod calculus;
 pub mod clenshaw;
 pub mod construct;

@@ -198,7 +198,7 @@ def extrema_scales(
         position = 64 * (half * condition + abs(mid) + half)
     # C7 evaluation plus the mean-value bound sum j^2|c_j| times coordinate error.
     k = 128 if precision == "f64" else 256
-    mapping = slope * (abs(mid - half) + abs(mid + half)) / (2 * half)
+    mapping = slope * (abs(mid - half) + abs(mp.fadd(mid, half))) / mp.fmul(2, half)
     value = k * (sum(map(abs, c)) + mapping) + slope * position / half
     return position, value
 

@@ -90,6 +90,9 @@ Not in this language: rm_cheb_error_kind, rm_cheb_error_kind_name, rm_cheb_statu
 
 Not in C#: these three functions of the C header have no C# method.
 
+- `rm_cheb_eval_series_batch`: Rust, C and Python provide this batch call. The C# wrapper is open work in `tools/language_gaps/csharp.txt`.
+- `rm_cheb_eval_series_on_batch`: Rust, C and Python provide this batch call. The C# wrapper is open work in `tools/language_gaps/csharp.txt`.
+
 - `rm_cheb_error_kind`: the assembly turns the status number into `ErrorKind` for you.
 - `rm_cheb_error_kind_name`: `ErrorKind.ToString()` gives the name of a kind.
 - `rm_cheb_status_name`: a status number never reaches you, so you need no name for it.

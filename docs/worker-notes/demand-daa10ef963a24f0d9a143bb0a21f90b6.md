@@ -8,3 +8,4 @@ The new tests fail on the missing exports, as required. The generator now render
 Existing C fixture replay passes, including f32. Added exact-input exports and language deferrals. Expanding generated example coverage and clearing strict lint findings before final checks.
 Generated 20 ratio and i64 exports and example tests. The shared language check passes for 13 languages. Corrected the scratch test to use its actual fourth-argument error position. Remaining work is focused lint and boundary verification.
 Ruff and the lint policy checker pass. Adjusted generated safety comments for rustfmt expansion. The first mw-test calls rejected a split jobs argument; rerun with --jobs=2 and explicit file selection.
+Focused Rust tests and existing C oracle tests pass. PHP coverage and all affected generator checks pass. Final checks include the release export list and Java, Kotlin and Swift coverage; no full gate runs in this worker.

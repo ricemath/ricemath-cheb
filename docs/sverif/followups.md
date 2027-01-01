@@ -480,3 +480,15 @@ The open audit rows in the disposition table remain open. This change checks
 their recorded reasons; it does not claim that their audits are complete.
 Criterion 3 still requires the factory to run the whole gate. This session
 must not run it and does not claim a new GATE GREEN result.
+
+Focused validation after this change:
+
+- The six Rust verification targets pass 85 tests with no ignored tests.
+- The changed findings target passes ten tests with `--no-default-features`.
+- The unpacked crate passes `sverif` and `sverif_findings`: 63 tests with
+  python3, node and git blocked. A second extraction omits docs/sverif and
+  passes the same 63 tests. Its three document checks print their reasons.
+- Clippy for the changed test target and Rust formatting checks pass.
+- `tools/gen_keep.py --check`, `tools/gen_number_forms.py --check --complete`
+  and `tools/matlab/gen_mex.py --check` pass. The page, fixture MANIFEST and
+  spec checks also pass. No generated source or reference value changes.

@@ -7,13 +7,13 @@ This corrects the earlier yes entries that covered only part of a statement.
 
 | Id | Result | Evidence |
 |---|---|---|
-| D1.1 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.2 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.3 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.4 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.5 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.6 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
-| D1.7 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
+| D1.1 | yes | tests/sverif.rs::signatures_match_specs_f32 and _f64 pass (recheck 4 run). |
+| D1.2 | yes | tests/sverif.rs::signatures_match_specs_f32 and _f64 pass (recheck 4 run). |
+| D1.3 | yes | tests/sverif_findings.rs::evaluation_basis_signatures_and_reflection passes (recheck 4 run). |
+| D1.4 | yes | tests/sverif.rs::signatures_match_specs_f32 and _f64 pass (recheck 4 run). |
+| D1.5 | yes | tests/sverif.rs::signatures_match_specs_f32/f64 and sverif_findings::construction_samples_in_order_after_validation pass (recheck 4 run). |
+| D1.6 | yes | tests/sverif.rs::algebra_calculus_signatures_f32 and _f64 pass (recheck 4 run). |
+| D1.7 | yes | tests/sverif.rs::algebra_calculus_signatures_f32 and _f64 pass (recheck 4 run). |
 | D1.8 | yes | tests/sverif.rs eigen_roots_extrema_signatures_match_the_specs coerces hessenberg_eigenvalues and roots to the spec fn types for f32 and f64. |
 | D1.9 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
 | D1.10 | SKIPPED | Existing tests compile API calls; a complete signature, type, and export comparison is still absent (F1a). |
@@ -265,4 +265,73 @@ Base commit c3f847b (fix row R3-1 merged). `cargo test --offline --test sverif`:
 
 F1 stays OPEN (grade B): D5.17 and D5.18 are unchanged and the other SKIPPED rows are not proved. F3 stays OPEN (grade B): the gate command with TMPDIR and XDG_CACHE_HOME under `target/` was refused by the permission layer of this session, so the run-local form (D7.7) is not shown. A plain `bash tools/gate.sh` (default TMPDIR) was started; it exited 101 at `recheck_artifacts_cover_the_checklist`, which expected the R3 key; tests/sverif.rs now expects `SVERIF-FIX-R4-` and the sverif suite passes 52 tests. The gate was not run again in this session, so no GATE GREEN is claimed here. F5 stays OPEN (grade B): `src/points.rs` `# Errors` of `chebyshev_points_first` and `chebyshev_points_second` still lists only EmptySlice and TooLarge, with no statement about `out` on failure. F6 stays OPEN (grade B): PLAN.md `Later, not in 0.1` still lists the series quotient and composition, the Python package and other languages, and `.github/workflows/ci.yml` and `release-ci.yml` exist. F2 and F4 stay CLOSED. No code was changed. Grade is the lowest open grade, B.
 
-SVERIF: B 2026-12-07 c3f847b47d3ed6ff9c32f2da8b77aaa9ab5f4364
+
+## Open-finding repair evidence
+
+This repair does not assign a grade. The table in docs/sverif/followups.md
+names every nonpassing statement above, with proof or its remaining work.
+Historical results above remain unchanged.
+
+F5 is repaired. The seven Errors sections now state output or work mutation.
+`cargo test --offline --locked -j 2 --test sverif_findings` passes nine tests.
+`failure_docs_name_output_mutation` failed before the doc edits.
+`every_nonpassing_statement_has_a_disposition` failed before the ledger.
+Both now pass. The other tests check f32 and f64 validation buffers, singleton
+and nested nodes, basis signatures and reflection, stateful callback order,
+nonfinite scalar and slice fields, subnormal widths and adjacent endpoint maps.
+All new Rust test bodies complete in less than one second.
+
+Python `test_originals_against_independent_oracles` checks the 16 listed original
+names directly against generated O columns, with the stored bounds and scales.
+It matches each eigenvalue once and checks root counts and adaptive lengths.
+The complete `python/tests/test_replay.py` script passes eight tests with the
+ctypes backend and both native result files. The installed pyo3 wheel run
+remains for the factory. No Python implementation changes.
+
+Focused checks run in this repair:
+
+- `cargo test --offline --locked -j 2 --test sverif --test sverif_findings`:
+  52 existing and nine new tests pass, zero ignored. The same focused suites
+  also pass with `--no-default-features`.
+- `cargo test --offline --locked -j 2 -p ricemath-cheb-capi --test replay`:
+  11 tests pass, including both direct O and shared fresh replays.
+- `node wasm/tests/replay.mjs` with both generated native result files and the
+  release wasm module: 5711 equal-bit calls and 37 wrapper checks pass;
+  the direct O comparisons also pass.
+- `cargo test --offline --locked -j 2 --doc`: 57 doctests pass.
+- `cargo clippy --offline --locked -j 2 --test sverif_findings -- -D warnings`:
+  passes. Ruff checks pass for the changed Python tools and replay.
+- `python3 -I tools/check_fixtures.py`: 20 files match the MANIFEST.
+- `python3 -I tools/check_specs.py`: 18 specs, 46 implemented routines.
+- `python3 -I tools/gen_number_forms.py --check --complete`: 12 modules pass.
+
+The fresh generator now builds the invariant set of fixture numbers once per
+type, rather than once per query. One regeneration reproduced all 286 stored
+data rows with no numeric change. A second run exceeded the 60-second limit
+and produced no complete comparison file, so byte-for-byte repeat proof is
+not claimed. The generated header records the current interpreter's mpmath
+version and generation date. `python3 tools/sverif/check_fresh.py`
+checks every row independently with NumPy: 286 rows, five names, largest
+error/bound 0.532332. This is the coarse float64 route X; it does not replace
+the f32 replay bound. It imports no crate or binding implementation.
+
+F1 stays open for the named incomplete audits and the missing common fresh
+rows, errors, counts and ordering. F6 needs a later authorized PLAN.md edit.
+The full run-local gate is reserved for the factory; no new GATE GREEN result
+is claimed. No ignored SVERIF test exists to enable. No check is weakened.
+
+## Recheck 4
+
+Base commit 805bee43cff1cac7fdbe40de447b56ec13a7f276 plus merge. Independent reruns in this session:
+- `cargo test --offline --locked --test sverif --test sverif_findings`: 53 and 10 passed, 0 failed, 0 ignored.
+- `python3 -I tools/check_fixtures.py`: 20 files match the MANIFEST. `python3 -I tools/check_specs.py`: 18 specs, 48 routines, 48 implemented.
+- `python3 -I -c "import mpmath"` gives 1.3.0. `import chebpy` fails (not installed, not allowed to download): D1.16 stays SKIPPED.
+- D1.1 to D1.7 changed from SKIPPED to yes: their named tests were run and pass. They were not accepted on the word `repaired`.
+- The other SKIPPED and no rows name an audit that is still absent (D1.9 to D7.9 as listed in the table); no test here proves them, so they keep their result.
+- F2, F4 (blocker is the Wine environment, not a defect) and F5 stay closed or repaired as in the earlier evidence; F5 proof `failure_docs_name_output_mutation` passes.
+- F1 stays OPEN, grade B: incomplete audits D1.9-D1.18, D2, D3, D4, D5.x, D6.3, D6.6, D7.1-D7.5, D7.9 and D5.17/D5.18.
+- F3 stays OPEN, grade B: the whole gate is reserved for the factory; no GATE GREEN is claimed here.
+- F6 is a limit: D6.7 needs a PLAN.md edit that this task may not make. It keeps grade B.
+- Grade: the lowest grade of the open findings is B. No code was changed.
+
+SVERIF: B 2027-01-01 805bee43cff1cac7fdbe40de447b56ec13a7f276

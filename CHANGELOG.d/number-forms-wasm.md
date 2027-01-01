@@ -1,0 +1,1 @@
+- Add generated JavaScript F32, Ratio and I64 forms with checked inputs and TypeScript declarations.

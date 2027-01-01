@@ -1,0 +1,1 @@
+- Check every named open verification finding for a unique disposition and proof or reason, including findings inside prose. Add a regression for missing, duplicate and invalid records. Read the failure documentation at run time so the test has no compile-time repository-file dependency.

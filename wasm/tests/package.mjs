@@ -85,6 +85,11 @@ test("installed package: load() with no argument and load(bytes) give the record
   const fromFile = await cheb.load();
   const fromBytes = await cheb.load(await readFile(join(installed, "cheb.wasm")));
   assert.equal(fromFile.version, fromBytes.version);
+  for (const m of [fromFile, fromBytes]) {
+    assert.equal(m.f64.evalSeriesF32([1, 2, 3], 0.5), 0.5);
+    assert.equal(m.f64.evalSeriesRatio([1n, 2n, 3n], { num: 1n, den: 2n }), 0.5);
+    assert.equal(m.f64.evalSeriesI64([1n, 2n, 3n], 0n), -2);
+  }
   // The first f64 record with status 0 and a result, of a routine without a host function.
   const record = readFileSync(results, "utf8")
     .split("\n")

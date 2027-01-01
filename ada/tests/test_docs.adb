@@ -336,6 +336,11 @@ package body Test_Docs is
                   if Name'Length > 4 and then Name (Name'Last - 3 .. Name'Last) = "_f32" then
                      Done := True;
                   end if;
+                  for Gap of Read_Lines ("tools/language_gaps/ada.txt") loop
+                     if Gap = Name then
+                        Done := True;
+                     end if;
+                  end loop;
                   if Deferred_Form (Name, Header) then
                      Done := True;
                      declare

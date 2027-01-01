@@ -33,4 +33,4 @@ validation:
     test: tests/clenshaw.rs
 types: [f64]
 
-batch_contract: "Call the scalar function once per point. Invalid points get NaN; finish all rows and return the first row error and index. Shared coefficient errors have no index. Length errors write nothing. Tests in tests/batch.rs prove scalar bit equality, and tests/clenshaw.rs supply the scalar O, X and P routes."
+batch_contract: "Call the scalar function once per point. Invalid points get NaN; finish all rows and return the first row error and index. Invalid shared coefficients have no index. A scalar NaN result from a finite point keeps its index. Length errors write nothing. Tests in tests/batch.rs prove scalar bit equality, and tests/clenshaw.rs supply the scalar O, X and P routes."

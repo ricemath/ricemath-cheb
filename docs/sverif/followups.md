@@ -183,6 +183,33 @@ proof uses the direct Cargo command already given above.
 This repair does not close the remaining open F1 rows. Their continuation
 requirements above still apply. The full gate remains reserved for the factory.
 
+
+## Retained edge and spectral proofs
+
+The new tests in tests/sverif_retained.rs check both float types. They add
+exact field assertions at root degree and work limits, conversion input order,
+a denominator zero at one node, polynomial tails, and independent extrema.
+Float constants and operations are compared with the native constants and libm.
+No ignored Rust test was found in src/ or tests/.
+
+`tools/sverif/spectral_points.py` generates the new spectral stream.
+It uses mpmath at 60 digits for O, NumPy for X, and exact Fraction factors and
+trace/determinant identities for S. The stream has 25 rows per precision.
+Its bounds use the existing oracle rules and their minimum k. Rust output
+never sets a bound or an expected value. The original shared binding stream
+is unchanged; the new Rust stream alone does not close the binding audit.
+
+The formula row-count regression failed with the old 259-row stream, before
+the added exponential and node rows. The spectral count regression failed
+with an empty stream before generation. Both now pass with generated data.
+No numeric library result changed in this continuation. No grade is assigned.
+
+The remaining open rows require more work in this repository. In particular,
+the binding matrix, shared binding stream, complete input-slot matrices,
+adaptive threshold sequence, and full documentation and route audits remain.
+They are not external-input limits. F1 stays open until those proofs exist.
+The full gate remains a factory check under the run restriction.
+
 ## Historical proposed work rows
 
 KEY_TAIL: SVERIF-FIX-R4-1-DOCS-F5-F6
@@ -247,29 +274,3 @@ CRITERIA:
 2. Given the D3 rows, when `cargo test --offline --test sverif` runs, then each slot of each matrix has a passing assertion.
 3. Given the D4 rows, when the tests run, then each property is checked for f32 and f64 and passes.
 4. Given the head, when `tools/gate.sh` runs, then it exits 0 and its last line is GATE GREEN.
-
-## Retained edge and spectral proofs
-
-The new tests in tests/sverif_retained.rs check both float types. They add
-exact field assertions at root degree and work limits, conversion input order,
-a denominator zero at one node, polynomial tails, and independent extrema.
-Float constants and operations are compared with the native constants and libm.
-No ignored Rust test was found in src/ or tests/.
-
-`tools/sverif/spectral_points.py` generates the new spectral stream.
-It uses mpmath at 60 digits for O, NumPy for X, and exact Fraction factors and
-trace/determinant identities for S. The stream has 25 rows per precision.
-Its bounds use the existing oracle rules and their minimum k. Rust output
-never sets a bound or an expected value. The original shared binding stream
-is unchanged; the new Rust stream alone does not close the binding audit.
-
-The formula row-count regression failed with the old 259-row stream, before
-the added exponential and node rows. The spectral count regression failed
-with an empty stream before generation. Both now pass with generated data.
-No numeric library result changed in this continuation. No grade is assigned.
-
-The remaining open rows require more work in this repository. In particular,
-the binding matrix, shared binding stream, complete input-slot matrices,
-adaptive threshold sequence, and full documentation and route audits remain.
-They are not external-input limits. F1 stays open until those proofs exist.
-The full gate remains a factory check under the run restriction.

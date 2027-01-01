@@ -5,7 +5,7 @@ use ricemath_cheb_capi::{
 };
 
 fn call(on: bool, xs: &[f64], out: &mut [f64]) -> (i32, usize, RmChebErrorDetail) {
-    let coeffs = [0.5, -1.25, 0.75, 0.125];
+    let coeffs = [0.5, -1.25, 0.75, 0.125, -0.0625];
     let c = RmChebSlice {
         ptr: coeffs.as_ptr(),
         len: coeffs.len(),
@@ -42,7 +42,7 @@ fn call(on: bool, xs: &[f64], out: &mut [f64]) -> (i32, usize, RmChebErrorDetail
 
 #[test]
 fn batch_c_bits_and_errors() {
-    let c = [0.5, -1.25, 0.75, 0.125];
+    let c = [0.5, -1.25, 0.75, 0.125, -0.0625];
     let iv = ricemath_cheb::Interval::new(-2.0, 6.0).unwrap();
     for on in [false, true] {
         for n in [0, 1, 63, 64, 65, 200] {
@@ -55,7 +55,7 @@ fn batch_c_bits_and_errors() {
                 ricemath_cheb::eval_series(&c, 0.25).unwrap()
             };
             assert!(out.iter().all(|v| v.to_bits() == expected.to_bits()));
-            for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX] {
                 if n == 0 {
                     continue;
                 }

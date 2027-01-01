@@ -4,6 +4,7 @@
 import ctypes
 import math
 import struct
+import sys
 from array import array
 from collections.abc import Callable
 
@@ -120,10 +121,33 @@ def test_batch_lengths() -> None:
             assert out == array("d", [7.0]) * length
 
 
+def test_finite_point_result_error() -> None:
+    """Given finite overflow at one row, when batched, then its error keeps the index."""
+    coeffs = array("d", [0.5, -1.25, 0.75, 0.125, -0.0625])
+    xs = array("d", [0.0, sys.float_info.max, 0.5])
+    for interval in (None, (-1.0, 1.0)):
+        out = array("d", [0.0]) * 3
+        if interval is None:
+            error = _error(rc.eval_series_batch, coeffs, xs, out)
+        else:
+            error = _error(rc.eval_series_on_batch, interval, coeffs, xs, out)
+        assert isinstance(error, rc.InvalidInputError)
+        assert error.index == 1
+        assert math.isnan(out[1])
+        for i in (0, 2):
+            expected = (
+                rc.eval_series(coeffs, xs[i])
+                if interval is None
+                else rc.eval_series_on(interval, coeffs, xs[i])
+            )
+            assert struct.pack("d", out[i]) == struct.pack("d", expected)
+
+
 if __name__ == "__main__":
     test_batch_buffers()
     test_ctypes_buffers()
     test_reversed_and_shared_buffers()
     test_batch_errors()
     test_batch_lengths()
+    test_finite_point_result_error()
     print("batch buffers: OK")

@@ -1,10 +1,10 @@
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;                  use Ada.Strings.Unbounded;
+with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 with AUnit.Test_Fixtures;
-with Ricemath_Cheb;                          use Ricemath_Cheb;
+with Ricemath_Cheb;         use Ricemath_Cheb;
 with Ricemath_Cheb.Construct;
 with Ricemath_Cheb.Uncertainty;
 
@@ -101,11 +101,13 @@ package body Test_Construct is
    procedure Replay is
       package K is new Ricemath_Cheb.Construct (Real);
       use K;
+      use type K.Vector;
       package U is new Ricemath_Cheb.Uncertainty (Real);
 
       function List (S : String) return Vector;
       procedure Replay_Rows;
       procedure Replay_Amplitude_Phase;
+      procedure Fixed_Errors;
 
       --  nan and inf in a reference file both give a value that is not finite.
       function List (S : String) return Vector is
@@ -140,14 +142,41 @@ package body Test_Construct is
                Y    : Vector (0 .. N - 1) := [others => 7.0];
                W    : Vector (0 .. WLen - 1) := [others => 7.0];
                E    : Error;
-               Tag  : constant String := Label & " " & Op & " " & To_String (F (4));
+               Tag  : constant String :=
+                 Label & " " & Op & " " & To_String (F (4));
             begin
                if Op = "series_quotient" then
                   Series_Quotient
-                    (List (To_String (F (2))), List (To_String (F (3))), Y, W, E);
+                    (List (To_String (F (2))),
+                     List (To_String (F (3))),
+                     Y,
+                     W,
+                     E);
                else
                   Series_Compose
-                    (List (To_String (F (2))), List (To_String (F (3))), Y, W, E);
+                    (List (To_String (F (2))),
+                     List (To_String (F (3))),
+                     Y,
+                     W,
+                     E);
+               end if;
+               if not Bad and then Op = "series_quotient" then
+                  declare
+                     A     : constant Vector := List (To_String (F (2)));
+                     B     : constant Vector := List (To_String (F (3)));
+                     Calls : Natural := 0;
+                     function Sample (X : Real) return Real;
+                     function Sample (X : Real) return Real is
+                     begin
+                        Calls := Calls + 1;
+                        return K.T.C.Sum (A, X) / K.T.C.Sum (B, X);
+                     end Sample;
+                     procedure Build is new K.From_Fn (Sample);
+                  begin
+                     Y := [others => 7.0];
+                     Build (-1.0, 1.0, Y, W, E);
+                     Check (Calls = N, Label & ": From_Fn sample count");
+                  end;
                end if;
                if Bad then
                   Check
@@ -168,7 +197,8 @@ package body Test_Construct is
                      Check (Want'Length = N, Tag & ": length");
                      for I in Y'Range loop
                         Check
-                          (abs (Long_Float (Y (I)) - Num (To_String (Want (I + 1))))
+                          (abs (Long_Float (Y (I))
+                                - Num (To_String (Want (I + 1))))
                            <= Tol * Unit,
                            Tag & ": value" & I'Image);
                      end loop;
@@ -180,43 +210,104 @@ package body Test_Construct is
          Check (Count = 40 and then Fails = 7, Label & ": row counts");
       end Replay_Rows;
 
+      --  Given fixed-length sampling, then lengths are checked before F, samples
+      --  use the mapped endpoints, and a bad sample leaves Coeffs unchanged.
+      procedure Fixed_Errors is
+         Calls : Natural := 0;
+         Fail  : Boolean := False;
+         function Sample (X : Real) return Real;
+         function Sample (X : Real) return Real is
+         begin
+            Calls := Calls + 1;
+            return (if Fail then Real'Invalid_Value else X);
+         end Sample;
+         procedure Build is new K.From_Fn (Sample);
+         Y     : Vector (3 .. 4) := [others => 7.0];
+         W     : Vector (5 .. 7) := [others => 9.0];
+         E     : Error;
+      begin
+         Build (0.0, 2.0, Y, W, E);
+         Check (E.Kind = Ok and then Calls = 2, Label & ": mapped samples");
+         Check (Y = [1.0, 1.0], Label & ": endpoint coefficients");
+         Check (W = [0.0, 2.0, 9.0], Label & ": work tail unchanged");
+         Calls := 0;
+         Build (0.0, 2.0, Y (3 .. 3), W, E);
+         Check
+           (E.Kind = Ok and then Calls = 1 and then Y (3) = 1.0,
+            Label & ": midpoint sample");
+         Calls := 0;
+         Build (0.0, 2.0, Y, W (5 .. 5), E);
+         Check
+           (E.Kind = Slice_Too_Short and then Calls = 0,
+            Label & ": short work");
+         Build (0.0, 2.0, Y (4 .. 3), W, E);
+         Check
+           (E.Kind = Empty_Slice and then Calls = 0, Label & ": empty coeffs");
+         Build (2.0, 0.0, Y, W, E);
+         Check
+           (E.Kind = Invalid_Input and then Calls = 0,
+            Label & ": bad interval");
+         Build (Real'Invalid_Value, 2.0, Y, W, E);
+         Check
+           (E.Kind = Invalid_Input and then Calls = 0,
+            Label & ": nonfinite a");
+         Y := [others => 7.0];
+         Fail := True;
+         Build (0.0, 2.0, Y, W, E);
+         Check
+           (E.Kind = Invalid_Input and then Calls = 1 and then Y = [7.0, 7.0],
+            Label & ": bad sample stops before transform");
+      end Fixed_Errors;
+
       --  Port of the Rust test, and one invalid input for each name.
       procedure Replay_Amplitude_Phase is
-         Pi : constant Long_Float := 3.14159265358979323846;
+         Pi           : constant Long_Float := 3.14159265358979323846;
          A, As, P, Ps : Real := 0.0;
-         E : Error;
+         E            : Error;
       begin
          U.Amplitude_Phase (0.0, 0.1, 2.0, 0.1, A, As, P, Ps, E);
          Check (E.Kind = Ok and then A = 2.0, Label & ": amp");
          Check
            (abs (Long_Float (P) - Pi / 2.0) < 1.0e-6
-            and then As > 0.0 and then Ps > 0.0,
+            and then As > 0.0
+            and then Ps > 0.0,
             Label & ": phase");
          U.Amplitude_Phase (3.0, 0.0, 4.0, 0.0, A, As, P, Ps, E);
          Check (E.Kind = Ok and then A = 5.0, Label & ": 3-4-5");
          U.Amplitude_Phase (-1.0, 0.0, -0.0, 0.0, A, As, P, Ps, E);
-         Check (E.Kind = Ok and then abs (abs (Long_Float (P)) - Pi) < 1.0e-6,
-                Label & ": negative zero gives -pi");
+         Check
+           (E.Kind = Ok and then abs (abs (Long_Float (P)) - Pi) < 1.0e-6,
+            Label & ": negative zero gives -pi");
          for Case_No in 1 .. 3 loop
             U.Amplitude_Phase
               ((if Case_No = 3 then 0.5 else Real (Case_No - 1) / 10.0),
                0.5,
                (if Case_No = 2 then 0.1 else 0.0),
                0.5,
-               A, As, P, Ps, E);
-            Check (Kind_Name (E) = "InvalidInput" and then Label_Of (E) = "amplitude",
-                   Label & ": zero within uncertainty");
+               A,
+               As,
+               P,
+               Ps,
+               E);
+            Check
+              (Kind_Name (E) = "InvalidInput"
+               and then Label_Of (E) = "amplitude",
+               Label & ": zero within uncertainty");
          end loop;
          U.Amplitude_Phase (1.0, -1.0, 1.0, 0.0, A, As, P, Ps, E);
          Check (Label_Of (E) = "std_dev", Label & ": negative std_dev");
-         U.Amplitude_Phase (Real'Invalid_Value, 0.0, 1.0, 0.0, A, As, P, Ps, E);
+         U.Amplitude_Phase
+           (Real'Invalid_Value, 0.0, 1.0, 0.0, A, As, P, Ps, E);
          Check (Label_Of (E) = "re", Label & ": NaN re");
          A := 9.0;
          U.Amplitude_Phase (0.0, 0.0, 0.0, 0.0, A, As, P, Ps, E);
-         Check (E.Kind = Invalid_Input and then A = 9.0, Label & ": unchanged on error");
+         Check
+           (E.Kind = Invalid_Input and then A = 9.0,
+            Label & ": unchanged on error");
       end Replay_Amplitude_Phase;
    begin
       Replay_Rows;
+      Fixed_Errors;
       Replay_Amplitude_Phase;
    end Replay;
 
@@ -242,8 +333,10 @@ package body Test_Construct is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (Caller.Create ("Construct replay, f64", Test_F64'Access));
-      Result.Add_Test (Caller.Create ("Construct replay, f32", Test_F32'Access));
+      Result.Add_Test
+        (Caller.Create ("Construct replay, f64", Test_F64'Access));
+      Result.Add_Test
+        (Caller.Create ("Construct replay, f32", Test_F32'Access));
       return Result;
    end Suite;
 end Test_Construct;

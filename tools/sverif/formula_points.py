@@ -262,7 +262,7 @@ def query_rows(
     n, unit = len(data), (-1.0, 1.0)
     suffix = "_first" if first else ""
     values = list(map(mp.mpf, data))
-    for query in (-0.8125, 0.21875, 0.6875):
+    for query in (-0.8125, 0.21875, 0.6875, *map(float, grid)):
         x = rounded(query, precision)
         basis, derivative = lagrange(grid, mp.mpf(x))
         power = poly.polyfit(np.array(list(map(float, grid))), data, n - 1)
@@ -378,11 +378,30 @@ def construction(precision: str) -> None:
             raise AssertionError(message)
 
 
+def smooth_construction(precision: str) -> None:
+    """Check nonpolynomial callbacks by 60-digit sums and NumPy fitting."""
+    for a, b in ((-1.0, 1.0), (-2.0, 3.0), (4.0, 6.0)):
+        mid, half = mp.mpf(a + b) / 2, mp.mpf(b - a) / 2
+        for n in (1, 2, 7, 19):
+            grid = nodes(n, first=False)
+            samples = [mp.exp(mid + half * node) for node in grid]
+            result = coefficients(samples, first=False)
+            fitted = ch.chebfit(
+                np.array(list(map(float, grid))), np.array(list(map(float, samples))), n - 1
+            )
+            agree(result, fitted)
+            scale = max(map(abs, samples)) + (abs(a) + abs(b)) / (b - a) * sum(
+                j * j * abs(c) for j, c in enumerate(result)
+            )
+            emit(Row(precision, "from_fn", n, (a, b), 0.0, [], result,
+                     [scale * mp.sqrt(n)] * n, 16, "exp"))
+
+
 def main() -> None:
     """Write a reproducible supplement; retain versions and precision in its header."""
     mp.mp.dps = 60
     print(
-        f"# generator: tools/sverif/formula_points.py v1; mpmath {mp.__version__}; "
+        f"# generator: tools/sverif/formula_points.py v2; mpmath {mp.__version__}; "
         f"numpy {np.__version__}; precision 60; O and X/S; f32 rounded first"
     )
     print(
@@ -391,6 +410,7 @@ def main() -> None:
     for precision in ("f64", "f32"):
         generate(precision)
         construction(precision)
+        smooth_construction(precision)
 
 
 if __name__ == "__main__":

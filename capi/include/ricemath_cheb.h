@@ -81,6 +81,10 @@ int32_t rm_cheb_eval_series_f32(rm_cheb_slice_f32 coeffs, float x, float *out, r
 /* coeffs.len is from 1 to MAX_LEN; out holds one value on interval. */
 int32_t rm_cheb_eval_series_on(rm_cheb_interval interval, rm_cheb_slice coeffs, double t, double *out, rm_cheb_error_detail *detail);
 int32_t rm_cheb_eval_series_on_f32(rm_cheb_interval_f32 interval, rm_cheb_slice_f32 coeffs, float t, float *out, rm_cheb_error_detail *detail);
+/* Batch of eval_series: out.len = xs.len. An invalid point gets NaN; bad_index (may be null) gets the first such index. */
+int32_t rm_cheb_eval_series_batch(rm_cheb_slice coeffs, rm_cheb_slice xs, rm_cheb_slice_mut out, size_t *bad_index, rm_cheb_error_detail *detail);
+/* Batch of eval_series_on: out.len = ts.len. Same rules. */
+int32_t rm_cheb_eval_series_on_batch(rm_cheb_interval interval, rm_cheb_slice coeffs, rm_cheb_slice ts, rm_cheb_slice_mut out, size_t *bad_index, rm_cheb_error_detail *detail);
 /* Transforms: values.len = coeffs.len, from 1 to MAX_LEN. */
 int32_t rm_cheb_values_to_coeffs(rm_cheb_slice values, rm_cheb_slice_mut coeffs, rm_cheb_error_detail *detail);
 int32_t rm_cheb_values_to_coeffs_f32(rm_cheb_slice_f32 values, rm_cheb_slice_mut_f32 coeffs, rm_cheb_error_detail *detail);

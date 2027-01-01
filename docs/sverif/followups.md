@@ -328,3 +328,27 @@ fixture_results and uncertainty streams from the wasm fixture_results example.
 The ctypes backend uses the rebuilt C library. The first invocation lacked
 RICEMATH_CHEB_RESULTS; the rerun supplies both generated streams and passes.
 This run does not claim a pyo3 wheel or JavaScript runtime replay.
+
+## Packaged checklist test repair
+
+The retained review finding is repaired. The checklist test counted the
+Threshold and finite-entry continuation section as criteria of the last
+historical work row. It now stops at the next Markdown section. It keeps
+the original row count, criterion count and Given/When/Then checks.
+
+`tests/sverif.rs::followup_criteria_end_before_the_next_markdown_section`
+failed before this repair and passes after it. It checks a row both with
+and without later notes. It also rejects a missing or malformed criterion.
+`recheck_artifacts_cover_the_checklist` failed before the repair and passes
+with the actual documents after it.
+
+The report and checklist tests read files at run time from
+CARGO_MANIFEST_DIR. When docs/sverif is absent, each prints one skip line
+and returns. When that folder exists, the tests still require its files.
+
+Focused proof: `cargo test --offline --locked -j 2 --test sverif --test
+sverif_findings` passes 53 and nine tests. The same two targets pass from
+the unpacked crate with python3, node and git unavailable. They also pass
+when docs/sverif is omitted from that unpacked copy. The checklist test
+prints its skip reason in that case. The full gate remains a factory
+check under this session's rule. No grade is assigned by this repair.

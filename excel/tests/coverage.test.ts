@@ -18,6 +18,30 @@ const exceptions: Record<string, string> = {
 // A C name that ends in _u is the base function with its optional std_dev argument.
 const exported = functions as unknown as Record<string, unknown>;
 
+function deferredForm(name: string, names: Set<string>, page: string): boolean {
+  const match = /^(.*)_(ratio|i64)$/.exec(name);
+  if (!match || !names.has(match[1] ?? "")) return false;
+  const row = `| excel | *_${match[2] ?? ""} | the forms of this language come with its own task |`;
+  return page.split("\n").includes(row);
+}
+
+await test("only documented number forms with a plain C function are deferred", (): void => {
+  const names = new Set(["eval_series", "eval_series_ratio", "eval_series_i64", "orphan_ratio"]);
+  for (const suffix of ["ratio", "i64"]) {
+    const row = `| excel | *_${suffix} | the forms of this language come with its own task |`;
+    assert.equal(deferredForm(`eval_series_${suffix}`, names, row), true);
+    assert.equal(deferredForm(`eval_series_${suffix}`, names, ""), false);
+    assert.equal(
+      deferredForm(`eval_series_${suffix}`, names, row.replace("its own task", "")),
+      false,
+    );
+    assert.equal(deferredForm(`eval_series_${suffix}`, names, row.replace("excel", "wasm")), false);
+    assert.equal(deferredForm(`eval_series_${suffix}`, new Set(), row), false);
+    assert.equal(deferredForm("eval_series", names, row), false);
+    assert.equal(deferredForm(`orphan_${suffix}`, names, row), false);
+  }
+});
+
 await test("every C header function is in the Excel folder or has a reason", async (): Promise<void> => {
   const url = new URL("../../capi/include/ricemath_cheb.h", import.meta.url);
   const header = await readFile(url, "utf8");
@@ -28,9 +52,10 @@ await test("every C header function is in the Excel folder or has a reason", asy
   }
   assert.ok(names.size > 40, "the header lists the functions");
   const source = await readFile(new URL("../src/functions.ts", import.meta.url), "utf8");
+  const page = await readFile(new URL("../../docs/language-coverage.md", import.meta.url), "utf8");
   const missing: string[] = [];
   for (const name of names) {
-    if (name in exceptions) continue;
+    if (name in exceptions || deferredForm(name, names, page)) continue;
     if (name.endsWith("_u")) {
       const base = name.slice(0, -2);
       const tag = `@customfunction ${base.toUpperCase()}`;

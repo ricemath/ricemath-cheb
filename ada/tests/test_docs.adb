@@ -211,6 +211,50 @@ package body Test_Docs is
       AUnit.Assertions.Assert (Count >= 17, "fewer than 17 function sections");
    end Test_Section_Parts;
 
+   --  Only a form with a plain C declaration can use the language exception.
+   function Deferred_Form (Name : String; Header : Line_Vectors.Vector) return Boolean is
+      Last : Natural := Name'Last;
+   begin
+      if Name'Length > 6 and then Name (Last - 5 .. Last) = "_ratio" then
+         Last := Last - 6;
+      elsif Name'Length > 4 and then Name (Last - 3 .. Last) = "_i64" then
+         Last := Last - 4;
+      else
+         return False;
+      end if;
+      for Line of Header loop
+         if Ada.Strings.Fixed.Index (Line, " rm_cheb_" & Name (Name'First .. Last) & "(") > 0
+         then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Deferred_Form;
+
+   --  Given deferred forms, coverage accepts only forms with a plain C function.
+   procedure Test_Deferred_Forms (T : in out Fixture);
+
+   procedure Test_Deferred_Forms (T : in out Fixture) is
+      pragma Unreferenced (T);
+      Header : Line_Vectors.Vector;
+   begin
+      Header.Append ("int32_t rm_cheb_eval_series(void);");
+      for Suffix of Split
+        ("ratio" & Ada.Characters.Latin_1.LF & "i64" & Ada.Characters.Latin_1.LF)
+      loop
+         AUnit.Assertions.Assert
+           (Deferred_Form ("eval_series_" & Suffix, Header), "known form " & Suffix);
+         AUnit.Assertions.Assert
+           (not Deferred_Form ("orphan_" & Suffix, Header), "orphan form " & Suffix);
+      end loop;
+      AUnit.Assertions.Assert
+        (not Deferred_Form ("eval_series", Header), "plain functions must be checked");
+      AUnit.Assertions.Assert
+        (not Deferred_Form ("eval_series_other", Header), "unknown forms must be checked");
+      AUnit.Assertions.Assert
+        (not Deferred_Form ("i64", Header), "short names must be checked");
+   end Test_Deferred_Forms;
+
    --  Given the C header, when each function is looked up in the Ada specs, then
    --  each is there (as the same name in Ada case, or the name of the table) or has a
    --  reason. Given a header name that no spec has, the test fails and names it.
@@ -241,7 +285,7 @@ package body Test_Docs is
           new String'("outside the row of the 17 functions; From_Fn_Adaptive "
                       & "takes the function as a generic formal and samples "
                       & "the same points"))];
-      Names   : Line_Vectors.Vector;
+      Header  : constant Line_Vectors.Vector := Read_Lines ("capi/include/ricemath_cheb.h");
       Missing : Ada.Strings.Unbounded.Unbounded_String;
       Count   : Natural := 0;
 
@@ -279,7 +323,7 @@ package body Test_Docs is
          return False;
       end In_Specs;
    begin
-      for Line of Read_Lines ("capi/include/ricemath_cheb.h") loop
+      for Line of Header loop
          declare
             Start : constant Natural := Ada.Strings.Fixed.Index (Line, Key);
             Stop  : constant Natural := Ada.Strings.Fixed.Index (Line, "(");
@@ -291,6 +335,24 @@ package body Test_Docs is
                begin
                   if Name'Length > 4 and then Name (Name'Last - 3 .. Name'Last) = "_f32" then
                      Done := True;
+                  end if;
+                  if Deferred_Form (Name, Header) then
+                     Done := True;
+                     declare
+                        Documented : Boolean := False;
+                        Suffix : constant String :=
+                          (if Name (Name'Last - 3 .. Name'Last) = "_i64"
+                           then "i64" else "ratio");
+                     begin
+                        for Row of Read_Lines ("docs/language-coverage.md") loop
+                           if Row = "| ada | *_" & Suffix
+                             & " | the forms of this language come with its own task |"
+                           then
+                              Documented := True;
+                           end if;
+                        end loop;
+                        AUnit.Assertions.Assert (Documented, "no reason for " & Name);
+                     end;
                   end if;
                   for E of Table loop
                      if E.C_Name.all = Name then
@@ -311,7 +373,6 @@ package body Test_Docs is
             end if;
          end;
       end loop;
-      Names.Clear;
       AUnit.Assertions.Assert (Count > 30, "the header lists the functions");
       AUnit.Assertions.Assert
         (Ada.Strings.Unbounded.Length (Missing) = 0,
@@ -322,6 +383,9 @@ package body Test_Docs is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
+      Result.Add_Test
+        (Caller.Create ("Deferred forms require a plain C function",
+                        Test_Deferred_Forms'Access));
       Result.Add_Test
         (Caller.Create ("Every C header function is in Ada or has a reason",
                         Test_Header_Coverage'Access));

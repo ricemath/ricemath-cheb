@@ -1,0 +1,4 @@
+- Add generated C ratio and integer input forms with checked conversion and caller work storage.
+- Name the deferred C ratio and integer forms in the Fortran page. Check those entries without hiding missing plain functions.
+- Check the documented deferred C ratio and integer forms in Ada header coverage. Reject a form with no plain C function.
+- Keep XLL coverage for plain functions when C ratio and integer forms are deferred. Test both endings and unknown names.

@@ -413,3 +413,35 @@ an observed failing run before the repair and a passing run after it.
 Criterion 3 still needs the factory's full gate. This session does not
 claim GATE GREEN. The remaining F1 audits in the table are unfinished
 repository work, so the full close-all-findings task remains partial.
+
+## Generator post-check repair
+
+The retained generator type, append and duplicate-body findings are repaired.
+`extrema_scales` uses the existing `OracleReal` type alias. It uses mpmath
+arithmetic functions for the two operations that its type declarations do
+not describe. This keeps the calculation at 60 digits. The two final
+extrema cases use one `extend` call.
+
+Both scripts now call `formula_points.main`. This shared entry point sets
+precision, writes the supplied header and runs the supplied row writers in
+both formats. Each script keeps its own source name, route text and writer
+order. No test function or test line is added for this refactor. The reported
+test-line count is a note; this repair keeps the existing coverage.
+
+Focused proof:
+
+- `pyright tools/sverif/spectral_points.py tools/sverif/formula_points.py`
+  reported five invalid type expressions before the repair. It now reports
+  zero errors and zero warnings.
+- `refurb tools/sverif/spectral_points.py tools/sverif/formula_points.py`
+  reported FURB113 before the repair. It now exits zero.
+- Ruff check with `tools/lint/ruff.toml` and Ruff format check pass for both
+  generator files. No lint exception is added.
+- Running each generator and using `cmp` against its file in
+  `tests/sverif/generated/` reproduces the complete output, including headers.
+  Importing both modules also confirms
+  `spectral_points.main is formula_points.main`.
+
+These changes do not close the remaining audits marked open in the
+existing disposition table. They do not assign a grade. The full gate is
+reserved for the factory under this session's rule.

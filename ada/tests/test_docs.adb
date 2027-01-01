@@ -211,6 +211,48 @@ package body Test_Docs is
       AUnit.Assertions.Assert (Count >= 17, "fewer than 17 function sections");
    end Test_Section_Parts;
 
+   --  Only a form with a plain C declaration can use the language exception.
+   function Deferred_Form (Name : String; Header : Line_Vectors.Vector) return Boolean is
+      Last : Natural := Name'Last;
+   begin
+      if Name'Length > 6 and then Name (Last - 5 .. Last) = "_ratio" then
+         Last := Last - 6;
+      elsif Name'Length > 4 and then Name (Last - 3 .. Last) = "_i64" then
+         Last := Last - 4;
+      else
+         return False;
+      end if;
+      for Line of Header loop
+         if Ada.Strings.Fixed.Index (Line, " rm_cheb_" & Name (Name'First .. Last) & "(") > 0
+         then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Deferred_Form;
+
+   --  Given deferred forms, coverage accepts only forms with a plain C function.
+   procedure Test_Deferred_Forms (T : in out Fixture);
+
+   procedure Test_Deferred_Forms (T : in out Fixture) is
+      pragma Unreferenced (T);
+      Header : Line_Vectors.Vector;
+   begin
+      Header.Append ("int32_t rm_cheb_eval_series(void);");
+      for Suffix of Split ("ratio i64") loop
+         AUnit.Assertions.Assert
+           (Deferred_Form ("eval_series_" & Suffix, Header), "known form " & Suffix);
+         AUnit.Assertions.Assert
+           (not Deferred_Form ("orphan_" & Suffix, Header), "orphan form " & Suffix);
+      end loop;
+      AUnit.Assertions.Assert
+        (not Deferred_Form ("eval_series", Header), "plain functions must be checked");
+      AUnit.Assertions.Assert
+        (not Deferred_Form ("eval_series_other", Header), "unknown forms must be checked");
+      AUnit.Assertions.Assert
+        (not Deferred_Form ("i64", Header), "short names must be checked");
+   end Test_Deferred_Forms;
+
    --  Given the C header, when each function is looked up in the Ada specs, then
    --  each is there (as the same name in Ada case, or the name of the table) or has a
    --  reason. Given a header name that no spec has, the test fails and names it.
@@ -322,6 +364,9 @@ package body Test_Docs is
       Result : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
    begin
+      Result.Add_Test
+        (Caller.Create ("Deferred forms require a plain C function",
+                        Test_Deferred_Forms'Access));
       Result.Add_Test
         (Caller.Create ("Every C header function is in Ada or has a reason",
                         Test_Header_Coverage'Access));

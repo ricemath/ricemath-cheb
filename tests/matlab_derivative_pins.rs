@@ -29,7 +29,11 @@ fn matlab_derivative_snapshots_match_core() {
         let prefix = format!(
             "%! cases{{end+1}} = {{@() ricemath.cheb.{name}([1 2 3], 0.5), ...\n%!                '"
         );
-        assert_eq!(source.matches(&prefix).count(), 1, "one snapshot for {name}");
+        assert_eq!(
+            source.matches(&prefix).count(),
+            1,
+            "one snapshot for {name}"
+        );
         let stored = source
             .split_once(&prefix)
             .unwrap()

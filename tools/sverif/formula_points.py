@@ -22,7 +22,6 @@ import numpy as np
 from numpy.polynomial import chebyshev as ch
 from numpy.polynomial import polynomial as poly
 
-
 # mpmath exports a context-dependent number factory, not a static type.
 OracleReal: TypeAlias = Any
 

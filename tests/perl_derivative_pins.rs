@@ -23,7 +23,11 @@ fn perl_derivative_snapshots_match_core_both_precisions() {
         } else {
             &[1.0, 2.0, 4.0][..]
         };
-        let values_f32: Vec<_> = values.iter().map(|&v| v as f32).collect();
+        let values_f32 = if n == 1 {
+            &[3.0_f32][..]
+        } else {
+            &[1.0_f32, 2.0, 4.0][..]
+        };
         for (name, bits) in [
             (
                 "barycentric_derivative",
@@ -45,7 +49,7 @@ fn perl_derivative_snapshots_match_core_both_precisions() {
                 "barycentric_derivative_f32",
                 format!(
                     "{:08x}",
-                    barycentric_derivative(&values_f32, 0.25_f32)
+                    barycentric_derivative(values_f32, 0.25_f32)
                         .unwrap()
                         .to_bits()
                 ),
@@ -54,7 +58,7 @@ fn perl_derivative_snapshots_match_core_both_precisions() {
                 "barycentric_derivative_first_f32",
                 format!(
                     "{:08x}",
-                    barycentric_derivative_first(&values_f32, 0.25_f32)
+                    barycentric_derivative_first(values_f32, 0.25_f32)
                         .unwrap()
                         .to_bits()
                 ),

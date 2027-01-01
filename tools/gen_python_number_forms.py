@@ -75,7 +75,10 @@ def render() -> tuple[str, str]:
     for row in rows:
         name = row["function"]
         if name in specs and row["example"]:
-            source.append(f"    {name!r}: {example(row['example'])!r},")
+            expression = example(row["example"])
+            if name == "amplitude_phase":
+                expression += ", [0.0] * 4"
+            source.append(f"    {name!r}: {expression!r},")
     source += [
         "}",
         "",

@@ -14,6 +14,7 @@ import importlib
 import inspect
 import os
 import re
+import struct
 import sys
 import timeit
 import zipfile
@@ -48,7 +49,9 @@ def test_installed_wheel_uses_pyo3() -> None:
     assert SITE in Path(pyrmathcheb.__file__).as_posix(), pyrmathcheb.__file__
     assert SITE in Path(_native_pyo3.__file__).as_posix(), _native_pyo3.__file__
     assert backend_name(pyrmathcheb) == "pyrmathcheb._native_pyo3", backend_name(pyrmathcheb)
-    assert pyrmathcheb.series_add is _native_pyo3.series_add
+    assert struct.pack("d", pyrmathcheb.eval_series([1.1, 2.3], 0.123)) == struct.pack(
+        "d", _native_pyo3.eval_series([1.1, 2.3], 0.123)
+    )
     assert pyrmathcheb.ChebError is _native_pyo3.ChebError
 
 
@@ -71,7 +74,7 @@ def import_without_pyo3() -> list[str]:
         functions = importlib.import_module(f"{PACKAGE}._functions").FUNCTIONS
         assert backend_name(package) == "pyrmathcheb._native", backend_name(package)
         assert package.ChebError is errors.ChebError
-        assert all(getattr(package, name) is functions[name] for name in functions)
+        assert all(inspect.unwrap(getattr(package, name)) is functions[name] for name in functions)
         return list(package.__all__)
     finally:
         for name in [n for n in sys.modules if n == PACKAGE or n.startswith(f"{PACKAGE}.")]:

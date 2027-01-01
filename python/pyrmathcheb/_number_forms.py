@@ -123,7 +123,7 @@ EXAMPLES = {
     'values_first_to_coeffs_fast': '[1.0, 2.0, 3.0], [0.0] * 3, [0.0] * 76',
     'coeffs_to_values_fast': '[1.0, 2.0, 3.0], [0.0] * 3, [0.0] * 76',
     'coeffs_to_values_first_fast': '[1.0, 2.0, 3.0], [0.0] * 3, [0.0] * 76',
-    'amplitude_phase': '3.0, 0.0, 4.0, 0.0',
+    'amplitude_phase': '3.0, 0.0, 4.0, 0.0, [0.0] * 4',
 }
 
 

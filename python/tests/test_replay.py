@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import ctypes
+import inspect
 import os
 import re
 import shutil
@@ -482,7 +483,9 @@ def test_backend_is_pyo3_when_required() -> None:
         native = vars(rc)["_BACKEND"]
         for name in FUNCTIONS:
             for suffix in ("", "_f32"):
-                assert getattr(rc, name + suffix) is getattr(native, name + suffix), name + suffix
+                assert inspect.unwrap(getattr(rc, name + suffix)) is getattr(
+                    native, name + suffix
+                ), name + suffix
         assert rc.ChebError is native.ChebError
     else:
         assert backend in {"pyrmathcheb._native_pyo3", "pyrmathcheb._native"}, backend

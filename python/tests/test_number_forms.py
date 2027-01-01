@@ -119,6 +119,8 @@ def test_register_examples() -> None:
             continue
         exact_args, exact_kwargs = _convert(args, name, Fraction)
         assert getattr(rc, name)(*exact_args, **exact_kwargs) == plain, name
+        if name == "from_fn_adaptive":
+            continue  # Its positive fractional tolerance has no valid integer counterpart.
         integer_args, integer_kwargs = _convert(args, name, int)
         float_args, float_kwargs = _convert(args, name, lambda v: float(int(v)))
         assert getattr(rc, name)(*integer_args, **integer_kwargs) == getattr(rc, name)(
@@ -157,12 +159,14 @@ def test_numpy_selection_without_import() -> None:
     calls = []
 
     def plain(coeffs: object, x: object) -> str:
-        assert coeffs and x == 0
+        assert coeffs
+        assert x == 0
         calls.append("plain")
         return "plain"
 
     def single(coeffs: object, x: object) -> str:
-        assert coeffs and x == 0
+        assert coeffs
+        assert x == 0
         calls.append("single")
         return "single"
 

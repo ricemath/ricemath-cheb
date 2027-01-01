@@ -28,7 +28,9 @@ def main() -> int:
     # The float form (ending _f32) of each function is called in the same program as the plain form.
     pattern = re.compile(r"^(?:int32_t|const char \*) rm_cheb_(\w+)\(", re.MULTILINE)
     names = {m.group(1) for m in pattern.finditer(header)}
-    names = {n for n in names if not n.endswith("_f32")}
+    names = {n for n in names if not n.endswith("_f32") and not (
+        n.endswith(("_ratio", "_i64")) and n.rsplit("_", 1)[0] in names
+    )}  # The forms of this language come with its own task.
     if len(names) < 40:
         print(f"the header scan found only {len(names)} functions")
         return 1

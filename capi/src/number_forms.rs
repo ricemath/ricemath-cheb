@@ -1,5 +1,5 @@
 //! Checked exact inputs. Caller storage holds converted arrays.
-use super::*;
+use super::{Boundary, Error, Failure, RmChebSlice, RmChebSliceMut, size_of, write};
 use ricemath_cheb::ExactNumber;
 
 /// A signed ratio. A zero denominator is invalid.

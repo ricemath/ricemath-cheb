@@ -161,7 +161,7 @@ fn missing_names<'a>(
         let alias = ALIASES.iter().find(|(n, _)| *n == name).map(|(_, a)| *a);
         let found = match alias {
             Some(a) => words.iter().any(|x| x == a),
-            None => ada.contains(&name),
+            None => ada.contains(name),
         };
         if !found {
             missing.push(name);
@@ -181,7 +181,7 @@ fn ada_coverage_detects_a_missing_function() {
     let missing = missing_names(&names, &ada, &[], &gaps);
     assert_eq!(missing, vec![&"no_such_function".to_string()]);
     let batch_names = c_names("int32_t rm_cheb_eval_series_batch(void);");
-    assert!(missing_names(&batch_names, &ada, &[], &gaps).is_empty());
+    assert_eq!(missing_names(&batch_names, &ada, &[], &gaps), Vec::<&String>::new());
     assert_eq!(
         missing_names(&batch_names, &ada, &[], &[]),
         vec![&batch_names[0]]

@@ -63,8 +63,17 @@ def _call(
         public_class = getattr(sys.modules[__package__], type(error).__name__)
         if isinstance(error, public_class):
             raise
-        public_error = public_class(str(error))
-        public_error.__dict__.update(error.__dict__)
+        public_error = public_class(
+            error.status,
+            error.kind_name,
+            error.name,
+            error.reason,
+            error.expected,
+            error.found,
+            error.index,
+            error.expected_value,
+            error.found_value,
+        )
         raise public_error from None
 
 
@@ -83,3 +92,9 @@ def eval_series_on_batch(
 ) -> None:
     """Evaluate on interval, with the buffer and error rules of eval_series_batch."""
     _call("eval_series_on_batch", (_KINDS["I"](*interval),), coeffs, ts, out)
+
+
+BATCH_FUNCTIONS = {
+    "eval_series_batch": eval_series_batch,
+    "eval_series_on_batch": eval_series_on_batch,
+}

@@ -21,9 +21,9 @@ fn call(on: bool, xs: &[f64], out: &mut [f64]) -> (i32, usize, RmChebErrorDetail
     let mut index = usize::MAX;
     // SAFETY: all fields are integers, floats or character arrays; zero is valid.
     let mut detail: RmChebErrorDetail = unsafe { core::mem::zeroed() };
-    // SAFETY: all storage is valid and disjoint for the call.
-    let status = unsafe {
-        if on {
+    let status = if on {
+        // SAFETY: all storage is valid and disjoint for the call.
+        unsafe {
             rm_cheb_eval_series_on_batch(
                 RmChebInterval { a: -2.0, b: 6.0 },
                 c,
@@ -32,9 +32,10 @@ fn call(on: bool, xs: &[f64], out: &mut [f64]) -> (i32, usize, RmChebErrorDetail
                 &raw mut index,
                 &raw mut detail,
             )
-        } else {
-            rm_cheb_eval_series_batch(c, x, o, &raw mut index, &raw mut detail)
         }
+    } else {
+        // SAFETY: all storage is valid and disjoint for the call.
+        unsafe { rm_cheb_eval_series_batch(c, x, o, &raw mut index, &raw mut detail) }
     };
     (status, index, detail)
 }

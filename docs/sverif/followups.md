@@ -560,3 +560,25 @@ oracles. The `bary_derivative` and `sverif_formulas` tests keep their independen
 expected values and bounds. The MATLAB test keeps its exact bit comparison.
 The open audit rows above keep their stated proof gaps. No grade is assigned.
 The full gate remains a factory check under this session's rule.
+
+Focused validation of the MATLAB repair:
+
+- The six SVERIF targets pass 85 tests with no ignored tests.
+- `matlab_derivative_pins`, `perl_derivative_pins` and `bary_derivative`
+  pass five tests. The new MATLAB test fails on the old snapshot and passes
+  after regeneration. Both derivative point kinds keep exact comparisons.
+- The new snapshot target and `sverif_findings` pass 11 tests with
+  `--no-default-features`.
+- After rebuilding the C library, MEX and native replay stream, the MATLAB
+  gate step reports `MATLAB replay: 5711 lines (f64 2857, f32 2854), 0 differences`
+  and `run_tests: 0 failed`. Its shape check passes all 12 blocks.
+- Clippy with warnings as errors, Rust formatting, parts, page, fixture
+  MANIFEST and spec checks pass. `tools/gen_keep.py --check`,
+  `tools/gen_number_forms.py --check --complete` and
+  `tools/matlab/gen_mex.py --check` pass.
+
+`mw-test tests/matlab_derivative_pins.rs` reports zero collected tests.
+The focused Cargo commands above run the named Rust tests directly and
+report their test counts. This is not recorded as a passing mw-test run.
+Criterion 3 still needs the factory's full gate result. The repaired MATLAB
+step does not establish a full `GATE GREEN` result.

@@ -6,6 +6,10 @@ from __future__ import annotations
 import ctypes
 import struct
 import sys
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from _typeshed import ReadableBuffer
 
 from pyrmathcheb._errors import ChebError, check
 from pyrmathcheb._native import LIB, PRECISIONS, Detail
@@ -25,7 +29,7 @@ for _name in ("eval_series_batch", "eval_series_on_batch"):
 
 def _buffer(value: object, *, writable: bool = False) -> memoryview:
     """Accept a one-dimensional buffer of doubles, including strided views."""
-    view = memoryview(value)
+    view = memoryview(cast("ReadableBuffer", value))
     if view.ndim != 1 or view.format not in ("d", "@d", "=d", "<d", ">d"):
         message = "a one-dimensional buffer of doubles is required"
         raise TypeError(message)
@@ -68,7 +72,7 @@ def _call(
         if bad_index.value < len(x):
             error.index = bad_index.value
         # Match the public error class when the compiled Python backend is active.
-        public_class = getattr(sys.modules[__package__], type(error).__name__)
+        public_class = getattr(sys.modules["pyrmathcheb"], type(error).__name__)
         if isinstance(error, public_class):
             raise
         public_error = public_class(

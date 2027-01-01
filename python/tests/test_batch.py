@@ -29,7 +29,11 @@ def test_batch_buffers() -> None:
             out = array("d", [0.0]) * n
             if interval is None:
                 rc.eval_series_batch(memoryview(coeffs).toreadonly(), xs, out)
-                expected = [rc.eval_series(coeffs, x) for x in xs]
+                expected = []
+                for x in xs:
+                    value = rc.eval_series(coeffs, x)
+                    assert isinstance(value, float)
+                    expected.append(value)
             else:
                 rc.eval_series_on_batch(interval, coeffs, xs, out)
                 expected = [rc.eval_series_on(interval, coeffs, x) for x in xs]
@@ -40,7 +44,12 @@ def test_batch_buffers() -> None:
         memoryview(array("d", [0, 9, 1, 9, -1, 9]))[::2],
         memoryview(storage)[::2],
     )
-    assert storage[::2] == array("d", [rc.eval_series(coeffs, x) for x in (0, 1, -1)])
+    expected = []
+    for x in (0, 1, -1):
+        value = rc.eval_series(coeffs, x)
+        assert isinstance(value, float)
+        expected.append(value)
+    assert storage[::2] == array("d", expected)
     assert storage[1::2] == array("d", [0.0]) * 3
 
 

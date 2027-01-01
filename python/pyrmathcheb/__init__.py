@@ -44,9 +44,9 @@ globals().update(MINIMAX_FUNCTIONS)
 globals().update(BATCH_FUNCTIONS)
 
 __version__ = LIB.rm_cheb_version().decode()
-__all__ = list(_CLASS_NAMES)
-__all__ += ["Kind", "LibraryNotFoundError", "Minimax"]
-__all__.sort()
-__all__ += list(FUNCTIONS) + list(MINIMAX_FUNCTIONS)
-
-__all__ += list(BATCH_FUNCTIONS)
+__all__ = (
+    sorted((*_CLASS_NAMES, "Kind", "LibraryNotFoundError", "Minimax"))
+    + list(FUNCTIONS)
+    + list(MINIMAX_FUNCTIONS)
+    + list(BATCH_FUNCTIONS)
+)

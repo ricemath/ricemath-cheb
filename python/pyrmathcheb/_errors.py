@@ -35,6 +35,12 @@ class Kind(enum.IntEnum):
 class ChebError(Exception):
     """Base class. The fields are those of the status code and of the detail struct."""
 
+    expected: int | None
+    found: int | None
+    index: int | None
+    expected_value: float | None
+    found_value: float | None
+
     def __init__(self, status: int, detail: Detail) -> None:
         """Decode `status` and `detail`. A number field that `set` does not mark is None."""
         self.status = status

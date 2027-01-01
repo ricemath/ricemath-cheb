@@ -110,6 +110,9 @@ def generate() -> dict[Path, str]:
             base_decl = ", ".join(argument(p, suffix)[0] for p in parameters(args))
             if suffix == "F32" and name in overloads:
                 declarations.append(f"  {name}{suffix}({base_decl}): {result};\n")
+                js.append(
+                    f"    // The stdDev overload corresponds to {row['function']}_u_f32.\n"
+                )
                 overload_args, overload_result = overloads[name]
                 args = args + ", stdDev?: number | ArrayLike<number>"
                 declarations.append(

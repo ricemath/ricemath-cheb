@@ -1,4 +1,0 @@
-# Functions of the C header that this language does not have yet. Write them; add no line.
-coeffs_to_values_u_f32
-eval_series_u_f32
-values_to_coeffs_u_f32

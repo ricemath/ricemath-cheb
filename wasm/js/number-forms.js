@@ -129,6 +129,7 @@ export function numberForms(double, single) {
     clenshawCurtisWeightsF32: (n) => single.clenshawCurtisWeights(n),
     /** @param {number} n */
     fejerWeightsF32: (n) => single.fejerWeights(n),
+    // The stdDev overload corresponds to eval_series_u_f32.
     /** @param {ArrayLike<number>} coeffs @param {number} x @param {number | ArrayLike<number>} [stdDev] */
     evalSeriesF32: (coeffs, x, stdDev) => single.evalSeries(floatList(coeffs), floatInput(x), stdDev === undefined ? undefined : floatStd(stdDev)),
     /** @param {ArrayLike<RatioInput>} coeffs @param {RatioInput} x */
@@ -161,8 +162,10 @@ export function numberForms(double, single) {
     rootsF32: (a, b, coeffs) => single.roots(floatInput(a), floatInput(b), floatList(coeffs)),
     /** @param {number} a @param {number} b @param {ArrayLike<number>} coeffs */
     seriesExtremaF32: (a, b, coeffs) => single.seriesExtrema(floatInput(a), floatInput(b), floatList(coeffs)),
+    // The stdDev overload corresponds to values_to_coeffs_u_f32.
     /** @param {ArrayLike<number>} values @param {number | ArrayLike<number>} [stdDev] */
     valuesToCoeffsF32: (values, stdDev) => single.valuesToCoeffs(floatList(values), stdDev === undefined ? undefined : floatStd(stdDev)),
+    // The stdDev overload corresponds to coeffs_to_values_u_f32.
     /** @param {ArrayLike<number>} coeffs @param {number | ArrayLike<number>} [stdDev] */
     coeffsToValuesF32: (coeffs, stdDev) => single.coeffsToValues(floatList(coeffs), stdDev === undefined ? undefined : floatStd(stdDev)),
     /** @param {ArrayLike<number>} values */

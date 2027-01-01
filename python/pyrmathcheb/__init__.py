@@ -10,6 +10,7 @@ from pyrmathcheb._errors import Kind
 from pyrmathcheb._functions import FUNCTIONS
 from pyrmathcheb._minimax import MINIMAX_FUNCTIONS, Minimax
 from pyrmathcheb._native import LIB, LibraryNotFoundError
+from pyrmathcheb._number_forms import _install
 
 _CLASS_NAMES = (
     "ChebError",
@@ -46,3 +47,5 @@ __all__ = list(_CLASS_NAMES)
 __all__ += ["Kind", "LibraryNotFoundError", "Minimax"]
 __all__.sort()
 __all__ += list(FUNCTIONS) + list(MINIMAX_FUNCTIONS)
+
+_install(globals())

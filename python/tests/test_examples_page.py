@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Run the Python examples on the Worked examples page."""
 
-import contextlib
-import io
+import os
 import re
+import subprocess
 import sys
 import textwrap
 from pathlib import Path
@@ -23,13 +23,17 @@ def _examples(document: str) -> list[tuple[str, str, str, bool]]:
         rust = any(lang == "rust" for lang, _ in blocks)
         output = [code for lang, code in blocks if lang == "text"]
         if rust and not python:
-            raise AssertionError(f"{heading}: Rust block has no Python block")
+            message = f"{heading}: Rust block has no Python block"
+            assert False, message
         if not python:
-            raise AssertionError(f"{heading}: example has no Python block")
+            message = f"{heading}: example has no Python block"
+            assert False, message
         if len(python) != 1:
-            raise AssertionError(f"{heading}: expected one Python block, found {len(python)}")
+            message = f"{heading}: expected one Python block, found {len(python)}"
+            assert False, message
         if len(output) != 1:
-            raise AssertionError(f"{heading}: expected one result block, found {len(output)}")
+            message = f"{heading}: expected one result block, found {len(output)}"
+            assert False, message
         examples.append((heading, python[0], output[0], rust))
     return examples
 
@@ -42,19 +46,21 @@ def test_examples_print_the_documented_output() -> None:
     assert PAGE.is_file(), f"Worked examples page is missing: {PAGE}"
     examples = _examples(PAGE.read_text(encoding="utf-8"))
     assert examples, "Worked examples page has no examples"
-    sys.path.insert(0, str(ROOT / "python"))
-    try:
-        for heading, source, expected, _ in examples:
-            out, err = io.StringIO(), io.StringIO()
-            namespace = {"__name__": "__main__"}
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                exec(compile(source, f"<{heading}>", "exec"), namespace)
-            assert not err.getvalue(), f"{heading}: stderr: {err.getvalue()}"
-            assert out.getvalue() == expected, (
-                f"{heading}: printed {out.getvalue()!r}; expected {expected!r}"
-            )
-    finally:
-        sys.path.remove(str(ROOT / "python"))
+    for heading, source, expected, _ in examples:
+        env = os.environ | {"PYTHONPATH": str(ROOT / "python")}
+        result = subprocess.run(
+            [sys.executable, "-c", source],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        message = f"{heading}: example failed: {result.stderr}"
+        assert result.returncode == 0, message
+        message = f"{heading}: printed {result.stdout!r}; expected {expected!r}"
+        assert result.stdout == expected, message
 
 
 if __name__ == "__main__":

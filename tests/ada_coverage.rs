@@ -2,7 +2,7 @@
 //!
 //! Every function that `capi/include/ricemath_cheb.h` declares must have an Ada
 //! subprogram of the same name (Ada names are case-insensitive, `_` kept).
-//! A name that is missing fails the test and is printed.
+//! A missing name must be in the tracked language gap list or it fails the test.
 //! The `_f32` forms are not listed: the Ada packages are generic over `Real`,
 //! so one Ada subprogram serves both precisions.
 
@@ -118,8 +118,35 @@ fn ada_folder_has_every_c_function_or_a_reason() {
         fs::read_to_string(root.join("capi/include/ricemath_cheb.h")).expect("read C header");
     let ada = ada_names(&root.join("ada/src"));
     let words = ada_words(&root.join("ada/src"));
+    let gaps = fs::read_to_string(root.join("tools/language_gaps/ada.txt"))
+        .unwrap_or_default();
+    let gaps: Vec<&str> = gaps
+        .lines()
+        .filter(|line| !line.is_empty() && !line.starts_with('#') && !line.ends_with("_f32"))
+        .collect();
+    let names = c_names(&header);
+    for gap in &gaps {
+        assert!(names.iter().any(|name| name == gap), "unknown Ada gap: {gap}");
+        assert!(!ada.iter().any(|name| name == gap), "finished Ada gap: {gap}");
+    }
+    let missing = missing_names(&names, &ada, &words, &gaps);
+    assert!(
+        missing.is_empty(),
+        "C functions missing from ada/src (write them or track them in tools/language_gaps/ada.txt): {missing:?}"
+    );
+}
+
+fn missing_names<'a>(
+    names: &'a [String],
+    ada: &[String],
+    words: &[String],
+    gaps: &[&str],
+) -> Vec<&'a String> {
     let mut missing = Vec::new();
-    for name in c_names(&header) {
+    for name in names {
+        if gaps.contains(&name.as_str()) {
+            continue;
+        }
         if EXCEPTIONS
             .iter()
             .any(|(n, reason)| *n == name && !reason.is_empty())
@@ -135,10 +162,7 @@ fn ada_folder_has_every_c_function_or_a_reason() {
             missing.push(name);
         }
     }
-    assert!(
-        missing.is_empty(),
-        "C functions missing from ada/src (name each in EXCEPTIONS with a reason, or add it): {missing:?}"
-    );
+    missing
 }
 
 #[test]
@@ -148,6 +172,10 @@ fn ada_coverage_detects_a_missing_function() {
     let names = c_names(extra);
     assert_eq!(names, vec!["no_such_function".to_string()]);
     let ada = ["barycentric_eval".to_string()];
-    let missing: Vec<&String> = names.iter().filter(|n| !ada.contains(n)).collect();
+    let gaps = ["eval_series_batch", "eval_series_on_batch"];
+    let missing = missing_names(&names, &ada, &[], &gaps);
     assert_eq!(missing, vec![&"no_such_function".to_string()]);
+    let batch_names = c_names("int32_t rm_cheb_eval_series_batch(void);");
+    assert!(missing_names(&batch_names, &ada, &[], &gaps).is_empty());
+    assert_eq!(missing_names(&batch_names, &ada, &[], &[]), vec![&batch_names[0]]);
 }

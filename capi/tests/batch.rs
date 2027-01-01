@@ -19,7 +19,8 @@ fn call(on: bool, xs: &[f64], out: &mut [f64]) -> (i32, usize, RmChebErrorDetail
         len: out.len(),
     };
     let mut index = usize::MAX;
-    let mut detail = RmChebErrorDetail::default();
+    // SAFETY: all fields are integers, floats or character arrays; zero is valid.
+    let mut detail: RmChebErrorDetail = unsafe { core::mem::zeroed() };
     // SAFETY: all storage is valid and disjoint for the call.
     let status = unsafe {
         if on {
@@ -47,7 +48,7 @@ fn batch_c_bits_and_errors() {
             let xs = vec![0.25; n];
             let mut out = vec![0.0; n];
             assert_eq!(call(on, &xs, &mut out).0, 0);
-            let expected = if on {
+            let expected: f64 = if on {
                 ricemath_cheb::eval_series_on(iv, &c, 0.25).unwrap()
             } else {
                 ricemath_cheb::eval_series(&c, 0.25).unwrap()

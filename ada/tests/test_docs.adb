@@ -239,7 +239,9 @@ package body Test_Docs is
       Header : Line_Vectors.Vector;
    begin
       Header.Append ("int32_t rm_cheb_eval_series(void);");
-      for Suffix of Split ("ratio" & Ada.Characters.Latin_1.LF & "i64" & Ada.Characters.Latin_1.LF) loop
+      for Suffix of Split
+        ("ratio" & Ada.Characters.Latin_1.LF & "i64" & Ada.Characters.Latin_1.LF)
+      loop
          AUnit.Assertions.Assert
            (Deferred_Form ("eval_series_" & Suffix, Header), "known form " & Suffix);
          AUnit.Assertions.Assert

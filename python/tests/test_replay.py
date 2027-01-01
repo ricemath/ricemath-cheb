@@ -583,6 +583,7 @@ class OracleReplay:
     covered: set[str]
 
     def table(self, base: str) -> list[dict[str, str]]:
+        """Read named oracle columns without using implementation output."""
         path = ROOT / "tests" / "fixtures" / f"{base}{self.suffix}.tsv"
         lines = [
             line.split("\t")
@@ -592,17 +593,20 @@ class OracleReplay:
         return [dict(zip(lines[0], row, strict=True)) for row in lines[1:]]
 
     def near(self, name: str, actual: list[float], expected: list[float], bound: float) -> None:
+        """Check each output and record its routine only after agreement."""
         assert len(actual) == len(expected), (self.suffix, name, "count")
         for got, want in zip(actual, expected, strict=True):
             assert abs(got - want) <= bound, (self.suffix, name, got, want, bound)
         self.covered.add(name)
 
     def call_array(self, name: str, args: list[Any], length: int) -> list[float]:
+        """Call a binding with output storage of the requested length."""
         out = [0.0] * length
         getattr(rc, name + self.suffix)(*args, out)
         return out
 
     def points(self) -> None:
+        """Check both weight arrays against their generated O columns."""
         sets: dict[tuple[str, int], list[dict[str, str]]] = {}
         for row in self.table("points"):
             sets.setdefault((row["kind"], int(row["n"])), []).append(row)
@@ -616,6 +620,7 @@ class OracleReplay:
             )
 
     def coeffs(self) -> None:
+        """Check both transforms and fixed construction against independent samples."""
         for row in self.table("coeffs"):
             first = row["kind"] == "first"
             values, coeffs = _oracle_numbers(row["values"]), _oracle_numbers(row["coeffs"])
@@ -651,6 +656,7 @@ class OracleReplay:
                 self.near("from_fn", out, coeffs, bound)
 
     def eval(self) -> None:
+        """Check direct series evaluation against the O sum."""
         for row in self.table("eval"):
             a, b, t = (float(row[k]) for k in ("a", "b", "t"))
             got = getattr(rc, "eval_series" + self.suffix)(
@@ -664,6 +670,7 @@ class OracleReplay:
             )
 
     def interp(self) -> None:
+        """Check each interpolant against independent Lagrange values."""
         for row in self.table("interp"):
             name = "barycentric_eval_first" if row["kind"] == "first" else "barycentric_eval"
             got = getattr(rc, name + self.suffix)(_oracle_numbers(row["values"]), float(row["x"]))
@@ -672,6 +679,7 @@ class OracleReplay:
             )
 
     def calculus(self) -> None:
+        """Check derivative and primitive coefficients against O."""
         for row in self.table("calculus"):
             name = row["op"]
             if name == "definite_integral":
@@ -686,6 +694,7 @@ class OracleReplay:
             )
 
     def algebra(self) -> None:
+        """Check addition against the O coefficient vector."""
         for row in self.table("algebra"):
             if row["op"] == "add":
                 expected = _oracle_numbers(row["o"])
@@ -701,6 +710,7 @@ class OracleReplay:
                 )
 
     def eigen(self) -> None:
+        """Match every eigenvalue to a distinct O value within its bound."""
         for row in self.table("eigen"):
             length = int(row["n"])
             re, im = [0.0] * length, [0.0] * length
@@ -726,6 +736,7 @@ class OracleReplay:
             self.covered.add("hessenberg_eigenvalues")
 
     def roots(self) -> None:
+        """Check root count and every ordered coordinate against O."""
         for row in self.table("roots"):
             if row["error"] != "-":
                 continue
@@ -749,6 +760,7 @@ class OracleReplay:
             self.covered.add("roots")
 
     def adaptive(self) -> None:
+        """Check accepted lengths and independent function values."""
         for row in self.table("adaptive"):
             if row["error"] != "-":
                 continue

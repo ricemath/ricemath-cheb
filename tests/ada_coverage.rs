@@ -59,6 +59,13 @@ fn c_names(header: &str) -> Vec<String> {
         if !after.trim_start().starts_with('(') {
             continue;
         }
+        if ["_ratio", "_i64"]
+            .iter()
+            .any(|suffix| name.ends_with(suffix))
+            && header.contains(&format!("rm_cheb_{}(", name.rsplit_once('_').unwrap().0))
+        {
+            continue;
+        }
         let base = name.strip_suffix("_f32").unwrap_or(&name).to_string();
         if !names.contains(&base) {
             names.push(base);

@@ -19,8 +19,6 @@ Never join both sides: this brings back lines of finished functions.
 | excel-xll | minimax_weighted | A worksheet argument cannot supply the C function callback. See docs/excel-xll.md. |
 | wasm | *_ratio | the forms of this language come with its own task |
 | wasm | *_i64 | the forms of this language come with its own task |
-| python | *_ratio | the forms of this language come with its own task |
-| python | *_i64 | the forms of this language come with its own task |
 | go | *_ratio | the forms of this language come with its own task |
 | go | *_i64 | the forms of this language come with its own task |
 | ada | *_ratio | the forms of this language come with its own task |

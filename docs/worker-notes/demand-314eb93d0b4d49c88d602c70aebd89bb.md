@@ -3,3 +3,4 @@ Repair each open item with focused tests or a documented repository limit.
 Use only local sources. Do not change the task plan or run the full gate.
 Run the checks for changed files and leave the full gate to the factory.
 The report is stale: C and Node already have direct oracle checks. The fresh stream still covers five names. Added F5 regression tests before doc edits. mw-test cannot collect Rust tests (it passes --collect-only); use focused cargo commands.
+F5 failed before the doc repair and now passes. The existing 52 Rust SVERIF tests pass. Added Python direct oracle assertions for the 16 original names; build and focused replay are next. PLAN.md is outside the packet scope, so F6 needs a correction note and an explicit scope reason.

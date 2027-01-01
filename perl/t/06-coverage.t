@@ -22,6 +22,9 @@ my %exceptions = (
     version         => 'the module has $VERSION',
 );
 
+# Work lengths count entries. The count is the same for both precisions.
+my %aliases = ( fast_work_len_f32 => 'fast_work_len' );
+
 my $header = "$Bin/../../capi/include/ricemath_cheb.h";
 plan( skip_all => 'C header not found' ) if !-f $header;
 open my $fh, '<', $header or croak "$header: $!";
@@ -35,7 +38,9 @@ ok( scalar( keys %names ) > 40, 'Given the header, when read, then it lists the 
 for my $name ( sort keys %names ) {
     next if exists $exceptions{$name};
     for my $suffix ( q{}, ( $has_f32{$name} ? q{_f32} : () ) ) {
-        ok( Math::RiceMath::Cheb->can( $name . $suffix ),
+        my $c_name = $name . $suffix;
+        my $export = $aliases{$c_name} // $c_name;
+        ok( Math::RiceMath::Cheb->can($export),
             "Given the header, then Math::RiceMath::Cheb has $name$suffix" );
     }
 }

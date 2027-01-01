@@ -30,3 +30,4 @@ library file (`.so`, `.dylib` or `.dll`).
 See [docs/perl.md](https://github.com/ricemath/ricemath-cheb/blob/HEAD/docs/perl.md).
 
 Use `fast_work_len(n)` to size the work array for any fast transform of `n` samples.
+The count is the same for the double and single precision forms.

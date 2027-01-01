@@ -62,7 +62,7 @@ for my $n ( 0, 16_777_217 ) {
     isa_ok( $error, 'Math::RiceMath::Cheb::Error' );
 }
 my $arity = dies { fast_work_len() };
-like( $arity, qr/Wrong argument count/x, 'Given no length, then the call fails' );
+like( $arity, qr/Wrong[ ]argument[ ]count/x, 'Given no length, then the call fails' );
 
 my @out  = (0) x 3;
 my @work = (0) x 76;

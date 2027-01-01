@@ -318,7 +318,7 @@ Builds a series from a function, and picks the number of terms for you. Use it w
 
 =head2 fast_work_len
 
-Gives the work array length for any fast transform of C<n> samples. C<n> is an integer from 1 to 16777216. Result: a count of numbers. Errors: C<EmptySlice> for zero and C<TooLarge> above the limit. Example: C<< my @work = (0) x fast_work_len(3); >>.
+Gives the work array length for any fast transform of C<n> samples. C<n> is an integer from 1 to 16777216. Result: a count of numbers, the same for double and single precision. Errors: C<EmptySlice> for zero and C<TooLarge> above the limit. Example: C<< my @work = (0) x fast_work_len(3); >>.
 
 =head2 minimax_work_len
 

@@ -1,4 +1,4 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-from_fn	yes	native	-	-	-			ratio and integer: the callback supplies real values; uncertain: to do
-series_quotient	yes	native	-	-	-		&[0.0, 1.0], &[2.0], &mut [0.0; 2], &mut [0.0; 4]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-series_compose	yes	native	-	-	-		&[1.0, 2.0], &[0.0, 0.5], &mut [0.0; 2], &mut [0.0; 4]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+from_fn	yes	native	-	-	-			ratio and integer: the callback supplies real values; uncertain: the input is a function
+series_quotient	yes	native	-	-	-		&[0.0, 1.0], &[2.0], &mut [0.0; 2], &mut [0.0; 4]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
+series_compose	yes	native	-	-	-		&[1.0, 2.0], &[0.0, 0.5], &mut [0.0; 2], &mut [0.0; 4]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller

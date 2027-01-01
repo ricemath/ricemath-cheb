@@ -134,6 +134,8 @@ Each function name in this table links to its section.
 - [`derivative`](#derivative): returns writes N coefficients (unit of p per unit of t); inputs `interval`, `coeffs`, `out` (length N). Derivative series on `[a, b]`.
 - [`integral`](#integral): returns writes N + 1 coefficients (unit of p times unit of t); inputs `interval`, `coeffs`, `out` (length N + 1). Antiderivative series, zero at the left end.
 - [`definite_integral`](#definite_integral): returns one value (unit of p times unit of t); inputs `interval`, `coeffs`. Integral of p over `[a, b]`.
+- `uncertainty::series_add_u`: writes the sum and its standard deviations (unit of a and b).
+- `uncertainty::definite_integral_u`: returns the integral and its standard deviation (unit of p times unit of t).
 - [`series_add`](#series_add): returns writes max(len a, len b) coefficients (unit of a and b); inputs `a`, `b` (same unit), `out`. Sum of two series.
 - [`series_multiply`](#series_multiply): returns writes product coefficients (unit of a times unit of b); inputs `a`, `b` (coefficient units), `out`. Product of two series, cut at the length of `out`.
 - [`roots`](#roots): returns count of real roots found; roots in interval coordinates; inputs `interval`, `coeffs`, `out` (>= degree), `work` (>= d*d + 2*d). Real roots in the interval by the colleague matrix. No promise for a double root.

@@ -506,7 +506,11 @@ pub unsafe extern "C" fn rm_cheb_eval_series_batch(
 ) -> i32 {
     let result = run(&["coeffs", "xs", "out", "bad_index"], || {
         // SAFETY: the C caller guarantees the documented storage requirements.
-        let (c, x, o) = unsafe { (read(coeffs, "coeffs")?, read(xs, "xs")?, write(out, "out")?) };
+        let c = unsafe { read(coeffs, "coeffs") }?;
+        // SAFETY: as above.
+        let x = unsafe { read(xs, "xs") }?;
+        // SAFETY: as above.
+        let o = unsafe { write(out, "out") }?;
         batch_done(ricemath_cheb::batch::eval_series_batch(c, x, o), bad_index)
     });
     finish(result, detail)
@@ -526,7 +530,11 @@ pub unsafe extern "C" fn rm_cheb_eval_series_on_batch(
 ) -> i32 {
     let result = run(&["interval", "coeffs", "ts", "out", "bad_index"], || {
         // SAFETY: the C caller guarantees the documented storage requirements.
-        let (c, t, o) = unsafe { (read(coeffs, "coeffs")?, read(ts, "ts")?, write(out, "out")?) };
+        let c = unsafe { read(coeffs, "coeffs") }?;
+        // SAFETY: as above.
+        let t = unsafe { read(ts, "ts") }?;
+        // SAFETY: as above.
+        let o = unsafe { write(out, "out") }?;
         let iv = Interval::new(interval.a, interval.b)?;
         batch_done(
             ricemath_cheb::batch::eval_series_on_batch(iv, c, t, o),

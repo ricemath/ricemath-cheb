@@ -18,7 +18,9 @@ definite_integral_f32
 derivative_at_f32
 derivative_f32
 derivative_n_f32
+eval_series_batch
 eval_series_f32
+eval_series_on_batch
 eval_series_on_f32
 eval_series_u_f32
 fast_work_len_f32

@@ -1,0 +1,1 @@
+- Add batch calls eval_series_batch and eval_series_on_batch (Rust, C), and docs/benchmarks.md.

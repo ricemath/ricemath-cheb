@@ -1,6 +1,6 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-series_add	yes	native	-	-	-		&[1.0, 2.0], &[3.0], &mut [0.0; 2]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-series_multiply	yes	native	-	-	-		&[1.0, 2.0], &[3.0, 4.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-series_multiply_x	yes	native	-	-	-		&[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-series_from_monomial	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
-series_to_monomial	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 6]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: to do
+series_add	yes	native	-	-	-		&[1.0, 2.0], &[3.0], &mut [0.0; 2]	ratio and integer: generated tests declare unused f32 output buffers
+series_multiply	yes	native	-	-	-		&[1.0, 2.0], &[3.0, 4.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
+series_multiply_x	yes	native	-	-	-		&[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
+series_from_monomial	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
+series_to_monomial	yes	native	-	-	-		&[1.0, 2.0, 3.0], &mut [0.0; 3], &mut [0.0; 6]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller

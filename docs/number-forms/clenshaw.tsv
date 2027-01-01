@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
 eval_series	yes	native	yes	rounded	yes		&[1.0_f64, 2.0, 3.0], 0.5	
-eval_series_on	yes	native	-	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0], 0.5	uncertain: to do
+eval_series_on	yes	native	-	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0], 0.5	uncertain: list input, use Monte Carlo of the caller

@@ -305,3 +305,20 @@ Keep their original definitions and bounds. D1.16 needs the absent upstream
 inventory. F6 and D6.7 still need an owner-authorized plan update.
 D7.7 remains a factory check because this session forbids the full gate.
 These are not claims that missing proof passed.
+
+Focused validation of this continuation:
+
+- `cargo test --offline --locked -j 2 --test sverif_thresholds`: four pass.
+- The same target with `--no-default-features`: four pass.
+- `cargo test --offline --locked -j 2 --lib eigen::tests`: twelve pass.
+- The retained sverif, sverif_findings, sverif_formulas and sverif_spectral
+  targets pass 65 tests with no ignored test.
+- eigen, roots, extrema, mutants_1_eigen and sverif_retained pass 28 tests.
+- C replay, callbacks and mutants_1_check pass 16 tests. The compiled C
+  smoke caller passes 593 checks. All 15 wasm host tests pass.
+- `go test -p 2 -count=1 .` in go passes. Go vet and golangci-lint pass.
+- Focused Cargo clippy with warnings as errors passes. The public-doc,
+  bibliography, fixture, spec, number-form, parts, formatting and lint-standard
+  checks pass. No lint exception was added.
+
+The full gate was not run. These results do not close the remaining F1 audits.

@@ -322,3 +322,9 @@ Focused validation of this continuation:
   checks pass. No lint exception was added.
 
 The full gate was not run. These results do not close the remaining F1 audits.
+
+Python replay also passes all eight script checks with the regenerated
+fixture_results and uncertainty streams from the wasm fixture_results example.
+The ctypes backend uses the rebuilt C library. The first invocation lacked
+RICEMATH_CHEB_RESULTS; the rerun supplies both generated streams and passes.
+This run does not claim a pyo3 wheel or JavaScript runtime replay.

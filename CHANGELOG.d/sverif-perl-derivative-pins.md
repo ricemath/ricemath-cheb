@@ -1,0 +1,1 @@
+- Regenerate the two Perl f64 barycentric derivative bit snapshots after the numeric repair. Add a Rust check for both point kinds, both precisions and singleton inputs. Keep exact binding comparisons and independent numeric bounds.

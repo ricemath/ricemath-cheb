@@ -492,3 +492,29 @@ Focused validation after this change:
 - `tools/gen_keep.py --check`, `tools/gen_number_forms.py --check --complete`
   and `tools/matlab/gen_mex.py --check` pass. The page, fixture MANIFEST and
   spec checks also pass. No generated source or reference value changes.
+
+## Retained Perl derivative snapshot repair
+
+The retained Perl tests 53 and 54 are repaired. Both failed before this repair
+in `perl/t/03-part3.t`. The earlier numeric repair changed the two f64 results,
+but the Perl compatibility snapshots still held the old bits.
+
+`tests/perl_derivative_pins.rs::perl_derivative_snapshots_match_core_both_precisions`
+failed before regeneration. It checks the same calls for both point kinds,
+both precisions and lengths one and three. Run
+`WRITE_PINS=1 cargo test --offline --locked -j 2 --test perl_derivative_pins`
+to regenerate these snapshots from direct Rust calls. This command changed
+only the two failing f64 entries. No expected bit string was typed by hand.
+The check reads Perl data at run time and prints one skip reason when the
+Perl folder is absent from a packaged crate.
+
+These snapshots prove binding agreement. They are not independent accuracy
+oracles. The existing `sverif_formulas` and `bary_derivative` tests retain their
+independent expected values and bounds. No core formula or bound changes here.
+`prove -I perl/lib -r perl/t`, with the rebuilt release C library and the
+fresh native replay stream, passes all 1,120 tests in 13 files. Both repaired
+tests retain their exact bit comparisons.
+
+The earlier checklist parser and WebAssembly page repairs remain present.
+The open audit rows above keep their stated proof gaps. No grade is assigned.
+The full gate remains a factory check under this session's rule.

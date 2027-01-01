@@ -194,7 +194,10 @@ pub unsafe extern "C" fn {name}_{suffix}({", ".join(rust)}) -> i32 {{
 def outputs() -> dict[Path, str]:
     """Render exports and declarations."""
     header = HEADER.read_text()
-    banner = "/* @generated number forms by tools/gen_c_number_forms.py; plain declarations are manual. */\n"
+    banner = (
+        "/* @generated number forms by tools/gen_c_number_forms.py; "
+        "plain declarations are manual. */\n"
+    )
     if not header.startswith(banner):
         header = banner + header
     declarations = dict(

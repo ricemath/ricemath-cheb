@@ -2395,3 +2395,19 @@ point and weight construction, eigenvalues, roots, Remez routines, fixed
 callback construction and work-length helpers. Their existing bindings use
 float or double arrays, callbacks or result structures. This task keeps those
 bindings. The register gives the reason for each absent form.
+
+Missing ratio and integer forms, by module:
+
+| Module | Functions | Reason |
+| --- | --- | --- |
+| algebra | `series_add`, `series_multiply`, `series_multiply_x`, `series_from_monomial`, `series_to_monomial` | Output arrays use floating values. |
+| barycentric | `barycentric_weights_second`, `barycentric_weights_first` | Output weights use floating values. |
+| calculus | `derivative`, `integral`, `derivative_n`, `clenshaw_curtis_weights`, `fejer_weights` | Output arrays use floating values. |
+| construct | `from_fn`, `series_quotient`, `series_compose` | The callback or output arrays use floating values. |
+| eigen | `hessenberg_eigenvalues` | The input and output arrays use floating values. |
+| points | `chebyshev_points_first`, `chebyshev_points_second` | Output points use floating values. |
+| remez | `minimax_work_len`, `minimax`, `minimax_weighted` | Callbacks and result structures use floating values; the work-length helper has no real input. |
+| roots | `roots`, `series_extrema` | Output arrays use floating values. |
+| transform | `values_to_coeffs`, `coeffs_to_values`, `values_first_to_coeffs`, `coeffs_to_values_first`, `fast_work_len`, `values_to_coeffs_fast`, `values_first_to_coeffs_fast`, `coeffs_to_values_fast`, `coeffs_to_values_first_fast` | Output arrays use floating values; the work-length helper has no real input. |
+
+`minimax_work_len` has no f32 form: it takes and returns only an array size.

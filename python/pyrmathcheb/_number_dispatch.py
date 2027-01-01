@@ -116,6 +116,7 @@ def _inputs(given: dict[str, Any], inputs: tuple) -> Iterator[object]:
 def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
     """Keep the signature and backend while selecting checked number inputs."""
     plain = namespace[name]
+    base = name.removesuffix("_f32")
     single_backend = namespace.get(name + "_f32")
     signature = inspect.signature(plain)
 
@@ -126,7 +127,7 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
         # The minimax binding keeps interval and output buffers in its variadic arguments.
         if name.startswith("minimax"):
             rest = given["args"]
-            position = 1 if name == "minimax_weighted" else 0
+            position = 1 if base == "minimax_weighted" else 0
             real = {"interval": rest[position], "tol": given.get("tol", 1e-3)}
         else:
             real = given
@@ -160,7 +161,7 @@ def _wrap(namespace: dict, name: str, inputs: tuple, forms: tuple) -> Callable:
             rest[position] = real["interval"]
             given["args"] = tuple(rest)
             given["tol"] = real["tol"]
-        backend = single_backend if single and forms[0] != "-" else plain
+        backend = single_backend if single and single_backend is not None else plain
         return backend(*bound.args, **bound.kwargs)
 
     return call

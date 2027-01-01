@@ -1,17 +1,20 @@
 # Copyright (c) 2026 Kevin J. Rice
 """Check number selection without changing the public function names."""
 
+import ast
 import copy
 import csv
+import inspect
 import struct
 import sys
 from fractions import Fraction
 from pathlib import Path
 from unittest.mock import patch
 
-from pyrmathcheb._number_forms import EXAMPLES, FORMS, INPUTS
-
 import pyrmathcheb as rc
+from pyrmathcheb._functions import FUNCTIONS
+from pyrmathcheb._number_dispatch import _wrap
+from pyrmathcheb._number_forms import EXAMPLES, FORMS, INPUTS
 
 
 def test_large_integer_is_checked() -> None:
@@ -47,13 +50,28 @@ def _example(name: str) -> tuple:
     # The source is generated repository code, never external input.
     if name == "minimax":
         return (lambda t: t, (-1.0, 1.0), [0.0] * 2, [0.0] * 23)
-    return eval("(" + EXAMPLES[name] + ",)", {"__builtins__": {}})
+    if name == "from_fn_adaptive":
+        return (lambda t: t * t, (-1.0, 1.0), 1e-12, [0.0] * 33, [0.0] * 33)
+    return _expression(ast.parse("(" + EXAMPLES[name] + ",)", mode="eval").body)
+
+
+def _expression(node: ast.expr) -> object:
+    """Read only literal numbers, lists, tuples, signs and list repeats."""
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, (ast.Tuple, ast.List)):
+        values = [_expression(v) for v in node.elts]
+        return tuple(values) if isinstance(node, ast.Tuple) else values
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        return -_expression(node.operand)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+        return _expression(node.left) * _expression(node.right)
+    message = "unsupported example expression"
+    raise ValueError(message)
 
 
 def _convert(args: tuple, name: str, scalar: type) -> tuple:
     """Change only real input arguments; preserve sizes and output storage."""
-    import inspect
-
     signature = inspect.signature(getattr(rc, name))
     bound = signature.bind(*copy.deepcopy(args))
     if name == "minimax":
@@ -64,9 +82,7 @@ def _convert(args: tuple, name: str, scalar: type) -> tuple:
     else:
         for param, kind in INPUTS[name]:
             value = bound.arguments[param]
-            bound.arguments[param] = (
-                [scalar(v) for v in value] if kind in "SI" else scalar(value)
-            )
+            bound.arguments[param] = [scalar(v) for v in value] if kind in "SI" else scalar(value)
     return bound.args, bound.kwargs
 
 
@@ -131,7 +147,6 @@ def test_denominator_and_ranges() -> None:
 
 def test_numpy_selection_without_import() -> None:
     """Given all float32 inputs, when called, then only the f32 backend runs."""
-    from pyrmathcheb._number_dispatch import _wrap
 
     class Float32(float):
         pass
@@ -142,10 +157,12 @@ def test_numpy_selection_without_import() -> None:
     calls = []
 
     def plain(coeffs: object, x: object) -> str:
+        assert coeffs and x == 0
         calls.append("plain")
         return "plain"
 
     def single(coeffs: object, x: object) -> str:
+        assert coeffs and x == 0
         calls.append("single")
         return "single"
 
@@ -159,15 +176,13 @@ def test_numpy_selection_without_import() -> None:
 
 def test_plain_bits_and_backend() -> None:
     """Given float inputs, when dispatched, then the existing backend gives the same bits."""
-    from pyrmathcheb._functions import FUNCTIONS
-
     want = FUNCTIONS["eval_series"]([1.1, 2.3, 4.5], 0.123)
     got = rc.eval_series([1.1, 2.3, 4.5], 0.123)
     assert struct.pack("d", got) == struct.pack("d", want)
 
 
 if __name__ == "__main__":
-    for _name, _test in sorted(list(globals().items())):
+    for _name, _test in sorted(globals().items()):
         if _name.startswith("test_"):
             _test()
             print(f"ok {_name}")

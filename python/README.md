@@ -1197,7 +1197,7 @@ The example prints this output:
 
 The following forms are not available:
 
-- `barycentric_derivative`, `barycentric_derivative_first`, `series_quotient`, `series_compose`, `series_extrema`: the present Python binding has no plain callable for these functions.
+- `barycentric_derivative`, `barycentric_derivative_first`, `eval_series_batch`, `eval_series_on_batch`, `series_quotient`, `series_compose`, `series_extrema`: the present Python binding has no plain callable for these functions.
 - `from_fn_adaptive`: ratio and integer inputs use checked conversion to the plain backend. The C header has no callback ratio entry point.
 - The rows marked `-` in the [number forms table](https://github.com/ricemath/ricemath-cheb/blob/main/docs/number-forms.tsv) have no separate ratio or integer form. Their lists and intervals accept checked integers in the plain form. Fractions need a ratio form.
 - Points, weights and work lengths have no real input with which to select a type. Use the existing `_f32` name for single precision points and weights.

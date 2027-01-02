@@ -202,7 +202,7 @@
   "whole_task": true,
   "inputs": [{"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "x", "unit": "1", "meaning": "Finite position on the unit coordinate; usual range [-1, 1]."}, {"name": "std_dev", "unit": "Y", "meaning": "Optional independent standard uncertainties: None, scalar, or sample list."}],
   "outputs": [{"name": "return", "unit": "Y", "meaning": "Value at x; with std_dev, returns value and standard uncertainty."}],
-  "forms": ["eval_series_f32", "eval_series_u", "eval_series_u_f32"],
+  "forms": ["eval_series_batch", "eval_series_f32", "eval_series_u", "eval_series_u_f32"],
   "example": {"arguments": {"coeffs": [0.5, 0.0, 0.5], "x": 0.5, "std_dev": null}, "result": 0.25},
   "source": "derivation"
  },
@@ -214,7 +214,7 @@
   "whole_task": true,
   "inputs": [{"name": "interval", "unit": "X", "meaning": "Left and right ends [a, b], finite with a < b."}, {"name": "coeffs", "unit": "Y", "meaning": "Chebyshev coefficients, first term unhalved; mutable output for construction."}, {"name": "t", "unit": "X", "meaning": "Position on the supplied interval."}],
   "outputs": [{"name": "return", "unit": "Y", "meaning": "Value at t on the supplied interval."}],
-  "forms": ["eval_series_on_f32"],
+  "forms": ["eval_series_on_batch", "eval_series_on_f32"],
   "example": {"arguments": {"interval": [0.0, 2.0], "coeffs": [1.5, 2.0, 0.5], "t": 1.5}, "result": 2.25},
   "source": "derivation"
  },

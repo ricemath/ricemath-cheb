@@ -16,6 +16,8 @@ FORMS = {
     # C entries: barycentric_eval_ratio and barycentric_eval_i64.
     'barycentric_eval_first': ('native', 'rounded', 'yes'),
     # C entries: barycentric_eval_first_ratio and barycentric_eval_first_i64.
+    'eval_series_batch': ('-', '-', '-'),
+    'eval_series_on_batch': ('-', '-', '-'),
     'derivative': ('native', '-', '-'),
     'integral': ('native', '-', '-'),
     'definite_integral': ('native', 'rounded', 'yes'),

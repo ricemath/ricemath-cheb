@@ -61,7 +61,7 @@ def render() -> tuple[str, str]:
     absent = []
     for row in rows:
         name = row["function"]
-        if name not in specs:
+        if name not in specs and row["module"] != "batch":
             absent.append(name)
             continue
         source.append(f"    {name!r}: ({row['f32']!r}, {row['ratio']!r}, {row['integer']!r}),")

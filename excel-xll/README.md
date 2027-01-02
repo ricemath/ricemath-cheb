@@ -21,3 +21,7 @@ The forms of this language come with its own task. See the
 [coverage table](../docs/language-coverage.md) for this reason.
 Coverage defers these endings only when the plain UDF name is present.
 The native test `tests/number_forms.c` checks both endings and unknown names.
+
+- `rm_cheb_eval_series_batch`: the other languages get the batch calls with a later task.
+
+- `rm_cheb_eval_series_on_batch`: the other languages get the batch calls with a later task.

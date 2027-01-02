@@ -489,6 +489,72 @@ exports!(rm_cheb_series_add, rm_cheb_series_add_f32, algebra, series_add, (a:S, 
 exports!(rm_cheb_series_multiply, rm_cheb_series_multiply_f32, algebra, series_multiply, (a:S, b:S, out:M));
 exports!(rm_cheb_hessenberg_eigenvalues, rm_cheb_hessenberg_eigenvalues_f32, eigen, hessenberg_eigenvalues, (h:M, n:N, re:M, im:M));
 exports!(rm_cheb_roots, rm_cheb_roots_f32, roots, roots, (interval:I, coeffs:S, out:M, work:M, count:C));
+/// Write the batch result of `eval_series`: `out` gets one value for each point of `xs`.
+/// An invalid point gets NaN; `bad_index` (when not null) gets the first such index.
+/// `xs.len` and `out.len` must be equal.
+///
+/// # Safety
+/// Each slice must point to len valid values; `out` must be writable and not overlap another
+/// slice. `bad_index` is null, or aligned and writable. `detail` is null, or aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_cheb_eval_series_batch(
+    coeffs: RmChebSlice<f64>,
+    xs: RmChebSlice<f64>,
+    out: RmChebSliceMut<f64>,
+    bad_index: *mut usize,
+    detail: *mut RmChebErrorDetail,
+) -> i32 {
+    let result = run(&["coeffs", "xs", "out", "bad_index"], || {
+        // SAFETY: the C caller guarantees the documented storage requirements.
+        let c = unsafe { read(coeffs, "coeffs") }?;
+        // SAFETY: as above.
+        let x = unsafe { read(xs, "xs") }?;
+        // SAFETY: as above.
+        let o = unsafe { write(out, "out") }?;
+        batch_done(ricemath_cheb::batch::eval_series_batch(c, x, o), bad_index)
+    });
+    finish(result, detail)
+}
+/// Write the batch result of `eval_series_on`. See `rm_cheb_eval_series_batch`.
+///
+/// # Safety
+/// As `rm_cheb_eval_series_batch`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_cheb_eval_series_on_batch(
+    interval: RmChebInterval<f64>,
+    coeffs: RmChebSlice<f64>,
+    ts: RmChebSlice<f64>,
+    out: RmChebSliceMut<f64>,
+    bad_index: *mut usize,
+    detail: *mut RmChebErrorDetail,
+) -> i32 {
+    let result = run(&["interval", "coeffs", "ts", "out", "bad_index"], || {
+        // SAFETY: the C caller guarantees the documented storage requirements.
+        let c = unsafe { read(coeffs, "coeffs") }?;
+        // SAFETY: as above.
+        let t = unsafe { read(ts, "ts") }?;
+        // SAFETY: as above.
+        let o = unsafe { write(out, "out") }?;
+        let iv = Interval::new(interval.a, interval.b)?;
+        batch_done(
+            ricemath_cheb::batch::eval_series_on_batch(iv, c, t, o),
+            bad_index,
+        )
+    });
+    finish(result, detail)
+}
+fn batch_done(r: Result<(), ricemath_cheb::batch::BatchError>, bad_index: *mut usize) -> Boundary {
+    match r {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            if let (Some(i), false) = (e.index, bad_index.is_null()) {
+                // SAFETY: the export caller guarantees writable storage when nonnull.
+                unsafe { bad_index.write(i) };
+            }
+            Err(e.error.into())
+        }
+    }
+}
 // Eight more series routines. Their cores are reached by module path, so they have a macro of their own.
 unsafe fn monomial_work<T: Float>(
     f: fn(&[T], &mut [T], &mut [T]) -> Core,

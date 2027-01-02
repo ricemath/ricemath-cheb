@@ -57,8 +57,11 @@ def shape(signature: inspect.Signature) -> list[tuple[str, object, object]]:
 def test_names() -> None:
     """Scenario: every ctypes public name exists in pyo3."""
     for name in pyrmathcheb.__all__:
-        # The minimax functions run over the C library in both backends.
+        # Minimax and batch functions run over C in both backends.
         skipped = ("LibraryNotFoundError", "Kind", "Minimax")
+        if name in pyrmathcheb.BATCH_FUNCTIONS:
+            assert getattr(pyrmathcheb, name) is pyrmathcheb.BATCH_FUNCTIONS[name], name
+            continue
         if name in skipped or name in pyrmathcheb.MINIMAX_FUNCTIONS:
             continue
         assert hasattr(NATIVE, name), name

@@ -1,0 +1,9 @@
+["eval_series_batch"]
+kind = "same-as"
+of = "eval_series"
+method = "docs/methods/batch.md#eval_series_batch"
+
+["eval_series_on_batch"]
+kind = "same-as"
+of = "eval_series_on"
+method = "docs/methods/batch.md#eval_series_on_batch"

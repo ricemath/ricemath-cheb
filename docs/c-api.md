@@ -502,6 +502,106 @@ printf("%d %.6g\n", (int)status, value);
 
 - **Method:** Moves t to the range -1 to 1, then uses the Clenshaw recurrence.
 
+### `eval_series_batch`
+
+- **In plain words:** Tells you the value of a series at each point of a list. Use it for each row of a table.
+- **Call:**
+
+```c
+int32_t rm_cheb_eval_series_batch(
+    rm_cheb_slice coeffs,
+    rm_cheb_slice xs,
+    rm_cheb_slice_mut out,
+    size_t *bad_index,
+    rm_cheb_error_detail *detail);
+```
+
+  The full name is `rm_cheb_eval_series_batch`. It has no single precision form.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `coeffs` | `rm_cheb_slice` | function value | the series numbers, order 0 first | `len` 1 to 4097 |
+| `xs` | `rm_cheb_slice` | none | the points | finite, normally -1 to 1 |
+| `out` | `rm_cheb_slice_mut` | function value | receives one value for each point | `len` equal to the point list |
+| `bad_index` | `size_t *` | none | receives the first index of an invalid point | may be null |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** the function returns an `int32_t` status. 0 means success. Each element of `out` has the bits of the plain function. A point that is NaN or infinite gets NaN, the other points are done, and the status is `invalid_input`.
+- **Errors:** the function returns a nonzero code. The causes:
+  - `empty_slice`: `coeffs` has no numbers. Give at least one number.
+  - `too_large`: `coeffs` is longer than 4097. Use a shorter list.
+  - `invalid_input`: a number is NaN or infinite. Give finite numbers.
+  - `null_pointer`: a required pointer is null while its `len` is more than 0. Give a real pointer.
+  - `length_mismatch`: `out.len` is not the length of the point list. Give lists of the same length.
+- **Example:** the code is the body of `main`, after `#include "ricemath_cheb.h"`, `<math.h>` and `<stdio.h>`. The first printed number is the status.
+
+```c
+double coeffs[3] = {1, 2, 3};
+double pts[2] = {1.0, 0.0};
+double out[2] = {0, 0};
+int32_t status = rm_cheb_eval_series_batch((rm_cheb_slice){coeffs, 3}, (rm_cheb_slice){pts, 2}, (rm_cheb_slice_mut){out, 2}, NULL, NULL);
+printf("%d %.6g %.6g\n", (int)status, out[0], out[1]);
+```
+
+```text
+0 6 -2
+```
+
+- **Method:** Calls the plain function for each point.
+
+### `eval_series_on_batch`
+
+- **In plain words:** Tells you the value of a series at each point of a list on your own interval. Use it for each row of a table.
+- **Call:**
+
+```c
+int32_t rm_cheb_eval_series_on_batch(
+    rm_cheb_interval interval,
+    rm_cheb_slice coeffs,
+    rm_cheb_slice ts,
+    rm_cheb_slice_mut out,
+    size_t *bad_index,
+    rm_cheb_error_detail *detail);
+```
+
+  The full name is `rm_cheb_eval_series_on_batch`. It has no single precision form.
+
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `interval` | `rm_cheb_interval` | your variable | the interval, `{a, b}` | finite ends, a < b |
+| `coeffs` | `rm_cheb_slice` | function value | the series numbers, order 0 first | `len` 1 to 4097 |
+| `ts` | `rm_cheb_slice` | your variable | the points | finite, normally a to b |
+| `out` | `rm_cheb_slice_mut` | function value | receives one value for each point | `len` equal to the point list |
+| `bad_index` | `size_t *` | none | receives the first index of an invalid point | may be null |
+| `detail` | `rm_cheb_error_detail *` | none | receives the error detail | may be null |
+
+- **Result:** the function returns an `int32_t` status. 0 means success. Each element of `out` has the bits of the plain function. A point that is NaN or infinite gets NaN, the other points are done, and the status is `invalid_input`.
+- **Errors:** the function returns a nonzero code. The causes:
+  - `empty_slice`: `coeffs` has no numbers. Give at least one number.
+  - `too_large`: `coeffs` is longer than 4097. Use a shorter list.
+  - `invalid_input`: a number is NaN or infinite. Give finite numbers.
+  - `null_pointer`: a required pointer is null while its `len` is more than 0. Give a real pointer.
+  - `length_mismatch`: `out.len` is not the length of the point list. Give lists of the same length.
+- **Example:** the code is the body of `main`, after `#include "ricemath_cheb.h"`, `<math.h>` and `<stdio.h>`. The first printed number is the status.
+
+```c
+double coeffs[3] = {1, 2, 3};
+double pts[2] = {1.0, 2.0};
+double out[2] = {0, 0};
+int32_t status = rm_cheb_eval_series_on_batch((rm_cheb_interval){0, 2}, (rm_cheb_slice){coeffs, 3}, (rm_cheb_slice){pts, 2}, (rm_cheb_slice_mut){out, 2}, NULL, NULL);
+printf("%d %.6g %.6g\n", (int)status, out[0], out[1]);
+```
+
+```text
+0 -2 6
+```
+
+- **Method:** Calls the plain function for each point.
+
 ### `barycentric_weights_first`
 
 - **In plain words:** Gives you the fixed weights for n first-kind points. Use them to read a curve between its samples.

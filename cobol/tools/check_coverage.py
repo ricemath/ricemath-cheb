@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 EXCEPTIONS: dict[str, str] = {
+    "eval_series_batch": "the other languages get the batch calls with a later task",
+    "eval_series_on_batch": "the other languages get the batch calls with a later task",
     "from_fn": "takes a callback; a COBOL program takes its arguments by address",
     "from_fn_adaptive": "takes a callback; a COBOL program takes its arguments by address",
     "minimax": "takes a callback; a COBOL program takes its arguments by address",

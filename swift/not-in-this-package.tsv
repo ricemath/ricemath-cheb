@@ -1,4 +1,6 @@
 # function	reason
+rm_cheb_eval_series_batch	The batch call is not in this package yet; a later task writes it.
+rm_cheb_eval_series_on_batch	The batch call is not in this package yet; a later task writes it.
 rm_cheb_barycentric_eval_ratio	the forms of this language come with its own task
 rm_cheb_barycentric_eval_i64	the forms of this language come with its own task
 rm_cheb_barycentric_eval_first_ratio	the forms of this language come with its own task

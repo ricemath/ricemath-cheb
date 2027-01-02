@@ -6,6 +6,8 @@ the ctypes layer over the C library. The public names, error classes and message
 """
 
 from pyrmathcheb import _errors
+from pyrmathcheb._batch import BATCH_FUNCTIONS as BATCH_FUNCTIONS
+from pyrmathcheb._batch import eval_series_batch, eval_series_on_batch
 from pyrmathcheb._errors import Kind
 from pyrmathcheb._functions import FUNCTIONS
 from pyrmathcheb._minimax import MINIMAX_FUNCTIONS, Minimax
@@ -47,5 +49,6 @@ __all__ = list(_CLASS_NAMES)
 __all__ += ["Kind", "LibraryNotFoundError", "Minimax"]
 __all__.sort()
 __all__ += list(FUNCTIONS) + list(MINIMAX_FUNCTIONS)
+__all__ += ["eval_series_batch", "eval_series_on_batch"]
 
 _install(globals())

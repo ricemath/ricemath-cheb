@@ -1,0 +1,11 @@
+- Add batch calls eval_series_batch and eval_series_on_batch (Rust, C, Python), and docs/benchmarks.md.
+- Track the new batch calls as Ada gaps and keep the Ada coverage test strict for unlisted names.
+- Declare Python batch buffer and error types, and export the batch calls by name.
+- Remove the invalid stub export declaration and use the buffer type in an annotation.
+- Document the two open Java batch wrappers so the Java coverage check reads their status.
+- Document the two open C# batch wrappers so the C# coverage check reads their status.
+- Test reversed input buffers that share storage with the output in both Python batch calls.
+- Keep the batch deferrals in each language coverage check after the number-form merge.
+- Test documented Fortran batch gaps and the SIMD choices on the benchmark page.
+- Keep the row index when a finite batch point makes the scalar result NaN.
+- Track both COBOL batch gaps in its coverage check and page; test that unknown calls still fail.

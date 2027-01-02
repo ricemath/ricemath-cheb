@@ -441,7 +441,8 @@ def test_every_function_covered() -> None:
     rows, end = read_rows()
     assert len(rows) == end, f"R count {len(rows)} != END {end}"
     # The minimax functions have their own reference file (tests/data/remez.tsv).
-    minimax = set(rc.MINIMAX_FUNCTIONS)
+    # The batch functions are checked bit for bit in python/tests/test_batch.py.
+    minimax = set(rc.MINIMAX_FUNCTIONS) | set(rc.BATCH_FUNCTIONS)
     public = {
         name.removesuffix("_f32")
         for name in vars(rc)["__all__"]

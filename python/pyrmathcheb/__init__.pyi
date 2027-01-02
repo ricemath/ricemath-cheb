@@ -7,6 +7,8 @@ from typing import SupportsFloat, TypeAlias
 Real: TypeAlias = float | int | Fraction | SupportsFloat
 
 __version__: str
+BATCH_FUNCTIONS: dict[str, Callable[..., None]]
+MINIMAX_FUNCTIONS: dict[str, Callable[..., object]]
 
 class Kind(enum.IntEnum):
     OK = 0
@@ -243,3 +245,9 @@ def amplitude_phase_f32(
 ) -> None: ...
 def fast_work_len(n: int) -> int: ...
 def fast_work_len_f32(n: int) -> int: ...
+
+# Batch calls accept one-dimensional double buffers, including strided views.
+def eval_series_batch(coeffs: object, xs: object, out: object) -> None: ...
+def eval_series_on_batch(
+    interval: tuple[float, float], coeffs: object, ts: object, out: object
+) -> None: ...

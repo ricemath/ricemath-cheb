@@ -146,6 +146,8 @@ def _compare_outputs(name: str, plain_args: tuple, single_args: tuple) -> None:
 def test_register_examples() -> None:
     """Given each register example, when forms run, then plain and ratio results agree."""
     for name in FORMS:
+        if name.endswith("_batch"):
+            continue  # batch calls take buffers and have no number selection
         args = _example(name)
         plain_args = copy.deepcopy(args)
         plain = getattr(rc, name)(*plain_args)

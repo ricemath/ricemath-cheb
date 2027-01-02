@@ -11,6 +11,8 @@ barycentric	barycentric_eval	yes	native	-	rounded	yes		&[2.0_f64, 5.0, 7.0], -1.
 barycentric	barycentric_eval_first	yes	native	-	rounded	yes		&[2.0, 5.0, 7.0], 0.5	uncertain: list input, use Monte Carlo of the caller
 barycentric	barycentric_derivative	yes	native	-	rounded	yes		&[1.0_f64, 1.0], 0.0	uncertain: list input, use Monte Carlo of the caller
 barycentric	barycentric_derivative_first	yes	native	-	rounded	yes		&[1.0, 2.0], 0.0	uncertain: list input, use Monte Carlo of the caller
+batch	eval_series_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: these batch calls take f64 buffers; use scalar forms for other number types.
+batch	eval_series_on_batch	yes	-	-	-	-			f32, uncertain, ratio and integer: these batch calls take f64 buffers; use scalar forms for other number types.
 calculus	derivative	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0, 3.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
 calculus	integral	yes	native	-	-	-		Interval::unit(), &[1.0, 2.0], &mut [0.0; 3]	ratio and integer: generated tests declare unused f32 output buffers; uncertain: list input, use Monte Carlo of the caller
 calculus	definite_integral	yes	native	yes	rounded	yes		Interval::unit(), &[1.0, 2.0, 3.0]	

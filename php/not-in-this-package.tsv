@@ -1,6 +1,8 @@
 # function, tab, reason
 rm_cheb_error_kind	The package decodes a status number itself and gives ErrorKind in ChebException.
 rm_cheb_error_kind_name	The name of a kind is the name of the case of ErrorKind.
+rm_cheb_eval_series_batch	The batch call is not in this package yet; a later task writes it.
+rm_cheb_eval_series_on_batch	The batch call is not in this package yet; a later task writes it.
 rm_cheb_status_name	A status number never reaches the caller; MinimaxResult carries statusName.
 rm_cheb_barycentric_eval_ratio	the forms of this language come with its own task
 rm_cheb_barycentric_eval_i64	the forms of this language come with its own task

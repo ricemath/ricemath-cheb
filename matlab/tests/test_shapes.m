@@ -16,7 +16,10 @@ end
 %!test
 %! [status, skipped] = system('python3 -I tools/matlab/gen_mex.py --list-skipped');
 %! assert(status, 0);
-%! assert(strtrim(skipped), '');
+%! % The other languages get the batch calls with a later task.
+%! reason = ': the other languages get the batch calls with a later task';
+%! expected = sprintf('eval_series_batch%s\neval_series_on_batch%s', reason, reason);
+%! assert(strtrim(skipped), expected);
 
 %!test
 %! % Expected bits from one direct Rust run of each named function (f64).

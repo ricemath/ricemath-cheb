@@ -33,7 +33,20 @@ fn fortran_coverage_checks_documented_forms_and_plain_functions() {
             )
         })
         .concat();
+    let batch =
+        "int32_t rm_cheb_eval_series_batch(void);\nint32_t rm_cheb_eval_series_on_batch(void);\n";
+    let batch_page = ["eval_series_batch", "eval_series_on_batch"]
+        .map(|name| {
+            format!(
+                "| `rm_cheb_{name}` | the other languages get the batch calls with a later task |\n"
+            )
+        })
+        .concat();
     for (label, extra, source, docs, expected) in [
+        ("documented batch calls", batch, module.clone(), batch_page.clone(), true),
+        ("undocumented batch calls", batch, module.clone(), String::new(), false),
+        ("batch calls without reason", batch, module.clone(), batch_page.replace("the other languages get the batch calls with a later task", ""), false),
+        ("unknown batch call", "int32_t rm_cheb_unknown_batch(void);\n", module.clone(), "| `rm_cheb_unknown_batch` | the other languages get the batch calls with a later task |\n".to_owned(), false),
         (
             "documented forms",
             forms,
@@ -73,25 +86,34 @@ fn fortran_coverage_checks_documented_forms_and_plain_functions() {
             false,
         ),
     ] {
-        fs::write(
-            work.join("capi/include/ricemath_cheb.h"),
-            format!("{header}{extra}"),
-        )
-        .unwrap();
-        fs::write(work.join("fortran/src/ricemath_cheb.f90"), source).unwrap();
-        fs::write(work.join("fortran/README.md"), docs).unwrap();
-        let output = Command::new("python3")
-            .arg("-I")
-            .arg(&script)
-            .arg(&work)
-            .output()
-            .unwrap();
-        assert_eq!(
-            output.status.success(),
-            expected,
-            "{label}: {}",
-            String::from_utf8_lossy(&output.stdout)
-        );
+        check_case(&script, &work, &header, (label, extra, source, docs, expected));
     }
     fs::remove_dir_all(work).unwrap();
+}
+
+fn check_case(
+    script: &Path,
+    work: &Path,
+    header: &str,
+    (label, extra, source, docs, expected): (&str, &str, String, String, bool),
+) {
+    fs::write(
+        work.join("capi/include/ricemath_cheb.h"),
+        format!("{header}{extra}"),
+    )
+    .unwrap();
+    fs::write(work.join("fortran/src/ricemath_cheb.f90"), source).unwrap();
+    fs::write(work.join("fortran/README.md"), docs).unwrap();
+    let output = Command::new("python3")
+        .arg("-I")
+        .arg(script)
+        .arg(work)
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.success(),
+        expected,
+        "{label}: {}",
+        String::from_utf8_lossy(&output.stdout)
+    );
 }

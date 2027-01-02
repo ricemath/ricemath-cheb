@@ -8,6 +8,9 @@ use Math::RiceMath::Cheb ();
 
 # The names of the C header, without the prefix, that this folder has no function for. Each has a reason.
 my %exceptions = (
+    eval_series_batch    => 'the other languages get the batch calls with a later task',
+    eval_series_on_batch => 'the other languages get the batch calls with a later task',
+
     coeffs_to_values_fast =>
         'same numbers as coeffs_to_values; the binding takes no work buffer for it',
     coeffs_to_values_first_fast =>

@@ -122,6 +122,8 @@ For more, pass the structure `RM-CHEB-ERROR-DETAIL` (copybook `RMCHEB-DETAIL.cpy
 - You make each list before the call. The lengths are the sizes of your tables.
 - The functions with a callback, `from_fn` and `from_fn_adaptive` (and their float forms), cannot be called from COBOL. A COBOL program that you name with `SET ... TO ENTRY` takes its arguments by address and returns an integer. The C library calls your function with a double or float in a register and reads a double or float back. The library takes no other route.
 
+`eval_series_batch` and `eval_series_on_batch`: the other languages get the batch calls with a later task.
+
 Not in this language: from_fn, from_fn_adaptive, `minimax`, `minimax_weighted`, `minimax_work_len`
 
 The minimax functions take callbacks, so a COBOL program cannot call them. `minimax_work_len` gives the work size for `minimax` only.

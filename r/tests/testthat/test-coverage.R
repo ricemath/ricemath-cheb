@@ -11,6 +11,9 @@ header_path <- function() {
 
 # Function name in C (without the prefix) -> reason it has no R function.
 exceptions <- c(
+  eval_series_batch = "the other languages get the batch calls with a later task",
+  eval_series_on_batch = "the other languages get the batch calls with a later task",
+
   coeffs_to_values_fast = "same numbers as coeffs_to_values; R builds the work buffer inside the call",
   coeffs_to_values_first_fast = "same numbers as coeffs_to_values_first; R builds the work buffer inside the call",
   values_to_coeffs_fast = "same numbers as values_to_coeffs; R builds the work buffer inside the call",

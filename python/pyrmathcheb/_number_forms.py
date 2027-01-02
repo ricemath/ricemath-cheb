@@ -96,6 +96,8 @@ INPUTS = {
     'minimax': (('interval', 'I'), ('tol', 'V')),
     'minimax_weighted': (('interval', 'I'), ('tol', 'V')),
     'minimax_work_len': (),
+    'eval_series_batch': (),
+    'eval_series_on_batch': (),
 }
 
 EXAMPLES = {

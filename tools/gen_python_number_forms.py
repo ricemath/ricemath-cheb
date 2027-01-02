@@ -35,6 +35,11 @@ def prototypes() -> dict[str, str]:
     return found
 
 
+def batch_names(rows: list[dict[str, str]], specs: dict[str, str]) -> list[str]:
+    """Return the batch calls: they take buffers, so they have no number selection."""
+    return [r["function"] for r in rows if r["module"] == "batch" and r["function"] not in specs]
+
+
 def example(text: str) -> str:
     """Translate the small Rust example expressions into Python expressions."""
     text = re.sub(r"_(?:f64|f32)\b", "", text)
@@ -61,7 +66,7 @@ def render() -> tuple[str, str]:
     absent = []
     for row in rows:
         name = row["function"]
-        if name not in specs and row["module"] != "batch":
+        if name not in specs and name not in batch_names(rows, specs):
             absent.append(name)
             continue
         source.append(f"    {name!r}: ({row['f32']!r}, {row['ratio']!r}, {row['integer']!r}),")
@@ -71,6 +76,7 @@ def render() -> tuple[str, str]:
     for name, spec in specs.items():
         cells = tuple(tuple(p.split(":")) for p in spec.split() if p.split(":")[1] in "SIVH")
         source.append(f"    {name!r}: {cells!r},")
+    source += [f"    {name!r}: ()," for name in batch_names(rows, specs)]
     source += ["}", "", "EXAMPLES = {"]
     for row in rows:
         name = row["function"]
